@@ -1,0 +1,28 @@
+Burst-mode experiment, 2026-09-28 (tb_v3burst.v md5 b9040e07, checker chk_v3burst.py).
+Question: does a plain input gap (core s_axis_tvalid low between 364-sample packets, NO hold)
+change the ungated v3 core's output the way an input hold does (C21)?
+Setup: two GATING=0 cores, same 12,000 samples (v4_core_stim.hex, absolute path), no soft reset /
+ce_rst (RST1/HRST/RST2 = 1e6), BP=0 (hold_cyc 0 verified). u_ref: continuous. u_gd: BURST samples
+at core rate, then GAP idle cycles. Records compared one for one. Design reviewed by a fresh-context
+adversarial reviewer before running (cross-model skipped by standing preference).
+
+run            BURST GAP   gaps  mismatched  runs x len   result
+P_b1_g2           1    2  12000  23,719      desync from frame 11  positive control (C20 regime): differences FOUND, as required
+A_b364_g2000    364 2000     32     512      32 x 16      ONE WHOLE FRAME PER GAP (frames 42, 88, 133 ... spacing 45.5)
+B_b365_g2000    365 2000     32     512      32 x 16      same; gaps cover all 8 block phases (4 each) -> phase-independent
+C_b365_g300     365  300     32     512      32 x 16      same frames; gd output BIT-IDENTICAL to B -> gap length saturated by 300 cycles
+All runs: record counts equal (23,952 each; last 3 frames stay in both pipelines), channel
+round-robin intact, no x/z, no almost_full, no overflow, flags 00.
+
+Size (run A): altered frame's difference energy vs its own signal: median -5.4 dB, range -14.7 .. -2.0 dB;
+in ch3-tone frames -6.7 .. -10.2 dB. Not a copy of any neighbouring reference frame (+/-3).
+
+=> ANSWER: YES. Every stop-and-restart of the core's input alters exactly one whole PFB frame,
+   independent of where the gap falls in the 8-sample block and of gap length (300 = 2000 exactly).
+   C21 is a property of any input gap, not of holds. On hardware (inference: the input FIFO hands
+   each 364-sample CHDR packet to the core as one burst) the v3 image corrupts ~550 of 25,000
+   frames/s (2.2%): each channel gets one bad sample in every ~45.5.
+Not proven: which output is correct (the continuous reference is not a golden model); the
+   ~389,000-cycle hardware gap itself (not simulable; no free-running state found and 300 == 2000).
+Lead (reviewer, unverified): exp_shifter_2048Mmax_16iw_256avg_len.v:147 samples the CIC output
+   bus on clock time without its valid.
