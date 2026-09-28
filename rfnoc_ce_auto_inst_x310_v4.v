@@ -1,5 +1,5 @@
 /////////////////////////////////////////////////////////
-// v4.4 (2026-09-25, local only): copy of rfnoc_ce_auto_inst_x310_v3.v with INST_ID 0..3
+// v4.4/v4.5 (2026-09-25, used unchanged for v4.5 2026-09-28, local only): copy of rfnoc_ce_auto_inst_x310_v3.v with INST_ID 0..3
 // on the four channelizers (CE order = UHD pfbchannelizer_N). Passed to the builder with
 // --auto-inst-src, so the generated file in top/x300 is never edited.
 /////////////////////////////////////////////////////////

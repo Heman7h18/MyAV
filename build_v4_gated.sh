@@ -1,5 +1,5 @@
 #!/bin/bash
-# v4.4: activity-gated streaming. Same 8-CE image as v3 (4 DDC + 4 channelizer), plus
+# v4.5 (launched 2026-09-28; header was v4.4): activity-gated streaming, zero-stall gate. Same 8-CE image as v3 (4 DDC + 4 channelizer), plus
 # chan_activity_det + chan_pkt_gate inside each channelizer (GATING=1, INST_ID 0..3).
 #
 # DO NOT RUN until the full-core simulation passes (CONSTRAINTS.md floor:
