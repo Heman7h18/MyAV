@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1:16 PFB Channelizer — Complete Operations Manual</title>
+  <meta name="description" content="Complete operational and technical deployment manual for the 1:16 PFB Channelizer FPGA core on NI USRP-2942 (X310 Kintex-7). Includes hardware setup, flashing, live RF tuning, register maps, and DMR decoding.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070a12;
+      --bg-surface: #0c1120;
+      --bg-card: rgba(14, 22, 40, 0.78);
+      --bg-card-hover: rgba(22, 33, 58, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.2);
+      --panel-border-bright: rgba(56, 189, 248, 0.5);
+      
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.35);
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.35);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.35);
+      --rose: #f43f5e;
+      --rose-glow: rgba(244, 63, 94, 0.35);
+      --purple: #a855f7;
+      --purple-glow: rgba(168, 85, 247, 0.35);
+      
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'Fira Code', 'SF Mono', Consolas, Monaco, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 10% 8%, rgba(56, 189, 248, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 92% 18%, rgba(168, 85, 247, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.06) 0%, transparent 48%),
+        linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: var(--text-main);
+      font-family: var(--font-body);
+      line-height: 1.65;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar Navigation */
+    #sidebar {
+      width: 330px;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      background: rgba(10, 14, 26, 0.95);
+      backdrop-filter: blur(14px);
+      border-right: 1px solid var(--panel-border);
+      padding: 26px 20px;
+      overflow-y: auto;
+      flex-shrink: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #sidebar::-webkit-scrollbar {
+      width: 6px;
+    }
+    #sidebar::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.2);
+      border-radius: 3px;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      width: fit-content;
+    }
+
+    .sidebar-title {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 16px;
+      line-height: 1.25;
+      letter-spacing: -0.2px;
+    }
+
+    .sidebar-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .search-box-wrapper {
+      position: relative;
+      margin-bottom: 18px;
+    }
+
+    .search-input {
+      width: 100%;
+      background: #060a16;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #fff;
+      padding: 9px 12px 9px 34px;
+      border-radius: 6px;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      transition: all 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+
+    .nav-group {
+      margin-bottom: 20px;
+      flex: 1;
+    }
+
+    .nav-group-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      padding-left: 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      padding: 7px 10px;
+      border-radius: 6px;
+      margin-bottom: 3px;
+      transition: all 0.15s ease;
+      border-left: 2px solid transparent;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-link .nav-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      min-width: 20px;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      border-left-color: var(--cyan);
+      transform: translateX(3px);
+    }
+
+    .nav-link.active .nav-num {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .sidebar-footer {
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Main Content Container */
+    #main-content {
+      flex: 1;
+      padding: 40px 60px 100px 60px;
+      max-width: 1440px;
+      overflow-x: hidden;
+    }
+
+    /* Top Command Header & Badges */
+    .hero {
+      margin-bottom: 40px;
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--panel-border);
+      position: relative;
+    }
+
+    .hero-badge-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid;
+      background: rgba(14, 22, 40, 0.6);
+    }
+
+    .badge-cyan { border-color: var(--cyan); color: var(--cyan); background: rgba(56, 189, 248, 0.1); }
+    .badge-emerald { border-color: var(--emerald); color: var(--emerald); background: rgba(16, 185, 129, 0.1); }
+    .badge-amber { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .badge-purple { border-color: var(--purple); color: var(--purple); background: rgba(168, 85, 247, 0.1); }
+    .badge-rose { border-color: var(--rose); color: var(--rose); background: rgba(244, 63, 94, 0.1); }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .hero h1 {
+      font-family: var(--font-heading);
+      font-size: 2.85rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.15;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #ffffff 35%, var(--cyan) 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .hero p {
+      font-size: 1.12rem;
+      color: var(--text-muted);
+      max-width: 1050px;
+      line-height: 1.6;
+    }
+
+    .quick-meta-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .meta-chip {
+      background: rgba(10, 15, 28, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .meta-chip-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .meta-chip-value {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: #fff;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    /* Cards & Panels */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 30px;
+      margin-bottom: 32px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      scroll-margin-top: 30px;
+    }
+
+    .card:hover {
+      border-color: var(--panel-border-bright);
+    }
+
+    .section-title {
+      font-family: var(--font-heading);
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: -0.3px;
+    }
+
+    .section-title .section-id {
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 1.3rem;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .section-subtitle {
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      margin-bottom: 22px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    /* Stat Box */
+    .stat-box {
+      background: rgba(10, 15, 28, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--cyan);
+    }
+
+    .stat-box.emerald::before { background: var(--emerald); }
+    .stat-box.amber::before { background: var(--amber); }
+    .stat-box.purple::before { background: var(--purple); }
+    .stat-box.rose::before { background: var(--rose); }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: var(--font-heading);
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .stat-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Tables */
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin: 18px 0;
+      background: rgba(8, 12, 22, 0.6);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    thead th {
+      background: rgba(15, 23, 42, 0.95);
+      color: var(--cyan);
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 13px 16px;
+      border-bottom: 2px solid rgba(56, 189, 248, 0.2);
+    }
+
+    tbody tr {
+      background: rgba(10, 15, 28, 0.4);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      transition: background 0.15s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    td {
+      padding: 12px 16px;
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    td.mono {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    /* Code & Terminal Blocks */
+    .terminal-container {
+      background: #040711;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      margin: 18px 0;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .terminal-header {
+      background: #090e1c;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .terminal-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .dot-red { background: #ef4444; }
+    .dot-yellow { background: #f59e0b; }
+    .dot-green { background: #10b981; }
+
+    .terminal-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .copy-btn {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--cyan);
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan);
+    }
+
+    .copy-btn.copied {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .terminal-body {
+      padding: 16px 18px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: #38bdf8;
+      overflow-x: auto;
+    }
+
+    .terminal-body code {
+      font-family: inherit;
+    }
+
+    .prompt {
+      color: var(--purple);
+      user-select: none;
+      margin-right: 8px;
+      font-weight: 700;
+    }
+
+    .cmd-comment {
+      color: #64748b;
+      font-style: italic;
+    }
+
+    /* Diagram Styles */
+    .diagram-container {
+      background: #03060f;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 24px;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+
+    .diagram-title {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ascii-art {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+      white-space: pre;
+    }
+
+    .ascii-art .cyan { color: var(--cyan); font-weight: 700; }
+    .ascii-art .emerald { color: var(--emerald); font-weight: 700; }
+    .ascii-art .amber { color: var(--amber); font-weight: 700; }
+    .ascii-art .purple { color: var(--purple); font-weight: 700; }
+
+    /* Callouts */
+    .callout {
+      border-left: 4px solid var(--cyan);
+      background: rgba(56, 189, 248, 0.05);
+      padding: 16px 20px;
+      border-radius: 0 8px 8px 0;
+      margin: 20px 0;
+    }
+
+    .callout.amber {
+      border-left-color: var(--amber);
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    .callout.rose {
+      border-left-color: var(--rose);
+      background: rgba(244, 63, 94, 0.07);
+    }
+
+    .callout.emerald {
+      border-left-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .callout.purple {
+      border-left-color: var(--purple);
+      background: rgba(168, 85, 247, 0.06);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+    }
+
+    /* Checklist Component */
+    .checklist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .checklist-item {
+      background: rgba(10, 15, 28, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .checklist-item:hover {
+      background: rgba(56, 189, 248, 0.05);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .checklist-item.checked {
+      background: rgba(16, 185, 129, 0.06);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .custom-checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 2px solid var(--text-dim);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .checklist-item.checked .custom-checkbox {
+      background: var(--emerald);
+      border-color: var(--emerald);
+    }
+
+    .checklist-item.checked .custom-checkbox::after {
+      content: '✓';
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .checklist-content {
+      flex: 1;
+    }
+
+    .checklist-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: #fff;
+    }
+
+    .checklist-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Interactive Filterable Register Explorer */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: rgba(10, 15, 28, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-family: var(--font-body);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+      color: #fff;
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    /* Channel Matrix Calculator */
+    .channel-matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .chan-pill {
+      background: rgba(10, 15, 28, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chan-pill:hover, .chan-pill.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
+    }
+
+    .chan-pill.dc-bin {
+      border-color: var(--amber);
+    }
+    .chan-pill.dc-bin:hover, .chan-pill.dc-bin.active {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--amber);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    }
+
+    .chan-pill-num {
+      font-family: var(--font-heading);
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .chan-pill-freq {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--cyan);
+      margin-top: 2px;
+    }
+
+    .chan-pill-bin {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .chan-detail-box {
+      background: #060914;
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 18px 22px;
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    /* Resource Meter */
+    .resource-bar-wrapper {
+      margin-bottom: 16px;
+    }
+
+    .resource-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 6px;
+    }
+
+    .resource-name {
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .resource-stat {
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    .progress-bar-bg {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.8s ease;
+    }
+
+    .fill-cyan { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .fill-emerald { background: linear-gradient(90deg, #059669, #10b981); }
+    .fill-amber { background: linear-gradient(90deg, #d97706, #f59e0b); }
+    .fill-purple { background: linear-gradient(90deg, #7e22ce, #a855f7); }
+
+    /* Footer */
+    footer {
+      margin-top: 60px;
+      padding-top: 30px;
+      border-top: 1px solid var(--panel-border);
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.82rem;
+    }
+
+    /* Print Optimization */
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+      }
+      #sidebar, .copy-btn, .search-box-wrapper, .filter-bar {
+        display: none !important;
+      }
+      #main-content {
+        padding: 0;
+        max-width: 100%;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #ccc;
+        box-shadow: none;
+        page-break-inside: avoid;
+        color: #000;
+      }
+      .terminal-container, .diagram-container {
+        background: #f8f9fa;
+        color: #111;
+        border: 1px solid #ddd;
+      }
+      thead th {
+        background: #f1f5f9;
+        color: #000;
+      }
+      tbody tr {
+        background: #fff;
+        color: #000;
+      }
+      .hero h1 {
+        background: none;
+        -webkit-text-fill-color: #000;
+        color: #000;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 1080px) {
+      body {
+        flex-direction: column;
+      }
+      #sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--panel-border);
+      }
+      #main-content {
+        padding: 24px 20px;
+      }
+      .grid-2, .grid-3, .grid-4, .chan-detail-box {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Sidebar Navigation -->
+  <aside id="sidebar">
+    <div class="brand-tag">
+      <span class="pulse-dot"></span> PFB-16 OPS // X310
+    </div>
+    <div class="sidebar-title">1:16 PFB Operations Manual</div>
+    <div class="sidebar-subtitle">NI USRP-2942 Kintex-7 • RFNoC 3.15</div>
+
+    <div class="search-box-wrapper">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="nav-search" class="search-input" placeholder="Search manual..." autocomplete="off">
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-title">Table of Contents</div>
+      <a href="#system-overview" class="nav-link active"><span class="nav-num">01</span> System Overview</a>
+      <a href="#hardware-setup" class="nav-link"><span class="nav-num">02</span> Hardware Setup</a>
+      <a href="#software-environments" class="nav-link"><span class="nav-num">03</span> Software Environments</a>
+      <a href="#architecture-explained" class="nav-link"><span class="nav-num">04</span> Architecture Explained</a>
+      <a href="#fpga-core" class="nav-link"><span class="nav-num">05</span> FPGA Core — Baked In</a>
+      <a href="#flashing-bitstream" class="nav-link"><span class="nav-num">06</span> Flashing Bitstream</a>
+      <a href="#validation-procedure" class="nav-link"><span class="nav-num">07</span> Validation Procedure</a>
+      <a href="#live-rf-operation" class="nav-link"><span class="nav-num">08</span> Live RF Operation</a>
+      <a href="#dmr-voice-decoding" class="nav-link"><span class="nav-num">09</span> DMR Voice Decoding</a>
+      <a href="#key-register-map" class="nav-link"><span class="nav-num">10</span> Key Register Map</a>
+      <a href="#resource-utilization" class="nav-link"><span class="nav-num">11</span> Resource Utilization</a>
+      <a href="#critical-rules" class="nav-link"><span class="nav-num">12</span> Critical Rules</a>
+      <a href="#troubleshooting" class="nav-link"><span class="nav-num">13</span> Troubleshooting</a>
+      <a href="#file-inventory" class="nav-link"><span class="nav-num">14</span> File Inventory</a>
+      <a href="#rollback-procedure" class="nav-link"><span class="nav-num">15</span> Rollback Procedure</a>
+    </div>
+
+    <div class="sidebar-footer">
+      <span>Rev: 2026-09-19</span>
+      <span style="font-family: var(--font-mono); color: var(--emerald);">MD5: 02676405</span>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main id="main-content">
+
+    <!-- Hero Header -->
+    <header class="hero">
+      <div class="hero-badge-row">
+        <span class="badge badge-cyan">NI USRP-2942 (X310)</span>
+        <span class="badge badge-purple">Kintex-7 XC7K410T</span>
+        <span class="badge badge-emerald"><span class="pulse-dot"></span> CORE ACTIVE</span>
+        <span class="badge badge-amber">Serial: 326CEFE</span>
+        <span class="badge badge-cyan">RFNoC v3.15</span>
+      </div>
+
+      <h1>1:16 PFB Channelizer<br><span style="font-size: 2.1rem; font-weight: 700; color: #cbd5e1;">Complete Operations Manual</span></h1>
+      <p>
+        High-performance hardware channelization engine for NI USRP X310. Simultaneously extracts, isolates, and streams 16 digital PMR446/DMR channels directly inside FPGA logic at 214.3 MHz with zero host CPU load.
+      </p>
+
+      <div class="quick-meta-bar">
+        <div class="meta-chip">
+          <span class="meta-chip-label">Target System</span>
+          <span class="meta-chip-value">NI USRP-2942 (X310 Chassis)</span>
+        </div>
+        <div class="meta-chip">
+          <span class="meta-chip-label">Bitstream MD5 Hash</span>
+          <span class="meta-chip-value" style="color: var(--cyan);">02676405e710a8643fd531eded55ffb2</span>
+        </div>
+        <div class="meta-chip">
+          <span class="meta-chip-label">Baseband Clock (ce_clk)</span>
+          <span class="meta-chip-value" style="color: var(--emerald);">214.286 MHz (MET +0.142 ns)</span>
+        </div>
+        <div class="meta-chip">
+          <span class="meta-chip-label">Crossbar Bus Clock</span>
+          <span class="meta-chip-value" style="color: var(--purple);">187.500 MHz (MET +0.172 ns)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: SYSTEM OVERVIEW -->
+    <section id="system-overview" class="card">
+      <h2 class="section-title"><span class="section-id">01</span> System Overview</h2>
+      <div class="section-subtitle">Real-time wideband decomposition into 16 independent walkie-talkie channels.</div>
+
+      <p style="margin-bottom: 20px;">
+        The <strong>1:16 PFB (Polyphase Filter Bank) Channelizer</strong> is a custom RFNoC FPGA block that splits a wideband RF signal into 16 independent narrowband channels inside the USRP X310 hardware. Each channel is exactly <strong>12.5 kHz wide</strong> when sampling at <strong>200 kS/s</strong>, which matches the PMR446/DMR channel spacing 1:1.
+      </p>
+
+      <div class="callout emerald">
+        <div class="callout-title">
+          <span>💡</span> What It Does in Plain English
+        </div>
+        <p>
+          One antenna receives the entire PMR446 band (446.0 - 446.2 MHz). The FPGA hardware simultaneously filters and separates all 16 walkie-talkie channels in real time, at 214 MHz clock speed, with <strong>zero CPU involvement</strong>. The host PC then receives 16 independent channel streams over a lightweight ZeroMQ socket and can decode digital voice on any or all of them.
+        </p>
+      </div>
+
+      <div class="grid-4" style="margin-top: 24px;">
+        <div class="stat-box">
+          <div class="stat-label">Channel Count</div>
+          <div class="stat-value">16</div>
+          <div class="stat-desc">M=16, 2x oversampled (D=8)</div>
+        </div>
+        <div class="stat-box emerald">
+          <div class="stat-label">Filter Taps</div>
+          <div class="stat-value">512</div>
+          <div class="stat-desc">32 taps/phase × 16 phases</div>
+        </div>
+        <div class="stat-box amber">
+          <div class="stat-label">Stopband Rejection</div>
+          <div class="stat-value">-26.3 dB</div>
+          <div class="stat-desc">Inter-channel adjacent isolation</div>
+        </div>
+        <div class="stat-box purple">
+          <div class="stat-label">Output FIFO</div>
+          <div class="stat-value">512 Deep</div>
+          <div class="stat-desc">BRAM backpressure-proof wrapper</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">⚡ Autonomous Self-Configuration</div>
+        <p>
+          Unlike legacy RFNoC channelizers, filter coefficients are permanently baked into on-chip Block ROM (512 words). At every FPGA reset or power-up, an internal hardware state machine autonomously reloads the filter in <strong>2.4 microseconds</strong>. No coefficients or channel masks need to be uploaded by host software!
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 2: HARDWARE SETUP -->
+    <section id="hardware-setup" class="card">
+      <h2 class="section-title"><span class="section-id">02</span> Hardware Setup</h2>
+      <div class="section-subtitle">Physical interconnects, RF antenna routing, and pre-flight link validation.</div>
+
+      <div class="diagram-container">
+        <div class="diagram-title"><span>📡</span> Physical Interconnect Topography</div>
+        <div class="ascii-art">
++-------------------------+         <span class="cyan">CAT6 Ethernet (1 GbE)</span>         +-------------------------+
+|     <span class="cyan">HP EliteBook</span>        |&lt;====================================&gt;|      <span class="emerald">USRP-2942</span>          |
+|     <span class="cyan">8570w Laptop</span>        |          Interface: enp0s25           |      <span class="emerald">(X310 Kintex-7)</span>    |
+|     IP: 192.168.10.1    |          Speed: 1000 Mb/s (MTU 1500)  |      IP: 192.168.10.2   |
++-------------------------+                                       +-------------------------+
+                                                                               |
+                                                                         <span class="amber">RF B — RX2 Port</span>
+                                                                         <span class="amber">[ 446 MHz ANTENNA ]</span>
+        </div>
+      </div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 24px 0 12px 0;">Pre-Flight Checklist Before Operation</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
+        Click items to mark them verified for your test session:
+      </p>
+
+      <ul class="checklist" id="preflight-checklist">
+        <li class="checklist-item" onclick="toggleCheck(this)">
+          <div class="custom-checkbox"></div>
+          <div class="checklist-content">
+            <div class="checklist-title">1. USRP Power Status</div>
+            <div class="checklist-desc">USRP power supply connected and turned ON. Front panel LED shows steady green.</div>
+          </div>
+        </li>
+        <li class="checklist-item" onclick="toggleCheck(this)">
+          <div class="custom-checkbox"></div>
+          <div class="checklist-content">
+            <div class="checklist-title">2. SFP+ Ethernet Link</div>
+            <div class="checklist-desc">CAT6 cable connected from USRP SFP+ Port 0 (1 GbE side) to laptop NIC <code style="color: var(--cyan);">enp0s25</code>.</div>
+          </div>
+        </li>
+        <li class="checklist-item" onclick="toggleCheck(this)">
+          <div class="custom-checkbox"></div>
+          <div class="checklist-content">
+            <div class="checklist-title">3. Antenna Connection</div>
+            <div class="checklist-desc">Tuned 446 MHz antenna securely fastened to daughterboard <strong>RF B</strong>, SMA port <strong>RX2</strong>.</div>
+          </div>
+        </li>
+        <li class="checklist-item" onclick="toggleCheck(this)">
+          <div class="custom-checkbox"></div>
+          <div class="checklist-content">
+            <div class="checklist-title">4. Host Laptop Power Profile</div>
+            <div class="checklist-desc">Laptop plugged into mains power. Linux system sleep, lid close suspend, and power-saving throttle are DISABLED.</div>
+          </div>
+        </li>
+      </ul>
+
+      <h3 style="font-size: 1.1rem; color: #fff; margin: 26px 0 10px 0;">Link Verification Commands</h3>
+
+      <div class="terminal-container">
+        <div class="terminal-header">
+          <div class="terminal-dots">
+            <span class="dot dot-red"></span>
+            <span class="dot dot-yellow"></span>
+            <span class="dot dot-green"></span>
+          </div>
+          <span class="terminal-title">Step 5: Verify Ethernet PHY Link</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body">
+          <code><span class="prompt">$</span>ethtool enp0s25 | grep -E "Speed|Link detected"</code>
+          <div class="cmd-comment"># MUST show: Speed: 1000Mb/s and Link detected: yes</div>
+        </div>
+      </div>
+
+      <div class="terminal-container">
+        <div class="terminal-header">
+          <div class="terminal-dots">
+            <span class="dot dot-red"></span>
+            <span class="dot dot-yellow"></span>
+            <span class="dot dot-green"></span>
+          </div>
+          <span class="terminal-title">Step 6: Verify ICMP Ping Latency</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body">
+          <code><span class="prompt">$</span>ping -c 3 192.168.10.2</code>
+          <div class="cmd-comment"># MUST show: 0% packet loss, round-trip avg &lt; 2.0 ms</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: SOFTWARE ENVIRONMENTS -->
+    <section id="software-environments" class="card">
+      <h2 class="section-title"><span class="section-id">03</span> Software Environments</h2>
+      <div class="section-subtitle">Strict dual-conda environment isolation architecture.</div>
+
+      <p style="margin-bottom: 16px;">
+        Two separate Conda environments exist because <strong>UHD 3.15</strong> (RFNoC legacy core) and <strong>UHD 4.1</strong> cannot coexist in the same Linux process due to conflicting Boost ABIs and FPGA compatibility numbers.
+      </p>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Environment</th>
+              <th>UHD Version</th>
+              <th>GNU Radio</th>
+              <th>Python</th>
+              <th>Assigned Responsibilities & Binaries</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-cyan">rfnoc3</span></td>
+              <td class="mono">3.15.0.0</td>
+              <td class="mono">3.8.5.0</td>
+              <td class="mono">3.11</td>
+              <td><strong>Owns the USRP hardware.</strong> Runs C++ binaries: <code style="color: var(--cyan);">rx_channelize</code>, <code style="color: var(--cyan);">chan_regs</code>, <code style="color: var(--cyan);">stage3_loopback</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-emerald">sdr_env</span></td>
+              <td class="mono">4.1.0.0</td>
+              <td class="mono">3.10.1.1</td>
+              <td class="mono">3.9</td>
+              <td><strong>Processes audio & voice.</strong> Runs GNU Radio 3.10 GUI decoder with Digital Speech Decoder (DSD) AMBE+2 mbelib blocks.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout rose">
+        <div class="callout-title">⚠️ STRICT ISOLATION DIRECTIVE</div>
+        <p>
+          <strong>NEVER</strong> activate one environment on top of the other in the same shell session. Always launch separate bash terminal windows (Terminal 1 for <code style="color: var(--rose);">rfnoc3</code>, Terminal 2 for <code style="color: var(--emerald);">sdr_env</code>).
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="terminal-container">
+          <div class="terminal-header">
+            <div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+            <span class="terminal-title">Terminal 1: Activate rfnoc3</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <div class="terminal-body">
+            <code><span class="prompt">$</span>source ~/miniconda3/etc/profile.d/conda.sh
+<span class="prompt">$</span>conda activate rfnoc3</code>
+          </div>
+        </div>
+
+        <div class="terminal-container">
+          <div class="terminal-header">
+            <div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+            <span class="terminal-title">Terminal 2: Activate sdr_env</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <div class="terminal-body">
+            <code><span class="prompt">$</span>source ~/miniconda3/etc/profile.d/conda.sh
+<span class="prompt">$</span>conda activate sdr_env</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: ARCHITECTURE EXPLAINED -->
+    <section id="architecture-explained" class="card">
+      <h2 class="section-title"><span class="section-id">04</span> Architecture Explained</h2>
+      <div class="section-subtitle">Bridging UHD 3.15 RFNoC hardware to GNU Radio 3.10 DSD voice synthesis.</div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin-bottom: 12px;">Why Two Processes?</h3>
+      <p style="margin-bottom: 16px;">
+        The FPGA bitstream was compiled for <strong>RFNoC 3.15</strong> (FPGA compat major <code style="color: var(--cyan);">0x24</code>). UHD 4.1 expects compat major <code style="color: var(--rose);">0x26</code> and will reject the board if queried directly. Conversely, the open-source DSD (Digital Speech Decoder) DMR block only works reliably in <strong>GNU Radio 3.10</strong> (which depends on UHD 4.1).
+      </p>
+
+      <div class="diagram-container">
+        <div class="diagram-title"><span>🔄</span> ZeroMQ Inter-Process Bridge Topography</div>
+        <div class="ascii-art">
+<span class="cyan">Terminal 1: Conda [rfnoc3]</span>                              <span class="emerald">Terminal 2: Conda [sdr_env]</span>
++-------------------------------------+                +-------------------------------------+
+|        <span class="cyan">rx_channelize (C++)</span>          |  <span class="amber">ZMQ PUB/SUB</span>   |      <span class="emerald">chan16_voice_decoder_dsd</span>       |
+|                                     |  <span class="amber">tcp://*:5555</span>  |      <span class="emerald">(GNU Radio 3.10 Flowgraph)</span>     |
+|  • Claims USRP HW at 192.168.10.2   |==============&gt; |                                     |
+|  • Tunes RF B Radio_1 (446.10625M)  |   Interleaved  |  • 16x Real-time Spectrum Waterfall |
+|  • Configures DDC decimation        |   16-ch fc32   |  • GUI Channel Selector dropdown    |
+|  • Streams raw samples from core    |   IQ stream    |  • DSD AMBE+2 Vocoder Synthesizer   |
+|  • Flushes output to ZMQ socket     |                |  • PulseAudio ALSA Speaker Sink     |
++-------------------------------------+                +-------------------------------------+
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <div class="callout-title">⚠️ Why GNU Radio Cannot Talk to the Channelizer Directly</div>
+        <p>
+          GNU Radio's native <code style="color: var(--amber);">UHD: USRP Source</code> block relies on the <code style="color: var(--amber);">multi_usrp</code> legacy API, which strictly enforces a matching symmetric topology of Radios, DDCs, and DUCs. Our custom FPGA image houses <strong>2 Radios, 1 DDC, 1 DUC, and 1 Channelizer</strong>. Invoking <code style="color: var(--amber);">multi_usrp</code> causes UHD to throw a fatal topology exception. Furthermore, <code style="color: var(--amber);">pfbchannelizer_0</code> has no GNU Radio companion block controller; it requires raw 64-bit RFNoC register peek/poke access implemented in our C++ driver.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 5: FPGA CORE - WHAT IS BAKED IN -->
+    <section id="fpga-core" class="card">
+      <h2 class="section-title"><span class="section-id">05</span> FPGA Core — What Is Baked In</h2>
+      <div class="section-subtitle">Silicon modifications, autonomous coefficient loaders, and backpressure safeguards.</div>
+
+      <div class="grid-2">
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 20px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
+          <h4 style="color: var(--cyan); margin-bottom: 10px; font-family: var(--font-heading); font-size: 1.1rem;">
+            1. Self-Configuring Filter Taps
+          </h4>
+          <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.6;">
+            All <strong>512 filter coefficients</strong> (16 phases × 32 taps, 25-bit signed precision) are permanently baked into on-chip Block ROM in <code style="color: var(--cyan);">pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom.v</code>.
+          </p>
+          <ul style="margin: 12px 0 0 18px; font-size: 0.85rem; color: var(--text-main);">
+            <li>Internal state machine (<code style="color: var(--purple);">mem_ctrl</code>) sweeps ROM addresses 0 through 510 on reset.</li>
+            <li>Each coefficient is automatically transferred into PFB RAM.</li>
+            <li>Load time: 512 cycles @ 214.286 MHz = <strong>2.389 microseconds</strong>.</li>
+            <li>Zero host software intervention or tap files required.</li>
+          </ul>
+        </div>
+
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 20px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
+          <h4 style="color: var(--emerald); margin-bottom: 10px; font-family: var(--font-heading); font-size: 1.1rem;">
+            2. Self-Configuring Channel Mask
+          </h4>
+          <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.6;">
+            The downselection register <code style="color: var(--emerald);">select_reg</code> in <code style="color: var(--emerald);">downselect_2048.v</code> resets by default to <code style="color: var(--emerald);">16'hFFFF</code> (all 16 channels activated).
+          </p>
+          <ul style="margin: 12px 0 0 18px; font-size: 0.85rem; color: var(--text-main);">
+            <li><code style="color: var(--emerald);">load_done</code> resets HIGH immediately (<code style="color: var(--emerald);">1'b1</code>).</li>
+            <li>Streams all 16 channels instantly without host configuration.</li>
+            <li>Eliminates host mask synchronization race conditions.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 24px 0 10px 0;">3. Backpressure Protection (chan_top_2x_gated.v)</h3>
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px;">
+        To eliminate commutator stall deadlocks and pointer lapping, the core is shielded by our custom backpressure wrapper:
+      </p>
+
+      <div class="grid-3">
+        <div class="stat-box">
+          <div class="stat-label">Commutator Protection</div>
+          <div class="stat-value" style="font-size: 1.3rem; color: var(--cyan);">TREADY = 1'b1</div>
+          <div class="stat-desc">m_axis_tready tied permanently HIGH so commutator never stalls mid-sweep.</div>
+        </div>
+        <div class="stat-box emerald">
+          <div class="stat-label">Synchronous FIFO</div>
+          <div class="stat-value" style="font-size: 1.3rem; color: var(--emerald);">512 Words</div>
+          <div class="stat-desc">Thresholds: HIGH_THRESH=256, LOW_THRESH=64 with <code style="color: var(--emerald);">if (wr_en)</code> guard.</div>
+        </div>
+        <div class="stat-box amber">
+          <div class="stat-label">Sticky Diagnostic</div>
+          <div class="stat-value" style="font-size: 1.3rem; color: var(--amber);">RB_OVERFLOW</div>
+          <div class="stat-desc">Register 141 latches HIGH if FIFO ever saturated; reset on power cycle.</div>
+        </div>
+      </div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 26px 0 12px 0;">4. Hardwired Architectural Parameters</h3>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>RTL Parameter</th>
+              <th>Verilog Literal</th>
+              <th>Physical Function & Bus Timing Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">fft_size_s</code></td>
+              <td class="mono">12'd16</td>
+              <td>16-point FFT pipeline depth (hardwired, runtime reconfig disabled).</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--emerald);">nfft</code></td>
+              <td class="mono">5'b00100</td>
+              <td>log2(16) = 4 bit binary shift exponent for butterfly scaling.</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--amber);">payload_length_s</code></td>
+              <td class="mono">16'd352</td>
+              <td>16 channels × 22 sweeps = 352 complex samples (1,408 bytes). Precisely fits 1,500-byte Ethernet MTU without fragmentation!</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 6: FLASHING THE BITSTREAM -->
+    <section id="flashing-bitstream" class="card">
+      <h2 class="section-title"><span class="section-id">06</span> Flashing the Bitstream</h2>
+      <div class="section-subtitle">Safe in-system SPI flash programming for X310 Kintex-7 FPGA.</div>
+
+      <div class="callout rose">
+        <div class="callout-title">🚨 CRITICAL RULE: FLASH .BIN ONLY</div>
+        <p>
+          Always flash the <strong>.bin</strong> file, <strong>NEVER the .bit file</strong>. Loading a .bit file through <code style="color: var(--rose);">uhd_image_loader</code> reports success but fails SPI sector boundaries, causing the X310 to silently fall back to factory ROM on reboot.
+        </p>
+      </div>
+
+      <div class="terminal-container">
+        <div class="terminal-header">
+          <div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+          <span class="terminal-title">Flash 1:16 Production Bitstream</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body">
+          <code><span class="prompt">$</span>source ~/miniconda3/etc/profile.d/conda.sh
+<span class="prompt">$</span>conda activate rfnoc3
+<span class="prompt">$</span>uhd_image_loader --args="type=x300,addr=192.168.10.2,fpga=HG" \
+    --fpga-path=/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build/usrp_x310_fpga_RFNOC_HG.bin</code>
+        </div>
+      </div>
+
+      <div class="callout emerald">
+        <div class="callout-title">✅ Expected Flasher Output</div>
+        <pre style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--emerald); margin-top: 6px;">
+-- Loading HG FPGA image: 100% (121/121 sectors)
+-- Finalizing image load...successful.
+        </pre>
+      </div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 24px 0 12px 0;">Mandatory Power-Cycle Sequence</h3>
+      <ol style="margin-left: 20px; line-height: 1.8; color: var(--text-muted); font-size: 0.92rem;">
+        <li>Flip the USRP rear power toggle to <strong>OFF</strong>.</li>
+        <li>Wait a full <strong>10 seconds</strong> for internal capacitor discharge.</li>
+        <li>Flip the USRP power switch to <strong>ON</strong>.</li>
+        <li>Wait <strong>45 to 60 seconds</strong> for FPGA SPI boot and 1 GbE autonegotiation.</li>
+      </ol>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 26px 0 12px 0;">Hardware Readback Discriminators</h3>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+        Run <code style="color: var(--cyan);">cd /home/avgarde/MyAV && ./chan_regs</code> to definitively verify the active silicon core:
+      </p>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Register</th>
+              <th>Address</th>
+              <th>Old 2048 Core</th>
+              <th>New 1:16 Core (PASS)</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">RB_NUM_TAPS</code></td>
+              <td class="mono">128</td>
+              <td class="mono" style="color: var(--rose);">65536</td>
+              <td class="mono" style="color: var(--emerald); font-weight: 700;">512</td>
+              <td>ROM size confirmed downsized to 16×32 taps.</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">RB_FFT_MAX</code></td>
+              <td class="mono">137</td>
+              <td class="mono" style="color: var(--rose);">2048</td>
+              <td class="mono" style="color: var(--emerald); font-weight: 700;">16</td>
+              <td>FFT engine confirmed locked to M=16 points.</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">RB_OVERFLOW</code></td>
+              <td class="mono">141</td>
+              <td class="mono" style="color: var(--text-dim);">0xBADC0DE</td>
+              <td class="mono" style="color: var(--emerald); font-weight: 700;">0</td>
+              <td>Gated output FIFO active with zero dropouts.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 7: VALIDATION PROCEDURE -->
+    <section id="validation-procedure" class="card">
+      <h2 class="section-title"><span class="section-id">07</span> Validation Procedure</h2>
+      <div class="section-subtitle">Multi-stage qualification gates from host register checks to live RF streaming.</div>
+
+      <div class="grid-3">
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3);">
+          <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--cyan); text-transform: uppercase;">Phase 3: Register Audit</div>
+          <h4 style="color: #fff; margin: 6px 0 10px 0;">Bus Peek / Poke</h4>
+          <div class="terminal-container" style="margin: 0 0 10px 0;">
+            <div class="terminal-body" style="padding: 10px;">
+              <code><span class="prompt">$</span>cd /home/avgarde/MyAV
+<span class="prompt">$</span>./chan_regs</code>
+            </div>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--emerald);">✓ All 9 checks must report PASS.</p>
+        </div>
+
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3);">
+          <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--emerald); text-transform: uppercase;">Phase 4: Host Loopback</div>
+          <h4 style="color: #fff; margin: 6px 0 10px 0;">Synthetic Waveform</h4>
+          <div class="terminal-container" style="margin: 0 0 10px 0;">
+            <div class="terminal-body" style="padding: 10px;">
+              <code><span class="prompt">$</span>./stage3_loopback
+<span class="prompt">$</span>python3 validate_stage3.py</code>
+            </div>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--emerald);">✓ Ratio out/in: 1.9995 (2x core).</p>
+        </div>
+
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.3);">
+          <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--amber); text-transform: uppercase;">Phase 5: Live RF Soak</div>
+          <h4 style="color: #fff; margin: 6px 0 10px 0;">OTA Antenna Test</h4>
+          <div class="terminal-container" style="margin: 0 0 10px 0;">
+            <div class="terminal-body" style="padding: 10px;">
+              <code><span class="prompt">$</span>./rx_channelize --secs 30</code>
+            </div>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--emerald);">✓ Overflows: 0, Timeouts: 0.</p>
+        </div>
+      </div>
+
+      <div class="terminal-container" style="margin-top: 20px;">
+        <div class="terminal-header">
+          <div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+          <span class="terminal-title">Full Phase 5 Live RF Validation Command</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body">
+          <code><span class="prompt">$</span>cd /home/avgarde/MyAV
+<span class="prompt">$</span>./rx_channelize --freq 446.10625e6 --gain 30 --rate 200e3 --secs 30 \
+    --out rx_live.bin --zmq tcp://127.0.0.1:5555</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8: LIVE RF OPERATION -->
+    <section id="live-rf-operation" class="card">
+      <h2 class="section-title"><span class="section-id">08</span> Live RF Operation</h2>
+      <div class="section-subtitle">Tuning the hardware receiver and launching the real-time sample streamer.</div>
+
+      <p style="margin-bottom: 16px;">
+        Execute the primary streaming binary inside <strong>Terminal 1</strong> under <code style="color: var(--cyan);">conda activate rfnoc3</code>:
+      </p>
+
+      <div class="terminal-container">
+        <div class="terminal-header">
+          <div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+          <span class="terminal-title">Terminal 1: Start 1:16 Channelizer Publisher</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body">
+          <code><span class="prompt">$</span>source ~/miniconda3/etc/profile.d/conda.sh
+<span class="prompt">$</span>conda activate rfnoc3
+<span class="prompt">$</span>cd /home/avgarde/MyAV
+<span class="prompt">$</span>./rx_channelize --freq 446.10625e6 --gain 30 --rate 200e3 --secs 0 \
+    --zmq tcp://127.0.0.1:5555</code>
+        </div>
+      </div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 24px 0 12px 0;">Command Parameters Breakdown</h3>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>CLI Argument</th>
+              <th>Configured Value</th>
+              <th>Physical Operation & RF Significance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">--freq</code></td>
+              <td class="mono">446.10625e6</td>
+              <td>Centers the RF front-end directly at PMR446 Channel 9 (exact center of the 446.0 - 446.2 MHz band).</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">--gain</code></td>
+              <td class="mono">30</td>
+              <td>Sets the analog receiver LNA gain to 30 dB. Increase to 38 dB for distant hand-held radios.</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">--rate</code></td>
+              <td class="mono">200e3</td>
+              <td>200 kS/s sampling rate: 200 kHz / 16 channels = <strong>exactly 12.5 kHz per channel</strong> (1:1 PMR446 spacing).</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">--secs</code></td>
+              <td class="mono">0</td>
+              <td>Infinite continuous capture loop until user stops with <kbd>Ctrl+C</kbd>.</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">--zmq</code></td>
+              <td class="mono">tcp://127.0.0.1:5555</td>
+              <td>Publishes zero-copy interleaved complex float (fc32) samples for the GNU Radio GUI.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout rose">
+        <div class="callout-title">⛔ DO NOT PASS --TAPS TO RX_CHANNELIZE</div>
+        <p>
+          The hardware staging ROM was downsized to 512 words (9-bit address bus). If you pass <code style="color: var(--rose);">--taps</code> with the legacy 65,536-word tap file, the write pointer wraps 128 times, corrupting the baked filter coefficients. Leave taps untouched; the core self-configures automatically!
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 9: DMR VOICE DECODING -->
+    <section id="dmr-voice-decoding" class="card">
+      <h2 class="section-title"><span class="section-id">09</span> DMR Voice Decoding & Channel Matrix</h2>
+      <div class="section-subtitle">Real-time digital AMBE+2 speech extraction and interactive frequency-to-bin lookup.</div>
+
+      <div class="terminal-container">
+        <div class="terminal-header">
+          <div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+          <span class="terminal-title">Terminal 2: Launch GNU Radio DMR Voice Decoder</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body">
+          <code><span class="prompt">$</span>source ~/miniconda3/etc/profile.d/conda.sh
+<span class="prompt">$</span>conda activate sdr_env
+<span class="prompt">$</span>cd /home/avgarde/MyAV
+<span class="prompt">$</span>python3 chan16_voice_decoder_dsd.py</code>
+          <div class="cmd-comment"># Or visual editor: gnuradio-companion chan16_voice_decoder_dsd.grc</div>
+        </div>
+      </div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 26px 0 12px 0;">Interactive PMR446 Frequency & Bin Matrix</h3>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 12px;">
+        Click any channel below to instantly inspect its RF frequency, baseband offset, and FPGA channelizer bin output index:
+      </p>
+
+      <!-- Clickable Channel Grid -->
+      <div class="channel-matrix-grid" id="chan-grid">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Channel Inspector Card -->
+      <div class="chan-detail-box" id="chan-detail">
+        <div>
+          <div class="stat-label">Selected Channel</div>
+          <div id="det-chan" class="stat-value" style="font-size: 1.5rem; color: #fff;">PMR Ch 1</div>
+        </div>
+        <div>
+          <div class="stat-label">RF Center Frequency</div>
+          <div id="det-freq" class="stat-value" style="font-size: 1.5rem; color: var(--cyan);">446.00625 MHz</div>
+        </div>
+        <div>
+          <div class="stat-label">Channelizer Output Index</div>
+          <div id="det-index" class="stat-value" style="font-size: 1.5rem; color: var(--emerald);">Bin #8</div>
+        </div>
+        <div>
+          <div class="stat-label">Baseband Offset</div>
+          <div id="det-offset" class="stat-value" style="font-size: 1.5rem; color: var(--purple);">-100.0 kHz</div>
+        </div>
+      </div>
+
+      <div class="table-container" style="margin-top: 24px;">
+        <table id="pmr-table">
+          <thead>
+            <tr>
+              <th>PMR Channel</th>
+              <th>RF Frequency (MHz)</th>
+              <th>Baseband Offset</th>
+              <th>Channelizer Output Index</th>
+              <th>Demodulator Status / Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-ch="1"><td><strong>Ch 1</strong></td><td class="mono">446.00625</td><td class="mono">-100.00 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">8</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="2"><td><strong>Ch 2</strong></td><td class="mono">446.01875</td><td class="mono">-87.50 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">9</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="3"><td><strong>Ch 3</strong></td><td class="mono">446.03125</td><td class="mono">-75.00 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">10</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="4"><td><strong>Ch 4</strong></td><td class="mono">446.04375</td><td class="mono">-62.50 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">11</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="5"><td><strong>Ch 5</strong></td><td class="mono">446.05625</td><td class="mono">-50.00 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">12</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="6"><td><strong>Ch 6</strong></td><td class="mono">446.06875</td><td class="mono">-37.50 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">13</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="7"><td><strong>Ch 7</strong></td><td class="mono">446.08125</td><td class="mono">-25.00 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">14</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="8"><td><strong>Ch 8</strong></td><td class="mono">446.09375</td><td class="mono">-12.50 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">15</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="9" style="background: rgba(245, 158, 11, 0.08);"><td style="color: var(--amber); font-weight: 700;">Ch 9 (DC)</td><td class="mono">446.10625</td><td class="mono">0.00 kHz</td><td class="mono" style="color: var(--amber); font-weight: 700;">0</td><td><span class="badge badge-amber">DC BIN</span> Front-end LO carrier leakage centered here.</td></tr>
+            <tr data-ch="10"><td><strong>Ch 10</strong></td><td class="mono">446.11875</td><td class="mono">+12.50 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">1</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="11"><td><strong>Ch 11</strong></td><td class="mono">446.13125</td><td class="mono">+25.00 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">2</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="12"><td><strong>Ch 12</strong></td><td class="mono">446.14375</td><td class="mono">+37.50 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">3</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="13"><td><strong>Ch 13</strong></td><td class="mono">446.15625</td><td class="mono">+50.00 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">4</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="14"><td><strong>Ch 14</strong></td><td class="mono">446.16875</td><td class="mono">+62.50 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">5</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="15"><td><strong>Ch 15</strong></td><td class="mono">446.18125</td><td class="mono">+75.00 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">6</td><td>Standard Narrowband PMR/DMR</td></tr>
+            <tr data-ch="16"><td><strong>Ch 16</strong></td><td class="mono">446.19375</td><td class="mono">+87.50 kHz</td><td class="mono" style="color: var(--emerald); font-weight: 700;">7</td><td>Standard Narrowband PMR/DMR</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 10: KEY REGISTER MAP -->
+    <section id="key-register-map" class="card">
+      <h2 class="section-title"><span class="section-id">10</span> Key Register Map</h2>
+      <div class="section-subtitle">64-bit RFNoC address space on NoC block 0/pfbchannelizer_0.</div>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterRegs('all', this)">All Registers</button>
+        <button class="filter-btn" onclick="filterRegs('read', this)">Read Only</button>
+        <button class="filter-btn" onclick="filterRegs('write', this)">Write Only</button>
+        <button class="filter-btn" onclick="filterRegs('rw', this)">Read / Write (R/W)</button>
+      </div>
+
+      <div class="table-container">
+        <table id="reg-table">
+          <thead>
+            <tr>
+              <th>Register Mnemonic</th>
+              <th>Address (Dec)</th>
+              <th>Access</th>
+              <th>1:16 Baked Value / Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-type="read">
+              <td><code class="mono" style="color: var(--cyan); font-weight: 700;">RB_NUM_TAPS</code></td>
+              <td class="mono">128</td>
+              <td><span class="badge badge-cyan">READ</span></td>
+              <td>Total coefficient words in staging ROM. Reads <strong>512</strong> for 1:16 core (was 65536 in old 2048 core).</td>
+            </tr>
+            <tr data-type="rw">
+              <td><code class="mono" style="color: var(--purple);">SR_FFT_SIZE / RB_FFT_SIZE</code></td>
+              <td class="mono">129</td>
+              <td><span class="badge badge-purple">R/W</span></td>
+              <td>FFT size parameter. Hardwired to <strong>16</strong> in RTL logic.</td>
+            </tr>
+            <tr data-type="rw">
+              <td><code class="mono" style="color: var(--purple);">SR_AVG_LEN / RB_AVG_LEN</code></td>
+              <td class="mono">130</td>
+              <td><span class="badge badge-purple">R/W</span></td>
+              <td>Channel power averaging length accumulator.</td>
+            </tr>
+            <tr data-type="write">
+              <td><code class="mono" style="color: var(--amber);">SR_RELOAD</code></td>
+              <td class="mono">131</td>
+              <td><span class="badge badge-amber">WRITE</span></td>
+              <td>Host PFB coefficient reload input stream port.</td>
+            </tr>
+            <tr data-type="write">
+              <td><code class="mono" style="color: var(--amber);">SR_RELOAD_LAST</code></td>
+              <td class="mono">132</td>
+              <td><span class="badge badge-amber">WRITE</span></td>
+              <td>Last tap reload word; asserts internal AXI <code class="mono">tlast</code>.</td>
+            </tr>
+            <tr data-type="write">
+              <td><code class="mono" style="color: var(--amber);">SR_MASK_RELOAD</code></td>
+              <td class="mono">133</td>
+              <td><span class="badge badge-amber">WRITE</span></td>
+              <td>Bitmask reload word for selective channel drop.</td>
+            </tr>
+            <tr data-type="write">
+              <td><code class="mono" style="color: var(--amber);">SR_MASK_RELOAD_LAST</code></td>
+              <td class="mono">134</td>
+              <td><span class="badge badge-amber">WRITE</span></td>
+              <td>Last mask reload word; triggers hardware <code class="mono">load_done</code>.</td>
+            </tr>
+            <tr data-type="rw">
+              <td><code class="mono" style="color: var(--purple);">SR_PKT_SIZE / RB_PKT_SIZE</code></td>
+              <td class="mono">135</td>
+              <td><span class="badge badge-purple">R/W</span></td>
+              <td>Packet size in samples. Hardwired to <strong>352</strong> (fits MTU 1500).</td>
+            </tr>
+            <tr data-type="read">
+              <td><code class="mono" style="color: var(--cyan); font-weight: 700;">RB_FFT_MAX</code></td>
+              <td class="mono">137</td>
+              <td><span class="badge badge-cyan">READ</span></td>
+              <td>Maximum supported FFT transform size. Reads <strong>16</strong> (was 2048).</td>
+            </tr>
+            <tr data-type="read">
+              <td><code class="mono" style="color: var(--cyan);">RB_PFB_MSB</code></td>
+              <td class="mono">138</td>
+              <td><span class="badge badge-cyan">READ</span></td>
+              <td>PFB internal mantissa MSB bit slice position (reads 39).</td>
+            </tr>
+            <tr data-type="read">
+              <td><code class="mono" style="color: var(--cyan);">RB_FIL_K</code></td>
+              <td class="mono">139</td>
+              <td><span class="badge badge-cyan">READ</span></td>
+              <td>Filter gain normalization scaling constant.</td>
+            </tr>
+            <tr data-type="read">
+              <td><code class="mono" style="color: var(--cyan);">RB_FIL_OFFSET</code></td>
+              <td class="mono">140</td>
+              <td><span class="badge badge-cyan">READ</span></td>
+              <td>Filter round-off arithmetic offset constant.</td>
+            </tr>
+            <tr data-type="read">
+              <td><code class="mono" style="color: var(--emerald); font-weight: 700;">RB_OVERFLOW</code></td>
+              <td class="mono">141</td>
+              <td><span class="badge badge-emerald">READ</span></td>
+              <td>Sticky FIFO overflow flag: <strong>0 = OK</strong>, <strong>1 = Overflow occurred</strong>. Latches until power cycle.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 11: RESOURCE UTILIZATION -->
+    <section id="resource-utilization" class="card">
+      <h2 class="section-title"><span class="section-id">11</span> Resource Utilization</h2>
+      <div class="section-subtitle">FPGA floorplan occupancy and timing closure report on Xilinx Kintex-7 XC7K410T.</div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin-bottom: 14px;">Full Chip Silicon Budget (DDC + DUC + 1 Channelizer)</h3>
+
+      <div class="resource-bar-wrapper">
+        <div class="resource-meta">
+          <span class="resource-name">Block RAM Tiles (RAMB36 / RAMB18)</span>
+          <span class="resource-stat">368 / 795 (46.29%)</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill fill-cyan" style="width: 46.29%;"></div>
+        </div>
+      </div>
+
+      <div class="resource-bar-wrapper">
+        <div class="resource-meta">
+          <span class="resource-name">Slice LUTs</span>
+          <span class="resource-stat">106,276 / 254,200 (41.81%)</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill fill-emerald" style="width: 41.81%;"></div>
+        </div>
+      </div>
+
+      <div class="resource-bar-wrapper">
+        <div class="resource-meta">
+          <span class="resource-name">DSP48E1 Multipliers</span>
+          <span class="resource-stat">305 / 840 (36.31%)</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill fill-amber" style="width: 36.31%;"></div>
+        </div>
+      </div>
+
+      <div class="resource-bar-wrapper">
+        <div class="resource-meta">
+          <span class="resource-name">Slice Registers</span>
+          <span class="resource-stat">152,267 / 508,400 (29.95%)</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill fill-purple" style="width: 29.95%;"></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 24px;">
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
+          <h4 style="color: var(--cyan); margin-bottom: 10px;">Single 1:16 Core Footprint</h4>
+          <ul style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.8; list-style: none;">
+            <li>🔹 <strong>Block RAM:</strong> 49 tiles (11 RAMB36 + 76 RAMB18)</li>
+            <li>🔹 <strong>DSP48E1 Slices:</strong> 75 blocks</li>
+            <li>🔹 <strong>Logic LUTs:</strong> ~14,000 cells</li>
+          </ul>
+        </div>
+
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
+          <h4 style="color: var(--emerald); margin-bottom: 10px;">Quad-Instance Scaling Feasibility</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;">
+            Instantiating 4 channelizer engines requires 196 BRAM (4×49) + 319 base = <strong>515 total tiles (64.78%)</strong>, leaving <strong>280 BRAMs completely free</strong> for custom filters.
+          </p>
+        </div>
+      </div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 26px 0 12px 0;">Static Timing Closure Analysis</h3>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Clock Domain</th>
+              <th>Frequency</th>
+              <th>Setup Slack (WNS)</th>
+              <th>Hold Slack (WHS)</th>
+              <th>Timing Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">bus_clk</code> (AXI Crossbar)</td>
+              <td class="mono">187.500 MHz</td>
+              <td class="mono" style="color: var(--emerald); font-weight: 700;">+0.172 ns</td>
+              <td class="mono" style="color: var(--emerald);">+0.045 ns</td>
+              <td><span class="badge badge-emerald">MET</span></td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--emerald);">ce_clk</code> (DSP PFB Core)</td>
+              <td class="mono">214.286 MHz</td>
+              <td class="mono" style="color: var(--emerald); font-weight: 700;">+0.142 ns</td>
+              <td class="mono" style="color: var(--emerald);">+0.038 ns</td>
+              <td><span class="badge badge-emerald">MET</span></td>
+            </tr>
+            <tr>
+              <td><strong>Failing Endpoints</strong></td>
+              <td class="mono">0 of 477,590</td>
+              <td colspan="2" class="mono" style="color: var(--cyan); font-weight: 700;">Zero Timing Violations</td>
+              <td><span class="badge badge-cyan">CLEAN</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 12: CRITICAL RULES -->
+    <section id="critical-rules" class="card">
+      <h2 class="section-title"><span class="section-id">12</span> Critical Rules (Do Not Violate)</h2>
+      <div class="section-subtitle">Mandatory operational laws to prevent silicon fallback, bus crashes, and memory corruption.</div>
+
+      <div class="callout rose" style="border-left-width: 6px;">
+        <div class="callout-title" style="font-size: 1rem; color: #fecdd3;">RULE 1: FLASH .BIN ONLY — NEVER .BIT</div>
+        <p>The <code style="color: #fecdd3;">.bit</code> file will appear to program cleanly, but the FPGA falls back to the factory safe image on the subsequent boot. Always provide the full path to the <code style="color: #fecdd3;">.bin</code> image. (Reference: Correction C9)</p>
+      </div>
+
+      <div class="callout rose" style="border-left-width: 6px;">
+        <div class="callout-title" style="font-size: 1rem; color: #fecdd3;">RULE 2: NEVER PASS --TAPS TO RX_CHANNELIZE</div>
+        <p>The staging ROM is architected for 512 words (9-bit address). Providing the obsolete 65,536-word tap file wraps the hardware pointer 128 times, overwriting and corrupting the baked M=16 taps.</p>
+      </div>
+
+      <div class="callout rose" style="border-left-width: 6px;">
+        <div class="callout-title" style="font-size: 1rem; color: #fecdd3;">RULE 3: NEVER MIX RFNOC3 AND SDR_ENV IN ONE TERMINAL</div>
+        <p>UHD 3.15 and UHD 4.1 utilize conflicting Boost ABIs and divergent FPGA compatibility numbers. Mixing environments in a single shell induces fatal segmentation faults.</p>
+      </div>
+
+      <div class="callout rose" style="border-left-width: 6px;">
+        <div class="callout-title" style="font-size: 1rem; color: #fecdd3;">RULE 4: ONLY ONE UHD PROCESS CLAIMING DEVICE AT A TIME</div>
+        <p>Two simultaneous processes attempting to claim the USRP X310 over 1 GbE corrupts the internal hardware claim register at offset <code style="color: #fecdd3;">0x6014</code>, requiring a hard power cycle.</p>
+      </div>
+
+      <div class="callout rose" style="border-left-width: 6px;">
+        <div class="callout-title" style="font-size: 1rem; color: #fecdd3;">RULE 5: MANDATORY POWER CYCLE AFTER FLASHING</div>
+        <p>The Xilinx Kintex-7 only reads the primary SPI configuration flash during cold power-on reset. Skipping the power cycle leaves the previous image active in SRAM.</p>
+      </div>
+
+      <div class="callout rose" style="border-left-width: 6px;">
+        <div class="callout-title" style="font-size: 1rem; color: #fecdd3;">RULE 6: KEEP RFNOC_STUBS.V EXCLUDED FROM BUILD</div>
+        <p>If accidentally linked during Vivado synthesis, <code style="color: #fecdd3;">rfnoc_stubs.v</code> silently shadows <code style="color: #fecdd3;">noc_shell</code> and <code style="color: #fecdd3;">axi_wrapper</code>, producing an image that flashes and enumerates but transfers zero IQ data. (Reference: Correction C6)</p>
+      </div>
+    </section>
+
+    <!-- SECTION 13: TROUBLESHOOTING -->
+    <section id="troubleshooting" class="card">
+      <h2 class="section-title"><span class="section-id">13</span> Troubleshooting</h2>
+      <div class="section-subtitle">Diagnostic runbook for anomalous hardware and network conditions.</div>
+
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px 22px; border-radius: 8px; border-left: 4px solid var(--amber);">
+          <h4 style="color: #fff; margin-bottom: 6px;">Issue: <code style="color: var(--amber);">rx_channelize shows overflows: N (N &gt; 0)</code></h4>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 8px;">
+            The host kernel socket buffer is falling behind the 200 kS/s channelized stream.
+          </p>
+          <div class="terminal-container" style="margin: 6px 0;">
+            <div class="terminal-body" style="padding: 10px;">
+              <code><span class="prompt">$</span>sudo sysctl -w net.core.rmem_max=50000000</code>
+            </div>
+          </div>
+          <p style="font-size: 0.82rem; color: var(--text-dim);">Also ensure NIC is negotiated to 1000 Mb/s (not 100 Mb/s) and close heavy background processes.</p>
+        </div>
+
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px 22px; border-radius: 8px; border-left: 4px solid var(--rose);">
+          <h4 style="color: #fff; margin-bottom: 6px;">Issue: <code style="color: var(--rose);">chan_regs shows RB_NUM_TAPS = 65536 after flashing</code></h4>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            The FPGA fell back to the factory safe image. Verify that you pointed <code style="color: var(--rose);">uhd_image_loader</code> to the <code style="color: var(--rose);">.bin</code> file (not <code style="color: var(--rose);">.bit</code>), execute a complete 10-second power cycle, and wait 60 seconds.
+          </p>
+        </div>
+
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px 22px; border-radius: 8px; border-left: 4px solid var(--cyan);">
+          <h4 style="color: #fff; margin-bottom: 6px;">Issue: <code style="color: var(--cyan);">rx_channelize exits immediately: no samples via streamer</code></h4>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 8px;">
+            The RFNoC crossbar route connection failed. Probe device enumeration:
+          </p>
+          <div class="terminal-container" style="margin: 6px 0;">
+            <div class="terminal-body" style="padding: 10px;">
+              <code><span class="prompt">$</span>uhd_usrp_probe --args="addr=192.168.10.2" | grep pfbchannelizer</code>
+            </div>
+          </div>
+        </div>
+
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px 22px; border-radius: 8px; border-left: 4px solid var(--purple);">
+          <h4 style="color: #fff; margin-bottom: 6px;">Issue: <code style="color: var(--purple);">GNU Radio GUI displays flat noise floor across all 16 channels</code></h4>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            Ensure Terminal 1 (<code style="color: var(--purple);">rx_channelize</code>) is active and transmitting. The ZeroMQ subscriber block defaults to noise if the upstream publisher is disconnected.
+          </p>
+        </div>
+
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px 22px; border-radius: 8px; border-left: 4px solid var(--rose);">
+          <h4 style="color: #fff; margin-bottom: 6px;">Issue: <code style="color: var(--rose);">Error: cannot open mask file</code></h4>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 8px;">
+            You are launching an obsolete <code style="color: var(--rose);">rx_channelize</code> binary. Recompile the updated driver:
+          </p>
+          <div class="terminal-container" style="margin: 6px 0;">
+            <div class="terminal-body" style="padding: 10px;">
+              <code><span class="prompt">$</span>cd /home/avgarde/MyAV
+<span class="prompt">$</span>g++ -std=c++14 rx_channelize.cpp -o rx_channelize \
+    -I~/miniconda3/envs/rfnoc3/include -L~/miniconda3/envs/rfnoc3/lib \
+    -luhd -lzmq -lpthread -Wl,-rpath,~/miniconda3/envs/rfnoc3/lib</code>
+            </div>
+          </div>
+        </div>
+
+        <div style="background: rgba(10, 15, 28, 0.6); padding: 18px 22px; border-radius: 8px; border-left: 4px solid var(--amber);">
+          <h4 style="color: #fff; margin-bottom: 6px;">Issue: <code style="color: var(--amber);">RB_OVERFLOW (Register 141) reads 1 after long run</code></h4>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            The 512-deep BRAM output FIFO saturated because host processing or Ethernet transmission stalled. The gated wrapper safely prevented pointer corruption, but recorded the event. A USRP power cycle clears the sticky bit.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 14: FILE INVENTORY -->
+    <section id="file-inventory" class="card">
+      <h2 class="section-title"><span class="section-id">14</span> File Inventory</h2>
+      <div class="section-subtitle">Catalog of synthesized HDL modules, C++ sources, and production bitstreams.</div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin-bottom: 12px;">1. FPGA RTL Source Modules</h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Filename</th>
+              <th>Role & Engineering Function</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">chan_top_2x_2048M_16iw_16ow_32tps.v</code></td>
+              <td>Main channelizer processing core (Set A: hardwired fft_size=16, nfft=4, payload=352).</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--emerald);">chan_top_2x_gated.v</code></td>
+              <td>Set B: Backpressure-proof wrapper containing 512-deep synchronous BRAM FIFO.</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--purple);">pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom.v</code></td>
+              <td>512-word Block ROM initialized with baked M=16 filter tap weights.</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--amber);">mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v</code></td>
+              <td>Autonomous hardware coefficient reload state machine (S_CONFIG -> S_IDLE).</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--text-main);">downselect_2048.v</code></td>
+              <td>Channel selection mask logic (resets default to 0xFFFF = all 16 channels).</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--cyan);">noc_block_channelizer.v</code></td>
+              <td>Top-level RFNoC wrapper interfacing crossbar to chan_top_2x_gated.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 24px 0 12px 0;">2. Host Software & Test Suites</h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Execution Environment</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="mono">rx_channelize.cpp / rx_channelize</code></td>
+              <td><span class="badge badge-cyan">rfnoc3</span></td>
+              <td>Production C++ controller & ZeroMQ sample publisher.</td>
+            </tr>
+            <tr>
+              <td><code class="mono">chan_regs.cpp / chan_regs</code></td>
+              <td><span class="badge badge-cyan">rfnoc3</span></td>
+              <td>Register readback verification tool (Stage 2 qualification).</td>
+            </tr>
+            <tr>
+              <td><code class="mono">stage3_loopback.cpp / stage3_loopback</code></td>
+              <td><span class="badge badge-cyan">rfnoc3</span></td>
+              <td>Host-fed loopback data verification (Stage 3).</td>
+            </tr>
+            <tr>
+              <td><code class="mono">validate_stage3.py</code></td>
+              <td><span class="badge badge-cyan">rfnoc3</span></td>
+              <td>Python tone-mapping analysis validator.</td>
+            </tr>
+            <tr>
+              <td><code class="mono">chan16_voice_decoder_dsd.grc / .py</code></td>
+              <td><span class="badge badge-emerald">sdr_env</span></td>
+              <td>GNU Radio 3.10 GUI with DSD AMBE+2 speech vocoder.</td>
+            </tr>
+            <tr>
+              <td><code class="mono">build_1_16.sh</code></td>
+              <td><span class="badge badge-cyan">rfnoc3</span></td>
+              <td>Complete headless Vivado bitstream build script.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="font-size: 1.15rem; color: #fff; margin: 24px 0 12px 0;">3. Bitstream Archives</h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Bitstream Artifact</th>
+              <th>MD5 Checksum</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="mono" style="color: var(--emerald);">usrp_x310_fpga_RFNOC_HG.bin</code></td>
+              <td class="mono" style="color: var(--emerald);">02676405e710a8643fd531eded55ffb2</td>
+              <td>Production 1:16 gated bitstream (active).</td>
+            </tr>
+            <tr>
+              <td><code class="mono">usrp_x310_1_16_gated_20260918.bin</code></td>
+              <td class="mono">02676405e710a8643fd531eded55ffb2</td>
+              <td>Archived master replica of production image.</td>
+            </tr>
+            <tr>
+              <td><code class="mono" style="color: var(--amber);">usrp_x310_fpga_RFNOC_HG_3CE_2048core_20260907.bin</code></td>
+              <td class="mono" style="color: var(--amber);">b0cf2b2656874cf664e75afed95b65aa</td>
+              <td>Legacy fallback 2048-point core.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 15: ROLLBACK PROCEDURE -->
+    <section id="rollback-procedure" class="card">
+      <h2 class="section-title"><span class="section-id">15</span> Rollback Procedure</h2>
+      <div class="section-subtitle">Rapid emergency restoration protocol to revert to the baseline 2048-point core.</div>
+
+      <p style="margin-bottom: 16px;">
+        If operational anomalies require reverting to the previously verified baseline image, flash the archived 2048-point bitstream:
+      </p>
+
+      <div class="terminal-container">
+        <div class="terminal-header">
+          <div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+          <span class="terminal-title">Emergency Rollback to Baseline Image</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="terminal-body">
+          <code><span class="prompt">$</span>source ~/miniconda3/etc/profile.d/conda.sh
+<span class="prompt">$</span>conda activate rfnoc3
+<span class="prompt">$</span>uhd_image_loader --args="type=x300,addr=192.168.10.2,fpga=HG" \
+    --fpga-path=/home/avgarde/MyAV/bitstream_archive/usrp_x310_fpga_RFNOC_HG_3CE_2048core_20260907.bin</code>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <div class="callout-title">⚠️ Post-Rollback Verification</div>
+        <p>
+          Power cycle the USRP (wait 10 seconds OFF, power ON, wait 60 seconds). Execute <code style="color: var(--amber);">./chan_regs</code> to confirm that <code style="color: var(--amber);">RB_NUM_TAPS</code> has returned to <strong>65536</strong> and <code style="color: var(--amber);">RB_FFT_MAX</code> has returned to <strong>2048</strong>.
+        </p>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      1:16 PFB Channelizer Operations Manual • NI USRP-2942 Kintex-7 • RFNoC 3.15 Engineering Architecture
+    </footer>
+
+  </main>
+
+  <script>
+    // Copy Code Block Handler
+    function copyCode(btn) {
+      const container = btn.closest('.terminal-container');
+      const codeEl = container.querySelector('.terminal-body code');
+      if (!codeEl) return;
+      
+      const textToCopy = codeEl.innerText.replace(/^\$\s*/gm, '');
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        const originalText = btn.innerText;
+        btn.innerText = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.classList.remove('copied');
+        }, 2000);
+      });
+    }
+
+    // Pre-flight checklist toggle & persistence
+    function toggleCheck(item) {
+      item.classList.toggle('checked');
+      saveChecklistState();
+    }
+
+    function saveChecklistState() {
+      const items = document.querySelectorAll('.checklist-item');
+      const states = Array.from(items).map(i => i.classList.contains('checked'));
+      localStorage.setItem('pfb_preflight_checks', JSON.stringify(states));
+    }
+
+    function loadChecklistState() {
+      const saved = localStorage.getItem('pfb_preflight_checks');
+      if (!saved) return;
+      try {
+        const states = JSON.parse(saved);
+        const items = document.querySelectorAll('.checklist-item');
+        items.forEach((item, idx) => {
+          if (states[idx]) item.classList.add('checked');
+        });
+      } catch(e) {}
+    }
+
+    // PMR446 Interactive Matrix
+    const pmrChannels = [
+      { ch: 1, freq: '446.00625 MHz', bin: 8, offset: '-100.0 kHz', note: 'Standard Narrowband' },
+      { ch: 2, freq: '446.01875 MHz', bin: 9, offset: '-87.5 kHz', note: 'Standard Narrowband' },
+      { ch: 3, freq: '446.03125 MHz', bin: 10, offset: '-75.0 kHz', note: 'Standard Narrowband' },
+      { ch: 4, freq: '446.04375 MHz', bin: 11, offset: '-62.5 kHz', note: 'Standard Narrowband' },
+      { ch: 5, freq: '446.05625 MHz', bin: 12, offset: '-50.0 kHz', note: 'Standard Narrowband' },
+      { ch: 6, freq: '446.06875 MHz', bin: 13, offset: '-37.5 kHz', note: 'Standard Narrowband' },
+      { ch: 7, freq: '446.08125 MHz', bin: 14, offset: '-25.0 kHz', note: 'Standard Narrowband' },
+      { ch: 8, freq: '446.09375 MHz', bin: 15, offset: '-12.5 kHz', note: 'Standard Narrowband' },
+      { ch: 9, freq: '446.10625 MHz', bin: 0, offset: '0.0 kHz', isDc: true, note: 'Center Frequency / DC Bin' },
+      { ch: 10, freq: '446.11875 MHz', bin: 1, offset: '+12.5 kHz', note: 'Standard Narrowband' },
+      { ch: 11, freq: '446.13125 MHz', bin: 2, offset: '+25.0 kHz', note: 'Standard Narrowband' },
+      { ch: 12, freq: '446.14375 MHz', bin: 3, offset: '+37.5 kHz', note: 'Standard Narrowband' },
+      { ch: 13, freq: '446.15625 MHz', bin: 4, offset: '+50.0 kHz', note: 'Standard Narrowband' },
+      { ch: 14, freq: '446.16875 MHz', bin: 5, offset: '+62.5 kHz', note: 'Standard Narrowband' },
+      { ch: 15, freq: '446.18125 MHz', bin: 6, offset: '+75.0 kHz', note: 'Standard Narrowband' },
+      { ch: 16, freq: '446.19375 MHz', bin: 7, offset: '+87.5 kHz', note: 'Standard Narrowband' }
+    ];
+
+    function renderChannelGrid() {
+      const grid = document.getElementById('chan-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      pmrChannels.forEach((c, idx) => {
+        const pill = document.createElement('div');
+        pill.className = 'chan-pill' + (c.isDc ? ' dc-bin' : '') + (idx === 0 ? ' active' : '');
+        pill.innerHTML = `
+          <div class="chan-pill-num">CH ${c.ch}</div>
+          <div class="chan-pill-freq">${c.freq.replace(' MHz', '')}</div>
+          <div class="chan-pill-bin">Bin #${c.bin}</div>
+        `;
+        pill.onclick = () => selectChannel(idx);
+        grid.appendChild(pill);
+      });
+    }
+
+    function selectChannel(index) {
+      const c = pmrChannels[index];
+      const pills = document.querySelectorAll('.chan-pill');
+      pills.forEach((p, idx) => {
+        p.classList.toggle('active', idx === index);
+      });
+
+      document.getElementById('det-chan').innerText = `PMR Ch ${c.ch}` + (c.isDc ? ' (DC Bin)' : '');
+      document.getElementById('det-freq').innerText = c.freq;
+      document.getElementById('det-index').innerText = `Bin #${c.bin}`;
+      document.getElementById('det-offset').innerText = c.offset;
+
+      // Highlight table row
+      const rows = document.querySelectorAll('#pmr-table tbody tr');
+      rows.forEach(r => {
+        if (parseInt(r.getAttribute('data-ch')) === c.ch) {
+          r.style.outline = '2px solid var(--cyan)';
+        } else {
+          r.style.outline = 'none';
+        }
+      });
+    }
+
+    // Register Filter
+    function filterRegs(type, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const rows = document.querySelectorAll('#reg-table tbody tr');
+      rows.forEach(row => {
+        const rowType = row.getAttribute('data-type');
+        if (type === 'all' || rowType === type) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    // Live search through manual sections & code
+    const navSearch = document.getElementById('nav-search');
+    if (navSearch) {
+      navSearch.addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        const navLinks = document.querySelectorAll('#sidebar .nav-link');
+        navLinks.forEach(link => {
+          const text = link.innerText.toLowerCase();
+          const targetId = link.getAttribute('href').substring(1);
+          const targetSection = document.getElementById(targetId);
+          const sectionText = targetSection ? targetSection.innerText.toLowerCase() : '';
+
+          if (!query || text.includes(query) || sectionText.includes(query)) {
+            link.style.display = 'flex';
+          } else {
+            link.style.display = 'none';
+          }
+        });
+      });
+    }
+
+    // Scroll spy for sidebar
+    window.addEventListener('scroll', () => {
+      const sections = document.querySelectorAll('section.card');
+      const scrollPos = window.scrollY + 120;
+
+      sections.forEach(sec => {
+        const top = sec.offsetTop;
+        const height = sec.offsetHeight;
+        const id = sec.getAttribute('id');
+        if (scrollPos >= top && scrollPos < top + height) {
+          document.querySelectorAll('#sidebar .nav-link').forEach(l => {
+            l.classList.toggle('active', l.getAttribute('href') === '#' + id);
+          });
+        }
+      });
+    });
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderChannelGrid();
+      loadChecklistState();
+      selectChannel(0);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+== /tmp/claude-1000/-home-avgarde-MyAV/b2ee2713-345a-4e98-bdf8-c632a5721474/scratchpad/v4core/round1/run_bp0
+  summary: bp=0 cyc=86582 r_idx=28000 g_idx=28000 af_ref=0 af_gd=334 fifo_peak=1 gbuf_peak=267 hold_cyc=0 bp_cyc=0 gate_stall_max=4 out_words=2713 r_ovf=0 g_ovf=0 g_flags=00 consts=16,512,39
+  packets 71, words 2725, epochs [0, 1, 3]
+  FAIL  gated DUT's downselect records == GATING=0 reference, record for record, every epoch (input holds / resets never change data)  compared 55167, mismatched 862; per-epoch (gd, ref) lengths {0: (12536, 12570), 1: (14107, 14171), 2: (6171, 6171), 3: (22353, 22353)}
+  PASS  downselect channel order is a clean 0..15 round robin in every epoch  errors 0
+  PASS  testbench finished (no timeout)  
+  FAIL  downselect almost_full NEVER asserted (gated DUT)  cycles 334
+  PASS  downselect almost_full NEVER asserted (reference)  cycles 0
+  PASS  output FIFO never overflowed (u_gd overflow_sticky = 0)  
+  PASS  gate buffer never overflowed, no order error, no cap hit (flags_sticky = 00)  flags 00
+  PASS  output FIFO peak stays below its ready threshold (<= 510 of 512)  peak 1
+  PASS  gate input stall <= 5 consecutive cycles  max 4
+  PASS  core constants unaffected by UHD init writes (FFT_MAX 16, NUM_TAPS 512, PFB_MSB 39)  16,512,39
+  PASS  all three resets fired (2 soft, 1 ce_rst)  R 12838 6400 open=1 | H 27377 13600 open=1 rd_busy=1 fifo=1 | R 33811 16800 open=0
+  PASS  no trailing fragment after the run (every word belongs to a tlast-closed packet)  0 words
+  PASS  every header: A5, ant 1, mode 0, ver 1, mask != 0, seq +1 per packet from 0 each epoch, no order/cap flag  bad 0 []
+  PASS  every length = 3 + F*k with 1 <= F <= min(22, 349/k); every packet <= 352 words  bad 0, over 352: 0
+  PASS  every payload word bit-exact vs the record the gate saw at (epoch, W1 + j/k, channel)  packets 71, words 2725, bad 0
+  PASS  W2 epoch field follows the resets (packets seen in epochs 0, 1 and 3)  epochs [0, 1, 3]
+  PASS  ch3 streamed during frames 660-800 (signal on)  112 of 140 frames
+  PASS  ch1 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch2 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch4 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch5 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch6 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch7 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch9 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch11 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch12 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch13 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch14 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch15 streamed during frames 1560-1650 (signal on)  90 of 90 frames
+  PASS  ch6 streamed during frames 2510-2750 (signal on)  240 of 240 frames
+  PASS  ch12 (weak, ~5 dB over noise) never streamed in frames 0-1500  0 frames, first []
+  PASS  PURE SILENCE frames 850-1500: 0 packets  0 frames, first []
+  PASS  PURE SILENCE frames 1750-2450: 0 packets  0 frames, first []
+  PASS  PURE SILENCE frames 3300-3500: 0 packets  0 frames, first []
+  PASS  outside the multi-tone burst, only channels carrying a tone (or in its release) are streamed  0 stray (frame, ch), first []
+  VERDICT: FAIL

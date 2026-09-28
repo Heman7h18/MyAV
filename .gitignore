@@ -1,0 +1,61 @@
+# MyAV local history -- LOCAL ONLY, no remote (HemP 2026-09-28). Sources, testbenches,
+# docs, scripts and small evidence are tracked; generated and bulky files are not.
+
+# Third-party repositories with their own .git (their local edits are saved as patches
+# in nested_repos/ by snapshot_nested.sh instead)
+/fpga-uhd-3.15/
+/pfb_channelizer_gen/
+/dmrforhemanth/
+
+# Tool backups and archives
+/antigravity_backup_2026-09-01/
+*.zip
+*.tar.gz
+
+# Bitstreams, build outputs, captures, binary sample files
+*.bit
+*.bin
+*.lvbitx
+*.dcp
+*.fc32
+*.c8
+*.b
+*.bin.old
+/v45_simbuild/
+
+# Waveforms and simulator / Vivado generated state
+*.wdb
+*.pb
+xsim.dir/
+.Xil/
+*.jou
+*.str
+webtalk*
+*.sim/
+*.cache/
+*.runs/
+*.hw/
+*.ip_user_files/
+*.gen/
+
+# Logs (build logs at the top level are kept as evidence)
+*.log
+!/build_*.log
+!/phase1_build*.log
+!/impl_run.log
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Compiled host programs (built from the .cpp next to them)
+/chan_regs
+/chan_regs4
+/rx_channelize
+/rx_channelize_multi
+/rx_channelize_multi_v3
+/rx_v45_capture
+/stage3_loopback
+
+# Contains a plaintext password -- never tracked
+/install_vivado_2018_3.sh

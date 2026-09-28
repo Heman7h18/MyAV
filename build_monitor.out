@@ -1,0 +1,27 @@
+BUILD ERROR poll 4
+--- tail ---
+[2K[00:02:37] Current task: Synthesis +++ Current Phase: Writing Synthesis Report
+[2K[00:02:37] Current task: Synthesis +++ Current Phase: Finished
+[2K[32m[00:02:37] Translating Synthesized Netlist[0m
+[00:02:37] Current task: Translating Synthesized Netlist +++ Current Phase: Starting
+[2K[00:02:50] Current task: Translating Synthesized Netlist +++ Current Phase: Finished
+[32m[00:02:50] Process terminated. Status: Success[0m
+
+========================================================
+Warnings:           100
+Critical Warnings:  0
+Errors:             0
+
+BUILDER: Releasing IP location: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/xfft
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:193: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+  '^\[TEST CASE .*',
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:202: SyntaxWarning: "\w" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\w"? A raw string is also an option.
+  '^(?P<id>TESTBENCH STARTED: [\w_]*)$',
+[2K[0mUsing parser configuration from: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/dev_config.json[0m
+[1;34m[00:00:00] Executing command: vivado -mode batch -source /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build_x300.tcl -log build.log -journal x300.jou[0m
+[00:00:00] Current task: Initialization +++ Current Phase: Starting
+[2K[33mCRITICAL WARNING: [filemgmt 20-1440] File '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/ddr3_32bit/ddr3_32bit/user_design/rtl/clocking/mig_7series_v4_2_tempmon.v' already exists in the project as a part of sub-design file '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/ddr3_32bit/ddr3_32bit.xci'. Explicitly adding the file outside the scope of the sub-design can lead to unintended behaviors and is not recommended.[0m
+[00:00:16] Current task: Initialization +++ Current Phase: Finished
+[2K[1;34m[00:00:16] Executing Tcl: synth_design -top x300 -part xc7k410tffg900-2 -verilog_define BUILD_1G=1 -verilog_define BUILD_10G=1 -verilog_define SFP0_1GBE=1 -verilog_define SFP1_10GBE=1 -verilog_define RFNOC=1 -verilog_define X310=1 -verilog_define GIT_HASH=32'hf9647d3c[0m
+[32m[00:00:16] Starting Synthesis Command[0m
+[00:00:16] Current task: Synthesis +++ Current Phase: Starting

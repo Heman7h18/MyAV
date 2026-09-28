@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mode 2: Lossless FPGA Channel Gating & Sync Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0e17;
+      --bg-card: rgba(18, 24, 38, 0.75);
+      --bg-card-hover: rgba(26, 35, 56, 0.85);
+      --border-color: rgba(64, 93, 140, 0.25);
+      --border-glow: rgba(0, 229, 255, 0.4);
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.15);
+      --emerald: #00e676;
+      --emerald-dim: rgba(0, 230, 118, 0.15);
+      --amber: #ffab00;
+      --amber-dim: rgba(255, 171, 0, 0.15);
+      --purple: #b388ff;
+      --purple-dim: rgba(179, 136, 255, 0.15);
+      --rose: #ff5252;
+      --text-main: #f0f4fc;
+      --text-muted: #8ca0ba;
+      --font-ui: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'Fira Code', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(0, 229, 255, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(179, 136, 255, 0.08) 0%, transparent 40%),
+        linear-gradient(to bottom, #070a10, #0a0e17);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    header {
+      max-width: 1400px;
+      margin: 0 auto 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .title-group h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ffffff 30%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      -webkit-text-fill-color: initial;
+    }
+
+    .title-group p {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .main-grid {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      transition: all 0.25s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(0, 229, 255, 0.35);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--cyan);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    button.btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.btn:hover {
+      background: rgba(0, 229, 255, 0.15);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, #00b0ff, #00e5ff);
+      color: #070a10;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 229, 255, 0.3);
+    }
+
+    button.btn-primary:hover {
+      box-shadow: 0 6px 20px rgba(0, 229, 255, 0.5);
+      transform: translateY(-1px);
+    }
+
+    /* Channel Grid */
+    .channel-picker {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .channel-chip {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.18s;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .channel-chip:hover {
+      border-color: var(--text-muted);
+    }
+
+    .channel-chip.active {
+      background: var(--cyan-dim);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+    }
+
+    .channel-chip .freq {
+      display: block;
+      font-size: 9px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .slider-row {
+      margin-bottom: 14px;
+    }
+
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .slider-row label span.val {
+      color: var(--cyan);
+      font-family: var(--font-mono);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--cyan);
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    /* Live Pipeline Steps */
+    .pipeline-view {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .step-container {
+      background: rgba(14, 20, 32, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .step-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--cyan);
+    }
+
+    .step-container.step-fpga::before { background: var(--cyan); }
+    .step-container.step-cable::before { background: var(--amber); }
+    .step-container.step-host::before { background: var(--emerald); }
+
+    .step-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .step-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-fpga .step-tag { color: var(--cyan); }
+    .step-cable .step-tag { color: var(--amber); }
+    .step-host .step-tag { color: var(--emerald); }
+
+    /* Packet Visualizer */
+    .packet-visualizer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: stretch;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 8px;
+      border: 1px dashed var(--border-color);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .pkt-block {
+      border-radius: 5px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 90px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .pkt-header {
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+    }
+
+    .pkt-payload {
+      background: rgba(255, 171, 0, 0.12);
+      border: 1px solid var(--amber);
+      color: #ffe082;
+      flex: 1;
+    }
+
+    .pkt-trailer {
+      background: rgba(179, 136, 255, 0.15);
+      border: 1px solid var(--purple);
+      color: #d1c4e9;
+    }
+
+    .pkt-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      font-weight: 700;
+      opacity: 0.8;
+      margin-bottom: 4px;
+    }
+
+    .pkt-val {
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    /* Animation Area */
+    .frames-table-wrapper {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    table.sim-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-align: left;
+    }
+
+    table.sim-table th {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 600;
+    }
+
+    table.sim-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    table.sim-table tr:hover {
+      background: rgba(0, 229, 255, 0.04);
+    }
+
+    .tag-active {
+      color: var(--emerald);
+      font-weight: 600;
+    }
+
+    .tag-zero {
+      color: var(--text-muted);
+      opacity: 0.4;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat-box {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-num {
+      font-size: 18px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+    }
+
+    .stat-cyan { color: var(--cyan); }
+    .stat-emerald { color: var(--emerald); }
+    .stat-amber { color: var(--amber); }
+
+    .callout {
+      background: rgba(0, 229, 255, 0.06);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #cde4ff;
+      margin-top: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .callout-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .callout b {
+      color: var(--cyan);
+    }
+
+    .active-pill {
+      background: rgba(0, 230, 118, 0.15);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-group">
+      <h1>
+        Mode 2: Lossless FPGA Channel Gating Simulator
+        <span class="badge">EW / SIGINT Pipeline</span>
+      </h1>
+      <p>Demonstrating how selective channel gating, whole-frame packing, and trailer exponents eliminate bandwidth without desync.</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button class="btn" id="btnStep">Step Next Frame</button>
+      <button class="btn btn-primary" id="btnPlay">▶ Auto Play</button>
+      <button class="btn" id="btnReset">Reset Simulation</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <!-- Left Column: Controls & Configuration -->
+    <div class="sidebar">
+      
+      <!-- Preset Scenarios -->
+      <div class="card">
+        <div class="card-title">Scenario Presets</div>
+        <div class="preset-buttons">
+          <button class="btn" onclick="applyPreset('single')">Single Walkie (Ch4)</button>
+          <button class="btn" onclick="applyPreset('drone')">Drone C2 (Ch2 & Ch5)</button>
+          <button class="btn" onclick="applyPreset('multi')">4 Active Targets</button>
+          <button class="btn" onclick="applyPreset('silent')">Silent Band (Heartbeat)</button>
+          <button class="btn" onclick="applyPreset('all')">All 16 Channels (Stress)</button>
+        </div>
+      </div>
+
+      <!-- Channel Selector -->
+      <div class="card">
+        <div class="card-title">
+          <span>Active Channel Mask</span>
+          <span style="margin-left: auto; font-family: var(--font-mono); color: var(--cyan);" id="maskHex">0x0010</span>
+        </div>
+        <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">
+          Select which of the 16 channels contain incoming signals:
+        </p>
+        <div class="channel-picker" id="channelGrid">
+          <!-- 16 Channel Chips generated dynamically -->
+        </div>
+
+        <div class="slider-row">
+          <label>
+            <span>Frames per Packet (F)</span>
+            <span class="val" id="valFrames">4</span>
+          </label>
+          <input type="range" id="sliderFrames" min="2" max="16" value="4">
+        </div>
+
+        <div class="slider-row">
+          <label>
+            <span>Simulated Signal Strength</span>
+            <span class="val" id="valSignal">High (+18 dB)</span>
+          </label>
+          <input type="range" id="sliderSignal" min="0" max="2" value="2">
+        </div>
+      </div>
+
+      <!-- Synchronization Guarantee Card -->
+      <div class="card">
+        <div class="card-title">Why Desync is Impossible</div>
+        <div style="font-size: 12px; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
+          <div><b style="color: var(--cyan);">1. Fixed Mask per Packet:</b> The active channel list is locked on Word 0. It never shifts mid-packet.</div>
+          <div><b style="color: var(--cyan);">2. Ascending Order:</b> Samples always stream in strictly ascending channel index (e.g. Ch2, then Ch5).</div>
+          <div><b style="color: var(--cyan);">3. 1:1 Exponent Mapping:</b> Every frame has exactly one trailer exponent. Frame index directly indexes the exponent list.</div>
+          <div><b style="color: var(--cyan);">4. Deterministic Index:</b> Sample index divided by active channel count equals exact frame number.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Interactive Pipeline Animation -->
+    <div class="pipeline-view">
+
+      <!-- Step 1: FPGA Internal Processing -->
+      <div class="step-container step-fpga">
+        <div class="step-header">
+          <div class="step-tag">
+            <span>Stage 1: Inside FPGA Kintex-7 / ZCU208</span>
+          </div>
+          <span class="badge" style="background: rgba(0,229,255,0.1); color: var(--cyan);">ce_clk domain</span>
+        </div>
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">
+          The 16-point FFT generates raw mantissas for all 16 channels in parallel along with a single 5-bit block exponent (<b>BLK_EXP</b>) for the entire frame. The <b>chan_pkt_gate</b> drops silent channels.
+        </div>
+
+        <div class="frames-table-wrapper">
+          <table class="sim-table">
+            <thead>
+              <tr>
+                <th>Frame</th>
+                <th>Frame Exponent</th>
+                <th>Active Channels in Frame</th>
+                <th>Dropped Silent Channels</th>
+                <th>Mantissa Values Generated</th>
+              </tr>
+            </thead>
+            <tbody id="fpgaTableBody">
+              <!-- Dynamically rendered -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Step 2: The Physical Ethernet Cable -->
+      <div class="step-container step-cable">
+        <div class="step-header">
+          <div class="step-tag">
+            <span>Stage 2: Across Physical Cable (UDP Packet on Ethernet)</span>
+          </div>
+          <span class="badge" style="background: rgba(255,171,0,0.1); color: var(--amber);">Wire Format</span>
+        </div>
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+          Silent channels take up <b>zero bytes</b> on the cable. Only the active mantissas stream across the wire, capped with the frame exponents in the trailer.
+        </div>
+
+        <!-- Interactive Packet Map -->
+        <div class="packet-visualizer" id="packetMap">
+          <!-- Dynamic packet blocks -->
+        </div>
+
+        <!-- Bandwidth Savings Meter -->
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-label">Active Channels Streamed</div>
+            <div class="stat-num stat-cyan" id="statActiveCount">1 / 16</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Cable Bandwidth Saved</div>
+            <div class="stat-num stat-emerald" id="statSavings">93.8%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Packet Words</div>
+            <div class="stat-num stat-amber" id="statWords">7 Words</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Host Decoder Reconstruction -->
+      <div class="step-container step-host">
+        <div class="step-header">
+          <div class="step-tag">
+            <span>Stage 3: Host Laptop / IGX T7000 (rx_channelize_multi_v4)</span>
+          </div>
+          <span class="badge" style="background: rgba(0,230,118,0.1); color: var(--emerald);">Lossless fc32 float</span>
+        </div>
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">
+          The C++ driver reads the active channel mask, matches each sample to its frame exponent from the trailer, multiplies by <code>2^(BLK_EXP - 2)</code> in 32-bit floating point, and reconstructs the full 16-channel array for GNU Radio and AoA.
+        </div>
+
+        <div class="frames-table-wrapper">
+          <table class="sim-table">
+            <thead>
+              <tr>
+                <th>Frame</th>
+                <th>Channel</th>
+                <th>Incoming Mantissa</th>
+                <th>Trailer Exponent</th>
+                <th>Host Floating Point Calculation</th>
+                <th>Final Reconstructed Output</th>
+              </tr>
+            </thead>
+            <tbody id="hostTableBody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <div class="callout-icon">💡</div>
+          <div>
+            <b>Mathematical Guarantee:</b> Because the raw integer mantissas were sent unshifted and scaled by the true floating-point exponent in software, <b>zero clipping occurs at the top</b>, <b>zero LSB truncation occurs at the bottom</b>, and <b>relative RF carrier phase across all antennas is preserved 100 percent intact</b> for Direction of Arrival (AoA) tracking!
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // State
+    const state = {
+      activeChannels: [4], // default channel 4 active
+      framesPerPacket: 4,
+      signalStrength: 2, // 0: low, 1: med, 2: high
+      seq: 142,
+      frameCounterStart: 1048560,
+      autoPlay: false,
+      timer: null
+    };
+
+    const channelNames = [
+      "Ch 0 (DC / PMR 9)", "Ch 1 (PMR 10)", "Ch 2 (PMR 11)", "Ch 3 (PMR 12)",
+      "Ch 4 (PMR 13)", "Ch 5 (PMR 14)", "Ch 6 (PMR 15)", "Ch 7 (PMR 16)",
+      "Ch 8 (PMR 1)", "Ch 9 (PMR 2)", "Ch 10 (PMR 3)", "Ch 11 (PMR 4)",
+      "Ch 12 (PMR 5)", "Ch 13 (PMR 6)", "Ch 14 (PMR 7)", "Ch 15 (PMR 8)"
+    ];
+
+    // Initialize UI
+    function init() {
+      renderChannelGrid();
+      setupEventListeners();
+      updateSimulation();
+    }
+
+    function renderChannelGrid() {
+      const grid = document.getElementById('channelGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 16; i++) {
+        const chip = document.createElement('div');
+        chip.className = `channel-chip ${state.activeChannels.includes(i) ? 'active' : ''}`;
+        chip.id = `chip-${i}`;
+        chip.innerHTML = `
+          <div>Ch ${i}</div>
+          <span class="freq">${i === 0 ? 'DC' : '+' + (i * 12.5) + 'k'}</span>
+        `;
+        chip.onclick = () => toggleChannel(i);
+        grid.appendChild(chip);
+      }
+    }
+
+    function toggleChannel(ch) {
+      const idx = state.activeChannels.indexOf(ch);
+      if (idx > -1) {
+        state.activeChannels.splice(idx, 1);
+      } else {
+        state.activeChannels.push(ch);
+        state.activeChannels.sort((a, b) => a - b);
+      }
+      renderChannelGrid();
+      updateSimulation();
+    }
+
+    function applyPreset(preset) {
+      if (preset === 'single') state.activeChannels = [4];
+      else if (preset === 'drone') state.activeChannels = [2, 5];
+      else if (preset === 'multi') state.activeChannels = [1, 4, 8, 12];
+      else if (preset === 'silent') state.activeChannels = [];
+      else if (preset === 'all') state.activeChannels = Array.from({length: 16}, (_, i) => i);
+
+      renderChannelGrid();
+      updateSimulation();
+    }
+
+    function setupEventListeners() {
+      document.getElementById('sliderFrames').oninput = (e) => {
+        state.framesPerPacket = parseInt(e.target.value);
+        document.getElementById('valFrames').innerText = state.framesPerPacket;
+        updateSimulation();
+      };
+
+      document.getElementById('sliderSignal').oninput = (e) => {
+        state.signalStrength = parseInt(e.target.value);
+        const labels = ["Low (-12 dB)", "Medium (0 dB)", "High (+18 dB)"];
+        document.getElementById('valSignal').innerText = labels[state.signalStrength];
+        updateSimulation();
+      };
+
+      document.getElementById('btnStep').onclick = () => {
+        state.seq = (state.seq + 1) % 256;
+        state.frameCounterStart += state.framesPerPacket;
+        updateSimulation();
+      };
+
+      document.getElementById('btnPlay').onclick = togglePlay;
+      document.getElementById('btnReset').onclick = () => {
+        state.seq = 1;
+        state.frameCounterStart = 1000;
+        updateSimulation();
+      };
+    }
+
+    function togglePlay() {
+      state.autoPlay = !state.autoPlay;
+      const btn = document.getElementById('btnPlay');
+      if (state.autoPlay) {
+        btn.innerText = '⏸ Pause';
+        btn.classList.remove('btn-primary');
+        state.timer = setInterval(() => {
+          state.seq = (state.seq + 1) % 256;
+          state.frameCounterStart += state.framesPerPacket;
+          updateSimulation();
+        }, 1200);
+      } else {
+        btn.innerText = '▶ Auto Play';
+        btn.classList.add('btn-primary');
+        clearInterval(state.timer);
+      }
+    }
+
+    function getMaskHex() {
+      let mask = 0;
+      state.activeChannels.forEach(ch => {
+        mask |= (1 << ch);
+      });
+      return '0x' + mask.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function updateSimulation() {
+      document.getElementById('maskHex').innerText = getMaskHex();
+
+      // Compute statistics
+      const k = state.activeChannels.length;
+      const F = state.framesPerPacket;
+      const isSilent = (k === 0);
+
+      // Packet size formula:
+      // Header: 2 words
+      // Payload: F * k words
+      // Trailer: ceil(F / 6) words in mode 2 (6 exponents per 32-bit word)
+      const headerWords = 2;
+      const payloadWords = F * k;
+      const trailerWords = isSilent ? 0 : Math.ceil(F / 6);
+      const totalWords = headerWords + payloadWords + trailerWords;
+
+      // Un-gated would send 16 channels every frame = F * 16 words + 2
+      const baselineWords = F * 16 + 2;
+      const savings = isSilent ? 99.0 : Math.max(0, ((1 - (totalWords / baselineWords)) * 100)).toFixed(1);
+
+      document.getElementById('statActiveCount').innerText = `${k} / 16`;
+      document.getElementById('statSavings').innerText = isSilent ? '100% (Heartbeat)' : `${savings}%`;
+      document.getElementById('statWords').innerText = `${totalWords} Words`;
+
+      renderFpgaStage(F, k);
+      renderPacketVisualizer(F, k, headerWords, payloadWords, trailerWords, isSilent);
+      renderHostStage(F, k);
+    }
+
+    function renderFpgaStage(F, k) {
+      const tbody = document.getElementById('fpgaTableBody');
+      tbody.innerHTML = '';
+
+      for (let f = 0; f < Math.min(F, 5); f++) {
+        const frameExp = 3 - state.signalStrength + (f % 2); // Simulated exponent
+        const droppedCount = 16 - k;
+        const activeList = k === 0 ? '<span style="color:var(--text-muted);">None (Band Quiet)</span>' : state.activeChannels.map(c => `<span class="active-pill">Ch ${c}</span>`).join(' ');
+
+        const mantissaSample = state.signalStrength === 2 ? '±14,280' : (state.signalStrength === 1 ? '±4,120' : '±1,024');
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><b>Frame ${f}</b></td>
+          <td><span style="color:var(--purple); font-weight:700;">BLK_EXP = ${frameExp}</span></td>
+          <td>${activeList}</td>
+          <td><span style="color:var(--rose);">${droppedCount} channels dropped in HW</span></td>
+          <td><code>${mantissaSample}</code></td>
+        `;
+        tbody.appendChild(tr);
+      }
+      if (F > 5) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="5" style="text-align:center; color:var(--text-muted); font-style:italic;">... plus ${F - 5} more frames ...</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderPacketVisualizer(F, k, hWords, pWords, tWords, isSilent) {
+      const map = document.getElementById('packetMap');
+      map.innerHTML = '';
+
+      // Header 0
+      const h0 = document.createElement('div');
+      h0.className = 'pkt-block pkt-header';
+      h0.innerHTML = `
+        <div class="pkt-label">Word 0: Header</div>
+        <div class="pkt-val">Sync: 0xA5 | Seq: ${state.seq}</div>
+        <div style="font-size:10px; margin-top:2px;">Mask: ${getMaskHex()} (k=${k})</div>
+      `;
+      map.appendChild(h0);
+
+      // Header 1
+      const h1 = document.createElement('div');
+      h1.className = 'pkt-block pkt-header';
+      h1.innerHTML = `
+        <div class="pkt-label">Word 1: Frame Time</div>
+        <div class="pkt-val">Frame #${state.frameCounterStart}</div>
+        <div style="font-size:10px; margin-top:2px;">AoA Timestamp Ref</div>
+      `;
+      map.appendChild(h1);
+
+      if (isSilent) {
+        const hb = document.createElement('div');
+        hb.className = 'pkt-block';
+        hb.style.background = 'rgba(255, 82, 82, 0.15)';
+        hb.style.border = '1px solid var(--rose)';
+        hb.style.color = '#ff8a80';
+        hb.innerHTML = `
+          <div class="pkt-label">100 ms Heartbeat</div>
+          <div class="pkt-val">No Payload (Band Silent)</div>
+        `;
+        map.appendChild(hb);
+        return;
+      }
+
+      // Payload
+      const payload = document.createElement('div');
+      payload.className = 'pkt-block pkt-payload';
+      const sampleList = state.activeChannels.map(c => `Ch${c}`).join(', ');
+      payload.innerHTML = `
+        <div class="pkt-label">Payload: ${F} Frames x ${k} Chs = ${pWords} Words</div>
+        <div class="pkt-val" style="font-size:10px;">
+          F0: [${sampleList}] | F1: [${sampleList}] ... | F${F-1}: [${sampleList}]
+        </div>
+      `;
+      map.appendChild(payload);
+
+      // Trailer
+      const trailer = document.createElement('div');
+      trailer.className = 'pkt-block pkt-trailer';
+      trailer.innerHTML = `
+        <div class="pkt-label">Trailer: Mode 2 Exponents (${tWords} Words)</div>
+        <div class="pkt-val">[ e0, e1, e2 ... e${F-1} ]</div>
+      `;
+      map.appendChild(trailer);
+    }
+
+    function renderHostStage(F, k) {
+      const tbody = document.getElementById('hostTableBody');
+      tbody.innerHTML = '';
+
+      if (k === 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td colspan="6" style="text-align:center; padding: 20px; color: var(--text-muted);">
+            Heartbeat packet received. Host outputs clean zeros across all 16 channels to keep GNU Radio running smoothly without dropped frames.
+          </td>
+        `;
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (let f = 0; f < Math.min(F, 3); f++) {
+        const frameExp = 3 - state.signalStrength + (f % 2);
+        const scaleFactor = Math.pow(2, frameExp - 2);
+
+        state.activeChannels.forEach(ch => {
+          const rawMantissa = state.signalStrength === 2 ? 14280 : (state.signalStrength === 1 ? 4120 : 1024);
+          const floatVal = ((rawMantissa * scaleFactor) / 32768).toFixed(4);
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><b>Frame ${f}</b></td>
+            <td><span class="active-pill">Ch ${ch}</span> (${channelNames[ch]})</td>
+            <td><code>${rawMantissa}</code> (16-bit)</td>
+            <td><code style="color:var(--purple);">e_${f} = ${frameExp}</code></td>
+            <td><code>${rawMantissa} * 2^(${frameExp}-2) / 32768</code></td>
+            <td><b style="color:var(--emerald);">${floatVal} fc32</b></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    // Launch
+    window.onload = init;
+  </script>
+</body>
+</html>

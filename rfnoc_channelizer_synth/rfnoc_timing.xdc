@@ -1,0 +1,7 @@
+create_clock -period 5.000 -name bus_clk [get_ports bus_clk]
+create_clock -period 5.000 -name ce_clk [get_ports ce_clk]
+set_property CFGBVS VCCO [current_design]
+set_property CONFIG_VOLTAGE 3.3 [current_design]
+set_property BITSTREAM.General.UnconstrainedPins {Allow} [current_design]
+set_property SEVERITY {Warning} [get_drc_checks NSTD-1]
+set_property SEVERITY {Warning} [get_drc_checks UCIO-1]

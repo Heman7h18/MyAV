@@ -1,0 +1,9 @@
+== n_bp2
+GATE UNIT HOLD=0 RES=200 hold_cycles=13367 committed_peak=1007 hq_peak=60
+GATE UNIT BP=2 records=69612 maxstall=0 flags=08 peak_buffer=1020 out_stall_cycles=48368
+  packets 409, words 21619, epochs seen [0, 1, 2]
+  FAIL  every header: A5, ant 2, mode 0, ver 1, mask!=0, seq +1 per packet, spare byte 0, no discard flag  bad 2
+  PASS  short packets only where an upstream loss was injected  short 1, losses 2
+  FAIL  a packet starts at every frame where mask!=0 and no packet was open  missed 3
+  FAIL  no buffer overflow (flags_sticky[3] == 0)  flags 08
+  VERDICT: FAIL

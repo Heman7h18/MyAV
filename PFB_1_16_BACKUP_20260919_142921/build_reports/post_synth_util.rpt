@@ -1,0 +1,268 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date         : Fri Sep 18 16:55:15 2026
+| Host         : avgarde-HP-EliteBook-8570w running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_utilization -file /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-X310_RFNOC_HG/post_synth_util.rpt
+| Design       : x300
+| Device       : 7k410tffg900-2
+| Design State : Synthesized
+----------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Slice Logic
+1.1 Summary of Registers by Type
+2. Memory
+3. DSP
+4. IO and GT Specific
+5. Clocking
+6. Specific Feature
+7. Primitives
+8. Black Boxes
+9. Instantiated Netlists
+
+1. Slice Logic
+--------------
+
++----------------------------+--------+-------+-----------+-------+
+|          Site Type         |  Used  | Fixed | Available | Util% |
++----------------------------+--------+-------+-----------+-------+
+| Slice LUTs*                | 113774 |     0 |    254200 | 44.76 |
+|   LUT as Logic             |  95003 |     0 |    254200 | 37.37 |
+|   LUT as Memory            |  18771 |     0 |     90600 | 20.72 |
+|     LUT as Distributed RAM |   8590 |     0 |           |       |
+|     LUT as Shift Register  |  10181 |     0 |           |       |
+| Slice Registers            | 163500 |   210 |    508400 | 32.16 |
+|   Register as Flip Flop    | 163139 |   210 |    508400 | 32.09 |
+|   Register as Latch        |    347 |     0 |    508400 |  0.07 |
+|   Register as AND/OR       |     14 |     0 |    508400 | <0.01 |
+| F7 Muxes                   |    950 |     0 |    127100 |  0.75 |
+| F8 Muxes                   |     27 |     0 |     63550 |  0.04 |
++----------------------------+--------+-------+-----------+-------+
+* Warning! The Final LUT count, after physical optimizations and full implementation, is typically lower. Run opt_design after synthesis, if not already completed, for a more realistic count.
+
+
+1.1 Summary of Registers by Type
+--------------------------------
+
++--------+--------------+-------------+--------------+
+|  Total | Clock Enable | Synchronous | Asynchronous |
++--------+--------------+-------------+--------------+
+| 1052   |            _ |           - |            - |
+| 0      |            _ |           - |          Set |
+| 0      |            _ |           - |        Reset |
+| 0      |            _ |         Set |            - |
+| 0      |            _ |       Reset |            - |
+| 0      |          Yes |           - |            - |
+| 3413   |          Yes |           - |          Set |
+| 31679  |          Yes |           - |        Reset |
+| 1871   |          Yes |         Set |            - |
+| 125485 |          Yes |       Reset |            - |
++--------+--------------+-------------+--------------+
+
+
+2. Memory
+---------
+
++-------------------+------+-------+-----------+-------+
+|     Site Type     | Used | Fixed | Available | Util% |
++-------------------+------+-------+-----------+-------+
+| Block RAM Tile    |  368 |     0 |       795 | 46.29 |
+|   RAMB36/FIFO*    |  308 |     0 |       795 | 38.74 |
+|     RAMB36E1 only |  308 |       |           |       |
+|   RAMB18          |  120 |     0 |      1590 |  7.55 |
+|     RAMB18E1 only |  120 |       |           |       |
++-------------------+------+-------+-----------+-------+
+* Note: Each Block RAM Tile only has one FIFO logic available and therefore can accommodate only one FIFO36E1 or one FIFO18E1. However, if a FIFO18E1 occupies a Block RAM Tile, that tile can still accommodate a RAMB18E1
+
+
+3. DSP
+------
+
++----------------+------+-------+-----------+-------+
+|    Site Type   | Used | Fixed | Available | Util% |
++----------------+------+-------+-----------+-------+
+| DSPs           |  305 |     0 |      1540 | 19.81 |
+|   DSP48E1 only |  305 |       |           |       |
++----------------+------+-------+-----------+-------+
+
+
+4. IO and GT Specific
+---------------------
+
++-----------------------------+------+-------+-----------+-------+
+|          Site Type          | Used | Fixed | Available | Util% |
++-----------------------------+------+-------+-----------+-------+
+| Bonded IOB                  |  419 |   419 |       484 | 86.57 |
+|   IOB Master Pads           |  207 |       |           |       |
+|   IOB Slave Pads            |  205 |       |           |       |
+| Bonded IPADs                |    8 |     8 |        50 | 16.00 |
+| Bonded OPADs                |    4 |     4 |        32 | 12.50 |
+| PHY_CONTROL                 |    2 |     2 |        10 | 20.00 |
+| PHASER_REF                  |    2 |     2 |        10 | 20.00 |
+| OUT_FIFO                    |    7 |     7 |        40 | 17.50 |
+| IN_FIFO                     |    4 |     4 |        40 | 10.00 |
+| IDELAYCTRL                  |    3 |     1 |        10 | 30.00 |
+| IBUFDS                      |   51 |    51 |       464 | 10.99 |
+| GTXE2_COMMON                |    2 |     1 |         4 | 50.00 |
+| GTXE2_CHANNEL               |    2 |     2 |        16 | 12.50 |
+| PHASER_OUT/PHASER_OUT_PHY   |    7 |     7 |        40 | 17.50 |
+|   PHASER_OUT_PHY only       |    7 |     7 |           |       |
+| PHASER_IN/PHASER_IN_PHY     |    4 |     4 |        40 | 10.00 |
+|   PHASER_IN_PHY only        |    4 |     4 |           |       |
+| IDELAYE2/IDELAYE2_FINEDELAY |   79 |    79 |       500 | 15.80 |
+|   IDELAYE2 only             |   79 |    79 |           |       |
+| ODELAYE2/ODELAYE2_FINEDELAY |    0 |     0 |       150 |  0.00 |
+| IBUFDS_GTE2                 |    2 |     2 |         8 | 25.00 |
+| ILOGIC                      |   82 |    82 |       500 | 16.40 |
+|   IFF_IDDR_Register         |   32 |    32 |           |       |
+|   ISERDES                   |   50 |    50 |           |       |
+| OLOGIC                      |  107 |   107 |       500 | 21.40 |
+|   OUTFF_ODDR_Register       |   25 |    25 |           |       |
+|   TFF_ODDR_Register         |    4 |     4 |           |       |
+|   OSERDES                   |   82 |    82 |           |       |
++-----------------------------+------+-------+-----------+-------+
+
+
+5. Clocking
+-----------
+
++--------------+------+-------+-----------+-------+
+|   Site Type  | Used | Fixed | Available | Util% |
++--------------+------+-------+-----------+-------+
+| BUFGCTRL     |   26 |     1 |        32 | 81.25 |
+| BUFIO        |    1 |     1 |        40 |  2.50 |
+|   BUFIO only |    1 |     1 |           |       |
+| MMCME2_ADV   |    4 |     2 |        10 | 40.00 |
+| PLLE2_ADV    |    3 |     2 |        10 | 30.00 |
+| BUFMRCE      |    0 |     0 |        20 |  0.00 |
+| BUFHCE       |    7 |     0 |       168 |  4.17 |
+| BUFR         |    2 |     0 |        40 |  5.00 |
++--------------+------+-------+-----------+-------+
+
+
+6. Specific Feature
+-------------------
+
++-------------+------+-------+-----------+--------+
+|  Site Type  | Used | Fixed | Available |  Util% |
++-------------+------+-------+-----------+--------+
+| BSCANE2     |    0 |     0 |         4 |   0.00 |
+| CAPTUREE2   |    0 |     0 |         1 |   0.00 |
+| DNA_PORT    |    0 |     0 |         1 |   0.00 |
+| EFUSE_USR   |    0 |     0 |         1 |   0.00 |
+| FRAME_ECCE2 |    0 |     0 |         1 |   0.00 |
+| ICAPE2      |    0 |     0 |         2 |   0.00 |
+| PCIE_2_1    |    0 |     0 |         1 |   0.00 |
+| STARTUPE2   |    1 |     0 |         1 | 100.00 |
+| XADC        |    1 |     0 |         1 | 100.00 |
++-------------+------+-------+-----------+--------+
+
+
+7. Primitives
+-------------
+
++------------------------+--------+---------------------+
+|        Ref Name        |  Used  | Functional Category |
++------------------------+--------+---------------------+
+| FDRE                   | 125485 |        Flop & Latch |
+| FDCE                   |  32024 |        Flop & Latch |
+| LUT3                   |  28812 |                 LUT |
+| LUT6                   |  28738 |                 LUT |
+| LUT2                   |  19877 |                 LUT |
+| LUT5                   |  17560 |                 LUT |
+| LUT4                   |  15887 |                 LUT |
+| RAMD32                 |  11762 |  Distributed Memory |
+| CARRY4                 |   6983 |          CarryLogic |
+| LUT1                   |   3919 |                 LUT |
+| SRLC16E                |   3838 |  Distributed Memory |
+| SRL16E                 |   3801 |  Distributed Memory |
+| FDPE                   |   3759 |        Flop & Latch |
+| RAMS32                 |   3528 |  Distributed Memory |
+| SRLC32E                |   2669 |  Distributed Memory |
+| FDSE                   |   1871 |        Flop & Latch |
+| MUXF7                  |    950 |               MuxFx |
+| LDCE                   |    347 |        Flop & Latch |
+| RAMB36E1               |    308 |        Block Memory |
+| DSP48E1                |    305 |    Block Arithmetic |
+| RAMB18E1               |    120 |        Block Memory |
+| IBUF                   |    120 |                  IO |
+| OBUFT                  |     93 |                  IO |
+| OSERDESE2              |     82 |                  IO |
+| OBUF                   |     81 |                  IO |
+| RAMD64E                |     80 |  Distributed Memory |
+| IDELAYE2               |     79 |                  IO |
+| IBUFDS                 |     51 |                  IO |
+| ISERDESE2              |     50 |                  IO |
+| OBUFDS                 |     41 |                  IO |
+| OBUFT_DCIEN            |     32 |                  IO |
+| IDDR                   |     32 |                  IO |
+| IBUF_IBUFDISABLE       |     32 |                  IO |
+| ODDR                   |     29 |                  IO |
+| MUXF8                  |     27 |               MuxFx |
+| BUFG                   |     26 |               Clock |
+| AND2B1L                |     12 |              Others |
+| OBUFTDS_DCIEN          |      8 |                  IO |
+| IBUFDS_IBUFDISABLE_INT |      8 |                  IO |
+| PHASER_OUT_PHY         |      7 |                  IO |
+| OUT_FIFO               |      7 |                  IO |
+| INV                    |      5 |                 LUT |
+| BUFH                   |      5 |               Clock |
+| PHASER_IN_PHY          |      4 |                  IO |
+| MMCME2_ADV             |      4 |               Clock |
+| IN_FIFO                |      4 |                  IO |
+| PLLE2_ADV              |      3 |               Clock |
+| IDELAYCTRL             |      3 |                  IO |
+| PHY_CONTROL            |      2 |                  IO |
+| PHASER_REF             |      2 |                  IO |
+| OR2L                   |      2 |              Others |
+| IBUFDS_GTE2            |      2 |                  IO |
+| GTXE2_COMMON           |      2 |                  IO |
+| GTXE2_CHANNEL          |      2 |                  IO |
+| BUFR                   |      2 |               Clock |
+| BUFHCE                 |      2 |               Clock |
+| XADC                   |      1 |              Others |
+| STARTUPE2              |      1 |              Others |
+| BUFIO                  |      1 |               Clock |
++------------------------+--------+---------------------+
+
+
+8. Black Boxes
+--------------
+
++----------+------+
+| Ref Name | Used |
++----------+------+
+
+
+9. Instantiated Netlists
+------------------------
+
++-------------------------+------+
+|         Ref Name        | Used |
++-------------------------+------+
+| fifo_short_2clk         |  107 |
+| fifo_4k_2clk            |   16 |
+| dds_sin_cos_lut_only    |    3 |
+| complex_multiplier_dds  |    3 |
+| hbdec3                  |    2 |
+| hbdec2                  |    2 |
+| hbdec1                  |    2 |
+| bootram                 |    2 |
+| axi_hb47                |    2 |
+| axi64_8k_2clk_fifo      |    2 |
+| axi64_4k_2clk_fifo      |    2 |
+| xfft                    |    1 |
+| ten_gig_eth_pcs_pma     |    1 |
+| radio_clk_gen           |    1 |
+| pcie_clk_gen            |    1 |
+| one_gig_eth_pcs_pma     |    1 |
+| ddr3_32bit              |    1 |
+| bus_clk_gen             |    1 |
+| LvFpga_Chinch_Interface |    1 |
++-------------------------+------+
+
+

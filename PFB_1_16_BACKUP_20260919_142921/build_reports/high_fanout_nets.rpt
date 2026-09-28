@@ -1,0 +1,31 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date         : Fri Sep 18 16:57:38 2026
+| Host         : avgarde-HP-EliteBook-8570w running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_high_fanout_nets -file /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-X310_RFNOC_HG/high_fanout_nets.rpt
+| Design       : x300
+| Device       : xc7k410t
+----------------------------------------------------------------------------------------------------------------------------------------
+
+High Fan-out Nets Information
+
+1. Summary
+----------
+
++----------------------------------------------------------------------------------------------------------------------+--------+-------------+
+| Net Name                                                                                                             | Fanout | Driver Type |
++----------------------------------------------------------------------------------------------------------------------+--------+-------------+
+| int_reset_sync/reset_double_sync/synchronizer_false_path/value[9]_9                                                  |   7076 | FDRE        |
+| radio_reset_sync/reset_double_sync/synchronizer_false_path/value[9]_9                                                |   6624 | FDRE        |
+| lvfpga_chinch_inst/EttusUsrpChinchWrapperx/RequiredRegistersx/DiagramResetx/DiagramResetRegisterBlk.aDiagramResetLoc |   6031 | FDRE        |
+| xgige_clk_gen_i/clk156                                                                                               |   3459 | BUFG        |
+| x300_core/inst_channelizer/channelizer_top/u_core/u_fft/U0/i_synth/axi_wrapper/ce_w2c                                |   2732 | FDRE        |
+| x300_core/inst_ddc/noc_shell/genblk1[0].sr_clear_tx_fc/o_tvalid0__0                                                  |   2496 | LUT3        |
+| x300_core/inst_ddc/gen_ddc_chains[1].axi_rate_change/set_config/hbdec10                                              |   2495 | LUT4        |
+| x300_core/genblk4[0].db_fe_core_i/rx_fe_corr_i/qr_dc_i/flop/fifo_flop2/o_tvalid_reg_0                                |   1915 | FDRE        |
+| x300_core/genblk4[1].db_fe_core_i/rx_fe_corr_i/qr_dc_i/flop/fifo_flop2/o_tvalid_reg_0                                |   1915 | FDRE        |
+| x300_core/genblk4[2].db_fe_core_i/rx_fe_corr_i/qr_dc_i/flop/fifo_flop2/o_tvalid_reg_0                                |   1915 | FDRE        |
++----------------------------------------------------------------------------------------------------------------------+--------+-------------+
+
+

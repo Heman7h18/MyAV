@@ -1,0 +1,330 @@
+Setting up a 64-bit FPGA build environment for the USRP-X3x0...
+- Vivado: Found (/home/avgarde/xilinx_shim/Vivado/2018.3/bin)
+
+Environment successfully initialized.
+Setting up a 64-bit FPGA build environment for the USRP-X3x0...
+- Vivado: Found (/tools/Xilinx/Vivado/2018.3/bin)
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/setupenv_base.sh: line 187: /tools/Xilinx/Vivado/2018.3/settings64.sh: No such file or directory
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/setupenv_base.sh: line 191: /tools/Xilinx/Vivado/2018.3/.settings64-Vivado.sh: No such file or directory
+
+Environment successfully initialized.
+make -f Makefile.x300.inc bin NAME=X310_RFNOC_HG ARCH=kintex7 PART_ID=xc7k410t/ffg900/-2 BUILD_1G=1 BUILD_10G=1 SFP0_1GBE=1 SFP1_10GBE=1  RFNOC=1 X310=1 TOP_MODULE=x300 EXTRA_DEFS="BUILD_1G=1 BUILD_10G=1 SFP0_1GBE=1 SFP1_10GBE=1  RFNOC=1 X310=1"
+make[1]: Entering directory '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300'
+BUILDER: Checking tools...
+* GNU bash, version 5.1.16(1)-release (x86_64-pc-linux-gnu)
+* Python 3.14.6
+* Vivado v2018.3 (64-bit)
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:193: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+  '^\[TEST CASE .*',
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:202: SyntaxWarning: "\w" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\w"? A raw string is also an option.
+  '^(?P<id>TESTBENCH STARTED: [\w_]*)$',
+[2K[0mUsing parser configuration from: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/dev_config.json[0m
+[1;34m[00:00:00] Executing command: vivado -mode batch -source /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build_x300.tcl -log build.log -journal x300.jou[0m
+[00:00:00] Current task: Initialization +++ Current Phase: Starting
+[2K[33mCRITICAL WARNING: [filemgmt 20-1440] File '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/ddr3_32bit/ddr3_32bit/user_design/rtl/clocking/mig_7series_v4_2_tempmon.v' already exists in the project as a part of sub-design file '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/ddr3_32bit/ddr3_32bit.xci'. Explicitly adding the file outside the scope of the sub-design can lead to unintended behaviors and is not recommended.[0m
+[00:00:18] Current task: Initialization +++ Current Phase: Finished
+[2K[1;34m[00:00:18] Executing Tcl: synth_design -top x300 -part xc7k410tffg900-2 -verilog_define BUILD_1G=1 -verilog_define BUILD_10G=1 -verilog_define SFP0_1GBE=1 -verilog_define SFP1_10GBE=1 -verilog_define RFNOC=1 -verilog_define X310=1 -verilog_define GIT_HASH=32'hf9647d3c[0m
+[32m[00:00:18] Starting Synthesis Command[0m
+[00:00:18] Current task: Synthesis +++ Current Phase: Starting
+[2K[00:03:31] Current task: Synthesis +++ Current Phase: Handling Custom Attributes
+[2K[33mCRITICAL WARNING: [Constraints 18-1056] Clock 'FPGA_CLK' completely overrides clock 'FPGA_CLK_p'.[0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:72][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks ioport2_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:72][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks ioport2_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:73][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks rio40_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:73][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:74][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks radio_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:74][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk_div2]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:75][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks radio_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:75][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks ioport2_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:76][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks IoPort2Wrapperx/RxLowSpeedClk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:76][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:77][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks ce_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:78][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:78][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks ce_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:79][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks radio_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:79][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_10ge.xdc:13][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk_div2]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_10ge.xdc:14][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks -filter {NAME =~ *sfpp_io_*/ten_gige_phy_i/ten_gig_eth_pcs_pma_i/*/gtxe2_i/RXOUTCLK}]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_10ge.xdc:15][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks -filter {NAME =~ *sfpp_io_*/ten_gige_phy_i/ten_gig_eth_pcs_pma_i/*/gtxe2_i/TXOUTCLK}]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_10ge.xdc:16][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_1ge.xdc:13][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_1ge.xdc:14][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_1ge.xdc:15][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_dram.xdc:8][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks mmcm_ps_clk_bufg_in]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_dram.xdc:8][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_dram.xdc:9][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks ddr3_axi_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_dram.xdc:9][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks bus_clk]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_dram.xdc:10][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_clock_groups:No valid object(s) found for '-group [get_clocks ddr3_axi_clk_x2]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_dram.xdc:10][0m
+[00:07:29] Current task: Synthesis +++ Current Phase: RTL Component Statistics
+[2K[00:07:29] Current task: Synthesis +++ Current Phase: RTL Hierarchical Component Statistics
+[2K[00:07:30] Current task: Synthesis +++ Current Phase: Part Resource Summary
+[2K[00:07:30] Current task: Synthesis +++ Current Phase: Cross Boundary and Area Optimization[2K[00:10:00] Current task: Synthesis +++ Current Phase: Cross Boundary and Area Optimization
+[2K[00:11:36] Current task: Synthesis +++ Current Phase: Applying XDC Timing Constraints
+[2K[00:11:47] Current task: Synthesis +++ Current Phase: Timing Optimization
+[2K[00:13:18] Current task: Synthesis +++ Current Phase: Technology Mapping
+[2K[00:14:57] Current task: Synthesis +++ Current Phase: IO Insertion
+[2K[00:14:57] Current task: Synthesis +++ Current Phase: Flattening Before IO Insertion
+[2K[00:15:04] Current task: Synthesis +++ Current Phase: Final Netlist Cleanup
+[2K[00:15:56] Current task: Synthesis +++ Current Phase: Renaming Generated Instances
+[2K[00:16:37] Current task: Synthesis +++ Current Phase: Rebuilding User Hierarchy
+[2K[00:17:12] Current task: Synthesis +++ Current Phase: Renaming Generated Ports
+[2K[00:17:21] Current task: Synthesis +++ Current Phase: Handling Custom Attributes
+[2K[00:17:21] Current task: Synthesis +++ Current Phase: Renaming Generated Nets
+[2K[00:17:23] Current task: Synthesis +++ Current Phase: Writing Synthesis Report
+[2K[00:17:26] Current task: Synthesis +++ Current Phase: Finished
+[2K[32m[00:17:26] Translating Synthesized Netlist[0m
+[00:17:26] Current task: Translating Synthesized Netlist +++ Current Phase: Starting[2K[33mCRITICAL WARNING: [Designutils 20-1280] Could not find module 'axi_hb31'. The XDC file /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/axi_hb31/constraints/fir_compiler_v7_2.xdc will not be read for any cell of this module.[0m
+[33mCRITICAL WARNING: [Designutils 20-1280] Could not find module 'axi_hb47'. The XDC file /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/axi_hb47/constraints/fir_compiler_v7_2.xdc will not be read for any cell of this module.[0m
+[00:20:00] Current task: Translating Synthesized Netlist +++ Current Phase: Starting
+[2K[33mCRITICAL WARNING: [Vivado 12-4739] set_max_delay:No valid object(s) found for '-to [get_pins int_reset_sync/reset_int*/PRE]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:591][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_max_delay:No valid object(s) found for '-to [get_pins int_div2_reset_sync/reset_int*/PRE]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:592][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_max_delay:No valid object(s) found for '-to [get_pins ce_reset_sync/reset_int*/PRE]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:593][0m
+[33mCRITICAL WARNING: [Vivado 12-4739] set_max_delay:No valid object(s) found for '-to [get_pins radio_reset_sync/reset_int*/PRE]'. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/timing.xdc:594][0m
+[00:24:36] Current task: Translating Synthesized Netlist +++ Current Phase: Finished
+[2K[1;34m[00:24:36] Executing Tcl: report_drc -ruledeck methodology_checks -file /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-X310_RFNOC_HG/methodology.rpt[0m
+[32m[00:24:36] Starting DRC Command[0m
+[00:24:36] Current task: DRC +++ Current Phase: Starting
+[2K[00:28:30] Current task: DRC +++ Current Phase: Finished
+[2K[1;34m[00:28:30] Executing Tcl: opt_design -directive NoBramPowerOpt[0m
+[32m[00:28:30] Starting Logic Optimization Command[0m
+[00:28:30] Current task: Logic Optimization +++ Current Phase: Starting
+[2K[00:28:30] Current task: Logic Optimization +++ Current Phase: Finished
+[2K[32m[00:28:30] Starting DRC Task[0m
+[00:28:30] Current task: DRC +++ Current Phase: Starting
+[2K[00:28:35] Current task: DRC +++ Current Phase: Finished
+[2K[32m[00:28:35] Starting Logic Optimization Task[0m
+[00:28:35] Current task: Logic Optimization +++ Current Phase: Starting
+[2K[00:29:01] Current task: Logic Optimization +++ Current Phase: 1 Retarget
+[2K[00:29:29] Current task: Logic Optimization +++ Current Phase: 2 Constant propagation
+[2K[00:29:37] Current task: Logic Optimization +++ Current Phase: 3 Sweep[2K[00:30:00] Current task: Logic Optimization +++ Current Phase: 3 Sweep
+[2K[00:30:15] Current task: Logic Optimization +++ Current Phase: 4 BUFG optimization
+[2K[00:30:25] Current task: Logic Optimization +++ Current Phase: 5 Shift Register Optimization
+[2K[00:31:00] Current task: Logic Optimization +++ Current Phase: 6 Post Processing Netlist
+[2K[00:31:07] Current task: Logic Optimization +++ Current Phase: Finished
+[2K[32m[00:31:07] Starting Connectivity Check Task[0m
+[00:31:07] Current task: Connectivity Check +++ Current Phase: Starting
+[2K[00:31:11] Current task: Connectivity Check +++ Current Phase: Finished
+[2K[32m[00:31:11] Starting Netlist Obfuscation Task[0m
+[00:31:11] Current task: Netlist Obfuscation +++ Current Phase: Starting
+[2K[00:31:13] Current task: Netlist Obfuscation +++ Current Phase: Finished
+[2K[1;34m[00:31:13] Executing Tcl: place_design -directive ExtraNetDelay_high[0m
+[32m[00:31:13] Starting Placer Command[0m
+[00:31:13] Current task: Placer +++ Current Phase: Starting
+[2K[32m[00:31:41] Starting Placer Task[0m
+[00:31:41] Current task: Placer +++ Current Phase: Starting
+[2K[00:31:41] Current task: Placer +++ Current Phase: 1 Placer Initialization
+[2K[00:31:41] Current task: Placer +++ Current Phase: 1.1 Placer Initialization Netlist Sorting
+[2K[00:32:04] Current task: Placer +++ Current Phase: 1.2 IO Placement/ Clock Placement/ Build Placer Device
+[2K[00:33:43] Current task: Placer +++ Current Phase: 1.3 Build Placer Netlist Model
+[2K[00:35:29] Current task: Placer +++ Current Phase: 1.4 Constrain Clocks/Macros
+[2K[00:35:32] Current task: Placer +++ Current Phase: 2 Global Placement
+[2K[00:35:32] Current task: Placer +++ Current Phase: 2.1 Floorplanning[2K[00:40:00] Current task: Placer +++ Current Phase: 2.1 Floorplanning
+[2K[00:41:22] Current task: Placer +++ Current Phase: 2.2 Physical Synthesis In Placer
+[2K[00:42:55] Current task: Placer +++ Current Phase: 3 Detail Placement
+[2K[00:42:55] Current task: Placer +++ Current Phase: 3.1 Commit Multi Column Macros
+[2K[00:45:31] Current task: Placer +++ Current Phase: 3.3 Area Swap Optimization
+[2K[00:45:35] Current task: Placer +++ Current Phase: 3.4 Pipeline Register Optimization
+[2K[00:45:37] Current task: Placer +++ Current Phase: 3.5 Fast Optimization
+[2K[00:46:38] Current task: Placer +++ Current Phase: 3.6 Small Shape Detail Placement
+[2K[00:49:39] Current task: Placer +++ Current Phase: 3.8 Pipeline Register Optimization
+[2K[00:49:42] Current task: Placer +++ Current Phase: 3.9 Fast Optimization[2K[00:50:00] Current task: Placer +++ Current Phase: 3.9 Fast Optimization
+[2K[00:50:53] Current task: Placer +++ Current Phase: 4.1 Post Commit Optimization
+[2K[00:51:44] Current task: Placer +++ Current Phase: 4.1.1 Post Placement Optimization
+[2K[00:51:49] Current task: Placer +++ Current Phase: 4.1.1.1 BUFG Insertion[2K[01:00:00] Current task: Placer +++ Current Phase: 4.1.1.1 BUFG Insertion[2K[01:10:00] Current task: Placer +++ Current Phase: 4.1.1.1 BUFG Insertion
+[2K[01:14:15] Current task: Placer +++ Current Phase: 4.2 Post Placement Cleanup
+[2K[01:14:19] Current task: Placer +++ Current Phase: 4.3 Placer Reporting
+[2K[01:14:22] Current task: Placer +++ Current Phase: 4.4 Final Placement Cleanup
+[2K[01:14:33] Current task: Placer +++ Current Phase: Finished
+[2K[1;34m[01:14:33] Executing Tcl: phys_opt_design -directive AggressiveExplore[0m
+[32m[01:14:33] Starting Physical Synthesis Command[0m
+[01:14:33] Current task: Physical Synthesis +++ Current Phase: Starting
+[2K[32m[01:15:19] Starting Physical Synthesis Task[0m
+[01:15:19] Current task: Physical Synthesis +++ Current Phase: Starting
+[2K[01:15:19] Current task: Physical Synthesis +++ Current Phase: 1 Physical Synthesis Initialization
+[2K[01:16:22] Current task: Physical Synthesis +++ Current Phase: 2 Fanout Optimization
+[2K[01:17:12] Current task: Physical Synthesis +++ Current Phase: 3 Placement Based Optimization
+[2K[01:17:37] Current task: Physical Synthesis +++ Current Phase: 4 MultiInst Placement Optimization
+[2K[01:18:08] Current task: Physical Synthesis +++ Current Phase: 5 Rewire
+[2K[01:18:44] Current task: Physical Synthesis +++ Current Phase: 6 Critical Cell Optimization
+[2K[01:19:05] Current task: Physical Synthesis +++ Current Phase: 7 Fanout Optimization
+[2K[01:19:32] Current task: Physical Synthesis +++ Current Phase: 8 Placement Based Optimization
+[2K[01:19:56] Current task: Physical Synthesis +++ Current Phase: 9 MultiInst Placement Optimization[2K[01:20:00] Current task: Physical Synthesis +++ Current Phase: 9 MultiInst Placement Optimization
+[2K[01:20:16] Current task: Physical Synthesis +++ Current Phase: 10 Rewire
+[2K[01:20:23] Current task: Physical Synthesis +++ Current Phase: 11 Critical Cell Optimization
+[2K[01:20:43] Current task: Physical Synthesis +++ Current Phase: 12 Slr Crossing Optimization
+[2K[01:20:44] Current task: Physical Synthesis +++ Current Phase: 13 Fanout Optimization
+[2K[01:21:09] Current task: Physical Synthesis +++ Current Phase: 14 Placement Based Optimization
+[2K[01:21:34] Current task: Physical Synthesis +++ Current Phase: 15 MultiInst Placement Optimization
+[2K[01:21:46] Current task: Physical Synthesis +++ Current Phase: 16 Rewire
+[2K[01:21:48] Current task: Physical Synthesis +++ Current Phase: 17 Critical Cell Optimization
+[2K[01:21:53] Current task: Physical Synthesis +++ Current Phase: 18 DSP Register Optimization
+[2K[01:21:54] Current task: Physical Synthesis +++ Current Phase: 19 BRAM Register Optimization
+[2K[01:22:27] Current task: Physical Synthesis +++ Current Phase: 20 URAM Register Optimization
+[2K[01:22:28] Current task: Physical Synthesis +++ Current Phase: 21 Shift Register Optimization
+[2K[01:22:31] Current task: Physical Synthesis +++ Current Phase: 22 DSP Register Optimization
+[2K[01:22:33] Current task: Physical Synthesis +++ Current Phase: 23 BRAM Register Optimization
+[2K[01:22:34] Current task: Physical Synthesis +++ Current Phase: 24 URAM Register Optimization
+[2K[01:22:35] Current task: Physical Synthesis +++ Current Phase: 25 Shift Register Optimization
+[2K[01:22:36] Current task: Physical Synthesis +++ Current Phase: 26 Critical Pin Optimization
+[2K[01:22:41] Current task: Physical Synthesis +++ Current Phase: 27 Very High Fanout Optimization
+[2K[01:23:52] Current task: Physical Synthesis +++ Current Phase: 28 Placement Based Optimization
+[2K[01:23:52] Current task: Physical Synthesis +++ Current Phase: 29 MultiInst Placement Optimization
+[2K[01:23:52] Current task: Physical Synthesis +++ Current Phase: 30 Critical Path Optimization
+[2K[01:23:56] Current task: Physical Synthesis +++ Current Phase: 31 BRAM Enable Optimization
+[2K[01:23:57] Current task: Physical Synthesis +++ Current Phase: 32 Hold Fix Optimization
+[2K[01:24:36] Current task: Physical Synthesis +++ Current Phase: Finished
+[2K[1;34m[01:24:36] Executing Tcl: route_design -directive Explore -tns_cleanup[0m
+[32m[01:24:36] Starting Routing Command[0m
+[01:24:36] Current task: Routing +++ Current Phase: Starting
+[2K[32m[01:25:09] Starting Routing Task[0m
+[01:25:09] Current task: Routing +++ Current Phase: Starting
+[2K[01:25:12] Current task: Routing +++ Current Phase: 1 Build RT Design
+[2K[01:26:19] Current task: Routing +++ Current Phase: 2 Router Initialization
+[2K[01:26:20] Current task: Routing +++ Current Phase: 2.1 Create Timer
+[2K[01:26:23] Current task: Routing +++ Current Phase: 2.2 Fix Topology Constraints
+[2K[01:26:25] Current task: Routing +++ Current Phase: 2.3 Pre Route Cleanup
+[2K[01:26:43] Current task: Routing +++ Current Phase: 2.4 Update Timing
+[2K[01:28:51] Current task: Routing +++ Current Phase: 2.5 Update Timing for Bus Skew
+[2K[01:28:51] Current task: Routing +++ Current Phase: 2.5.1 Update Timing
+[2K[01:29:12] Current task: Routing +++ Current Phase: 3 Initial Routing[2K[01:30:00] Current task: Routing +++ Current Phase: 3 Initial Routing
+[2K[01:30:12] Current task: Routing +++ Current Phase: 4.1 Global Iteration 0
+[2K[01:37:21] Current task: Routing +++ Current Phase: 4.2 Global Iteration 1
+[2K[01:39:21] Current task: Routing +++ Current Phase: 5 Delay and Skew Optimization
+[2K[01:39:21] Current task: Routing +++ Current Phase: 5.1 TNS Cleanup
+[2K[01:39:21] Current task: Routing +++ Current Phase: 5.1.1 Delay CleanUp
+[2K[01:39:22] Current task: Routing +++ Current Phase: 5.1.1.1 Update Timing
+[2K[01:39:41] Current task: Routing +++ Current Phase: 5.1.1.2 Update Timing
+[2K[01:39:51] Current task: Routing +++ Current Phase: 5.1.1.3 Update Timing[2K[01:40:00] Current task: Routing +++ Current Phase: 5.1.1.3 Update Timing
+[2K[01:40:01] Current task: Routing +++ Current Phase: 5.2 Clock Skew Optimization
+[2K[01:40:03] Current task: Routing +++ Current Phase: 6 Post Hold Fix
+[2K[01:40:03] Current task: Routing +++ Current Phase: 6.1 Hold Fix Iter
+[2K[01:40:04] Current task: Routing +++ Current Phase: 6.1.1 Update Timing
+[2K[01:40:27] Current task: Routing +++ Current Phase: 7 Timing Verification
+[2K[01:40:28] Current task: Routing +++ Current Phase: 7.1 Update Timing
+[2K[01:40:52] Current task: Routing +++ Current Phase: 8 Route finalize
+[2K[01:40:54] Current task: Routing +++ Current Phase: 9 Verifying routed nets
+[2K[01:40:54] Current task: Routing +++ Current Phase: 10 Depositing Routes
+[2K[01:41:26] Current task: Routing +++ Current Phase: 11 Incr Placement Change
+[2K[01:48:15] Current task: Routing +++ Current Phase: 12 Build RT Design
+[2K[01:49:32] Current task: Routing +++ Current Phase: 13 Router Initialization
+[2K[01:49:33] Current task: Routing +++ Current Phase: 13.1 Create Timer
+[2K[01:49:36] Current task: Routing +++ Current Phase: 13.2 Fix Topology Constraints
+[2K[01:49:39] Current task: Routing +++ Current Phase: 13.3 Pre Route Cleanup
+[2K[01:49:54] Current task: Routing +++ Current Phase: 13.4 Update Timing[2K[01:50:00] Current task: Routing +++ Current Phase: 13.4 Update Timing
+[2K[01:52:33] Current task: Routing +++ Current Phase: 13.5 Update Timing for Bus Skew
+[2K[01:52:33] Current task: Routing +++ Current Phase: 13.5.1 Update Timing
+[2K[01:53:00] Current task: Routing +++ Current Phase: 14 Initial Routing
+[2K[01:53:07] Current task: Routing +++ Current Phase: 15.1 Global Iteration 0
+[2K[01:57:42] Current task: Routing +++ Current Phase: 15.2 Global Iteration 1[2K[02:00:00] Current task: Routing +++ Current Phase: 15.2 Global Iteration 1
+[2K[02:00:09] Current task: Routing +++ Current Phase: 16 Delay and Skew Optimization
+[2K[02:00:09] Current task: Routing +++ Current Phase: 16.1 TNS Cleanup
+[2K[02:00:09] Current task: Routing +++ Current Phase: 16.1.1 Delay CleanUp
+[2K[02:00:11] Current task: Routing +++ Current Phase: 16.2 Clock Skew Optimization
+[2K[02:00:13] Current task: Routing +++ Current Phase: 17 Post Hold Fix
+[2K[02:00:13] Current task: Routing +++ Current Phase: 17.1 Hold Fix Iter
+[2K[02:00:14] Current task: Routing +++ Current Phase: 17.1.1 Update Timing
+[2K[02:00:40] Current task: Routing +++ Current Phase: 18 Timing Verification
+[2K[02:00:41] Current task: Routing +++ Current Phase: 18.1 Update Timing
+[2K[02:01:10] Current task: Routing +++ Current Phase: 19 Route finalize
+[2K[02:01:12] Current task: Routing +++ Current Phase: 20 Verifying routed nets
+[2K[02:01:13] Current task: Routing +++ Current Phase: 21 Depositing Routes
+[2K[02:01:46] Current task: Routing +++ Current Phase: 22 Post Router Timing
+[2K[02:03:18] Current task: Routing +++ Current Phase: Finished
+[2K[1;34m[02:03:18] Executing Tcl: phys_opt_design -directive Explore[0m
+[32m[02:03:18] Starting Physical Synthesis Command[0m
+[02:03:18] Current task: Physical Synthesis +++ Current Phase: Starting
+[2K[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[1].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[0].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[2].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[3].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[4].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[2].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[5].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[6].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[7].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[1].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[3].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[4].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[5].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[6].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[7].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[8].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[2].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[1].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[3].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[4].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[5].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[6].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[7].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[8].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[2].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[1].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[3].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[4].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[5].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[6].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[7].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[8].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[02:09:23] Current task: Physical Synthesis +++ Current Phase: Finished
+[2K[1;34m[02:09:23] Executing Tcl: report_power -file /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-X310_RFNOC_HG/post_route_power.rpt[0m
+[32m[02:09:23] Starting Power Reporting Command[0m
+[02:09:23] Current task: Power Reporting +++ Current Phase: Starting[2K[02:10:00] Current task: Power Reporting +++ Current Phase: Starting
+[2K[02:10:15] Current task: Power Reporting +++ Current Phase: Finished
+[2K[1;34m[02:10:15] Executing Tcl: report_drc -file /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-X310_RFNOC_HG/post_imp_drc.rpt[0m
+[32m[02:10:15] Starting DRC Command[0m
+[02:10:15] Current task: DRC +++ Current Phase: Starting
+[2K[02:11:50] Current task: DRC +++ Current Phase: Finished
+[2K[1;34m[02:11:50] Executing Tcl: write_bitstream -force /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-X310_RFNOC_HG/x300.bit[0m
+[32m[02:11:50] Starting Write Bitstream Command[0m
+[02:11:50] Current task: Write Bitstream +++ Current Phase: Starting
+[2K[33mCRITICAL WARNING: [Vivado 12-1790] Evaluation License Warning: This design contains one or more evaluation cores that will cease to function after a certain period of time. This design should NOT be used in production systems.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[1].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[0].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[2].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[3].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[4].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[2].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[5].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[6].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_A.ddr_byte_lane_A/ddr_byte_group_io/input_[7].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[1].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[3].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[4].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[5].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[6].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[7].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_B.ddr_byte_lane_B/ddr_byte_group_io/input_[8].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[2].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[1].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[3].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[4].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[5].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[6].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[7].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_C.ddr_byte_lane_C/ddr_byte_group_io/input_[8].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[2].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[1].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[3].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[4].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[5].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[6].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[7].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[33mCRITICAL WARNING: [Timing 38-469] The REFCLK pin of IDELAYCTRL u_ddr3_32bit/u_ddr3_32bit_mig/u_iodelay_ctrl/u_idelayctrl_200 has a clock period of 4.998 ns (frequency 200.080 Mhz) but IDELAYE2 u_ddr3_32bit/u_ddr3_32bit_mig/u_memc_ui_top_axi/mem_intfc0/ddr_phy_top0/u_ddr_mc_phy_wrapper/u_ddr_mc_phy/ddr_phy_4lanes_0.u_ddr_phy_4lanes/ddr_byte_lane_D.ddr_byte_lane_D/ddr_byte_group_io/input_[8].iserdes_dq_.idelay_dq.idelaye2 has REFCLK_FREQUENCY of 200.000 Mhz (period 5.000 ns). The IDELAYCTRL REFCLK pin frequency must match the IDELAYE2 REFCLK_FREQUENCY property.[0m
+[02:15:20] Current task: Write Bitstream +++ Current Phase: Finished
+[32m[02:15:20] Process terminated. Status: Success[0m
+
+========================================================
+Warnings:           1039
+Critical Warnings:  101
+Errors:             0
+
+make[1]: Leaving directory '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300'
+Exporting bitstream files...
+Generating LVBITX...
+Exporting build report...
+Build DONE ... X310_RFNOC_HG
+Adding CE instantiation file for 'X310_RFNOC_HG'
+Writing CE instantiation file to: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/rfnoc_ce_auto_inst_x310.v
+Temporarily changing working directory to /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300
+Executing make command: `/bin/bash -c ". ./setupenv.sh && make X310_RFNOC_HG"'

@@ -1,0 +1,22 @@
+# 4 dedicated single-chain DDCs + 4 channelizers, no DUC.
+# One DDC block per antenna so each radio chain gets its OWN 64-bit crossbar
+# port.  A single noc_shell presents ONE crossbar port regardless of
+# NUM_CHAINS (noc_shell.v:33-35), and one radio chain at 200 MS/s sc16 is
+# 800 MB/s against the 1,500 MB/s a bus_clk 64-bit port carries -- so two
+# chains per block oversubscribes the port.  NUM_CHAINS=1 is deliberate.
+- block: ddc
+  parameters:
+    num_chains: 1
+- block: ddc
+  parameters:
+    num_chains: 1
+- block: ddc
+  parameters:
+    num_chains: 1
+- block: ddc
+  parameters:
+    num_chains: 1
+- block: channelizer
+- block: channelizer
+- block: channelizer
+- block: channelizer

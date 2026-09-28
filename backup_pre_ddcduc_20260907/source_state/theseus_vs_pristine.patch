@@ -1,0 +1,520 @@
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-rfnoc/m2_channelizer/Makefile.inc theseus-cores-master/theseus-cores-master/fpga-rfnoc/m2_channelizer/Makefile.inc
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-rfnoc/m2_channelizer/Makefile.inc	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-rfnoc/m2_channelizer/Makefile.inc	2026-09-04 08:29:50.383792478 +0530
+@@ -49,5 +49,5 @@
+ chan_rfnoc_sim.vh \
+ pipe_mux_2048_1.v \
+ downselect_2048.v \
+-chan_top_2X_2048M_16iw_16ow_32tps.v \
++chan_top_2x_2048M_16iw_16ow_32tps.v \
+ )
+Only in theseus-cores-master/theseus-cores-master/fpga-rfnoc/m2_channelizer: rfnoc_stubs.v
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-rfnoc/testbenches/noc_block_channelizer_tb/noc_block_channelizer_tb.sv theseus-cores-master/theseus-cores-master/fpga-rfnoc/testbenches/noc_block_channelizer_tb/noc_block_channelizer_tb.sv
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-rfnoc/testbenches/noc_block_channelizer_tb/noc_block_channelizer_tb.sv	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-rfnoc/testbenches/noc_block_channelizer_tb/noc_block_channelizer_tb.sv	2026-08-26 16:46:19.234590025 +0530
+@@ -239,4 +239,4 @@
+     `TEST_CASE_DONE(1);
+     `TEST_BENCH_DONE;
+   end
+-endmodule
++endmodule
+\ No newline at end of file
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/ip/xfft/xfft.xci theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/ip/xfft/xfft.xci
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/ip/xfft/xfft.xci	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/ip/xfft/xfft.xci	2026-09-04 09:35:03.932381109 +0530
+@@ -7,12 +7,14 @@
+   <spirit:componentInstances>
+     <spirit:componentInstance>
+       <spirit:instanceName>xfft</spirit:instanceName>
+-      <spirit:componentRef spirit:vendor="xilinx.com" spirit:library="ip" spirit:name="xfft" spirit:version="9.0"/>
++      <spirit:componentRef spirit:vendor="xilinx.com" spirit:library="ip" spirit:name="xfft" spirit:version="9.1"/>
+       <spirit:configurableElementValues>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.ACLKEN_INTF.POLARITY">ACTIVE_LOW</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.ACLK_INTF.CLK_DOMAIN"/>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.ACLK_INTF.FREQ_HZ">100000000</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.ACLK_INTF.INSERT_VIP">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.ACLK_INTF.PHASE">0.000</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.ARESETN_INTF.INSERT_VIP">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.EVENT_DATA_IN_CHANNEL_HALT_INTF.PortWidth">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.EVENT_DATA_OUT_CHANNEL_HALT_INTF.PortWidth">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.EVENT_FFT_OVERFLOW_INTF.PortWidth">1</spirit:configurableElementValue>
+@@ -26,6 +28,7 @@
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.HAS_TLAST">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.HAS_TREADY">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.HAS_TSTRB">0</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.INSERT_VIP">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.LAYERED_METADATA">undef</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.PHASE">0.000</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.TDATA_NUM_BYTES">4</spirit:configurableElementValue>
+@@ -38,6 +41,7 @@
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.HAS_TLAST">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.HAS_TREADY">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.HAS_TSTRB">0</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.INSERT_VIP">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.LAYERED_METADATA">undef</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.PHASE">0.000</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.TDATA_NUM_BYTES">1</spirit:configurableElementValue>
+@@ -50,6 +54,7 @@
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.HAS_TLAST">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.HAS_TREADY">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.HAS_TSTRB">0</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.INSERT_VIP">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.LAYERED_METADATA">undef</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.PHASE">0.000</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.TDATA_NUM_BYTES">2</spirit:configurableElementValue>
+@@ -62,6 +67,7 @@
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.HAS_TLAST">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.HAS_TREADY">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.HAS_TSTRB">0</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.INSERT_VIP">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.LAYERED_METADATA">undef</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.PHASE">0.000</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.TDATA_NUM_BYTES">4</spirit:configurableElementValue>
+@@ -97,7 +103,7 @@
+         <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.C_S_AXIS_DATA_TDATA_WIDTH">32</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.C_THROTTLE_SCHEME">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.C_TWIDDLE_MEM_TYPE">1</spirit:configurableElementValue>
+-        <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.C_TWIDDLE_WIDTH">20</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.C_TWIDDLE_WIDTH">25</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.C_USE_FLT_PT">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.C_USE_HYBRID_RAM">0</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="MODELPARAM_VALUE.C_XDEVICEFAMILY">kintex7</spirit:configurableElementValue>
+@@ -128,8 +134,9 @@
+         <spirit:configurableElementValue spirit:referenceId="PARAM_VALUE.transform_length">2048</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="PARAM_VALUE.xk_index">true</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.ARCHITECTURE">kintex7</spirit:configurableElementValue>
+-        <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.BOARD">xilinx.com:kc705:part0:1.5</spirit:configurableElementValue>
+-        <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.DEVICE">xc7k325t</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.BASE_BOARD_PART"/>
++        <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.BOARD_CONNECTIONS"/>
++        <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.DEVICE">xc7k410t</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.PACKAGE">ffg900</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.PREFHDL">VERILOG</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.SILICON_REVISION"/>
+@@ -139,12 +146,12 @@
+         <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.USE_RDI_CUSTOMIZATION">TRUE</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="PROJECT_PARAM.USE_RDI_GENERATION">TRUE</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.IPCONTEXT">IP_Flow</spirit:configurableElementValue>
+-        <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.IPREVISION">14</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.IPREVISION">1</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.MANAGED">TRUE</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.OUTPUTDIR">.</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.SELECTEDSIMMODEL"/>
+         <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.SHAREDDIR">.</spirit:configurableElementValue>
+-        <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.SWVERSION">2017.4</spirit:configurableElementValue>
++        <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.SWVERSION">2018.3</spirit:configurableElementValue>
+         <spirit:configurableElementValue spirit:referenceId="RUNTIME_PARAM.SYNTHESISFLOW">OUT_OF_CONTEXT</spirit:configurableElementValue>
+       </spirit:configurableElementValues>
+       <spirit:vendorExtensions>
+@@ -153,10 +160,10 @@
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.HAS_TKEEP" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.HAS_TLAST" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.HAS_TSTRB" xilinx:valueSource="constant"/>
+-            <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.TDATA_NUM_BYTES" xilinx:valueSource="user"/>
++            <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.TDATA_NUM_BYTES" xilinx:valueSource="auto"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.TDEST_WIDTH" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.TID_WIDTH" xilinx:valueSource="constant"/>
+-            <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.TUSER_WIDTH" xilinx:valueSource="user"/>
++            <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_DATA.TUSER_WIDTH" xilinx:valueSource="auto"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.HAS_TKEEP" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.HAS_TLAST" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.M_AXIS_STATUS.HAS_TSTRB" xilinx:valueSource="constant"/>
+@@ -167,7 +174,7 @@
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.HAS_TLAST" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.HAS_TREADY" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.HAS_TSTRB" xilinx:valueSource="constant"/>
+-            <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.TDATA_NUM_BYTES" xilinx:valueSource="user"/>
++            <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.TDATA_NUM_BYTES" xilinx:valueSource="auto"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.TDEST_WIDTH" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.TID_WIDTH" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_CONFIG.TUSER_WIDTH" xilinx:valueSource="constant"/>
+@@ -175,7 +182,7 @@
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.HAS_TLAST" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.HAS_TREADY" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.HAS_TSTRB" xilinx:valueSource="constant"/>
+-            <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.TDATA_NUM_BYTES" xilinx:valueSource="user"/>
++            <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.TDATA_NUM_BYTES" xilinx:valueSource="auto"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.TDEST_WIDTH" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.TID_WIDTH" xilinx:valueSource="constant"/>
+             <xilinx:configElementInfo xilinx:referenceId="BUSIFPARAM_VALUE.S_AXIS_DATA.TUSER_WIDTH" xilinx:valueSource="constant"/>
+Only in theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog: chan_sim.vh
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps_tb.v theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps_tb.v
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps_tb.v	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps_tb.v	2026-09-03 19:15:58.210641572 +0530
+@@ -39,9 +39,9 @@
+  end
+ endfunction
+ 
+-localparam stimulus = "/app/pfb_channelizer_gen/tmp/sig_tones_2048.bin";
+-localparam mask_file = "/app/pfb_channelizer_gen/tmp/M_2048_mask.bin";
+-localparam output_file = "/app/pfb_channelizer_gen/tmp/chan_results.bin";
++localparam stimulus = "/home/avgarde/MyAV/sig_ch6_tb.bin";
++localparam mask_file = "/home/avgarde/MyAV/M_2048_mask.bin";
++localparam output_file = "/home/avgarde/MyAV/chan_results_ch6.bin";
+ 
+ integer input_descr, mask_descr, output_descr;
+ 
+@@ -85,8 +85,8 @@
+ 
+ reg flow_ctrl = 1'b0;
+ 
+-localparam FFT_SIZE_WIDTH = clog2(512) + 1;
+-reg [FFT_SIZE_WIDTH-1:0] FFT_SIZE = 512;
++localparam FFT_SIZE_WIDTH = clog2(16) + 1;
++reg [FFT_SIZE_WIDTH-1:0] FFT_SIZE = 16;
+ 
+ // reset signal process.
+ initial begin
+@@ -133,7 +133,7 @@
+ 
+ grc_word_reader #(
+     .NUM_BYTES(4),
+-    .FRAME_SIZE(1024)
++    .FRAME_SIZE(64)
+ )
+ u_mask_reader
+ (
+@@ -171,7 +171,7 @@
+    .s_axis_select_tlast(s_axis_select_tlast),
+    .s_axis_select_tready(s_axis_select_tready),
+ 
+-   .fft_size(12'd2048),
++   .fft_size(12'd16),
+    .avg_len(9'd128),
+    .payload_length(16'd1000),
+    .eob_tag(eob_tag),
+@@ -217,3 +217,5 @@
+ 
+ 
+ endmodule //
++
++
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps.v theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps.v
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps.v	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps.v	2026-09-04 13:32:08.503876093 +0530
+@@ -340,7 +340,7 @@
+     .m_axis_tready(circ_tready)
+ );
+ 
+-xfft_2048 u_fft(
++xfft u_fft(
+     .aclk(clk),
+     .aresetn(async_reset),
+     .s_axis_config_tvalid(fft_config_tvalid),
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_8.v theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_8.v
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_8.v	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_8.v	2026-08-03 12:32:56.950052441 +0530
+@@ -32,20 +32,27 @@
+     input clk,
+     input sync_reset,
+ 
++
++ // Input AXI-Stream interface (from USRP/Source)
+     input s_axis_tvalid,
+     input [DATA_WIDTH-1:0] s_axis_tdata,
+-    input [15:0] cnt_limit,
++    input [15:0] cnt_limit,                  // Limit of count (set by commutator controller)
+     output s_axis_tready,
+ 
++ // Output AXI-Stream interface (to the RAM buffers)
+     output m_axis_tvalid,
+     output [DATA_WIDTH-1:0] m_axis_tdata,
+-    output m_axis_final_cnt,
+-    output [15:0] count,
++    output m_axis_final_cnt,                 // Goes HIGH when counter hits limit
++    output [15:0] count,                     // The active count value (write address index) 
+     input m_axis_tready
+ );
+ 
+ 
+ localparam DATA_MSB = DATA_WIDTH - 1;
++
++//Pipeline Delay Registers
++//data_d0 = IQ data delayed by 1 cycle.
++//data_d1 = IQ data delayed by 2 cycles.
+ reg [DATA_MSB:0] data_d0;
+ reg [DATA_MSB:0] data_d1;
+ reg [15:0] cnt_limit_d0;
+@@ -113,53 +120,57 @@
+ // delay process
+ always @(posedge clk)
+ begin
+-    cnt_nib0_d0 <= cnt_nib0[7:0];
++    cnt_nib0_d0 <= cnt_nib0[7:0];   // Store lower 8 bits, used to form count_s
+ 
+-    cnt_limit_d0 <= cnt_limit;
++    cnt_limit_d0 <= cnt_limit;       // Stage cnt_limit (unused in this file but kept for timing symmetry)
+     cnt_limit_d1 <= cnt_limit_d0;
+-    data_d0 <= s_axis_tdata;
+-    data_d1 <= data_d0;
+-    take_d0 <= take_data;
+-    take_d1 <= take_d0;
++
++    data_d0 <= s_axis_tdata;         // Delay IQ data by 1 cycle
++    data_d1 <= data_d0;              // Delay IQ data by 2 cycles
++
++    take_d0 <= take_data;            // Delay "we accepted a sample" signal by 1 cycle
++    take_d1 <= take_d0;              // Delay "we accepted a sample" signal by 2 cycles
+ end
+ 
++
++
+ // input and count process;
+-always @*
++always @*   // Combinational block
+ begin
+     next_cnt_nib0 = cnt_nib0;
+     next_cnt_nib1 = cnt_nib1;
+     next_reset_cnt = reset_cnt;
+     next_startup = startup;
++
+     if (take_data) begin
+         next_reset_cnt = cnt_reset;
+         if (cnt_reset | startup) begin
+-            next_cnt_nib0 = {1'b0, mask0};
++            next_cnt_nib0 = {1'b0, mask0};    // Reload lower nibble
+         end else begin
+-            next_cnt_nib0 = cnt_nib0[7:0] - 1;
++            next_cnt_nib0 = cnt_nib0[7:0] - 1; // Decrement lower nibble
+         end
+         next_startup = 1'b0;
+     end
+ 
+     if (reset_cnt | cnt_reset_0) begin
+-        next_cnt_nib1 = {1'b0, mask1};
++        next_cnt_nib1 = {1'b0, mask1};         // Reload upper nibble
+     end else if (take_d0) begin
+-        next_cnt_nib1 = cnt_nib1[7:0] - cnt_nib0[8];
++        next_cnt_nib1 = cnt_nib1[7:0] - cnt_nib0[8]; // Subtract borrow from upper nibble
+     end
+-
+ end
+ 
+ 
+ axi_fifo_18 #(
+-    .DATA_WIDTH(DATA_WIDTH + 17),
+-    .ALMOST_FULL_THRESH(5),
+-    .ADDR_WIDTH(3))
++    .DATA_WIDTH(DATA_WIDTH + 17), // 32 + 16 + 1 = 49 bits total payload
++    .ALMOST_FULL_THRESH(5),         // Start asserting backpressure when 5 slots remain
++    .ADDR_WIDTH(3))                  // 2^3 = 8 slots deep FIFO
+ u_fifo
+ (
+     .clk(clk),
+     .sync_reset(sync_reset),
+ 
+-    .s_axis_tvalid(take_d1),
+-    .s_axis_tdata(fifo_tdata),
++    .s_axis_tvalid(take_d1), // Write to FIFO 2 cycles after accepting data
++    .s_axis_tdata(fifo_tdata),// Bundled {final_cnt, count_s, data_d1}
+     .s_axis_tready(fifo_tready),
+ 
+     .almost_full(almost_full),
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/downselect_2048.v theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/downselect_2048.v
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/downselect_2048.v	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/downselect_2048.v	2026-08-17 17:48:47.239527162 +0530
+@@ -1,32 +1,4 @@
+-
+-//     Licensed to the Apache Software Foundation (ASF) under one
+-// or more contributor license agreements.  See the NOTICE file
+-// distributed with this work for additional information
+-// regarding copyright ownership.  The ASF licenses this file
+-// to you under the Apache License, Version 2.0 (the
+-// "License"); you may not use this file except in compliance
+-// with the License.  You may obtain a copy of the License at
+-// 
+-//   http://www.apache.org/licenses/LICENSE-2.0
+-// 
+-// Unless required by applicable law or agreed to in writing,
+-// software distributed under the License is distributed on an
+-// "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+-// KIND, either express or implied.  See the License for the
+-// specific language governing permissions and limitations
+-// under the License.  
+-
+-//***************************************************************************--
+-//
+-// Author : PJV
+-// File : downselect_2048.v
+-// Description : Module performs downselection of channel based on a selection
+-// mask set from a FIFO interface
+-//
+-//***************************************************************************--
+-
+-// no timescale needed
+-//
++//iu
+ module downselect_2048
+ #(parameter DATA_WIDTH = 32)
+ (
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v	2026-07-31 15:01:01.602037515 +0530
+@@ -30,7 +30,7 @@
+ 
+ 
+ module dp_block_read_first_ram
+-#(parameter DATA_WIDTH=32,
++#(parameter DATA_WIDTH=32, //parameter: Constants that can be customized when you instantiate this module in another file.
+   parameter ADDR_WIDTH=8)
+ (
+   input clk, 
+@@ -47,8 +47,14 @@
+ localparam ADDR_MSB = ADDR_WIDTH - 1;
+ localparam DEPTH = 2 ** ADDR_WIDTH;
+ 
++//This is a Synthesis Attribute. It instructs Xilinx Vivado to compile this register array 
++//as dedicated hardware block RAM (BRAM) instead of using flip-flops.
++
+ (* ram_style = "block" *) reg [DATA_MSB:0] ram [DEPTH-1:0];
+ 
++
++//Pipeline Registers
++
+ reg [ADDR_MSB:0] addra_d;
+ reg [ADDR_MSB:0] addrb_d;
+ reg wea_d;
+@@ -57,6 +63,9 @@
+ reg [DATA_MSB:0] ram_pipe;
+ assign dob = dob_d;
+ 
++
++//Runs once at the very start of simulation or FPGA power-up.
++
+ integer i;
+ initial begin
+     for (i = 0; i < DEPTH; i=i+1) begin
+@@ -64,10 +73,14 @@
+     end
+ end
+ 
+-// port a
++// port a The Write Process
++//First clock edge: Input values dia, addra, and wea are captured 
++//and stored into pipeline registers dia_d, addra_d, and wea_d.
++//Second clock edge: If wea_d was HIGH (1'b1), 
++//the data in dia_d is written into the RAM memory array at location addra_d.
+ always @(posedge clk)
+ begin
+-    if (wea_d == 1'b1) begin
++    if (wea_d == 1'b1) begin //checks the din value from prev clk
+       ram[addra_d] <= dia_d;
+     end
+     dia_d <= dia;
+@@ -75,7 +88,7 @@
+     wea_d <= wea;
+ end
+ 
+-// port b
++// port b The Read Process
+ always @(posedge clk)
+ begin
+     addrb_d <= addrb;
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/input_buffer.v theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/input_buffer.v
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/input_buffer.v	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/input_buffer.v	2026-08-27 13:14:48.536398190 +0530
+@@ -276,7 +276,7 @@
+         S_READ1 :
+         begin
+             if (write0 == 1'b1) begin
+-                next_rd0_finish <= 1'b0;
++                next_rd0_finish = 1'b0;
+             end
+             if (rd_tready == 1'b1) begin
+                 next_rd_en = 1'b1;
+diff -ru --strip-trailing-cr -x 'build*' -x '*.wdb' -x 'xsim*' -x '*.log' -x '*.jou' -x '*.str' -x '*.pb' -x __pycache__ -x .Xil -x '*.veo' -x '*.vho' -x '*.xml' -x '*.bak' /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2048Mmax_16iw_16ow_32tps.v theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2048Mmax_16iw_16ow_32tps.v
+--- /tmp/claude-1000/-home-avgarde-MyAV/adae2903-61fb-4313-a221-1430d1d15046/scratchpad/pristine_theseus/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2048Mmax_16iw_16ow_32tps.v	2021-08-16 16:42:31.000000000 +0530
++++ theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2048Mmax_16iw_16ow_32tps.v	2026-08-05 16:18:38.370761728 +0530
+@@ -34,19 +34,23 @@
+     input clk,
+     input sync_reset,
+ 
+-    input [11:0] num_phases,
+-    input [10:0] phase,
++    input [11:0] num_phases, //16 The PFB uses this to correctly wrap the address counter back to zero after phase 15.
++    input [10:0] phase,//phase tag that the Commutator calculated and attached to every sample. When Phase 3 arrives, this wire says 3
+ 
++
++//(Data Input Port) from commutator
+     input s_axis_tvalid,
+     input [31:0] s_axis_tdata,
+     input s_axis_tlast,
+     output s_axis_tready,
+ 
++//(Coefficient Reload Port) for taps
+     input s_axis_reload_tvalid,
+     input [31:0] s_axis_reload_tdata,
+     input s_axis_reload_tlast,
+     output s_axis_reload_tready,
+ 
++//(Data Output Port): The filtered 32-bit IQ result goes out here to the next block (the Xilinx FFT).
+     output [10:0] phase_out,
+     output m_axis_tvalid,
+     output [31:0] m_axis_tdata,
+@@ -54,15 +58,17 @@
+     input m_axis_tready
+ );
+ 
+-wire [24:0] taps[0:31];
++wire [24:0] taps[0:31]; //This declares an array of 32 wires, each 25 bits wide. Each wire carries one coefficient 
++
++//These are the 48-bit cascade wires connecting adjacent DSP48E1 slices in the MAC assembly line. i = In-phase (Real part), q = Quadrature (Imaginary part).
+ wire [47:0] pcouti[0:31];
+ wire [47:0] pcoutq[0:31];
+ wire [15:0] pouti, poutq;
+ 
+ wire [31:0] delay[0:31];
+ 
+-reg [10:0] phase_d[0:38];
+-reg [4:0] tvalid_d;
++reg [10:0] phase_d[0:38];//39-stage shift register that carries the phase tag through the entire 39-cycle pipeline of the DSP chain.
++reg [4:0] tvalid_d; //A 5-bit shift register that delays the tvalid signal by 5 clock cycles through the early address generation stages before it enters the main 40-cycle pipeline.
+ reg [39:0] tvalid_pipe, next_tvalid_pipe;
+ reg [39:0] tlast_d, next_tlast_d;
+ 
+@@ -72,16 +78,24 @@
+ reg [31:0] sig_d0;
+ reg [31:0] sig_d1;
+ reg [31:0] sig_d2;
++
++//These are the current read and write addresses for the sample RAMs. They are 12 bits wide
+ reg [11:0] rd_addr, next_rd_addr;
+ reg [11:0] wr_addr, next_wr_addr;
+ reg [11:0] rd_addr_d[0:30];
+ 
+ reg [11:0] next_rd_addr_d[0:30];
+ 
++//These are 1-bit ping-pong counters. They flip between 0 and 1 every time the channelizer completes one full sweep through all 16 phases. 
++//This is the ping-pong mechanism that separates the current write bank from the previous read bank
+ reg [0:0] offset_cnt, next_offset_cnt;
+ reg [0:0] offset_cnt_prev, next_offset_cnt_prev;
+ 
+-wire [10:0] rom_addr;
++
++
++//The ROM and FIFO Interface Wires
++//These three wires connect the memory controller
++wire [10:0] rom_addr;//The address the controller wants to write to during boot-up.
+ wire [24:0] rom_data;
+ wire [31:0] rom_we;
+ 
+@@ -92,11 +106,17 @@
+ wire almost_full;
+ wire take_data;
+ 
+-assign take_data = (s_axis_tvalid & ~almost_full);
++assign take_data = (s_axis_tvalid & ~almost_full);//The system only "takes" a new sample if data is available AND the output FIFO has space
+ assign m_axis_tdata = m_axis_tdata_s[42:11];
+-assign s_axis_tready = ~almost_full;
++assign s_axis_tready = ~almost_full; //the PFB tells the Commutator "I am ready for new data" only when the output FIFO is not almost full. 
+ assign fifo_tvalid = tvalid_d[4] & tvalid_pipe[39];
+ assign phase_out = m_axis_tdata_s[10:0];
++
++//The 43-bit word written into the output FIFO packs three things together:
++//Bits 42 to 27: pouti (16-bit filtered Real value)
++//Bits 26 to 11: poutq (16-bit filtered Imaginary value)
++//Bits 10 to 0: phase_d[38] (the 11-bit phase tag after travelling through all 39 pipeline stages)
++
+ assign fifo_tdata = {pouti, poutq, phase_d[38]};
+ 
+ 

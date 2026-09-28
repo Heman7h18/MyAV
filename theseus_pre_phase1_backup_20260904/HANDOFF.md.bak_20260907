@@ -1,0 +1,334 @@
+# PFB Channelizer — Handoff State
+
+**Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md` and `master_project_memory_handover.md` in this same folder.
+
+Last updated: 2026-09-04, by Claude Code.
+
+---
+
+## AIM
+
+Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CF9A**). RF in, 16 channels out, verified on the host.
+
+## STATUS: 🎉 **PHASE 1 BITSTREAM BUILT AND TIMING-CLEAN (2026-09-04 14:57)**
+
+### ✅ THE IMAGE EXISTS
+
+```
+fpga-uhd-3.15/usrp3/top/x300/build/
+    usrp_x310_fpga_RFNOC_HG.bit      15,878,032   <- for uhd_image_loader
+    usrp_x310_fpga_RFNOC_HG.lvbitx   21,470,957
+    usrp_x310_fpga_RFNOC_HG.bin      15,877,916
+    usrp_x310_fpga_RFNOC_HG.rpt          88,281
+```
+Build time **1h 36m** (13:21 -> 14:57). `Build DONE ... X310_RFNOC_HG`.
+
+**POST-ROUTE TIMING — PASSES:**
+```
+WNS   +0.016 ns   TNS 0.000   0 failing / 386,632 endpoints   (setup)
+WHS   +0.003 ns   THS 0.000   0 failing / 386,135             (hold)
+WPWS  +0.001 ns   TPWS 0.000  0 failing / 142,782             (pulse width)
+"All user specified timing constraints are met."
+```
+Margin is thin (16 ps) but every endpoint passes. Safe to load.
+
+**POST-ROUTE RESOURCES — the real baseline, first ever measured:**
+
+| | whole X310 | of device |
+|---|---|---|
+| Slice LUTs | 86,939 | 34.20% |
+| Slice Registers | 124,242 | 24.44% |
+| **Block RAM Tile** | **665.5** | **83.71%** |
+| DSP48E1 | 226 | 14.68% |
+
+Channelizer alone: `inst_channelizer` LUT 9,371 / FF 23,392 / **RAMB36 356** / RAMB18 54 / DSP48 107.
+`channelizer_top` (chan_top_2x_2048M): LUT 6,766 / FF 18,210 / RAMB36 348 / DSP48 107.
+
+**356 of 795 RAMB36 = 44.8% of the chip for a 1:16 channelizer** — the 2048-max over-provisioning, now measured. It is why the design sits at 84% BRAM.
+
+**Corrections to old records:**
+- Old "RAMB36 43.5%" was **approximately right** (real 44.8%) — my earlier claim that it was fiction was too strong; it was unsupported by any report on disk, but the number itself was sound.
+- Old "WNS +0.354 ns" was **wrong**. Real WNS is **+0.016 ns**, 20x tighter. Do not plan on having margin.
+
+### FIVE FAILURES HIT AND FIXED — none in the DSP core
+
+| Failure | Cause | Fix |
+|---|---|---|
+| `[GEN_RFNOC_INST ERROR] No blocks specified!` | `-I` is `nargs='+'` (uhd_image_builder.py:94) and swallowed the positional | block name FIRST: `uhd_image_builder.py channelizer -d x310 ...` |
+| `xfft` IP locked, `synth_design failed` | `.xci` customised with Vivado **2017.4**; `viv_generate_ip.tcl` has no `upgrade_ip` | explicit `upgrade_ip` 9.0 -> 9.1; all 8 config params preserved, part corrected 325t -> 410t |
+| HLS `bad lexical cast ... core_revision 2609040941` | **Vivado HLS date overflow**: YYMMDDHHMM > 2^31. Breaks ALL Vivado HLS from 1 Jan 2022 onward. Almost certainly why UHD 4.4+ pins `2021.1_AR76780` | dropped `addsub_hls` + `noc_block_addsub.v` (unused by this design) from `Makefile.x300.inc:94` and `lib/rfnoc/Makefile.srcs` |
+| `ERROR: [Synth 8-439] module 'xfft_16' not found` | `chan_top` had been modified for the Phase 0 sim to use a 16-pt FFT + a hand-written tuser remap. Neither `xfft_16` nor pristine's `xfft_2048` matches the real IP module name, which is **`xfft`** | restored pristine `chan_top`, renamed instantiation to `xfft` |
+| n/a | (my `pkill` pattern matched its own shell) | use explicit PIDs |
+
+**The channelizer RTL compiled against the stock UHD 3.15 `noc_shell` with zero changes** — the premise of Path A, now proven in a real build, not just by port-diff.
+
+### ⚠️ TWO CONSEQUENCES OF THE chan_top REVERT
+
+1. **The BFP exponent bug is gone.** The removed remap contained `assign fft_tuser[20:16] = fft_tuser_raw[8:4];` — the line that produced the impossible `{0,16}` exponents. The 2048-pt IP's 24-bit tuser now connects directly (`XK_INDEX[10:0]`, `BLK_EXP[20:16]`). **On hardware expect exponents in 0-4. If so, that confirms the diagnosis.**
+2. **Hardware != Phase 0 sim.** Hardware runs a runtime-configurable 2048-pt FFT set to `fft_size=16`; Phase 0 simulated a hardwired 16-pt FFT. Should be equivalent at M=16 — **not proven**.
+3. **`commutator_sim` will now break** — it references its own `xfft_16` IP. HemP's version preserved at `theseus_pre_phase1_backup_20260904/chan_top_2x_HemP_xfft16_version.v`.
+
+### BUILD RECIPE (repeatable)
+
+`/home/avgarde/MyAV/run_phase1_build.sh` — argument order and `-d x310` rationale are commented in the file.
+```bash
+cd fpga-uhd-3.15/usrp3/top/x300 && source ./setupenv.sh --vivado-path=/home/avgarde/xilinx_shim/Vivado
+cd ../../tools/scripts && python3 ./uhd_image_builder.py channelizer -d x310 -t X310_RFNOC_HG -I <theseus>/fpga-rfnoc/m2_channelizer
+```
+`-d x310` maps to directory `x300` AND defaults the target to `X310_RFNOC_HG` (xc7k410t). `-d x300` would default to `X300_RFNOC_HG` = **xc7k325t, wrong chip**.
+
+### NEXT: load onto the 2942
+1. `conda create -y -n rfnoc3 -c conda-forge uhd=3.15.0.0 "cmake<4"` (GNU Radio not needed to load)
+2. Bring `enp0s25` up + `192.168.10.1/24`; USRP must be powered and cabled
+3. `uhd_image_loader --args="type=x300,addr=192.168.10.2" --fpga-path=<...>/usrp_x310_fpga_RFNOC_HG.bit` **from the rfnoc3 env**
+4. Power-cycle the USRP, then `uhd_usrp_probe` — expect the channelizer block to enumerate
+5. ⚠️ X300 FPGA compat: **0x24 for UHD 3.15**, 0x26 for UHD 4.1. This bitstream is 3.15 — the conda `sdr_env` (4.1) will REJECT it, and vice versa. Never mix envs.
+
+---
+
+## Earlier Phase 1 milestones (2026-09-04)
+
+### ✅ LICENCE GATE PASSED — the biggest Phase 1 risk is retired
+
+Vivado **2018.3 installed** at `/tools/Xilinx/Vivado/2018.3` (17 GB), runs (`Vivado v2018.3, SW Build 2405991`).
+Trivial `xc7k410tffg900-2` synthesis run under it:
+```
+INFO: [Common 17-349] Got license for feature 'Synthesis' and/or device 'xc7k410t'
+Synthesis finished with 0 errors, 0 critical warnings and 0 warnings.
+```
+**The Enterprise eval licence works with 2018.3 on the 410T.** No Docker fallback needed.
+
+**Bonus — an open question closed:** the checkout succeeded while `enp0s25` was **DOWN**. FlexLM does enumerate a down interface's MAC, so the licence does not require the link to be up. (The link is still required for the USRP itself.)
+
+### ✅ SOLVED — 2018.3 was missing its environment scripts; fixed with a no-root shim
+
+`/tools/Xilinx/Vivado/2018.3/` has **no `settings64.sh` and no `.settings64-Vivado.sh`** (2022.2 has both). The install is otherwise complete — all content dirs present, binary runs, both Synthesis and Implementation licences check out.
+
+This **would** have broken the UHD build: `usrp3/tools/scripts/setupenv_base.sh` **line 187 executes `$VIVADO_PATH/settings64.sh`** unconditionally, after only checking `$VIVADO_PATH/bin` is a directory (lines 174-175). So the existence check passes and the build then dies.
+
+`/tools` is root-owned and sudo needs a password, so instead of patching the install there is a **shim directory owned by the user**:
+
+```
+/home/avgarde/xilinx_shim/Vivado/2018.3/
+    bin, common, data, doc, lib, lnx64, scripts, tps, ...   -> symlinks to /tools/Xilinx/Vivado/2018.3/*
+    settings64.sh            <- real file, ours
+    .settings64-Vivado.sh    <- real file, ours (exports XILINX_VIVADO + PATH to the REAL install)
+```
+
+**Use it by pointing UHD's setupenv at the shim as the Vivado BASE path:**
+```bash
+source ./setupenv.sh --vivado-path=/home/avgarde/xilinx_shim/Vivado
+# setupenv then forms VIVADO_PATH = <that>/2018.3 and finds settings64.sh
+```
+or directly: `source /home/avgarde/xilinx_shim/Vivado/2018.3/settings64.sh`
+
+**Verified (2026-09-04), four checks:**
+1. `XILINX_VIVADO=/tools/Xilinx/Vivado/2018.3`, `which vivado` -> the real binary
+2. `vivado -version` runs: `Vivado v2018.3 (64-bit) SW Build 2405991`
+3. setupenv's exact logic reproduced — line 174 existence OK, line 187 source OK, line 191 hidden-variant OK
+4. **Licence still checks out through the shim**: `Got license for feature 'Synthesis' and/or device 'xc7k410t'`, synthesis 0 errors
+
+If root ever becomes available the same two files can be dropped into `/tools/Xilinx/Vivado/2018.3/` and the shim deleted — but it is not necessary.
+
+### Disk — 113 G free
+
+Freed 20 G by deleting `/home/avgarde/vivado_installer_2018_3` (the extracted installer, redundant once 2018.3 was verified working). 439 G total, 304 G used, **113 G free**.
+
+Still available if needed, in order of value:
+- `~/Downloads/Xilinx_Vivado_SDK_2018.3_1207_2324.tar.gz` — **19 G**, no root. Deliberately kept: re-downloading is slow and it is the only way to add components later. Delete after the first successful build.
+- `/tools/Xilinx/SDK` — **6.8 G**, needs root. Embedded-software tool, not used for FPGA image builds.
+- Vivado 2022.2 trim — **~115 G installed**, needs root + the GUI installer (`/tools/Xilinx/.xinstall/Vivado_2022.2/xsetup`, Add/Remove Devices, drop UltraScale/UltraScale+/RFSoC/Versal). Could return 40-60 G.
+
+113 G is comfortably enough for a full X310 build; none of the above is required.
+
+🔑 **`~/Downloads/theseus-cores-master.zip` (1.1 M) is the pristine source for correction C3.** The earlier note that "no backup of `xfft.xci` exists on disk" is superseded — the original download is right there. **Do not delete it.**
+
+---
+
+## HARDWARE — CONFIRMED (probe, 2026-09-02)
+
+| | |
+|---|---|
+| Board | **USRP-2942** — settled. 2 TX + 2 RX frontends; the 2945 is 4-channel RX-only, so 2 working TX rules it out. EEPROM `product: 30818` (0x7862) not decodable without NI's map. |
+| Serial | 326CF9A. MAC 00:80:2f:36:39:7e. IP 192.168.10.2 |
+| Daughterboards | 2x SBX v5 (TX 0x0068 / RX 0x0069), serials 3258C9B (slot A), 32529D6 (slot B), 400–4400 MHz |
+| Loaded FPGA | stock UHD 4.1 X310_RFNOC_HG, **compat 38.0**, git 26793b8. DDCx2, DUCx2, Radiox2, Replay. No channelizer. |
+| Gains | TX 0–31.5 dB (PGA0). RX 0–31.5 PGA0, **0–37.5 aggregate** (extra 6 dB is ADC-digital — keep ≤31.5 to stay analogue) |
+| Antennas | TX: `TX/RX`, `CAL`. RX: `TX/RX`, `RX2`, `CAL`. Subdev `A:0 B:0` both directions |
+| Rate | MCR 200 MHz fixed. 2 MS/s = exact decim/interp 100. 1GigE practical ceiling ~20–25 MS/s (frame size 1472, no jumbo) |
+
+Network: `enp0s25` = 192.168.10.1/24. **Its MAC `d4:c9:ef:51:72:c9` is the Xilinx licence HOSTID — never disable, replace, or MAC-spoof it.**
+
+## HOST — CONFIRMED
+
+Ubuntu **22.04.5**, kernel 6.8.0-138, 15 GiB RAM + 2 GiB swap, **113 G free of 439 G** (single fs).
+Vivado **2022.2** (115 G) and **2018.3** (17 G), both at `/tools/Xilinx/Vivado/`. 2018.3 is the Phase 1 tool; use it via the shim at `~/xilinx_shim/Vivado`.
+UHD 4.1.0.5 + GNU Radio 3.10.1.1 **only in conda env `sdr_env`**. Always `conda activate sdr_env`.
+
+**Xilinx licence** (`~/.Xilinx/Xilinx.lic`): 60-day node-locked eval, Enterprise tier, **expires 18-Oct-2026**. Covers XC7K410T (only WebPACK excludes it). **PROVEN 2026-09-04**: both `Synthesis` and `Implementation` features check out under Vivado 2018.3 for `xc7k410tffg900-2`; a trivial design synthesised, placed and routed with 0 errors. FlexLM enumerates the HOSTID MAC even with `enp0s25` DOWN, so the link is not a licensing prerequisite.
+
+⚠️ **`sudo` requires a password that Claude Code does not have.** Anything under `/tools` or needing root (swapfile, SDK removal, 2022.2 trim) must be run by HemP. Everything else has been worked around without root — see the shim above.
+
+---
+
+## PHASE 0 — COMPLETE (what is proven)
+
+Simulated on real over-the-air captured RF (446 MHz, 2 MS/s, tones at +0.25 x channel spacing).
+
+**PROVEN:**
+- **Channel mapping correct.** Tones land in the designed channels — verified on three independent capture sets (ch 3/6/10/13, then 2/12, then 2/10/12).
+- **Frequency translation correct.** Every tone appears at exactly **+31.2500 kHz** in its own channel's baseband, bin-exact (15.26 Hz resolution). This is the strongest single result: a falsifiable prediction derived from `per-channel rate = 2*fs/M = 250 kS/s`, met with zero error.
+- **Amplitude fidelity.** Output tone spread tracks input spread to within 0.59 dB.
+- **Output format bit-exact.** 100.0000% round-robin, reserved bits [63:57] zero in every record, `eob_tag` exactly once per frame on ch15.
+- Pipeline: 218 cycles / 1090 ns @ 200 MHz. Output rate = **133.33 records/us** (= f_clk x flow_ctrl duty 2/3); `records = floor((T_run - 90us) x 133.33 / 1024) x 1024`. Verified: 600us -> 67,584 exactly.
+
+**NOT PROVEN — do not quote an isolation/rejection figure:**
+1. Every capture so far has been badly under-levelled: 5.9%, 3.3%, 11.66% of ADC full scale. Target is 50–60%. Below that you measure the ADC floor, not the filter.
+2. **The design runs its default 2048-channel prototype filter.** `NUM_TAPS = 65536` (2048 phases x 32 taps) and the TB ties `s_axis_reload_tvalid` to `1'b0`, so M=16 taps are never loaded. Empty channels sit at −6 to −15 dB instead of −60 to −100 dB.
+
+## OPEN TECHNICAL ITEMS (carried into Phase 1)
+
+- **M=16 taps.** `shared_tools/python/` DOES exist (sibling of the model's `python/` dir). Chain is `tap_equation` -> `gen_fixed_filter` -> `gen_tap_vec` -> `gen_tap_file`, producing 65,536 big-endian int32 words as 32 taps x 2048 phases, phases >= M zero-padded — matching the RTL map (`addr[15:11]`=tap, `addr[10:0]`=phase). `K` is optimised per-M by `LPFilter`, NOT the hardcoded 22.086.
+- **BFP exponent field is suspect.** `tuser[20:16]` only ever reads {0, 16}, never 1–4 as a 16-point FFT should. `chan_top:138` takes `fft_tuser_raw[8:4]`, but with `C_M_AXIS_DATA_TUSER_WIDTH=16` and `xk_index=true` Xilinx byte-aligns XK_INDEX into `[7:0]`, putting BLK_EXP at `[12:8]`. `[8:4]` would capture `{BLK_EXP[0], 4'b0}` = exactly 0 or 16. **Inferred, not read from PG109 — verify before changing RTL.**
+- **No valid synthesis baseline.** Every `.rpt` on disk shows 0 BRAM, 3 DSP, `WNS = NA` — the core was pruned from both builds. HANDOFF's old "43.5% RAMB36 / WNS +0.354 ns" is unsupported.
+- FFT config word: **`16'h0004` is CORRECT**, `16'h0104` is wrong. `chan_top:181` is `{11'd0, nfft}` with `nfft=5'b00100`. Open question CLOSED.
+- `pfbchan_block_ctrl_impl.cpp` is in **`gr-theseus/lib/`** (488 lines), NOT `uhd-theseus/lib/`. Open question CLOSED.
+
+---
+
+## PHASE 1 DECISION (2026-09-03) — Path A1, Vivado 2018.3
+
+**Go RFNoC 3 with the STOCK `EttusResearch/fpga` `UHD-3.15.LTS` tree and Vivado 2018.3.**
+**Do NOT use the theseus-cores fork. Do NOT use Vivado 2017.4.**
+
+### Vivado: no alternative exists
+
+No UHD release has ever pinned 2022.2. Verified at every tag to master:
+`3.13-3.14 -> 2017.4 | 3.15 -> 2018.3 | 4.0-4.2 -> 2019.1 | 4.3-4.11rc3 + master -> 2021.1 (+AR76780)`
+High-water mark is 2021.1, frozen since 4.3, identical across all six device trees. **A second Vivado install is unavoidable — but it costs the same on Path A (2018.3) and Path B (2019.1), so the toolchain does not decide anything.**
+
+Forcing 2022.2 fails at the IP: `viv_generate_ip.tcl` has **no `upgrade_ip` in its path**, and the X310 needs `axi_intercon_2x64_128_bd` (a block design) and `ddr3_32bit` (MIG). No reported success anywhere.
+
+### Why 2018.3 and not 2017.4
+
+2017.4 means the theseus fork, and the fork is **incompatible with a UHD 3.15 host**: its `noc_shell.v` declares `MAJOR_COMPAT_NUM = 5`, UHD-3.15.LTS declares **6**, and `compat_check.cpp` throws unconditionally on a major mismatch — **after a multi-hour build**. It would force UHD 3.13/3.14 + GNU Radio 3.7 + Python 2 on Ubuntu 22.04.
+
+The fork exists for exactly one commit (`9418836fc7`, ~10 lines, Apr 2019) and **that patch is already upstream in a better form** — stock 3.15's `uhd_image_builder.py` has the Case 3 logic verbatim, and fixed a fallback bug the fork left in.
+
+Self-consistent chain, every link primary-sourced:
+```
+conda-forge gnuradio-uhd 3.8.5.0 pins uhd >=3.15.0,<3.15.1
+  -> host UHD 3.15 -> expects noc_shell compat MAJOR 6
+    -> FPGA tree must be UHD-3.15.LTS -> Vivado 2018.3
+      -> no VIVADO_VER_FULL, so no AR patch hunt
+```
+
+### GATE PASSED (2026-09-03) — the wrapper survives the 3.14 -> 3.15 jump
+
+The compat 5->6 bump was a protocol version bump, **not an interface change**:
+- `noc_shell`: **43 ports, byte-identical** between UHD-3.14 and UHD-3.15.LTS. All 16 ports the wrapper connects exist.
+- `axi_wrapper`: all 24 ports the wrapper connects exist in 3.15. `SIMPLE_MODE` and `RESIZE_OUTPUT_PACKET` both still present.
+
+**So `noc_block_channelizer.v` should compile against stock 3.15 unmodified. "Zero RTL changes" holds.**
+
+### CORRECTIONS — apply BEFORE the first build (each costs a 4–8 h build cycle if missed)
+
+| # | Fix |
+|---|---|
+| **C1** | **`-t X310_RFNOC_HG`, NOT `X300_RFNOC_HG`.** `PRODUCT_ID_MAP["X300"]=xc7k325t`, `["X310"]=xc7k410t`. The theseus README and the old HANDOFF both named the target that builds for the **wrong FPGA**. (`-d x300` stays correct — it selects the directory.) |
+| **C2** | `fpga-rfnoc/m2_channelizer/Makefile.inc` line 52: `chan_top_2X_...` -> `chan_top_2x_...`. 31 of 32 sources resolve; only this one, purely on case. Unresolved-module error on ext4. **VERIFIED on disk.** |
+| **C3** | **Revert `fpga-src/axi_m2_channelizer/ip/xfft/xfft.xci`** — touched by the 2022.2 OOC runs; Vivado is forward-compatible only. **No backup exists on disk** — get the pristine copy from the original theseus-cores zip BEFORE deleting generated products. |
+| **C4** | Point `-I` at `m2_channelizer` **in situ** — `Makefile.inc` computes `$(OOT_DIR)/../../fpga-src/axi_m2_channelizer`, walking up two levels. |
+| **C5** | Invoke as `python3 ./uhd_image_builder.py` — shebang is `#!/usr/bin/env python`, absent on 22.04. |
+| **C6** | Keep `rfnoc_stubs.v` OUT (it is correctly not in `Makefile.inc`). If pulled in it silently shadows `noc_shell`/`axi_wrapper` -> an image that synthesises, loads, enumerates, and **moves no data**. |
+| **C7** | `SR_AVG_LEN` (addr 130) exists in RTL but **has no setreg in the block XML** — host can never program the BFP averaging length. 4 lines of XML + one `sr_write`, no RTL change. **First suspect if hardware BFP differs from sim.** |
+| **C8** | Cosmetic: GRC `fpga_module_name` = `noc_block_pfbchan`, actual module = `noc_block_channelizer`. |
+
+### SKIP GNU RADIO 3.8 FOR FIRST LIGHT
+
+The old plan budgeted for building UHD 3.15 + GR 3.8 + gr-theseus from source. Almost none of that is needed:
+```
+conda create -n rfnoc3 -c conda-forge gnuradio=3.8.5.0 uhd=3.15.0.0    # pin cmake<4
+```
+**Both are prebuilt on conda-forge for linux-64.** The only thing living solely in gr-theseus is the tap maths — port `tap_equation()` + `gen_fixed_filter()` to a standalone Python script (~350 lines of pure arithmetic, cross-checkable against the Phase 0 golden model).
+
+⚠️ **X300 FPGA compat major is 0x24 for UHD 3.15 and 0x26 for UHD 4.1.** Existing images will be rejected by a 3.15 host; your custom bitstream will be rejected by the conda 4.1 host. Separate conda envs, separate `UHD_IMAGES_DIR`, **never `conda activate` one on top of the other, never use `LD_LIBRARY_PATH`.** Both libuhd variants in one process = two incompatible `uhd::rfnoc` namespaces + two boost ABIs = segfault or silent corruption.
+
+### EXECUTION ORDER — cheapest gate first
+
+| # | Step | Status |
+|---|---|---|
+| 1 | Free disk (2022.2 Add/Remove Devices: drop UltraScale/RFSoC/Versal, keep 7-series) | ⬜ skipped — 94 G free, workable; do it if tight |
+| 2 | `sudo apt install libncursesw5` | ⬜ verify |
+| 3 | Install **Vivado 2018.3**, 7-series only | ✅ **DONE** 2026-09-04, 17 GB |
+| 4 | **GATE** — force a licence checkout with a trivial `xc7k410t` synth | ✅ **PASSED** 2026-09-04 |
+| 4b | Missing `settings64.sh` / `.settings64-Vivado.sh` -> user-owned shim at `~/xilinx_shim/Vivado/2018.3` | ✅ **DONE + VERIFIED** 2026-09-04 |
+| 5 | Apply C1–C6 | ⬜ next |
+| 6 | Add a 32 G swapfile (insurance for full-410T P&R on 15 GiB) | ⬜ **needs root — the only remaining sudo item.** Optional insurance, not a blocker |
+| 7 | `git clone -b UHD-3.15.LTS https://github.com/EttusResearch/fpga.git` | ⬜ |
+| 8 | Build from `usrp3/tools/scripts`, expect 4–8 h. **Check WNS in the `.rpt` before loading anything.** | ⬜ |
+| 9 | In parallel: create the `rfnoc3` conda env, build `uhd-theseus` against that prefix explicitly, port the tap maths | ⬜ |
+| 10 | `uhd_image_loader` **from the rfnoc3 env** | ⬜ |
+
+Build invocation (with C1, C4, C5 applied):
+```bash
+cd <fpga-clone>/usrp3/tools/scripts
+source ./setupenv.sh --vivado-path=/home/avgarde/xilinx_shim/Vivado   # shim, see 4b
+nohup python3 ./uhd_image_builder.py -d x300 -t X310_RFNOC_HG \
+  -I /home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-rfnoc/m2_channelizer \
+  > build.log 2>&1 &
+```
+Disable laptop suspend before starting. Output lands in `usrp3/top/x300/build/`.
+
+### RFNoC 4 (Path B) — deferred, and why
+
+Not blocked, just worse right now. The DSP core needs **zero** changes either way; only the ~348-line wrapper and the host software are in play. Realistic port: block YAML + generated shell (~2 d), CtrlPort via the `ctrlport_to_settings_bus.v` shim which lets all four `axi_setting_reg` instances port verbatim (~1 d), datapath to `axis_data` with `sideband_at_end: True` (~1 d, and it lets you delete the whole `cvita_hdr_encoder`/`SR_PKT_SIZE` section), C++ controller rewrite (**3–5 d, the big one**). Host side is free — UHD 4.1 + GR 3.10 already work.
+
+**The arithmetic decides it: 45 days of licence at 4–8 h per build attempt. A1 reaches a first bitstream in 1–2 weeks leaving 4–5 weeks to debug. B reaches one at week 3–5 leaving days.** Hardware bring-up always needs iteration.
+
+Note for later: `noc_block_channelizer.v:340` leaves `.m_axis_tuser()` **unconnected** — the channel index and BFP exponent have **never** reached the host on either RFNoC generation. A port loses nothing that currently works, and RFNoC 4 offers a cleaner route (per-packet CHDR metadata) at ~+1 week.
+
+---
+
+## TOOLING (this repo)
+
+- `analyse_channels.py` — de-interleaves any `chan_results*.bin`, auto-detects M and active channels, marks every peak, plots. **Applies the BFP exponent by default** (`--exp-mode apply`); `isolate` and `ignore` for cross-checks. Guards `nfft < 16`.
+- `parse_chan_results.py` — structural validation with a real PASS/FAIL (round-robin, equal counts, reserved bits, `eob_tag`, BFP set). `--file` argument.
+- `demo_one_channel.py` — 8-step teaching version of the de-interleave.
+- `run_phase0_sim.tcl` — batch xsim, run length as `-tclargs` (default 600us).
+- `phase0_convert_capture.py` — capture -> testbench stimulus, `--format fc32|sc16`.
+- `phase0_txrx_capture.grc` — the working capture path. ⚠️ Its variable names lie (`f_ch3` = `2*spacing+offset` = **channel 2**). Rename them.
+
+**Workflow discipline that has already cost time twice:** one experiment, one name, end to end —
+`cap_<chans>.fc32 -> sig_<chans>_tb.bin -> chan_results_<chans>.bin -> ..._spectra.png`.
+Before believing any result, `ls -la` the chain: **any file older than your change cannot contain your change.**
+
+## Open Question / Unresolved
+
+- BFP exponent extraction (`[8:4]` vs `[12:8]`) — verify against Xilinx PG109 before touching RTL.
+- `avg_len` reset value, given C7 means the host can never write it. Check `usrp3/lib/control/axi_setting_reg.v` once the Phase 1 clone exists.
+- Was conda-forge's `uhd 3.15.0.0` built with RFNoC? Almost certainly (upstream default is ON, feedstock doesn't override) but confirm after install: `ls $CONDA_PREFIX/share/uhd/rfnoc/blocks/`.
+- `fpga-rfnoc/testbenches/noc_block_channelizer_tb/` is **dead as shipped** — its Makefile references a previous generation of core filenames that no longer exist. Only the standalone `chan_top` TB in `fpga-src` is live.
+- `CLAUDE.md` line 3 still says "NI USRP-2945 ... RFNoC 4.0". Board is **2942**, and theseus-cores is **RFNoC 3**. Needs correcting.
+
+## Working Style (applies to both Cowork and Claude Code)
+
+- Forensic RTL & bit-level analysis: exact bit patterns, exact cycle counts, cite actual signal names — no hand-waving.
+- No code or file changes without explicit go-ahead first.
+- No LaTeX / dollar-sign math notation.
+- Prefer small, manual, guided steps over large automated batch changes.
+- Treat simulation waveforms and `.bin`/`.wdb` captures as ground truth, not just the RTL as written.
+- If a fact here conflicts with what you find in source, flag the conflict — don't silently pick one.
+- Answer direct questions in one line when that's what was asked.
+
+## Division of Work — Cowork vs Claude Code
+
+**Claude Code (has a terminal):** all installs, `git clone`s, `make`/Tcl/Vivado runs, `uhd_image_loader`, compile-error iteration, file edits.
+**Cowork (no shell):** path and architecture decisions, reading across many files, web research, interpreting failures, capturing reasoning into docs.
+Rule: needs a terminal -> Code. Needs a decision or research -> Cowork.
+
+## How This File Gets Updated
+
+- Cowork updates this after a planning session reaches a real decision.
+- Claude Code updates this after a debugging/coding session lands a confirmed fix or change.
+- Both sides read this file first, before the deeper history docs.

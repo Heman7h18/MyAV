@@ -1,0 +1,282 @@
+Setting up a 64-bit FPGA build environment for the USRP-X3x0...
+- Vivado: Found (/home/avgarde/xilinx_shim/Vivado/2018.3/bin)
+
+Environment successfully initialized.
+Setting up a 64-bit FPGA build environment for the USRP-X3x0...
+- Vivado: Found (/tools/Xilinx/Vivado/2018.3/bin)
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/setupenv_base.sh: line 187: /tools/Xilinx/Vivado/2018.3/settings64.sh: No such file or directory
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/setupenv_base.sh: line 191: /tools/Xilinx/Vivado/2018.3/.settings64-Vivado.sh: No such file or directory
+
+Environment successfully initialized.
+make -f Makefile.x300.inc bin NAME=X310_RFNOC_HG ARCH=kintex7 PART_ID=xc7k410t/ffg900/-2 BUILD_1G=1 BUILD_10G=1 SFP0_1GBE=1 SFP1_10GBE=1  RFNOC=1 X310=1 TOP_MODULE=x300 EXTRA_DEFS="BUILD_1G=1 BUILD_10G=1 SFP0_1GBE=1 SFP1_10GBE=1  RFNOC=1 X310=1"
+make[1]: Entering directory '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300'
+BUILDER: Checking tools...
+* GNU bash, version 5.1.16(1)-release (x86_64-pc-linux-gnu)
+* Python 3.14.6
+* Vivado v2018.3 (64-bit)
+========================================================
+BUILDER: Building IP xfft
+========================================================
+BUILDER: Staging IP in build directory...
+BUILDER: Reserving IP location: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/xfft
+BUILDER: Retargeting IP to part kintex7/xc7k410t/ffg900/-2...
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_ip_xci_editor.py:30: SyntaxWarning: "\<" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\<"? A raw string is also an option.
+  return '(.*\<spirit:configurableElementValue spirit:referenceId=\".*\.' + item + '\"\>)(.+)(\</spirit:configurableElementValue\>)'
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_ip_xci_editor.py:30: SyntaxWarning: "\>" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\>"? A raw string is also an option.
+  return '(.*\<spirit:configurableElementValue spirit:referenceId=\".*\.' + item + '\"\>)(.+)(\</spirit:configurableElementValue\>)'
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_ip_xci_editor.py:32: SyntaxWarning: "\<" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\<"? A raw string is also an option.
+  return '(.*\<spirit:configurableElementValue spirit:referenceId=\".*\.' + item + '\")/\>'
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_ip_xci_editor.py:32: SyntaxWarning: "\>" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\>"? A raw string is also an option.
+  return '(.*\<spirit:configurableElementValue spirit:referenceId=\".*\.' + item + '\")/\>'
+BUILDER: Building IP...
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:193: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+  '^\[TEST CASE .*',
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:202: SyntaxWarning: "\w" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\w"? A raw string is also an option.
+  '^(?P<id>TESTBENCH STARTED: [\w_]*)$',
+[2K[1;34m[00:00:00] Executing command: vivado -mode batch -source /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_generate_ip.tcl -log xfft.log -nojournal[0m
+[00:00:00] Current task: Initialization +++ Current Phase: Starting
+[2K[00:00:12] Current task: Initialization +++ Current Phase: Finished
+[2K[1;34m[00:00:12] Executing Tcl: synth_design -top xfft -part xc7k410tffg900-2 -mode out_of_context[0m
+[32m[00:00:12] Starting Synthesis Command[0m
+[00:00:12] Current task: Synthesis +++ Current Phase: Starting
+[2K[0;35mWARNING: [Synth 8-5858] RAM adel30_reg from Abstract Data Type (record/struct) for this pattern/configuration is not supported. This will most likely be implemented in registers[0m
+[0;35mWARNING: [Synth 8-5858] RAM bdel_reg from Abstract Data Type (record/struct) for this pattern/configuration is not supported. This will most likely be implemented in registers[0m
+[0;35mWARNING: [Synth 8-5858] RAM sub_reg from Abstract Data Type (record/struct) for this pattern/configuration is not supported. This will most likely be implemented in registers[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized103 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized103 has unconnected port SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized103 has unconnected port COMBI_SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized103 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized102 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized102 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized101 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized101 has unconnected port COMBI_SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized101 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized100 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized100 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized99 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized99 has unconnected port COMBI_SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized99 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized97 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized97 has unconnected port COMBI_SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized97 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design so_run_addr_gen_left_shift has unconnected port shift[4][0m
+[0;35mWARNING: [Synth 8-3331] design so_run_addr_gen_left_shift has unconnected port nfft[4][0m
+[0;35mWARNING: [Synth 8-3331] design so_run_addr_gen_left_shift has unconnected port nfft[3][0m
+[0;35mWARNING: [Synth 8-3331] design so_run_addr_gen_left_shift has unconnected port nfft[2][0m
+[0;35mWARNING: [Synth 8-3331] design so_run_addr_gen_left_shift has unconnected port nfft[1][0m
+[0;35mWARNING: [Synth 8-3331] design so_run_addr_gen_left_shift has unconnected port nfft[0][0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized96 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized96 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design equ_rtl has unconnected port MUXCY_IN[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv has unconnected port AINIT[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv has unconnected port ACLR[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv has unconnected port ASET[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv has unconnected port SINIT[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv has unconnected port SSET[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_lut6_legacy__parameterized9 has unconnected port add[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_lut6_legacy__parameterized9 has unconnected port bypass[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_lut6_legacy__parameterized9 has unconnected port sset[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_lut6_legacy__parameterized9 has unconnected port sinit[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_legacy__parameterized9 has unconnected port b_in[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_legacy__parameterized9 has unconnected port a_signed[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_legacy__parameterized9 has unconnected port b_signed[0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[10][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[9][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[8][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[7][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[6][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[5][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[4][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[3][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[2][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[1][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port MAX[0][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[10][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[9][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[8][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[7][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[6][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[5][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[4][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[3][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[2][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[1][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD[0][0m
+[0;35mWARNING: [Synth 8-3331] design cnt_tc_rtl_a__parameterized0 has unconnected port LOAD_EN[0m
+[0;35mWARNING: [Synth 8-3331] design r22_cnt_ctrl__parameterized10 has unconnected port NFFT[4][0m
+[0;35mWARNING: [Synth 8-3331] design r22_cnt_ctrl__parameterized10 has unconnected port NFFT[3][0m
+[0;35mWARNING: [Synth 8-3331] design r22_cnt_ctrl__parameterized10 has unconnected port NFFT[2][0m
+[0;35mWARNING: [Synth 8-3331] design r22_cnt_ctrl__parameterized10 has unconnected port NFFT[1][0m
+[0;35mWARNING: [Synth 8-3331] design r22_cnt_ctrl__parameterized10 has unconnected port NFFT[0][0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized86 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized86 has unconnected port COMBI_SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized86 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized94 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized94 has unconnected port COMBI_SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized94 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv__parameterized57 has unconnected port AINIT[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv__parameterized57 has unconnected port ACLR[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv__parameterized57 has unconnected port ASET[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv__parameterized57 has unconnected port SINIT[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv__parameterized57 has unconnected port SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design c_reg_fd_v12_0_5_viv__parameterized57 has unconnected port SSET[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_lut6_legacy__parameterized65 has unconnected port c_in[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_lut6_legacy__parameterized65 has unconnected port bypass[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_lut6_legacy__parameterized65 has unconnected port sclr[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_lut6_legacy__parameterized65 has unconnected port sset[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_lut6_legacy__parameterized65 has unconnected port sinit[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_legacy__parameterized65 has unconnected port c_in[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_legacy__parameterized65 has unconnected port b_in[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_legacy__parameterized65 has unconnected port a_signed[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_legacy__parameterized65 has unconnected port b_signed[0m
+[0;35mWARNING: [Synth 8-3331] design c_addsub_v12_0_12_viv__parameterized32 has unconnected port C_IN[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized20 has unconnected port D[0][0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized20 has unconnected port SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized20 has unconnected port COMBI_SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized20 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized93 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized93 has unconnected port SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized93 has unconnected port COMBI_SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized93 has unconnected port DEPTHx2[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized92 has unconnected port D1[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized92 has unconnected port SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized92 has unconnected port COMBI_SCLR[0m
+[0;35mWARNING: [Synth 8-3331] design shift_ram__parameterized92 has unconnected port DEPTHx2[0m
+[00:03:47] Current task: Synthesis +++ Current Phase: Handling Custom Attributes
+[2K[00:04:03] Current task: Synthesis +++ Current Phase: Loading Part and Timing Information
+[2K[00:04:18] Current task: Synthesis +++ Current Phase: RTL Component Statistics
+[2K[00:04:18] Current task: Synthesis +++ Current Phase: RTL Hierarchical Component Statistics
+[2K[00:04:18] Current task: Synthesis +++ Current Phase: Part Resource Summary
+[2K[00:04:18] Current task: Synthesis +++ Current Phase: Cross Boundary and Area Optimization
+[2K[0;35mWARNING: [Synth 8-6040] Register sin_addr_2s_comp/use_output_reg.D_OUT_reg driving address of a ROM cannot be packed in BRAM/URAM because of presence of initial value.[0m
+[0;35mWARNING: [Synth 8-6040] Register cos_addr_2s_comp/use_output_reg.D_OUT_reg driving address of a ROM cannot be packed in BRAM/URAM because of presence of initial value.[0m
+[00:04:42] Current task: Synthesis +++ Current Phase: Applying XDC Timing Constraints
+[2K[00:04:42] Current task: Synthesis +++ Current Phase: Timing Optimization
+[2K[00:04:48] Current task: Synthesis +++ Current Phase: Technology Mapping
+[2K[00:04:59] Current task: Synthesis +++ Current Phase: IO Insertion
+[2K[00:04:59] Current task: Synthesis +++ Current Phase: Flattening Before IO Insertion
+[2K[00:04:59] Current task: Synthesis +++ Current Phase: Final Netlist Cleanup
+[2K[00:05:00] Current task: Synthesis +++ Current Phase: Renaming Generated Instances
+[2K[00:05:02] Current task: Synthesis +++ Current Phase: Rebuilding User Hierarchy
+[2K[00:05:04] Current task: Synthesis +++ Current Phase: Renaming Generated Ports
+[2K[00:05:04] Current task: Synthesis +++ Current Phase: Handling Custom Attributes
+[2K[00:05:04] Current task: Synthesis +++ Current Phase: Renaming Generated Nets
+[2K[00:05:04] Current task: Synthesis +++ Current Phase: Writing Synthesis Report
+[2K[00:05:04] Current task: Synthesis +++ Current Phase: Finished
+[2K[32m[00:05:04] Translating Synthesized Netlist[0m
+[00:05:04] Current task: Translating Synthesized Netlist +++ Current Phase: Starting
+[2K[00:05:30] Current task: Translating Synthesized Netlist +++ Current Phase: Finished
+[32m[00:05:30] Process terminated. Status: Success[0m
+
+========================================================
+Warnings:           105
+Critical Warnings:  0
+Errors:             0
+
+BUILDER: Releasing IP location: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/xfft
+========================================================
+BUILDER: Building HLS IP addsub_hls
+========================================================
+BUILDER: Staging HLS IP in build directory...
+BUILDER: Reserving IP location: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/addsub_hls
+BUILDER: Building HLS IP...
+
+****** Vivado(TM) HLS - High-Level Synthesis from C, C++ and SystemC v2018.3 (64-bit)
+  **** SW Build 2405991 on Thu Dec  6 23:36:41 MST 2018
+  **** IP Build 2404404 on Fri Dec  7 01:43:56 MST 2018
+    ** Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+
+source /tools/Xilinx/Vivado/2018.3/scripts/vivado_hls/hls.tcl -notrace
+INFO: [HLS 200-10] Running '/tools/Xilinx/Vivado/2018.3/bin/unwrapped/lnx64.o/vivado_hls'
+INFO: [HLS 200-10] For user 'avgarde' on host 'avgarde-HP-EliteBook-8570w' (Linux_x86_64 version 6.8.0-138-generic) on Fri Sep 04 09:41:11 IST 2026
+INFO: [HLS 200-10] On os Ubuntu 22.04.5 LTS
+INFO: [HLS 200-10] In directory '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2'
+INFO: [HLS 200-10] Creating and opening project '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/addsub_hls'.
+INFO: [HLS 200-10] Creating and opening solution '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/addsub_hls/solution'.
+INFO: [HLS 200-10] Setting target device to 'xc7k410tffg900-2'
+BUILDER: Using include location : 
+BUILDER: Adding C/C++ : /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/lib/hls/addsub_hls/addsub_hls.cpp
+INFO: [HLS 200-10] Adding design file '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/lib/hls/addsub_hls/addsub_hls.cpp' to the project
+BUILDER: Executing tcl script : /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/lib/hls/addsub_hls/addsub_hls.tcl
+INFO: [SYN 201-201] Setting up clock 'default' with a period of 5ns.
+INFO: [SCHED 204-61] Option 'relax_ii_for_timing' is enabled, will increase II to preserve clock frequency constraints.
+INFO: [HLS 200-10] Analyzing design file '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/lib/hls/addsub_hls/addsub_hls.cpp' ... 
+INFO: [HLS 200-111] Finished Linking Time (s): cpu = 00:00:13 ; elapsed = 00:00:15 . Memory (MB): peak = 411.797 ; gain = 0.000 ; free physical = 1766 ; free virtual = 10544
+INFO: [HLS 200-111] Finished Checking Pragmas Time (s): cpu = 00:00:13 ; elapsed = 00:00:15 . Memory (MB): peak = 411.797 ; gain = 0.000 ; free physical = 1766 ; free virtual = 10544
+INFO: [HLS 200-10] Starting code transformations ...
+INFO: [HLS 200-111] Finished Standard Transforms Time (s): cpu = 00:00:14 ; elapsed = 00:00:16 . Memory (MB): peak = 411.797 ; gain = 0.000 ; free physical = 1811 ; free virtual = 10595
+INFO: [HLS 200-10] Checking synthesizability ...
+INFO: [HLS 200-111] Finished Checking Synthesizability Time (s): cpu = 00:00:14 ; elapsed = 00:00:16 . Memory (MB): peak = 411.797 ; gain = 0.000 ; free physical = 1813 ; free virtual = 10597
+INFO: [XFORM 203-1101] Packing variable 'sub.data' (/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/lib/hls/addsub_hls/addsub_hls.cpp:17) into a 32-bit variable.
+INFO: [XFORM 203-1101] Packing variable 'add.data' (/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/lib/hls/addsub_hls/addsub_hls.cpp:17) into a 32-bit variable.
+INFO: [XFORM 203-1101] Packing variable 'a.data' (/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/lib/hls/addsub_hls/addsub_hls.cpp:17) into a 32-bit variable.
+INFO: [XFORM 203-1101] Packing variable 'b.data' (/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/lib/hls/addsub_hls/addsub_hls.cpp:17) into a 32-bit variable.
+INFO: [HLS 200-111] Finished Pre-synthesis Time (s): cpu = 00:00:14 ; elapsed = 00:00:16 . Memory (MB): peak = 537.797 ; gain = 126.000 ; free physical = 1813 ; free virtual = 10598
+INFO: [HLS 200-111] Finished Architecture Synthesis Time (s): cpu = 00:00:14 ; elapsed = 00:00:16 . Memory (MB): peak = 537.797 ; gain = 126.000 ; free physical = 1820 ; free virtual = 10605
+INFO: [HLS 200-10] Starting hardware synthesis ...
+INFO: [HLS 200-10] Synthesizing 'addsub_hls' ...
+INFO: [HLS 200-10] ----------------------------------------------------------------
+INFO: [HLS 200-42] -- Implementing module 'addsub_hls' 
+INFO: [HLS 200-10] ----------------------------------------------------------------
+INFO: [SCHED 204-11] Starting scheduling ...
+INFO: [SCHED 204-11] Finished scheduling.
+INFO: [HLS 200-111]  Elapsed time: 15.83 seconds; current allocated memory: 65.873 MB.
+INFO: [BIND 205-100] Starting micro-architecture generation ...
+INFO: [BIND 205-101] Performing variable lifetime analysis.
+INFO: [BIND 205-101] Exploring resource sharing.
+INFO: [BIND 205-101] Binding ...
+INFO: [BIND 205-100] Finished micro-architecture generation.
+INFO: [HLS 200-111]  Elapsed time: 0.01 seconds; current allocated memory: 66.022 MB.
+INFO: [HLS 200-10] ----------------------------------------------------------------
+INFO: [HLS 200-10] -- Generating RTL for module 'addsub_hls' 
+INFO: [HLS 200-10] ----------------------------------------------------------------
+INFO: [RTGEN 206-500] Setting interface mode on port 'addsub_hls/a_data' to 'axis' (register, both mode).
+INFO: [RTGEN 206-500] Setting interface mode on port 'addsub_hls/a_last_V' to 'axis' (register, both mode).
+INFO: [RTGEN 206-500] Setting interface mode on port 'addsub_hls/b_data' to 'axis' (register, both mode).
+INFO: [RTGEN 206-500] Setting interface mode on port 'addsub_hls/b_last_V' to 'axis' (register, both mode).
+INFO: [RTGEN 206-500] Setting interface mode on port 'addsub_hls/add_data' to 'axis' (register, both mode).
+INFO: [RTGEN 206-500] Setting interface mode on port 'addsub_hls/add_last_V' to 'axis' (register, both mode).
+INFO: [RTGEN 206-500] Setting interface mode on port 'addsub_hls/sub_data' to 'axis' (register, both mode).
+INFO: [RTGEN 206-500] Setting interface mode on port 'addsub_hls/sub_last_V' to 'axis' (register, both mode).
+INFO: [RTGEN 206-500] Setting interface mode on function 'addsub_hls' to 'ap_ctrl_none'.
+INFO: [RTGEN 206-100] Finished creating RTL model for 'addsub_hls'.
+INFO: [HLS 200-111]  Elapsed time: 0.05 seconds; current allocated memory: 66.771 MB.
+INFO: [HLS 200-111] Finished generating all RTL models Time (s): cpu = 00:00:15 ; elapsed = 00:00:17 . Memory (MB): peak = 537.797 ; gain = 126.000 ; free physical = 1838 ; free virtual = 10628
+INFO: [SYSC 207-301] Generating SystemC RTL for addsub_hls.
+INFO: [VHDL 208-304] Generating VHDL RTL for addsub_hls.
+INFO: [VLOG 209-307] Generating Verilog RTL for addsub_hls.
+INFO: [IMPL 213-8] Exporting RTL as a Vivado IP.
+
+****** Vivado v2018.3 (64-bit)
+  **** SW Build 2405991 on Thu Dec  6 23:36:41 MST 2018
+  **** IP Build 2404404 on Fri Dec  7 01:43:56 MST 2018
+    ** Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+
+source run_ippack.tcl -notrace
+bad lexical cast: source type value could not be interpreted as target
+    while executing
+"rdi::set_property core_revision 2609040941 {component component_1}"
+    invoked from within
+"set_property core_revision $Revision $core"
+    (file "run_ippack.tcl" line 877)
+INFO: [Common 17-206] Exiting Vivado at Fri Sep  4 09:41:36 2026...
+ERROR: [IMPL 213-28] Failed to generate IP.
+command 'ap_source' returned error code
+    while executing
+"source [lindex $::argv 1] "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel \#0 { source [lindex $::argv 1] } "
+
+INFO: [HLS 200-112] Total elapsed time: 25.81 seconds; peak allocated memory: 66.771 MB.
+INFO: [Common 17-206] Exiting vivado_hls at Fri Sep  4 09:41:37 2026...
+BUILDER: Releasing IP location: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/addsub_hls
+make[1]: *** [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/lib/hls/addsub_hls/Makefile.inc:20: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/addsub_hls/solution/impl/ip/hdl/verilog] Error 1
+make[1]: Leaving directory '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300'
+make: *** [Makefile:112: X310_RFNOC_HG] Error 2
+--Using the following blocks to generate image:
+    * channelizer
+Adding CE instantiation file for 'X310_RFNOC_HG'
+Writing CE instantiation file to: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/rfnoc_ce_auto_inst_x310.v
+Temporarily changing working directory to /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300
+Executing make command: `/bin/bash -c ". ./setupenv.sh && make X310_RFNOC_HG"'

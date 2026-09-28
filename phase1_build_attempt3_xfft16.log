@@ -1,0 +1,317 @@
+Setting up a 64-bit FPGA build environment for the USRP-X3x0...
+- Vivado: Found (/home/avgarde/xilinx_shim/Vivado/2018.3/bin)
+
+Environment successfully initialized.
+Setting up a 64-bit FPGA build environment for the USRP-X3x0...
+- Vivado: Found (/tools/Xilinx/Vivado/2018.3/bin)
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/setupenv_base.sh: line 187: /tools/Xilinx/Vivado/2018.3/settings64.sh: No such file or directory
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/setupenv_base.sh: line 191: /tools/Xilinx/Vivado/2018.3/.settings64-Vivado.sh: No such file or directory
+
+Environment successfully initialized.
+make -f Makefile.x300.inc bin NAME=X310_RFNOC_HG ARCH=kintex7 PART_ID=xc7k410t/ffg900/-2 BUILD_1G=1 BUILD_10G=1 SFP0_1GBE=1 SFP1_10GBE=1  RFNOC=1 X310=1 TOP_MODULE=x300 EXTRA_DEFS="BUILD_1G=1 BUILD_10G=1 SFP0_1GBE=1 SFP1_10GBE=1  RFNOC=1 X310=1"
+make[1]: Entering directory '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300'
+BUILDER: Checking tools...
+* GNU bash, version 5.1.16(1)-release (x86_64-pc-linux-gnu)
+* Python 3.14.6
+* Vivado v2018.3 (64-bit)
+========================================================
+BUILDER: Building IP aurora_64b66b_pcs_pma
+========================================================
+BUILDER: Staging IP in build directory...
+BUILDER: Reserving IP location: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma
+BUILDER: Retargeting IP to part kintex7/xc7k410t/ffg900/-2...
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_ip_xci_editor.py:30: SyntaxWarning: "\<" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\<"? A raw string is also an option.
+  return '(.*\<spirit:configurableElementValue spirit:referenceId=\".*\.' + item + '\"\>)(.+)(\</spirit:configurableElementValue\>)'
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_ip_xci_editor.py:30: SyntaxWarning: "\>" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\>"? A raw string is also an option.
+  return '(.*\<spirit:configurableElementValue spirit:referenceId=\".*\.' + item + '\"\>)(.+)(\</spirit:configurableElementValue\>)'
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_ip_xci_editor.py:32: SyntaxWarning: "\<" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\<"? A raw string is also an option.
+  return '(.*\<spirit:configurableElementValue spirit:referenceId=\".*\.' + item + '\")/\>'
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_ip_xci_editor.py:32: SyntaxWarning: "\>" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\>"? A raw string is also an option.
+  return '(.*\<spirit:configurableElementValue spirit:referenceId=\".*\.' + item + '\")/\>'
+BUILDER: Building IP...
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:193: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+  '^\[TEST CASE .*',
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:202: SyntaxWarning: "\w" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\w"? A raw string is also an option.
+  '^(?P<id>TESTBENCH STARTED: [\w_]*)$',
+[2K[1;34m[00:00:00] Executing command: vivado -mode batch -source /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/viv_generate_ip.tcl -log aurora_64b66b_pcs_pma.log -nojournal[0m
+[00:00:00] Current task: Initialization +++ Current Phase: Starting
+[2K[00:00:38] Current task: Initialization +++ Current Phase: Finished
+[2K[1;34m[00:00:38] Executing Tcl: synth_design -top aurora_64b66b_pcs_pma -part xc7k410tffg900-2 -mode out_of_context[0m
+[32m[00:00:38] Starting Synthesis Command[0m
+[00:00:38] Current task: Synthesis +++ Current Phase: Starting
+[2K[0;35mWARNING: [Synth 8-2306] macro DLY redefined [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/example_design/aurora_64b66b_pcs_pma_axi_to_drp.v:74][0m
+[0;35mWARNING: [Synth 8-2306] macro DLY redefined [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_standard_cc_module.v:88][0m
+[0;35mWARNING: [Synth 8-2306] macro DLY redefined [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_polarity_check.v:74][0m
+[0;35mWARNING: [Synth 8-2306] macro DLY redefined [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_lane_init_sm.v:97][0m
+[0;35mWARNING: [Synth 8-2306] macro DLY redefined [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/example_design/gt/aurora_64b66b_pcs_pma_gtx.v:80][0m
+[0;35mWARNING: [Synth 8-2306] macro DLY redefined [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_tx_stream_control_sm.v:105][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg6_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:596][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg7_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:597][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg8_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:598][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg9_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:599][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg10_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:600][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg11_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:601][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg12_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:602][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg13_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:603][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg14_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:604][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg15_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:605][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg16_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:606][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg17_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:607][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg18_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:608][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg19_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:609][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg20_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:610][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg21_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:611][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg22_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:612][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg23_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:613][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg24_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:614][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg25_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:615][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg26_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:616][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg27_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:617][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg28_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:618][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg29_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:619][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg30_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:620][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg31_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:621][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element rxdatavalid_r_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_sym_dec.v:196][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element sync_header_r_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_sym_dec.v:206][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg6_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:596][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg7_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:597][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg8_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:598][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg9_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:599][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg10_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:600][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg11_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:601][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg12_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:602][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg13_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:603][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg14_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:604][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg15_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:605][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg16_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:606][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg17_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:607][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg18_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:608][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg19_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:609][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg20_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:610][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg21_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:611][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg22_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:612][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg23_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:613][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg24_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:614][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg25_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:615][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg26_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:616][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg27_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:617][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg28_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:618][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg29_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:619][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg30_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:620][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg31_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:621][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg6_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:596][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg7_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:597][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg8_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:598][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg9_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:599][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg10_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:600][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg11_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:601][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg12_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:602][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg13_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:603][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg14_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:604][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg15_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:605][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg16_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:606][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg17_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:607][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg18_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:608][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg19_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:609][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg20_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:610][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg21_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:611][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg22_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:612][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg23_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:613][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg24_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:614][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg25_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:615][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg26_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:616][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg27_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:617][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg28_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:618][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg29_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:619][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg30_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:620][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg31_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:621][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element time_out_500us_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_rx_startup_fsm.v:300][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg12_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:602][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg13_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:603][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg14_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:604][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg15_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:605][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg16_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:606][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg17_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:607][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg18_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:608][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg19_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:609][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg20_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:610][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg21_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:611][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg22_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:612][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg23_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:613][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg24_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:614][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg25_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:615][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg26_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:616][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg27_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:617][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg28_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:618][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg29_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:619][0m
+[0;35mWARNING: [Synth 8-6014] Unused sequential element stg30_reg was removed.  [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma/src/aurora_64b66b_pcs_pma_cdc_sync.v:620][0m
+[0;35mWARNING: [Synth 8-3848] Net qpll_drpdo_out in module/entity aurora_64b66b_pcs_pma does not have driver. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma.v:256][0m
+[0;35mWARNING: [Synth 8-3848] Net qpll_drprdy_out in module/entity aurora_64b66b_pcs_pma does not have driver. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma.v:257][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_LL_TO_AXI has unconnected port LL_IP_SOF_N[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CHANNEL_ERR_DETECT has unconnected port LANE_UP[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CHANNEL_INIT_SM has unconnected port CH_BOND_DONE[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CHANNEL_INIT_SM has unconnected port RX_NA_IDLES[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CHANNEL_INIT_SM has unconnected port RX_CC[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CHANNEL_INIT_SM has unconnected port RX_CB[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_AXI_TO_DRP has unconnected port S_AXI_WSTRB[3][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_AXI_TO_DRP has unconnected port S_AXI_WSTRB[2][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_AXI_TO_DRP has unconnected port S_AXI_WSTRB[1][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_AXI_TO_DRP has unconnected port S_AXI_WSTRB[0][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_aclk[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_rst_n[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[31][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[30][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[29][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[28][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[27][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[26][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[25][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[24][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[23][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[22][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[21][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[20][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[19][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[18][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[17][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[16][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[15][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[14][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[13][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[12][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[11][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[10][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[9][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[8][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[7][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[6][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[5][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[4][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[3][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[2][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[1][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized3 has unconnected port prmry_vect_in[0][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_aclk[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_rst_n[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[31][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[30][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[29][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[28][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[27][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[26][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[25][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[24][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[23][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[22][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[21][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[20][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[19][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[18][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[17][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[16][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[15][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[14][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[13][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[12][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[11][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[10][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[9][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[8][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[7][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[6][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[5][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[4][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[3][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[2][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[1][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port prmry_vect_in[0][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized1 has unconnected port scndry_rst_n[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CLOCK_CORRECTION_CHANNEL_BONDING has unconnected port CHAN_BOND_RESET[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CLOCK_CORRECTION_CHANNEL_BONDING has unconnected port CHBONDI[4][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CLOCK_CORRECTION_CHANNEL_BONDING has unconnected port CHBONDI[3][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CLOCK_CORRECTION_CHANNEL_BONDING has unconnected port CHBONDI[2][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CLOCK_CORRECTION_CHANNEL_BONDING has unconnected port CHBONDI[1][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CLOCK_CORRECTION_CHANNEL_BONDING has unconnected port CHBONDI[0][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_CLOCK_CORRECTION_CHANNEL_BONDING has unconnected port GTXRESET_IN[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_aclk[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_rst_n[0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[31][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[30][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[29][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[28][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[27][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[26][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[25][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[24][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[23][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[22][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[21][0m
+[0;35mWARNING: [Synth 8-3331] design aurora_64b66b_pcs_pma_cdc_sync__parameterized2 has unconnected port prmry_vect_in[20][0m
+[00:00:44] Current task: Synthesis +++ Current Phase: Handling Custom Attributes
+[2K[00:00:52] Current task: Synthesis +++ Current Phase: Loading Part and Timing Information
+[2K[00:00:55] Current task: Synthesis +++ Current Phase: RTL Component Statistics
+[2K[00:00:55] Current task: Synthesis +++ Current Phase: RTL Hierarchical Component Statistics
+[2K[00:00:55] Current task: Synthesis +++ Current Phase: Part Resource Summary
+[2K[00:00:56] Current task: Synthesis +++ Current Phase: Cross Boundary and Area Optimization
+[2K[00:01:09] Current task: Synthesis +++ Current Phase: Applying XDC Timing Constraints
+[2K[0;35mWARNING: [Synth 8-3321] set_false_path : Empty to list for constraint at line 70 of /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma.xdc. [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma/aurora_64b66b_pcs_pma.xdc:70][0m
+[00:01:09] Current task: Synthesis +++ Current Phase: Timing Optimization
+[2K[00:01:10] Current task: Synthesis +++ Current Phase: Technology Mapping
+[2K[00:01:11] Current task: Synthesis +++ Current Phase: IO Insertion
+[2K[00:01:11] Current task: Synthesis +++ Current Phase: Flattening Before IO Insertion
+[2K[00:01:11] Current task: Synthesis +++ Current Phase: Final Netlist Cleanup
+[2K[00:01:12] Current task: Synthesis +++ Current Phase: Renaming Generated Instances
+[2K[00:01:12] Current task: Synthesis +++ Current Phase: Rebuilding User Hierarchy
+[2K[00:01:13] Current task: Synthesis +++ Current Phase: Renaming Generated Ports
+[2K[00:01:13] Current task: Synthesis +++ Current Phase: Handling Custom Attributes
+[2K[00:01:13] Current task: Synthesis +++ Current Phase: Renaming Generated Nets
+[2K[00:01:13] Current task: Synthesis +++ Current Phase: Writing Synthesis Report
+[2K[00:01:13] Current task: Synthesis +++ Current Phase: Finished
+[2K[32m[00:01:13] Translating Synthesized Netlist[0m
+[00:01:13] Current task: Translating Synthesized Netlist +++ Current Phase: Starting
+[2K[0;35mWARNING: [IP_Flow 19-4832] The IP name 'aurora_64b66b_pcs_pma_reg_slice_0' you have specified is long. The Windows operating system has path length limitations. It is recommended you use shorter names to reduce the likelihood of issues.[0m
+[0;35mWARNING: [IP_Flow 19-4832] The IP name 'aurora_64b66b_pcs_pma_reg_slice_2' you have specified is long. The Windows operating system has path length limitations. It is recommended you use shorter names to reduce the likelihood of issues.[0m
+[00:01:46] Current task: Translating Synthesized Netlist +++ Current Phase: Finished
+[32m[00:01:46] Process terminated. Status: Success[0m
+
+========================================================
+Warnings:           211
+Critical Warnings:  0
+Errors:             0
+
+BUILDER: Releasing IP location: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/aurora_64b66b_pcs_pma
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:193: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+  '^\[TEST CASE .*',
+/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/tools/scripts/launch_vivado.py:202: SyntaxWarning: "\w" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\w"? A raw string is also an option.
+  '^(?P<id>TESTBENCH STARTED: [\w_]*)$',
+[2K[0mUsing parser configuration from: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/dev_config.json[0m
+[1;34m[00:00:00] Executing command: vivado -mode batch -source /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build_x300.tcl -log build.log -journal x300.jou[0m
+[00:00:00] Current task: Initialization +++ Current Phase: Starting
+[2K[33mCRITICAL WARNING: [filemgmt 20-1440] File '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/ddr3_32bit/ddr3_32bit/user_design/rtl/clocking/mig_7series_v4_2_tempmon.v' already exists in the project as a part of sub-design file '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build-ip/xc7k410tffg900-2/ddr3_32bit/ddr3_32bit.xci'. Explicitly adding the file outside the scope of the sub-design can lead to unintended behaviors and is not recommended.[0m
+[00:00:17] Current task: Initialization +++ Current Phase: Finished
+[2K[1;34m[00:00:17] Executing Tcl: synth_design -top x300 -part xc7k410tffg900-2 -verilog_define BUILD_1G=1 -verilog_define BUILD_10G=1 -verilog_define SFP0_1GBE=1 -verilog_define SFP1_10GBE=1 -verilog_define RFNOC=1 -verilog_define X310=1 -verilog_define GIT_HASH=32'hf9647d3c[0m
+[32m[00:00:17] Starting Synthesis Command[0m
+[00:00:17] Current task: Synthesis +++ Current Phase: Starting
+[2K[1;31mERROR: [Synth 8-439] module 'xfft_16' not found [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps.v:351][0m
+[1;31mERROR: [Synth 8-6156] failed synthesizing module 'chan_top_2x_2048M_16iw_16ow_32tps' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps.v:30][0m
+[1;31mERROR: [Synth 8-6156] failed synthesizing module 'noc_block_channelizer' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-rfnoc/m2_channelizer/noc_block_channelizer.v:7][0m
+[1;31mERROR: [Synth 8-6156] failed synthesizing module 'x300_core' [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300_core.v:8][0m
+[1;31mERROR: [Synth 8-6156] failed synthesizing module 'x300' [/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/x300.v:20][0m
+[1;31mERROR: [Common 17-69] Command failed: Synthesis failed - please see the console or run log file for details[0m
+[00:03:03] Current task: Synthesis +++ Current Phase: Finished
+[1;31m[00:03:03] Process terminated. Status: Failure[0m
+
+========================================================
+Warnings:           175
+Critical Warnings:  1
+Errors:             6
+
+make[1]: *** [Makefile.x300.inc:106: bin] Error 1
+make[1]: Leaving directory '/home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300'
+make: *** [Makefile:112: X310_RFNOC_HG] Error 2
+--Using the following blocks to generate image:
+    * channelizer
+Adding CE instantiation file for 'X310_RFNOC_HG'
+Writing CE instantiation file to: /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/rfnoc_ce_auto_inst_x310.v
+Temporarily changing working directory to /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300
+Executing make command: `/bin/bash -c ". ./setupenv.sh && make X310_RFNOC_HG"'

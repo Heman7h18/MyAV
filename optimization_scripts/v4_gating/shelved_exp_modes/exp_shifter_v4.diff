@@ -1,0 +1,163 @@
+--- /home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/exp_shifter_2048Mmax_16iw_256avg_len.v	2021-08-16 16:42:31.000000000 +0530
++++ exp_shifter_2048Mmax_16iw_256avg_len.v	2026-09-25 11:09:16.827385603 +0530
+@@ -28,6 +28,8 @@
+ 
+ // no timescale needed
+ 
++// v4 (2026-09-25): exp_mode input (2 = raw mantissa, else saturate) + sat_event.
++// Non-overflowing samples are bit-identical to the original; see FROZEN_DESIGN_v4.md.
+ module exp_shifter_2048Mmax_16iw_256avg_len#(
+     parameter HEAD_ROOM = 7'd2)
+ (
+@@ -41,7 +43,9 @@
+ 
+     input [11:0] fft_size,
+     input [8:0] avg_len,
++    input [1:0] exp_mode,      // v4: 2 = raw mantissa (shift 0), any other = saturate
+     output eob_tag,
++    output sat_event,          // v4: 1 on a written record whose I or Q was clamped
+ 
+     output m_axis_tvalid,
+     output [31:0] m_axis_tdata,
+@@ -83,6 +87,12 @@
+ wire take;
+ wire [23:0] m_axis_tuser_s;
+ 
++// v4 saturation / mode
++reg [1:0] exp_mode_q;
++reg sat_flag_q, next_sat_flag;
++wire [7:1] ovf_i, ovf_q;
++wire [15:0] clamp_i, clamp_q;
++
+ assign take = (s_axis_tvalid == 1'b1 && s_axis_tready_s == 1'b1) ? 1'b1 : 1'b0;
+ assign s_axis_tready_s = (almost_full == 1'b0) ? 1'b1 : 1'b0;
+ assign s_axis_tready = s_axis_tready_s;
+@@ -102,6 +112,25 @@
+ assign pcorr_i = { {16{tdatai[3][15]}}, tdatai[3], {{16{tdatai[3][0]}}} };
+ assign pcorr_q = { {16{tdataq[3][15]}}, tdataq[3], {{16{tdataq[3][0]}}} };
+ 
++// v4: clamp uses the ORIGINAL sign bit, never the slice MSB
++assign clamp_i = tdatai[3][15] ? 16'h8000 : 16'h7FFF;
++assign clamp_q = tdataq[3][15] ? 16'h8000 : 16'h7FFF;
++assign ovf_i[1] = ~((&tdatai[3][15:14]) | ~(|tdatai[3][15:14]));
++assign ovf_q[1] = ~((&tdataq[3][15:14]) | ~(|tdataq[3][15:14]));
++assign ovf_i[2] = ~((&tdatai[3][15:13]) | ~(|tdatai[3][15:13]));
++assign ovf_q[2] = ~((&tdataq[3][15:13]) | ~(|tdataq[3][15:13]));
++assign ovf_i[3] = ~((&tdatai[3][15:12]) | ~(|tdatai[3][15:12]));
++assign ovf_q[3] = ~((&tdataq[3][15:12]) | ~(|tdataq[3][15:12]));
++assign ovf_i[4] = ~((&tdatai[3][15:11]) | ~(|tdatai[3][15:11]));
++assign ovf_q[4] = ~((&tdataq[3][15:11]) | ~(|tdataq[3][15:11]));
++assign ovf_i[5] = ~((&tdatai[3][15:10]) | ~(|tdatai[3][15:10]));
++assign ovf_q[5] = ~((&tdataq[3][15:10]) | ~(|tdataq[3][15:10]));
++assign ovf_i[6] = ~((&tdatai[3][15:9]) | ~(|tdatai[3][15:9]));
++assign ovf_q[6] = ~((&tdataq[3][15:9]) | ~(|tdataq[3][15:9]));
++assign ovf_i[7] = ~((&tdatai[3][15:8]) | ~(|tdatai[3][15:8]));
++assign ovf_q[7] = ~((&tdataq[3][15:8]) | ~(|tdataq[3][15:8]));
++assign sat_event = sat_flag_q & take_d[4];
++
+ 
+   // main clock process
+ always @(posedge clk, posedge sync_reset) begin
+@@ -110,17 +139,21 @@
+         i_val <= 0;
+         q_val <= 0;
+         sub_out <= 0;
++        sat_flag_q <= 1'b0;
++        exp_mode_q <= 2'd1;
+     end else begin
+         filter_d <= next_filter_d;
+         i_val <= next_i_val;
+         q_val <= next_q_val;
+         sub_out <= next_sub_out;
++        sat_flag_q <= next_sat_flag;
++        if (chan_0 == 1'b1) exp_mode_q <= exp_mode;
+     end
+ end
+ 
+ integer m;
+ always @(posedge clk) begin
+-    shift_val <= $signed({{1{sub_out[5]}},sub_out}) - $signed(HEAD_ROOM);
++    shift_val <= (exp_mode_q == 2'd2) ? 7'sd0 : ($signed({{1{sub_out[5]}},sub_out}) - $signed(HEAD_ROOM));
+     take_d <= {take_d[3:0], take};
+     tlast_d <= {tlast_d[3:0], s_axis_tlast};
+ 
+@@ -155,6 +188,7 @@
+   // latency = 1
+ always @*
+ begin
++    next_sat_flag = 1'b0;
+     case(shift_val)
+         7'd0 :
+         begin
+@@ -163,38 +197,45 @@
+         end
+         7'd1 :
+         begin
+-            next_i_val = pcorr_i[30:15];
+-            next_q_val = pcorr_q[30:15];
++            next_i_val = ovf_i[1] ? clamp_i : pcorr_i[30:15];
++            next_q_val = ovf_q[1] ? clamp_q : pcorr_q[30:15];
++            next_sat_flag = ovf_i[1] | ovf_q[1];
+         end
+         7'd2 :
+         begin
+-            next_i_val = pcorr_i[29:14];
+-            next_q_val = pcorr_q[29:14];
++            next_i_val = ovf_i[2] ? clamp_i : pcorr_i[29:14];
++            next_q_val = ovf_q[2] ? clamp_q : pcorr_q[29:14];
++            next_sat_flag = ovf_i[2] | ovf_q[2];
+         end
+         7'd3 :
+         begin
+-            next_i_val = pcorr_i[28:13];
+-            next_q_val = pcorr_q[28:13];
++            next_i_val = ovf_i[3] ? clamp_i : pcorr_i[28:13];
++            next_q_val = ovf_q[3] ? clamp_q : pcorr_q[28:13];
++            next_sat_flag = ovf_i[3] | ovf_q[3];
+         end
+         7'd4 :
+         begin
+-            next_i_val = pcorr_i[27:12];
+-            next_q_val = pcorr_q[27:12];
++            next_i_val = ovf_i[4] ? clamp_i : pcorr_i[27:12];
++            next_q_val = ovf_q[4] ? clamp_q : pcorr_q[27:12];
++            next_sat_flag = ovf_i[4] | ovf_q[4];
+         end
+         7'd5 :
+         begin
+-            next_i_val = pcorr_i[26:11];
+-            next_q_val = pcorr_q[26:11];
++            next_i_val = ovf_i[5] ? clamp_i : pcorr_i[26:11];
++            next_q_val = ovf_q[5] ? clamp_q : pcorr_q[26:11];
++            next_sat_flag = ovf_i[5] | ovf_q[5];
+         end
+         7'd6 :
+         begin
+-            next_i_val = pcorr_i[25:10];
+-            next_q_val = pcorr_q[25:10];
++            next_i_val = ovf_i[6] ? clamp_i : pcorr_i[25:10];
++            next_q_val = ovf_q[6] ? clamp_q : pcorr_q[25:10];
++            next_sat_flag = ovf_i[6] | ovf_q[6];
+         end
+         7'd7 :
+         begin
+-            next_i_val = pcorr_i[24:9];
+-            next_q_val = pcorr_q[24:9];
++            next_i_val = ovf_i[7] ? clamp_i : pcorr_i[24:9];
++            next_q_val = ovf_q[7] ? clamp_q : pcorr_q[24:9];
++            next_sat_flag = ovf_i[7] | ovf_q[7];
+         end
+         -7'd1 :
+         begin
+@@ -237,8 +278,9 @@
+                 next_i_val = pcorr_i[38:23];
+                 next_q_val = pcorr_q[38:23];
+             end else begin
+-                next_i_val = pcorr_i[24:9];
+-                next_q_val = pcorr_q[24:9];
++                next_i_val = ovf_i[7] ? clamp_i : pcorr_i[24:9];
++                next_q_val = ovf_q[7] ? clamp_q : pcorr_q[24:9];
++                next_sat_flag = ovf_i[7] | ovf_q[7];
+             end
+         end
+     endcase

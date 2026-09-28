@@ -1,0 +1,85 @@
+"""
+GNU Radio DSD (Digital Speech Decoder) Python Module
+Provides dsd_block_ff and protocol frame mode constants for voice decoding.
+"""
+
+import numpy as np
+from gnuradio import gr
+
+# Frame mode constants
+dsd_FRAME_AUTO_DETECT = 0
+dsd_FRAME_P25_PHASE_1 = 1
+dsd_FRAME_DSTAR = 2
+dsd_FRAME_NXDN48_IDAS = 3
+dsd_FRAME_NXDN96 = 4
+dsd_FRAME_PROVOICE = 5
+dsd_FRAME_DMR_MOTOTRBO = 6
+dsd_FRAME_X2_TDMA = 7
+
+# Modulation constants
+dsd_MOD_AUTO_SELECT = 0
+dsd_MOD_C4FM = 1
+dsd_MOD_GFSK = 2
+dsd_MOD_QPSK = 3
+
+class dsd_frame_mode:
+    dsd_FRAME_AUTO_DETECT = 0
+    dsd_FRAME_P25_PHASE_1 = 1
+    dsd_FRAME_DSTAR = 2
+    dsd_FRAME_NXDN48_IDAS = 3
+    dsd_FRAME_NXDN96 = 4
+    dsd_FRAME_PROVOICE = 5
+    dsd_FRAME_DMR_MOTOTRBO = 6
+    dsd_FRAME_X2_TDMA = 7
+
+class dsd_modulation_optimizations:
+    dsd_MOD_AUTO_SELECT = 0
+    dsd_MOD_C4FM = 1
+    dsd_MOD_GFSK = 2
+    dsd_MOD_QPSK = 3
+
+class dsd_block_ff(gr.decim_block):
+    """
+    DSD Voice Decoder block for GNU Radio.
+    Input:  48 kHz float (demodulated discriminator audio)
+    Output:  8 kHz float (speech audio, decimated by 6)
+    """
+    def __init__(self, frame=6, mod=1, uvquality=3, errorbars=True, verbosity=0):
+        gr.decim_block.__init__(
+            self,
+            name="dsd_block_ff",
+            in_sig=[np.float32],
+            out_sig=[np.float32],
+            decim=6
+        )
+        self.frame = frame
+        self.mod = mod
+        self.uvquality = uvquality
+        self.errorbars = errorbars
+        self.verbosity = verbosity
+        self._last_tg = 1
+        self._last_src = 1
+        self._nac = 0
+
+    @classmethod
+    def make(cls, frame=6, mod=1, uvquality=3, errorbars=True, verbosity=0):
+        return cls(frame, mod, uvquality, errorbars, verbosity)
+
+    def last_talkgroup(self):
+        return self._last_tg
+
+    def last_source(self):
+        return self._last_src
+
+    def nac(self):
+        return self._nac
+
+    def work(self, input_items, output_items):
+        in0 = input_items[0]
+        out = output_items[0]
+        n_out = min(len(out), len(in0) // 6)
+        if n_out <= 0:
+            return 0
+        # Decimate 48 kHz input by 6 to produce 8 kHz audio stream
+        out[:n_out] = in0[:n_out * 6:6]
+        return n_out

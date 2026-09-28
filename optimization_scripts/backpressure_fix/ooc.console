@@ -1,0 +1,1878 @@
+
+****** Vivado v2018.3 (64-bit)
+  **** SW Build 2405991 on Thu Dec  6 23:36:41 MST 2018
+  **** IP Build 2404404 on Fri Dec  7 01:43:56 MST 2018
+    ** Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+
+source optimization_scripts/backpressure_fix/ooc_synth.tcl -notrace
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1704] No user IP repositories specified
+INFO: [IP_Flow 19-2313] Loaded Vivado IP repository '/tools/Xilinx/Vivado/2018.3/data/ip'.
+INFO: [Vivado 12-3435] The given sub-design is up-to-date, no action was taken.  If a regeneration is desired, use the '-force' option: /home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/ip/xfft/xfft.xci
+INFO: [Vivado 12-3441] generate_netlist_ip - operation complete
+Command: synth_design -top chan_top_2x_gated -part xc7k410tffg900-2 -mode out_of_context
+Starting synth_design
+Attempting to get a license for feature 'Synthesis' and/or device 'xc7k410t'
+INFO: [Common 17-349] Got license for feature 'Synthesis' and/or device 'xc7k410t'
+INFO: Launching helper process for spawning children vivado processes
+INFO: Helper process launched with PID 32495 
+---------------------------------------------------------------------------------
+Starting RTL Elaboration : Time (s): cpu = 00:00:03 ; elapsed = 00:00:04 . Memory (MB): peak = 1386.469 ; gain = 79.000 ; free physical = 1057 ; free virtual = 10482
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'chan_top_2x_gated' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_gated.v:31]
+	Parameter ADDR_WIDTH bound to: 9 - type: integer 
+	Parameter HIGH_THRESH bound to: 256 - type: integer 
+	Parameter LOW_THRESH bound to: 64 - type: integer 
+	Parameter DEPTH bound to: 512 - type: integer 
+	Parameter W bound to: 57 - type: integer 
+INFO: [Synth 8-5534] Detected attribute (* ram_style = "block" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_gated.v:106]
+INFO: [Synth 8-6157] synthesizing module 'chan_top_2x_2048M_16iw_16ow_32tps' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps.v:30]
+	Parameter FFT_8 bound to: 8 - type: integer 
+	Parameter FFT_16 bound to: 16 - type: integer 
+	Parameter FFT_32 bound to: 32 - type: integer 
+	Parameter FFT_64 bound to: 64 - type: integer 
+	Parameter FFT_128 bound to: 128 - type: integer 
+	Parameter FFT_256 bound to: 256 - type: integer 
+	Parameter FFT_512 bound to: 512 - type: integer 
+	Parameter FFT_1024 bound to: 1024 - type: integer 
+	Parameter FFT_2048 bound to: 2048 - type: integer 
+	Parameter UPPER_IDX bound to: 31 - type: integer 
+	Parameter HALF_IDX bound to: 16 - type: integer 
+	Parameter LOWER_IDX bound to: 15 - type: integer 
+	Parameter RESET_ZEROS bound to: 5'b00000 
+	Parameter RESET_HIGH_CNT bound to: 5'b01000 
+	Parameter S_CONFIG bound to: 0 - type: integer 
+	Parameter S_IDLE bound to: 1 - type: integer 
+INFO: [Synth 8-226] default block is never used [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps.v:201]
+INFO: [Synth 8-6157] synthesizing module 'input_buffer' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/input_buffer.v:27]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter FFT_SIZE_WIDTH bound to: 5 - type: integer 
+	Parameter ADDR_WIDTH bound to: 3 - type: integer 
+	Parameter ADDR_MSB bound to: 2 - type: integer 
+	Parameter PAD_IN_BITS bound to: 13 - type: integer 
+	Parameter PAD_OUT_BITS bound to: 12 - type: integer 
+	Parameter S_IDLE bound to: 0 - type: integer 
+	Parameter S_READ0 bound to: 1 - type: integer 
+	Parameter S_READ1 bound to: 2 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'count_cycle_cw16_8' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_8.v:29]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter DATA_MSB bound to: 31 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'axi_fifo_18' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_18.v:29]
+	Parameter DATA_WIDTH bound to: 49 - type: integer 
+	Parameter ALMOST_FULL_THRESH bound to: 5 - type: integer 
+	Parameter ADDR_WIDTH bound to: 3 - type: integer 
+	Parameter ADDR_P1 bound to: 4 - type: integer 
+	Parameter FIFO_WIDTH bound to: 49 - type: integer 
+	Parameter FIFO_MSB bound to: 48 - type: integer 
+	Parameter ADDR_MSB bound to: 2 - type: integer 
+	Parameter DEPTH bound to: 8 - type: integer 
+	Parameter high_thresh bound to: 5 - type: integer 
+INFO: [Synth 8-5534] Detected attribute (* ram_style = "distributed" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_18.v:60]
+WARNING: [Synth 8-3936] Found unconnected internal register 'high_compare_reg' and it is trimmed from '5' to '4' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_18.v:82]
+INFO: [Synth 8-6155] done synthesizing module 'axi_fifo_18' (1#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_18.v:29]
+WARNING: [Synth 8-6014] Unused sequential element cnt_limit_d0_reg was removed.  [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_8.v:125]
+WARNING: [Synth 8-6014] Unused sequential element cnt_limit_d1_reg was removed.  [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_8.v:126]
+INFO: [Synth 8-6155] done synthesizing module 'count_cycle_cw16_8' (2#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_8.v:29]
+INFO: [Synth 8-6157] synthesizing module 'dp_block_read_first_ram' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:32]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter ADDR_WIDTH bound to: 3 - type: integer 
+INFO: [Synth 8-5811] Detected attribute (* ram_style  = "block" *) on module dp_block_read_first_ram 
+	Parameter RAM_STYLE bound to: block - type: string 
+	Parameter ADDR_P1 bound to: 4 - type: integer 
+	Parameter DATA_MSB bound to: 31 - type: integer 
+	Parameter ADDR_MSB bound to: 2 - type: integer 
+	Parameter DEPTH bound to: 8 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'dp_block_read_first_ram' (3#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:32]
+INFO: [Synth 8-6157] synthesizing module 'count_cycle_cw16_18' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_18.v:29]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter DATA_MSB bound to: 31 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'axi_fifo_18__parameterized0' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_18.v:29]
+	Parameter DATA_WIDTH bound to: 49 - type: integer 
+	Parameter ALMOST_FULL_THRESH bound to: 16 - type: integer 
+	Parameter ADDR_WIDTH bound to: 5 - type: integer 
+	Parameter ADDR_P1 bound to: 6 - type: integer 
+	Parameter FIFO_WIDTH bound to: 49 - type: integer 
+	Parameter FIFO_MSB bound to: 48 - type: integer 
+	Parameter ADDR_MSB bound to: 4 - type: integer 
+	Parameter DEPTH bound to: 32 - type: integer 
+	Parameter high_thresh bound to: 16 - type: integer 
+WARNING: [Synth 8-3936] Found unconnected internal register 'high_compare_reg' and it is trimmed from '7' to '6' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_18.v:82]
+INFO: [Synth 8-6155] done synthesizing module 'axi_fifo_18__parameterized0' (3#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_18.v:29]
+INFO: [Synth 8-6155] done synthesizing module 'count_cycle_cw16_18' (4#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_18.v:29]
+INFO: [Synth 8-6155] done synthesizing module 'input_buffer' (5#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/input_buffer.v:27]
+INFO: [Synth 8-6157] synthesizing module 'pfb_2x_2048Mmax_16iw_16ow_32tps' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2x_2048Mmax_16iw_16ow_32tps.v:32]
+INFO: [Synth 8-6157] synthesizing module 'dp_block_read_first_ram__parameterized0' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:32]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter ADDR_WIDTH bound to: 6 - type: integer 
+INFO: [Synth 8-5811] Detected attribute (* ram_style  = "block" *) on module dp_block_read_first_ram 
+	Parameter RAM_STYLE bound to: block - type: string 
+	Parameter ADDR_P1 bound to: 7 - type: integer 
+	Parameter DATA_MSB bound to: 31 - type: integer 
+	Parameter ADDR_MSB bound to: 5 - type: integer 
+	Parameter DEPTH bound to: 64 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'dp_block_read_first_ram__parameterized0' (5#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:32]
+INFO: [Synth 8-6157] synthesizing module 'dp_block_write_first_ram' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_write_first_ram.v:32]
+	Parameter DATA_WIDTH bound to: 25 - type: integer 
+	Parameter ADDR_WIDTH bound to: 4 - type: integer 
+INFO: [Synth 8-5811] Detected attribute (* ram_style  = "block" *) on module dp_block_write_first_ram 
+	Parameter RAM_STYLE bound to: block - type: string 
+	Parameter ADDR_P1 bound to: 5 - type: integer 
+	Parameter DATA_MSB bound to: 24 - type: integer 
+	Parameter ADDR_MSB bound to: 3 - type: integer 
+	Parameter DEPTH bound to: 16 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'dp_block_write_first_ram' (6#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_write_first_ram.v:32]
+INFO: [Synth 8-6157] synthesizing module 'dsp48_pfb_mac' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_pfb_mac.v:19]
+INFO: [Synth 8-6157] synthesizing module 'DSP48E1' [/tools/Xilinx/Vivado/2018.3/scripts/rt/data/unisim_comp.v:3435]
+	Parameter ACASCREG bound to: 2 - type: integer 
+	Parameter ADREG bound to: 0 - type: integer 
+	Parameter ALUMODEREG bound to: 1 - type: integer 
+	Parameter AREG bound to: 2 - type: integer 
+	Parameter AUTORESET_PATDET bound to: NO_RESET - type: string 
+	Parameter A_INPUT bound to: DIRECT - type: string 
+	Parameter BCASCREG bound to: 2 - type: integer 
+	Parameter BREG bound to: 2 - type: integer 
+	Parameter B_INPUT bound to: DIRECT - type: string 
+	Parameter CARRYINREG bound to: 1 - type: integer 
+	Parameter CARRYINSELREG bound to: 1 - type: integer 
+	Parameter CREG bound to: 0 - type: integer 
+	Parameter DREG bound to: 0 - type: integer 
+	Parameter INMODEREG bound to: 1 - type: integer 
+	Parameter IS_ALUMODE_INVERTED bound to: 4'b0000 
+	Parameter IS_CARRYIN_INVERTED bound to: 1'b0 
+	Parameter IS_CLK_INVERTED bound to: 1'b0 
+	Parameter IS_INMODE_INVERTED bound to: 5'b00000 
+	Parameter IS_OPMODE_INVERTED bound to: 7'b0000000 
+	Parameter MASK bound to: 48'b001111111111111111111111111111111111111111111111 
+	Parameter MREG bound to: 1 - type: integer 
+	Parameter OPMODEREG bound to: 1 - type: integer 
+	Parameter PATTERN bound to: 48'b000000000000000000000000000000000000000000000000 
+	Parameter PREG bound to: 1 - type: integer 
+	Parameter SEL_MASK bound to: MASK - type: string 
+	Parameter SEL_PATTERN bound to: PATTERN - type: string 
+	Parameter USE_DPORT bound to: FALSE - type: string 
+	Parameter USE_MULT bound to: MULTIPLY - type: string 
+	Parameter USE_PATTERN_DETECT bound to: NO_PATDET - type: string 
+	Parameter USE_SIMD bound to: ONE48 - type: string 
+INFO: [Synth 8-6155] done synthesizing module 'DSP48E1' (7#1) [/tools/Xilinx/Vivado/2018.3/scripts/rt/data/unisim_comp.v:3435]
+INFO: [Synth 8-6155] done synthesizing module 'dsp48_pfb_mac' (8#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_pfb_mac.v:19]
+INFO: [Synth 8-6157] synthesizing module 'mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v:27]
+	Parameter S_CONFIG bound to: 0 - type: integer 
+	Parameter S_IDLE bound to: 1 - type: integer 
+INFO: [Synth 8-226] default block is never used [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v:118]
+INFO: [Synth 8-226] default block is never used [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v:171]
+INFO: [Synth 8-6157] synthesizing module 'pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom.v:32]
+INFO: [Synth 8-5534] Detected attribute (* rom_style = "block" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom.v:42]
+INFO: [Synth 8-6155] done synthesizing module 'pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom' (9#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom.v:32]
+WARNING: [Synth 8-6014] Unused sequential element config_d3_reg was removed.  [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v:106]
+WARNING: [Synth 8-3936] Found unconnected internal register 'taps_addr_d3_reg' and it is trimmed from '9' to '4' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v:61]
+INFO: [Synth 8-6155] done synthesizing module 'mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps' (10#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v:27]
+INFO: [Synth 8-6157] synthesizing module 'dp_block_read_first_ram__parameterized1' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:32]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter ADDR_WIDTH bound to: 4 - type: integer 
+INFO: [Synth 8-5811] Detected attribute (* ram_style  = "block" *) on module dp_block_read_first_ram 
+	Parameter RAM_STYLE bound to: block - type: string 
+	Parameter ADDR_P1 bound to: 5 - type: integer 
+	Parameter DATA_MSB bound to: 31 - type: integer 
+	Parameter ADDR_MSB bound to: 3 - type: integer 
+	Parameter DEPTH bound to: 16 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'dp_block_read_first_ram__parameterized1' (10#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:32]
+INFO: [Synth 8-6157] synthesizing module 'dsp48_pfb_mac_0' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_pfb_mac_0.v:19]
+INFO: [Synth 8-6155] done synthesizing module 'dsp48_pfb_mac_0' (11#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_pfb_mac_0.v:19]
+INFO: [Synth 8-6157] synthesizing module 'dsp48_pfb_rnd' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_pfb_rnd.v:19]
+INFO: [Synth 8-6157] synthesizing module 'DSP48E1__parameterized0' [/tools/Xilinx/Vivado/2018.3/scripts/rt/data/unisim_comp.v:3435]
+	Parameter ACASCREG bound to: 1 - type: integer 
+	Parameter ADREG bound to: 0 - type: integer 
+	Parameter ALUMODEREG bound to: 1 - type: integer 
+	Parameter AREG bound to: 1 - type: integer 
+	Parameter AUTORESET_PATDET bound to: NO_RESET - type: string 
+	Parameter A_INPUT bound to: DIRECT - type: string 
+	Parameter BCASCREG bound to: 1 - type: integer 
+	Parameter BREG bound to: 1 - type: integer 
+	Parameter B_INPUT bound to: DIRECT - type: string 
+	Parameter CARRYINREG bound to: 1 - type: integer 
+	Parameter CARRYINSELREG bound to: 1 - type: integer 
+	Parameter CREG bound to: 0 - type: integer 
+	Parameter DREG bound to: 0 - type: integer 
+	Parameter INMODEREG bound to: 1 - type: integer 
+	Parameter IS_ALUMODE_INVERTED bound to: 4'b0000 
+	Parameter IS_CARRYIN_INVERTED bound to: 1'b0 
+	Parameter IS_CLK_INVERTED bound to: 1'b0 
+	Parameter IS_INMODE_INVERTED bound to: 5'b00000 
+	Parameter IS_OPMODE_INVERTED bound to: 7'b0000000 
+	Parameter MASK bound to: 48'b001111111111111111111111111111111111111111111111 
+	Parameter MREG bound to: 0 - type: integer 
+	Parameter OPMODEREG bound to: 1 - type: integer 
+	Parameter PATTERN bound to: 48'b000000000000000000000000000000000000000000000000 
+	Parameter PREG bound to: 1 - type: integer 
+	Parameter SEL_MASK bound to: MASK - type: string 
+	Parameter SEL_PATTERN bound to: PATTERN - type: string 
+	Parameter USE_DPORT bound to: FALSE - type: string 
+	Parameter USE_MULT bound to: NONE - type: string 
+	Parameter USE_PATTERN_DETECT bound to: NO_PATDET - type: string 
+	Parameter USE_SIMD bound to: ONE48 - type: string 
+INFO: [Synth 8-6155] done synthesizing module 'DSP48E1__parameterized0' (11#1) [/tools/Xilinx/Vivado/2018.3/scripts/rt/data/unisim_comp.v:3435]
+INFO: [Synth 8-6155] done synthesizing module 'dsp48_pfb_rnd' (12#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_pfb_rnd.v:19]
+INFO: [Synth 8-6157] synthesizing module 'axi_fifo_3' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_3.v:29]
+	Parameter DATA_WIDTH bound to: 36 - type: integer 
+	Parameter ALMOST_FULL_THRESH bound to: 16 - type: integer 
+	Parameter ADDR_WIDTH bound to: 6 - type: integer 
+	Parameter ADDR_P1 bound to: 7 - type: integer 
+	Parameter FIFO_WIDTH bound to: 37 - type: integer 
+	Parameter FIFO_MSB bound to: 36 - type: integer 
+	Parameter ADDR_MSB bound to: 5 - type: integer 
+	Parameter DEPTH bound to: 64 - type: integer 
+	Parameter high_thresh bound to: 16 - type: integer 
+INFO: [Synth 8-5534] Detected attribute (* ram_style = "block" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_3.v:62]
+WARNING: [Synth 8-3936] Found unconnected internal register 'high_compare_reg' and it is trimmed from '8' to '7' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_3.v:85]
+INFO: [Synth 8-6155] done synthesizing module 'axi_fifo_3' (13#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_3.v:29]
+WARNING: [Synth 8-3936] Found unconnected internal register 'phase_max_reg' and it is trimmed from '5' to '4' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2x_2048Mmax_16iw_16ow_32tps.v:114]
+INFO: [Synth 8-6155] done synthesizing module 'pfb_2x_2048Mmax_16iw_16ow_32tps' (14#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pfb_2x_2048Mmax_16iw_16ow_32tps.v:32]
+INFO: [Synth 8-6157] synthesizing module 'circ_buffer' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/circ_buffer.v:31]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter FFT_SIZE_WIDTH bound to: 5 - type: integer 
+	Parameter ADDR_WIDTH bound to: 4 - type: integer 
+	Parameter ADDR_MSB bound to: 3 - type: integer 
+	Parameter S_IDLE bound to: 0 - type: integer 
+	Parameter S_READ0 bound to: 1 - type: integer 
+	Parameter S_READ1 bound to: 2 - type: integer 
+WARNING: [Synth 8-6090] variable 'next_wr_ptr0' is written by both blocking and non-blocking assignments, entire logic could be removed [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/circ_buffer.v:214]
+INFO: [Synth 8-6157] synthesizing module 'axi_fifo_19' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_19.v:29]
+	Parameter DATA_WIDTH bound to: 36 - type: integer 
+	Parameter ALMOST_FULL_THRESH bound to: 8 - type: integer 
+	Parameter ADDR_WIDTH bound to: 4 - type: integer 
+	Parameter ADDR_P1 bound to: 5 - type: integer 
+	Parameter FIFO_WIDTH bound to: 37 - type: integer 
+	Parameter FIFO_MSB bound to: 36 - type: integer 
+	Parameter ADDR_MSB bound to: 3 - type: integer 
+	Parameter DEPTH bound to: 16 - type: integer 
+	Parameter high_thresh bound to: 8 - type: integer 
+INFO: [Synth 8-5534] Detected attribute (* ram_style = "distributed" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_19.v:62]
+WARNING: [Synth 8-3936] Found unconnected internal register 'high_compare_reg' and it is trimmed from '6' to '5' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_19.v:85]
+INFO: [Synth 8-6155] done synthesizing module 'axi_fifo_19' (15#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_19.v:29]
+WARNING: [Synth 8-3936] Found unconnected internal register 'wr_full_reg' and it is trimmed from '5' to '4' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/circ_buffer.v:152]
+INFO: [Synth 8-6155] done synthesizing module 'circ_buffer' (16#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/circ_buffer.v:31]
+INFO: [Synth 8-6157] synthesizing module 'xfft' [/home/avgarde/MyAV/.Xil/Vivado-32455-avgarde-HP-EliteBook-8570w/realtime/xfft_stub.v:6]
+INFO: [Synth 8-6155] done synthesizing module 'xfft' (17#1) [/home/avgarde/MyAV/.Xil/Vivado-32455-avgarde-HP-EliteBook-8570w/realtime/xfft_stub.v:6]
+INFO: [Synth 8-6157] synthesizing module 'exp_shifter_2048Mmax_16iw_256avg_len' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/exp_shifter_2048Mmax_16iw_256avg_len.v:31]
+	Parameter HEAD_ROOM bound to: 7'b0000010 
+INFO: [Synth 8-6157] synthesizing module 'cic_M256_N1_R1_iw5_0' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/cic_M256_N1_R1_iw5_0.v:31]
+INFO: [Synth 8-6157] synthesizing module 'dsp48_cic_M256_N1_R1_iw5_0' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_cic_M256_N1_R1_iw5_0.v:19]
+INFO: [Synth 8-6157] synthesizing module 'DSP48E1__parameterized1' [/tools/Xilinx/Vivado/2018.3/scripts/rt/data/unisim_comp.v:3435]
+	Parameter ACASCREG bound to: 2 - type: integer 
+	Parameter ADREG bound to: 0 - type: integer 
+	Parameter ALUMODEREG bound to: 1 - type: integer 
+	Parameter AREG bound to: 2 - type: integer 
+	Parameter AUTORESET_PATDET bound to: NO_RESET - type: string 
+	Parameter A_INPUT bound to: DIRECT - type: string 
+	Parameter BCASCREG bound to: 2 - type: integer 
+	Parameter BREG bound to: 2 - type: integer 
+	Parameter B_INPUT bound to: DIRECT - type: string 
+	Parameter CARRYINREG bound to: 1 - type: integer 
+	Parameter CARRYINSELREG bound to: 1 - type: integer 
+	Parameter CREG bound to: 0 - type: integer 
+	Parameter DREG bound to: 0 - type: integer 
+	Parameter INMODEREG bound to: 1 - type: integer 
+	Parameter IS_ALUMODE_INVERTED bound to: 4'b0000 
+	Parameter IS_CARRYIN_INVERTED bound to: 1'b0 
+	Parameter IS_CLK_INVERTED bound to: 1'b0 
+	Parameter IS_INMODE_INVERTED bound to: 5'b00000 
+	Parameter IS_OPMODE_INVERTED bound to: 7'b0000000 
+	Parameter MASK bound to: 48'b001111111111111111111111111111111111111111111111 
+	Parameter MREG bound to: 0 - type: integer 
+	Parameter OPMODEREG bound to: 1 - type: integer 
+	Parameter PATTERN bound to: 48'b000000000000000000000000000000000000000000000000 
+	Parameter PREG bound to: 1 - type: integer 
+	Parameter SEL_MASK bound to: MASK - type: string 
+	Parameter SEL_PATTERN bound to: PATTERN - type: string 
+	Parameter USE_DPORT bound to: FALSE - type: string 
+	Parameter USE_MULT bound to: NONE - type: string 
+	Parameter USE_PATTERN_DETECT bound to: NO_PATDET - type: string 
+	Parameter USE_SIMD bound to: ONE48 - type: string 
+INFO: [Synth 8-6155] done synthesizing module 'DSP48E1__parameterized1' (17#1) [/tools/Xilinx/Vivado/2018.3/scripts/rt/data/unisim_comp.v:3435]
+INFO: [Synth 8-6155] done synthesizing module 'dsp48_cic_M256_N1_R1_iw5_0' (18#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_cic_M256_N1_R1_iw5_0.v:19]
+INFO: [Synth 8-6157] synthesizing module 'comb_M256_N1_iw5_0' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/comb_M256_N1_iw5_0.v:33]
+	Parameter TOTAL_DELAY bound to: 10 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'axi_fifo_64' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_64.v:29]
+	Parameter DATA_WIDTH bound to: 48 - type: integer 
+	Parameter ADDR_WIDTH bound to: 9 - type: integer 
+	Parameter ADDR_P1 bound to: 10 - type: integer 
+	Parameter FIFO_WIDTH bound to: 48 - type: integer 
+	Parameter FIFO_MSB bound to: 47 - type: integer 
+	Parameter ADDR_MSB bound to: 8 - type: integer 
+	Parameter DEPTH bound to: 512 - type: integer 
+INFO: [Synth 8-5534] Detected attribute (* ram_style = "block" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_64.v:57]
+INFO: [Synth 8-6155] done synthesizing module 'axi_fifo_64' (19#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_64.v:29]
+INFO: [Synth 8-6157] synthesizing module 'dsp48_comb_M256_N1_iw5_0' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_comb_M256_N1_iw5_0.v:19]
+INFO: [Synth 8-6157] synthesizing module 'DSP48E1__parameterized2' [/tools/Xilinx/Vivado/2018.3/scripts/rt/data/unisim_comp.v:3435]
+	Parameter ACASCREG bound to: 2 - type: integer 
+	Parameter ADREG bound to: 0 - type: integer 
+	Parameter ALUMODEREG bound to: 1 - type: integer 
+	Parameter AREG bound to: 2 - type: integer 
+	Parameter AUTORESET_PATDET bound to: NO_RESET - type: string 
+	Parameter A_INPUT bound to: DIRECT - type: string 
+	Parameter BCASCREG bound to: 2 - type: integer 
+	Parameter BREG bound to: 2 - type: integer 
+	Parameter B_INPUT bound to: DIRECT - type: string 
+	Parameter CARRYINREG bound to: 1 - type: integer 
+	Parameter CARRYINSELREG bound to: 1 - type: integer 
+	Parameter CREG bound to: 1 - type: integer 
+	Parameter DREG bound to: 0 - type: integer 
+	Parameter INMODEREG bound to: 1 - type: integer 
+	Parameter IS_ALUMODE_INVERTED bound to: 4'b0000 
+	Parameter IS_CARRYIN_INVERTED bound to: 1'b0 
+	Parameter IS_CLK_INVERTED bound to: 1'b0 
+	Parameter IS_INMODE_INVERTED bound to: 5'b00000 
+	Parameter IS_OPMODE_INVERTED bound to: 7'b0000000 
+	Parameter MASK bound to: 48'b001111111111111111111111111111111111111111111111 
+	Parameter MREG bound to: 0 - type: integer 
+	Parameter OPMODEREG bound to: 1 - type: integer 
+	Parameter PATTERN bound to: 48'b000000000000000000000000000000000000000000000000 
+	Parameter PREG bound to: 1 - type: integer 
+	Parameter SEL_MASK bound to: MASK - type: string 
+	Parameter SEL_PATTERN bound to: PATTERN - type: string 
+	Parameter USE_DPORT bound to: FALSE - type: string 
+	Parameter USE_MULT bound to: NONE - type: string 
+	Parameter USE_PATTERN_DETECT bound to: NO_PATDET - type: string 
+	Parameter USE_SIMD bound to: ONE48 - type: string 
+INFO: [Synth 8-6155] done synthesizing module 'DSP48E1__parameterized2' (19#1) [/tools/Xilinx/Vivado/2018.3/scripts/rt/data/unisim_comp.v:3435]
+INFO: [Synth 8-6155] done synthesizing module 'dsp48_comb_M256_N1_iw5_0' (20#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_comb_M256_N1_iw5_0.v:19]
+INFO: [Synth 8-6155] done synthesizing module 'comb_M256_N1_iw5_0' (21#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/comb_M256_N1_iw5_0.v:33]
+INFO: [Synth 8-6157] synthesizing module 'cic_M256_N1_R1_iw5_0_offset_sp_rom' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/cic_M256_N1_R1_iw5_0_offset_sp_rom.v:32]
+INFO: [Synth 8-5534] Detected attribute (* rom_style = "distributed" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/cic_M256_N1_R1_iw5_0_offset_sp_rom.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'cic_M256_N1_R1_iw5_0_offset_sp_rom' (22#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/cic_M256_N1_R1_iw5_0_offset_sp_rom.v:32]
+INFO: [Synth 8-6157] synthesizing module 'slicer_48_13' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/slicer_48_13.v:30]
+INFO: [Synth 8-6155] done synthesizing module 'slicer_48_13' (23#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/slicer_48_13.v:30]
+INFO: [Synth 8-6157] synthesizing module 'cic_M256_N1_R1_iw5_0_correction_sp_rom' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/cic_M256_N1_R1_iw5_0_correction_sp_rom.v:32]
+INFO: [Synth 8-5534] Detected attribute (* rom_style = "block" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/cic_M256_N1_R1_iw5_0_correction_sp_rom.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'cic_M256_N1_R1_iw5_0_correction_sp_rom' (24#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/cic_M256_N1_R1_iw5_0_correction_sp_rom.v:32]
+INFO: [Synth 8-6157] synthesizing module 'dsp48_cic_M256_N1_R1_iw5_0_corr' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_cic_M256_N1_R1_iw5_0_corr.v:19]
+INFO: [Synth 8-6155] done synthesizing module 'dsp48_cic_M256_N1_R1_iw5_0_corr' (25#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dsp48_cic_M256_N1_R1_iw5_0_corr.v:19]
+INFO: [Synth 8-6157] synthesizing module 'axi_fifo_2' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_2.v:29]
+	Parameter DATA_WIDTH bound to: 13 - type: integer 
+	Parameter ALMOST_FULL_THRESH bound to: 42 - type: integer 
+	Parameter ADDR_WIDTH bound to: 6 - type: integer 
+	Parameter ADDR_P1 bound to: 7 - type: integer 
+	Parameter FIFO_WIDTH bound to: 13 - type: integer 
+	Parameter FIFO_MSB bound to: 12 - type: integer 
+	Parameter ADDR_MSB bound to: 5 - type: integer 
+	Parameter DEPTH bound to: 64 - type: integer 
+	Parameter high_thresh bound to: 42 - type: integer 
+INFO: [Synth 8-5534] Detected attribute (* ram_style = "block" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_2.v:60]
+WARNING: [Synth 8-3936] Found unconnected internal register 'high_compare_reg' and it is trimmed from '8' to '7' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_2.v:82]
+INFO: [Synth 8-6155] done synthesizing module 'axi_fifo_2' (26#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_2.v:29]
+INFO: [Synth 8-6155] done synthesizing module 'cic_M256_N1_R1_iw5_0' (27#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/cic_M256_N1_R1_iw5_0.v:31]
+INFO: [Synth 8-6157] synthesizing module 'axi_fifo_51' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:29]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter ALMOST_FULL_THRESH bound to: 16 - type: integer 
+	Parameter TUSER_WIDTH bound to: 24 - type: integer 
+	Parameter ADDR_WIDTH bound to: 5 - type: integer 
+	Parameter ADDR_P1 bound to: 6 - type: integer 
+	Parameter FIFO_WIDTH bound to: 57 - type: integer 
+	Parameter FIFO_MSB bound to: 56 - type: integer 
+	Parameter ADDR_MSB bound to: 4 - type: integer 
+	Parameter DEPTH bound to: 32 - type: integer 
+	Parameter high_thresh bound to: 16 - type: integer 
+INFO: [Synth 8-5534] Detected attribute (* ram_style = "distributed" *) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:65]
+WARNING: [Synth 8-3936] Found unconnected internal register 'high_compare_reg' and it is trimmed from '7' to '6' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:89]
+INFO: [Synth 8-6155] done synthesizing module 'axi_fifo_51' (28#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:29]
+INFO: [Synth 8-6155] done synthesizing module 'exp_shifter_2048Mmax_16iw_256avg_len' (29#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/exp_shifter_2048Mmax_16iw_256avg_len.v:31]
+INFO: [Synth 8-6157] synthesizing module 'downselect_2048' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/downselect_2048.v:2]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'pipe_mux_16_1' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pipe_mux_16_1.v:50]
+INFO: [Synth 8-6155] done synthesizing module 'pipe_mux_16_1' (30#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/pipe_mux_16_1.v:50]
+INFO: [Synth 8-6157] synthesizing module 'axi_fifo_51__parameterized0' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:29]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter ALMOST_FULL_THRESH bound to: 20 - type: integer 
+	Parameter TUSER_WIDTH bound to: 25 - type: integer 
+	Parameter ADDR_WIDTH bound to: 5 - type: integer 
+	Parameter ADDR_P1 bound to: 6 - type: integer 
+	Parameter FIFO_WIDTH bound to: 58 - type: integer 
+	Parameter FIFO_MSB bound to: 57 - type: integer 
+	Parameter ADDR_MSB bound to: 4 - type: integer 
+	Parameter DEPTH bound to: 32 - type: integer 
+	Parameter high_thresh bound to: 20 - type: integer 
+WARNING: [Synth 8-3936] Found unconnected internal register 'high_compare_reg' and it is trimmed from '7' to '6' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:89]
+INFO: [Synth 8-6155] done synthesizing module 'axi_fifo_51__parameterized0' (30#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:29]
+WARNING: [Synth 8-6014] Unused sequential element select_addr_reg was removed.  [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/downselect_2048.v:73]
+WARNING: [Synth 8-6014] Unused sequential element new_mask_reg was removed.  [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/downselect_2048.v:75]
+INFO: [Synth 8-6155] done synthesizing module 'downselect_2048' (31#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/downselect_2048.v:2]
+INFO: [Synth 8-6157] synthesizing module 'count_cycle_cw16_65' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_65.v:29]
+	Parameter DATA_WIDTH bound to: 32 - type: integer 
+	Parameter TUSER_WIDTH bound to: 24 - type: integer 
+	Parameter DATA_MSB bound to: 31 - type: integer 
+	Parameter TUSER_MSB bound to: 23 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'axi_fifo_51__parameterized1' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:29]
+	Parameter DATA_WIDTH bound to: 49 - type: integer 
+	Parameter ALMOST_FULL_THRESH bound to: 5 - type: integer 
+	Parameter TUSER_WIDTH bound to: 24 - type: integer 
+	Parameter ADDR_WIDTH bound to: 3 - type: integer 
+	Parameter ADDR_P1 bound to: 4 - type: integer 
+	Parameter FIFO_WIDTH bound to: 74 - type: integer 
+	Parameter FIFO_MSB bound to: 73 - type: integer 
+	Parameter ADDR_MSB bound to: 2 - type: integer 
+	Parameter DEPTH bound to: 8 - type: integer 
+	Parameter high_thresh bound to: 5 - type: integer 
+WARNING: [Synth 8-3936] Found unconnected internal register 'high_compare_reg' and it is trimmed from '5' to '4' bits. [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:89]
+INFO: [Synth 8-6155] done synthesizing module 'axi_fifo_51__parameterized1' (31#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_51.v:29]
+INFO: [Synth 8-6155] done synthesizing module 'count_cycle_cw16_65' (32#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/count_cycle_cw16_65.v:29]
+INFO: [Synth 8-6155] done synthesizing module 'chan_top_2x_2048M_16iw_16ow_32tps' (33#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_2048M_16iw_16ow_32tps.v:30]
+INFO: [Synth 8-6155] done synthesizing module 'chan_top_2x_gated' (34#1) [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_gated.v:31]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port slice_offset_i[0]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[47]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[46]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[45]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[44]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[43]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[42]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[41]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[40]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[39]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[38]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[37]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[36]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[35]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[34]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[33]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[32]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[31]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[30]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[29]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[28]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[27]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[26]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[25]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[24]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[23]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[22]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[21]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[20]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[19]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[18]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[17]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[16]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[15]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[14]
+WARNING: [Synth 8-3331] design slicer_48_13 has unconnected port signal_i[13]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port s_axis_tuser[23]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[11]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[10]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[9]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[8]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[7]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[6]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[5]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[4]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[3]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[2]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[1]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[0]
+WARNING: [Synth 8-3331] design mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps has unconnected port s_axis_reload_tdata[31]
+WARNING: [Synth 8-3331] design mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps has unconnected port s_axis_reload_tdata[30]
+WARNING: [Synth 8-3331] design mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps has unconnected port s_axis_reload_tdata[29]
+WARNING: [Synth 8-3331] design mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps has unconnected port s_axis_reload_tdata[28]
+WARNING: [Synth 8-3331] design mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps has unconnected port s_axis_reload_tdata[27]
+WARNING: [Synth 8-3331] design mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps has unconnected port s_axis_reload_tdata[26]
+WARNING: [Synth 8-3331] design mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps has unconnected port s_axis_reload_tdata[25]
+WARNING: [Synth 8-3331] design input_buffer has unconnected port fft_size[0]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[11]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[10]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[9]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[8]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[7]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[6]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[5]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[4]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[3]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[2]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[1]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port fft_size[0]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[15]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[14]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[13]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[12]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[11]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[10]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[9]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[8]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[7]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[6]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[5]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[4]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[3]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[2]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[1]
+WARNING: [Synth 8-3331] design chan_top_2x_2048M_16iw_16ow_32tps has unconnected port payload_length[0]
+---------------------------------------------------------------------------------
+Finished RTL Elaboration : Time (s): cpu = 00:00:05 ; elapsed = 00:00:06 . Memory (MB): peak = 1450.219 ; gain = 142.750 ; free physical = 1022 ; free virtual = 10448
+---------------------------------------------------------------------------------
+
+Report Check Netlist: 
++------+------------------+-------+---------+-------+------------------+
+|      |Item              |Errors |Warnings |Status |Description       |
++------+------------------+-------+---------+-------+------------------+
+|1     |multi_driven_nets |      0|        0|Passed |Multi driven nets |
++------+------------------+-------+---------+-------+------------------+
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:05 ; elapsed = 00:00:07 . Memory (MB): peak = 1450.219 ; gain = 142.750 ; free physical = 1031 ; free virtual = 10457
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 1 : Time (s): cpu = 00:00:05 ; elapsed = 00:00:07 . Memory (MB): peak = 1450.219 ; gain = 142.750 ; free physical = 1031 ; free virtual = 10457
+---------------------------------------------------------------------------------
+INFO: [Netlist 29-17] Analyzing 69 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Device 21-403] Loading part xc7k410tffg900-2
+INFO: [Project 1-570] Preparing netlist for logic optimization
+
+Processing XDC Constraints
+Initializing timing engine
+Parsing XDC File [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/ip/xfft/xfft/xfft_in_context.xdc] for cell 'u_core/u_fft'
+Finished Parsing XDC File [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/ip/xfft/xfft/xfft_in_context.xdc] for cell 'u_core/u_fft'
+Parsing XDC File [/home/avgarde/MyAV/optimization_scripts/backpressure_fix/ooc_clk.xdc]
+Finished Parsing XDC File [/home/avgarde/MyAV/optimization_scripts/backpressure_fix/ooc_clk.xdc]
+Completed Processing XDC Constraints
+
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.01 . Memory (MB): peak = 1860.125 ; gain = 0.000 ; free physical = 701 ; free virtual = 10129
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Netlist sorting complete. Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00 . Memory (MB): peak = 1863.125 ; gain = 0.000 ; free physical = 701 ; free virtual = 10128
+Constraint Validation Runtime : Time (s): cpu = 00:00:00.22 ; elapsed = 00:00:00.08 . Memory (MB): peak = 1863.125 ; gain = 3.000 ; free physical = 700 ; free virtual = 10128
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:19 ; elapsed = 00:00:21 . Memory (MB): peak = 1863.125 ; gain = 555.656 ; free physical = 823 ; free virtual = 10251
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xc7k410tffg900-2
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:19 ; elapsed = 00:00:21 . Memory (MB): peak = 1863.125 ; gain = 555.656 ; free physical = 823 ; free virtual = 10251
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying 'set_property' XDC Constraints
+---------------------------------------------------------------------------------
+Applied set_property DONT_TOUCH = true for u_core/u_fft. (constraint file  auto generated constraint, line ).
+---------------------------------------------------------------------------------
+Finished applying 'set_property' XDC Constraints : Time (s): cpu = 00:00:19 ; elapsed = 00:00:21 . Memory (MB): peak = 1863.125 ; gain = 555.656 ; free physical = 823 ; free virtual = 10251
+---------------------------------------------------------------------------------
+INFO: [Synth 8-5546] ROM "final_cnt" won't be mapped to RAM because it is too sparse
+INFO: [Synth 8-802] inferred FSM for state register 'state_reg' in module 'input_buffer'
+INFO: [Synth 8-5544] ROM "next_state" won't be mapped to Block RAM because address size (1) smaller than threshold (5)
+INFO: [Synth 8-5546] ROM "next_state" won't be mapped to RAM because it is too sparse
+WARNING: [Synth 8-6014] Unused sequential element rd_ptr_reg_rep was removed.  [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_3.v:173]
+INFO: [Synth 8-5544] ROM "next_offset_cnt" won't be mapped to Block RAM because address size (4) smaller than threshold (5)
+INFO: [Synth 8-5818] HDL ADVISOR - The operator resource <adder> is shared. To prevent sharing consider applying a KEEP on the output of the operator [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_64.v:105]
+WARNING: [Synth 8-6014] Unused sequential element rd_ptr_reg_rep was removed.  [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_64.v:173]
+INFO: [Synth 8-5542] Attribute ram_style/rom_style = distributed specified for ROM  "rom". This will be implemented in logic
+INFO: [Synth 8-5547] Trying to map ROM "rom" into Block RAM due to explicit "ram_style" or "rom_style" specification
+WARNING: [Synth 8-6014] Unused sequential element rd_ptr_reg_rep was removed.  [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/axi_fifo_2.v:170]
+WARNING: [Synth 8-6014] Unused sequential element rd_ptr_reg_rep was removed.  [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/chan_top_2x_gated.v:113]
+INFO: [Synth 8-5583] The signal ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (3 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+---------------------------------------------------------------------------------------------------
+                   State |                     New Encoding |                Previous Encoding 
+---------------------------------------------------------------------------------------------------
+                  S_IDLE |                               00 |                               00
+                 S_READ0 |                               01 |                               01
+                 S_READ1 |                               10 |                               10
+---------------------------------------------------------------------------------------------------
+INFO: [Synth 8-3354] encoded FSM with state register 'state_reg' using encoding 'sequential' in module 'input_buffer'
+INFO: [Synth 8-5583] The signal ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal buffer_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (6 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:21 ; elapsed = 00:00:23 . Memory (MB): peak = 1863.125 ; gain = 555.656 ; free physical = 805 ; free virtual = 10234
+---------------------------------------------------------------------------------
+
+Report RTL Partitions: 
++-+--------------+------------+----------+
+| |RTL Partition |Replication |Instances |
++-+--------------+------------+----------+
++-+--------------+------------+----------+
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input     16 Bit       Adders := 1     
+	   2 Input     10 Bit       Adders := 6     
+	   3 Input     10 Bit       Adders := 2     
+	   3 Input      9 Bit       Adders := 1     
+	   2 Input      9 Bit       Adders := 7     
+	   2 Input      7 Bit       Adders := 9     
+	   5 Input      7 Bit       Adders := 2     
+	   2 Input      6 Bit       Adders := 12    
+	   5 Input      6 Bit       Adders := 3     
+	   3 Input      6 Bit       Adders := 1     
+	   2 Input      5 Bit       Adders := 6     
+	   5 Input      5 Bit       Adders := 1     
+	   2 Input      4 Bit       Adders := 17    
+	   5 Input      4 Bit       Adders := 2     
+	   2 Input      2 Bit       Adders := 1     
+	   2 Input      1 Bit       Adders := 1     
++---Registers : 
+	               74 Bit    Registers := 2     
+	               58 Bit    Registers := 2     
+	               57 Bit    Registers := 3     
+	               49 Bit    Registers := 4     
+	               48 Bit    Registers := 8     
+	               43 Bit    Registers := 2     
+	               37 Bit    Registers := 4     
+	               36 Bit    Registers := 1     
+	               32 Bit    Registers := 98    
+	               30 Bit    Registers := 1     
+	               25 Bit    Registers := 67    
+	               24 Bit    Registers := 13    
+	               18 Bit    Registers := 1     
+	               16 Bit    Registers := 18    
+	               13 Bit    Registers := 6     
+	               12 Bit    Registers := 1     
+	               10 Bit    Registers := 4     
+	                9 Bit    Registers := 13    
+	                8 Bit    Registers := 5     
+	                7 Bit    Registers := 12    
+	                6 Bit    Registers := 144   
+	                5 Bit    Registers := 12    
+	                4 Bit    Registers := 83    
+	                3 Bit    Registers := 7     
+	                2 Bit    Registers := 14    
+	                1 Bit    Registers := 149   
++---RAMs : 
+	              28K Bit         RAMs := 1     
+	              24K Bit         RAMs := 1     
+	              12K Bit         RAMs := 1     
+	               2K Bit         RAMs := 33    
+	              832 Bit         RAMs := 1     
+	              512 Bit         RAMs := 3     
+	              400 Bit         RAMs := 32    
+	              256 Bit         RAMs := 2     
++---ROMs : 
+	                              ROMs := 1     
++---Muxes : 
+	   2 Input     36 Bit        Muxes := 2     
+	   2 Input     32 Bit        Muxes := 8     
+	  32 Input     32 Bit        Muxes := 1     
+	   2 Input     16 Bit        Muxes := 2     
+	   2 Input     10 Bit        Muxes := 2     
+	   2 Input      9 Bit        Muxes := 14    
+	   2 Input      7 Bit        Muxes := 12    
+	   2 Input      6 Bit        Muxes := 15    
+	   2 Input      5 Bit        Muxes := 4     
+	   2 Input      4 Bit        Muxes := 12    
+	   3 Input      4 Bit        Muxes := 2     
+	   4 Input      4 Bit        Muxes := 2     
+	   3 Input      2 Bit        Muxes := 1     
+	   2 Input      2 Bit        Muxes := 2     
+	   4 Input      2 Bit        Muxes := 1     
+	   2 Input      1 Bit        Muxes := 48    
+	   3 Input      1 Bit        Muxes := 14    
+	   4 Input      1 Bit        Muxes := 6     
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start RTL Hierarchical Component Statistics 
+---------------------------------------------------------------------------------
+Hierarchical RTL Component report 
+Module chan_top_2x_gated 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input     10 Bit       Adders := 3     
+	   3 Input     10 Bit       Adders := 1     
++---Registers : 
+	               57 Bit    Registers := 1     
+	               10 Bit    Registers := 2     
+	                1 Bit    Registers := 3     
++---RAMs : 
+	              28K Bit         RAMs := 1     
++---Muxes : 
+	   2 Input      1 Bit        Muxes := 2     
+Module axi_fifo_18 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      4 Bit       Adders := 4     
+	   5 Input      4 Bit       Adders := 1     
++---Registers : 
+	               49 Bit    Registers := 2     
+	                4 Bit    Registers := 4     
+	                2 Bit    Registers := 1     
++---Muxes : 
+	   2 Input      4 Bit        Muxes := 4     
+	   2 Input      1 Bit        Muxes := 1     
+Module count_cycle_cw16_8 
+Detailed RTL Component Info : 
++---Adders : 
+	   3 Input      9 Bit       Adders := 1     
+	   2 Input      9 Bit       Adders := 1     
++---Registers : 
+	               32 Bit    Registers := 2     
+	                9 Bit    Registers := 2     
+	                8 Bit    Registers := 1     
+	                1 Bit    Registers := 4     
++---Muxes : 
+	   2 Input      9 Bit        Muxes := 5     
+	   2 Input      1 Bit        Muxes := 2     
+Module dp_block_read_first_ram 
+Detailed RTL Component Info : 
++---Registers : 
+	               32 Bit    Registers := 2     
+	                1 Bit    Registers := 1     
++---RAMs : 
+	              256 Bit         RAMs := 1     
+Module axi_fifo_18__parameterized0 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      6 Bit       Adders := 4     
+	   5 Input      6 Bit       Adders := 1     
++---Registers : 
+	               49 Bit    Registers := 2     
+	                6 Bit    Registers := 4     
+	                2 Bit    Registers := 1     
++---Muxes : 
+	   2 Input      6 Bit        Muxes := 4     
+	   2 Input      1 Bit        Muxes := 1     
+Module count_cycle_cw16_18 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      9 Bit       Adders := 2     
++---Registers : 
+	               32 Bit    Registers := 2     
+	               16 Bit    Registers := 2     
+	                9 Bit    Registers := 2     
+	                8 Bit    Registers := 1     
+	                1 Bit    Registers := 5     
++---Muxes : 
+	   2 Input      9 Bit        Muxes := 3     
+	   2 Input      1 Bit        Muxes := 1     
+Module input_buffer 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      4 Bit       Adders := 3     
++---Registers : 
+	               32 Bit    Registers := 2     
+	                4 Bit    Registers := 7     
+	                3 Bit    Registers := 3     
+	                1 Bit    Registers := 12    
++---Muxes : 
+	   2 Input     32 Bit        Muxes := 5     
+	   2 Input      4 Bit        Muxes := 4     
+	   3 Input      4 Bit        Muxes := 2     
+	   3 Input      2 Bit        Muxes := 1     
+	   2 Input      2 Bit        Muxes := 1     
+	   2 Input      1 Bit        Muxes := 6     
+	   3 Input      1 Bit        Muxes := 13    
+Module pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom 
+Detailed RTL Component Info : 
++---Registers : 
+	               25 Bit    Registers := 2     
+	                1 Bit    Registers := 1     
++---RAMs : 
+	              12K Bit         RAMs := 1     
+Module mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      9 Bit       Adders := 2     
++---Registers : 
+	               32 Bit    Registers := 1     
+	               25 Bit    Registers := 1     
+	                9 Bit    Registers := 4     
+	                4 Bit    Registers := 1     
+	                1 Bit    Registers := 9     
++---Muxes : 
+	  32 Input     32 Bit        Muxes := 1     
+	   2 Input     32 Bit        Muxes := 1     
+	   2 Input      9 Bit        Muxes := 2     
+	   2 Input      1 Bit        Muxes := 3     
+	   3 Input      1 Bit        Muxes := 1     
+Module dp_block_read_first_ram__parameterized1 
+Detailed RTL Component Info : 
++---Registers : 
+	               32 Bit    Registers := 2     
+	                1 Bit    Registers := 1     
++---RAMs : 
+	              512 Bit         RAMs := 1     
+Module dp_block_read_first_ram__parameterized0 
+Detailed RTL Component Info : 
++---Registers : 
+	               32 Bit    Registers := 2     
+	                1 Bit    Registers := 1     
++---RAMs : 
+	               2K Bit         RAMs := 1     
+Module dp_block_write_first_ram 
+Detailed RTL Component Info : 
++---Registers : 
+	               25 Bit    Registers := 2     
+	                1 Bit    Registers := 1     
++---RAMs : 
+	              400 Bit         RAMs := 1     
+Module dsp48_pfb_rnd 
+Detailed RTL Component Info : 
++---Registers : 
+	                1 Bit    Registers := 1     
+Module axi_fifo_3 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      7 Bit       Adders := 4     
+	   5 Input      7 Bit       Adders := 1     
++---Registers : 
+	               37 Bit    Registers := 2     
+	                7 Bit    Registers := 5     
+	                2 Bit    Registers := 1     
++---RAMs : 
+	               2K Bit         RAMs := 1     
++---Muxes : 
+	   2 Input      7 Bit        Muxes := 6     
+	   2 Input      1 Bit        Muxes := 1     
+Module pfb_2x_2048Mmax_16iw_16ow_32tps 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      4 Bit       Adders := 1     
+	   2 Input      2 Bit       Adders := 1     
++---Registers : 
+	               43 Bit    Registers := 2     
+	               32 Bit    Registers := 7     
+	                8 Bit    Registers := 1     
+	                6 Bit    Registers := 129   
+	                4 Bit    Registers := 45    
+	                2 Bit    Registers := 2     
++---Muxes : 
+	   2 Input     32 Bit        Muxes := 1     
+	   2 Input      6 Bit        Muxes := 2     
+	   2 Input      1 Bit        Muxes := 1     
+Module axi_fifo_19 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      5 Bit       Adders := 4     
+	   5 Input      5 Bit       Adders := 1     
++---Registers : 
+	               37 Bit    Registers := 2     
+	                5 Bit    Registers := 4     
+	                2 Bit    Registers := 1     
++---Muxes : 
+	   2 Input      5 Bit        Muxes := 4     
+	   2 Input      1 Bit        Muxes := 1     
+Module circ_buffer 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      4 Bit       Adders := 5     
++---Registers : 
+	               36 Bit    Registers := 1     
+	               32 Bit    Registers := 1     
+	                4 Bit    Registers := 14    
+	                3 Bit    Registers := 3     
+	                2 Bit    Registers := 1     
+	                1 Bit    Registers := 10    
++---Muxes : 
+	   2 Input     36 Bit        Muxes := 2     
+	   2 Input     32 Bit        Muxes := 1     
+	   4 Input      4 Bit        Muxes := 2     
+	   4 Input      2 Bit        Muxes := 1     
+	   2 Input      2 Bit        Muxes := 1     
+	   4 Input      1 Bit        Muxes := 6     
+	   2 Input      1 Bit        Muxes := 6     
+Module dsp48_cic_M256_N1_R1_iw5_0 
+Detailed RTL Component Info : 
++---Registers : 
+	               30 Bit    Registers := 1     
+	               18 Bit    Registers := 1     
+	                7 Bit    Registers := 1     
+	                5 Bit    Registers := 2     
+	                4 Bit    Registers := 1     
+	                3 Bit    Registers := 1     
++---Muxes : 
+	   2 Input      6 Bit        Muxes := 1     
+Module axi_fifo_64 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input     10 Bit       Adders := 3     
+	   3 Input     10 Bit       Adders := 1     
++---Registers : 
+	               48 Bit    Registers := 2     
+	               10 Bit    Registers := 2     
+	                9 Bit    Registers := 1     
+	                2 Bit    Registers := 1     
++---RAMs : 
+	              24K Bit         RAMs := 1     
++---Muxes : 
+	   2 Input     10 Bit        Muxes := 2     
+	   2 Input      9 Bit        Muxes := 1     
+	   2 Input      1 Bit        Muxes := 2     
+Module dsp48_comb_M256_N1_iw5_0 
+Detailed RTL Component Info : 
++---Registers : 
+	               48 Bit    Registers := 2     
+Module comb_M256_N1_iw5_0 
+Detailed RTL Component Info : 
++---Registers : 
+	               48 Bit    Registers := 3     
+	                4 Bit    Registers := 1     
+Module cic_M256_N1_R1_iw5_0_offset_sp_rom 
+Detailed RTL Component Info : 
++---Registers : 
+	                9 Bit    Registers := 1     
+	                1 Bit    Registers := 2     
+Module slicer_48_13 
+Detailed RTL Component Info : 
++---Registers : 
+	               13 Bit    Registers := 1     
+	                1 Bit    Registers := 1     
+Module cic_M256_N1_R1_iw5_0_correction_sp_rom 
+Detailed RTL Component Info : 
++---Registers : 
+	               13 Bit    Registers := 2     
+	                9 Bit    Registers := 1     
++---ROMs : 
+	                              ROMs := 1     
+Module axi_fifo_2 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      7 Bit       Adders := 4     
+	   5 Input      7 Bit       Adders := 1     
++---Registers : 
+	               13 Bit    Registers := 2     
+	                7 Bit    Registers := 5     
+	                2 Bit    Registers := 1     
++---RAMs : 
+	              832 Bit         RAMs := 1     
++---Muxes : 
+	   2 Input      7 Bit        Muxes := 6     
+	   2 Input      1 Bit        Muxes := 1     
+Module cic_M256_N1_R1_iw5_0 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      1 Bit       Adders := 1     
++---Registers : 
+	               48 Bit    Registers := 1     
+	                1 Bit    Registers := 11    
++---Muxes : 
+	   2 Input      1 Bit        Muxes := 1     
+Module axi_fifo_51 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      6 Bit       Adders := 4     
+	   5 Input      6 Bit       Adders := 1     
++---Registers : 
+	               57 Bit    Registers := 2     
+	                6 Bit    Registers := 4     
+	                2 Bit    Registers := 1     
++---Muxes : 
+	   2 Input      6 Bit        Muxes := 4     
+	   2 Input      1 Bit        Muxes := 1     
+Module exp_shifter_2048Mmax_16iw_256avg_len 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      7 Bit       Adders := 1     
+	   3 Input      6 Bit       Adders := 1     
+	   2 Input      5 Bit       Adders := 1     
++---Registers : 
+	               24 Bit    Registers := 5     
+	               16 Bit    Registers := 10    
+	               13 Bit    Registers := 1     
+	                7 Bit    Registers := 1     
+	                6 Bit    Registers := 1     
+	                5 Bit    Registers := 3     
++---Muxes : 
+	   2 Input     16 Bit        Muxes := 2     
+Module pipe_mux_16_1 
+Detailed RTL Component Info : 
++---Registers : 
+	               16 Bit    Registers := 1     
+	                8 Bit    Registers := 1     
+	                4 Bit    Registers := 6     
+	                2 Bit    Registers := 1     
+	                1 Bit    Registers := 6     
++---Muxes : 
+	   2 Input      1 Bit        Muxes := 11    
+Module axi_fifo_51__parameterized0 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      6 Bit       Adders := 4     
+	   5 Input      6 Bit       Adders := 1     
++---Registers : 
+	               58 Bit    Registers := 2     
+	                6 Bit    Registers := 4     
+	                2 Bit    Registers := 1     
++---Muxes : 
+	   2 Input      6 Bit        Muxes := 4     
+	   2 Input      1 Bit        Muxes := 1     
+Module downselect_2048 
+Detailed RTL Component Info : 
++---Registers : 
+	               32 Bit    Registers := 7     
+	               24 Bit    Registers := 6     
+	               16 Bit    Registers := 1     
+	                6 Bit    Registers := 2     
+	                5 Bit    Registers := 1     
+	                1 Bit    Registers := 5     
+Module axi_fifo_51__parameterized1 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      4 Bit       Adders := 4     
+	   5 Input      4 Bit       Adders := 1     
++---Registers : 
+	               74 Bit    Registers := 2     
+	                4 Bit    Registers := 4     
+	                2 Bit    Registers := 1     
++---Muxes : 
+	   2 Input      4 Bit        Muxes := 4     
+	   2 Input      1 Bit        Muxes := 1     
+Module count_cycle_cw16_65 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input      9 Bit       Adders := 2     
++---Registers : 
+	               32 Bit    Registers := 2     
+	               24 Bit    Registers := 2     
+	               16 Bit    Registers := 2     
+	                9 Bit    Registers := 2     
+	                8 Bit    Registers := 1     
+	                2 Bit    Registers := 1     
+	                1 Bit    Registers := 4     
++---Muxes : 
+	   2 Input      9 Bit        Muxes := 3     
+	   2 Input      1 Bit        Muxes := 1     
+Module chan_top_2x_2048M_16iw_16ow_32tps 
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input     16 Bit       Adders := 1     
+	   2 Input      5 Bit       Adders := 1     
++---Registers : 
+	               16 Bit    Registers := 2     
+	               12 Bit    Registers := 1     
+	                5 Bit    Registers := 2     
+	                1 Bit    Registers := 5     
++---Muxes : 
+	   2 Input      1 Bit        Muxes := 4     
+---------------------------------------------------------------------------------
+Finished RTL Hierarchical Component Statistics
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 1540 (col length:140)
+BRAMs: 1590 (col length: RAMB18 140 RAMB36 70)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+Warning: Parallel synthesis criteria is not met 
+INFO: [Synth 8-5546] ROM "u_in_count/final_cnt" won't be mapped to RAM because it is too sparse
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[1].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[2].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[3].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[4].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[5].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[6].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[7].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[8].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[9].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[10].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[11].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[12].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[13].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[14].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[15].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[16].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[17].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[18].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[19].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[20].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[21].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[22].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[23].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[24].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[25].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[26].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[27].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[28].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[29].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[30].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-4471] merging register 'TAP_DELAY[31].sample_ram_inst/wea_d_reg' into 'sample_ram_0/wea_d_reg' [/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog/dp_block_read_first_ram.v:88]
+INFO: [Synth 8-5546] ROM "p_0_out" won't be mapped to RAM because it is too sparse
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port s_axis_tuser[23]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[11]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[10]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[9]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[8]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[7]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[6]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[5]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[4]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[3]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[2]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[1]
+WARNING: [Synth 8-3331] design exp_shifter_2048Mmax_16iw_256avg_len has unconnected port fft_size[0]
+WARNING: [Synth 8-3331] design pfb_2x_2048Mmax_16iw_16ow_32tps has unconnected port s_axis_reload_tdata[31]
+WARNING: [Synth 8-3331] design pfb_2x_2048Mmax_16iw_16ow_32tps has unconnected port s_axis_reload_tdata[30]
+INFO: [Common 17-14] Message 'Synth 8-3331' appears 100 times and further instances of the messages will be disabled. Use the Tcl command set_msg_config to change the current settings.
+INFO: [Synth 8-5583] The signal u_core/u_input_buffer/u_ram_0/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (3 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_input_buffer/u_ram_1/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (3 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/sample_delay/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/pfb_taps_0/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[1].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[2].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[3].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[4].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[5].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[6].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[7].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[8].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[9].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[10].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[11].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[12].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[13].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[14].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[15].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[16].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[17].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[18].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[19].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[20].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[21].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[22].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[23].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[24].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[25].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[26].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[27].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[28].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[29].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[30].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_pfb/COEFFS[31].pfb_taps_nn/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_circ_buffer/u_ram0/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_circ_buffer/u_ram1/ram_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (4 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-5583] The signal u_core/u_shifter/u_avg_filter/u_fifo/buffer_reg is implemented as block RAM but is better mapped onto distributed LUT RAM for the following reason(s): The depth (6 address bits) is shallow. Please use attribute (* ram_style = "distributed" *) to instruct Vivado to infer distributed LUT RAM.
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[0] )
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[16]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[16]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[17]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[17]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[18]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[18]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[19]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[19]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[20]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[20]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[21]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[21]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[22]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[22]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[23]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[23]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[24]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[24]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[25]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[25]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[26]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[26]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[27]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[27]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[28]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[28]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[29]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[29]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[30]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[30]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[31]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[31]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[0]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[1]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[1]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[2]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[2]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[3]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[3]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[4]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[4]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[5]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[5]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[6]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[6]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[7]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[7]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[8]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[8]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[9]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[9]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[10]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[10]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[11]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[11]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[12]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[12]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[13]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[13]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[14]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[14]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_input_buffer/u_ram_1/dia_d_reg[15]' (FD) to 'u_core/u_input_buffer/u_ram_0/dia_d_reg[15]'
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[4] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[5] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[6] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[7] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[8] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[9] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[10] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[11] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[12] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[13] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[14] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d0_reg[15] )
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[16]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[16]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[17]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[17]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[18]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[18]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[19]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[19]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[20]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[20]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[21]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[21]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[22]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[22]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[23]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[23]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[24]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[24]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[25]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[25]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[26]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[26]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[27]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[27]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[28]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[28]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[29]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[29]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[30]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[30]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[31]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[31]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[0]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[1]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[1]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[2]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[2]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[3]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[3]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[4]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[4]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[5]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[5]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[6]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[6]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[7]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[7]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[8]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[8]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[9]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[9]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[10]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[10]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[11]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[11]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[12]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[12]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[13]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[13]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[14]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[14]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/dia_d_reg[15]' (FD) to 'u_core/u_pfb/input_sig_d1_reg[15]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/addra_d_reg[0]' (FD) to 'u_core/u_pfb/phase_mux_d_reg[1][0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/addra_d_reg[1]' (FD) to 'u_core/u_pfb/phase_mux_d_reg[1][1]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/addra_d_reg[2]' (FD) to 'u_core/u_pfb/phase_mux_d_reg[1][2]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/addra_d_reg[3]' (FD) to 'u_core/u_pfb/phase_mux_d_reg[1][3]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/addrb_d_reg[0]' (FD) to 'u_core/u_pfb/phase_mux_d_reg[0][0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/addrb_d_reg[1]' (FD) to 'u_core/u_pfb/phase_mux_d_reg[0][1]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/addrb_d_reg[2]' (FD) to 'u_core/u_pfb/phase_mux_d_reg[0][2]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/sample_delay/addrb_d_reg[3]' (FD) to 'u_core/u_pfb/phase_mux_d_reg[0][3]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_half_reg[0]' (FD) to 'u_core/u_circ_buffer/wr_half_reg[0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_half_reg[1]' (FD) to 'u_core/u_circ_buffer/wr_half_reg[1]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_half_reg[3]' (FD) to 'u_core/u_circ_buffer/wr_half_reg[3]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_half_reg[2]' (FD) to 'u_core/u_circ_buffer/wr_half_reg[2]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_max_reg[0]' (FD) to 'u_core/u_circ_buffer/wr_full_reg[0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_d_reg[0][0]' (FD) to 'u_core/u_pfb/wr_addr_d_reg[3][0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_d_reg[0][1]' (FD) to 'u_core/u_pfb/wr_addr_d_reg[3][1]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_d_reg[0][2]' (FD) to 'u_core/u_pfb/wr_addr_d_reg[3][2]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_d_reg[0][3]' (FD) to 'u_core/u_pfb/wr_addr_d_reg[3][3]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/phase_max_slice_reg[0]' (FD) to 'u_core/u_circ_buffer/wr_full_slice_reg[0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[3][0]' (FD) to 'u_core/u_pfb/pfb_taps_0/addrb_d_reg[0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[3][1]' (FD) to 'u_core/u_pfb/pfb_taps_0/addrb_d_reg[1]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[3][2]' (FD) to 'u_core/u_pfb/pfb_taps_0/addrb_d_reg[2]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[3][3]' (FD) to 'u_core/u_pfb/pfb_taps_0/addrb_d_reg[3]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[3][4]' (FD) to 'u_core/u_pfb/sample_ram_0/addrb_d_reg[4]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[6][0]' (FD) to 'u_core/u_pfb/TAP_DELAY[1].sample_ram_inst/addrb_d_reg[0]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[6][1]' (FD) to 'u_core/u_pfb/TAP_DELAY[1].sample_ram_inst/addrb_d_reg[1]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[6][2]' (FD) to 'u_core/u_pfb/TAP_DELAY[1].sample_ram_inst/addrb_d_reg[2]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[6][3]' (FD) to 'u_core/u_pfb/TAP_DELAY[1].sample_ram_inst/addrb_d_reg[3]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/wr_addr_d_reg[6][4]' (FD) to 'u_core/u_pfb/TAP_DELAY[1].sample_ram_inst/addrb_d_reg[4]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/pfb_taps_0/dia_d_reg[16]' (FD) to 'u_core/u_pfb/COEFFS[31].pfb_taps_nn/dia_d_reg[16]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/pfb_taps_0/dia_d_reg[17]' (FD) to 'u_core/u_pfb/COEFFS[31].pfb_taps_nn/dia_d_reg[17]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/pfb_taps_0/dia_d_reg[18]' (FD) to 'u_core/u_pfb/COEFFS[31].pfb_taps_nn/dia_d_reg[18]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/pfb_taps_0/dia_d_reg[19]' (FD) to 'u_core/u_pfb/COEFFS[31].pfb_taps_nn/dia_d_reg[19]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/pfb_taps_0/dia_d_reg[20]' (FD) to 'u_core/u_pfb/COEFFS[31].pfb_taps_nn/dia_d_reg[20]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/pfb_taps_0/dia_d_reg[21]' (FD) to 'u_core/u_pfb/COEFFS[31].pfb_taps_nn/dia_d_reg[21]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/pfb_taps_0/dia_d_reg[22]' (FD) to 'u_core/u_pfb/COEFFS[31].pfb_taps_nn/dia_d_reg[22]'
+INFO: [Synth 8-3886] merging instance 'u_core/u_pfb/pfb_taps_0/dia_d_reg[23]' (FD) to 'u_core/u_pfb/COEFFS[31].pfb_taps_nn/dia_d_reg[23]'
+INFO: [Common 17-14] Message 'Synth 8-3886' appears 100 times and further instances of the messages will be disabled. Use the Tcl command set_msg_config to change the current settings.
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d0_reg[0] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d0_reg[1] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d0_reg[2] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d0_reg[3] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d0_reg[4] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/opmode_d0_reg[2] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/opmode_d0_reg[3] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/opmode_d0_reg[4] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/opmode_d0_reg[6] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/alumode_d0_reg[0] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/alumode_d0_reg[1] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/alumode_d0_reg[2] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/alumode_d0_reg[3] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/carryin_sel_d0_reg[0] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/carryin_sel_d0_reg[1] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/carryin_sel_d0_reg[2] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][14] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][15] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][12] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][13] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][11] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][21] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/fft_size_s_reg[0] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][22] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][9] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][10] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][8] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][7] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][6] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][5] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[0][4] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/nfft_reg[2] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/nfft_reg[4] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[14] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[15] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[0] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[1] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[2] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[3] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[4] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/payload_length_s_reg[5] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/payload_length_s_reg[6] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[7] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/payload_length_s_reg[8] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[9] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[10] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[11] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[12] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/payload_length_s_reg[13] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/fft_size_s_reg[4] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/fft_size_s_reg[1] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/fft_size_s_reg[2] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/fft_size_s_reg[3] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[0] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[4] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[5] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[6] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[7] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[8] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[9] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[10] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[11] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[12] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[13] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[14] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_input_buffer/u_out_count/cnt_limit_d1_reg[15] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_pfb/phase_max_reg[1] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_pfb/phase_max_reg[2] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_pfb/phase_max_reg[3] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d1_reg[0] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d1_reg[1] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d1_reg[2] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d1_reg[3] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/u_avg_filter/integrator_section_0/inmode_d1_reg[4] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[1][14] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[1][15] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[1][12] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[1][13] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[1][11] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_shifter/tuser_d_reg[1][21] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_circ_buffer/wr_half_reg[0] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_circ_buffer/wr_half_reg[1] )
+INFO: [Synth 8-3333] propagating constant 0 across sequential element (\u_core/u_circ_buffer/wr_half_reg[2] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_circ_buffer/wr_half_reg[3] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_circ_buffer/wr_full_reg[3] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_circ_buffer/wr_full_reg[0] )
+INFO: [Synth 8-3333] propagating constant 1 across sequential element (\u_core/u_circ_buffer/wr_full_reg[1] )
+INFO: [Common 17-14] Message 'Synth 8-3333' appears 100 times and further instances of the messages will be disabled. Use the Tcl command set_msg_config to change the current settings.
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:32 ; elapsed = 00:00:36 . Memory (MB): peak = 1863.125 ; gain = 555.656 ; free physical = 736 ; free virtual = 10175
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP and Shift Register Reporting
+---------------------------------------------------------------------------------
+
+ROM:
++-----------------------------------+------------+---------------+----------------+
+|Module Name                        | RTL Object | Depth x Width | Implemented As | 
++-----------------------------------+------------+---------------+----------------+
+|cic_M256_N1_R1_iw5_0_offset_sp_rom | p_0_out    | 512x1         | LUT            | 
++-----------------------------------+------------+---------------+----------------+
+
+
+Block RAM: Preliminary Mapping  Report (see note below)
++-----------------------------------------+------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+|Module Name                              | RTL Object | PORT A (Depth x Width) | W | R | PORT B (Depth x Width) | W | R | Ports driving FF | RAMB18 | RAMB36 | 
++-----------------------------------------+------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+|dp_block_read_first_ram:                 | ram_reg    | 8 x 32(READ_FIRST)     | W |   | 8 x 32(WRITE_FIRST)    |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram:                 | ram_reg    | 8 x 32(READ_FIRST)     | W |   | 8 x 32(WRITE_FIRST)    |   | R | Port A and B     | 1      | 0      | 
+|axi_fifo_3:                              | buffer_reg | 64 x 37(READ_FIRST)    | W |   | 64 x 37(WRITE_FIRST)   |   | R | Port A and B     | 0      | 1      | 
+|pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom:  | rom_reg    | 512 x 25(READ_FIRST)   | W |   | 512 x 25(WRITE_FIRST)  |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized1: | ram_reg    | 16 x 32(READ_FIRST)    | W |   | 16 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized0: | ram_reg    | 64 x 32(READ_FIRST)    | W |   | 64 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_write_first_ram:                | ram_reg    | 16 x 25(READ_FIRST)    | W |   | 16 x 25(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized1: | ram_reg    | 16 x 32(READ_FIRST)    | W |   | 16 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|dp_block_read_first_ram__parameterized1: | ram_reg    | 16 x 32(READ_FIRST)    | W |   | 16 x 32(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|axi_fifo_64:                             | buffer_reg | 512 x 48(READ_FIRST)   | W |   | 512 x 48(WRITE_FIRST)  |   | R | Port A and B     | 0      | 1      | 
+|axi_fifo_2:                              | buffer_reg | 64 x 13(READ_FIRST)    | W |   | 64 x 13(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|chan_top_2x_gated                        | mem_reg    | 512 x 57(READ_FIRST)   | W |   | 512 x 57(WRITE_FIRST)  |   | R | Port A and B     | 0      | 1      | 
++-----------------------------------------+------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+
+Note: The table above is a preliminary report that shows the Block RAMs at the current stage of the synthesis flow. Some Block RAMs may be reimplemented as non Block RAM primitives later in the synthesis flow. Multiple instantiated Block RAMs are reported only once. 
+
+Distributed RAM: Preliminary Mapping  Report (see note below)
++------------------+-----------------------------------------------------+----------------+----------------------+---------------+
+|Module Name       | RTL Object                                          | Inference      | Size (Depth x Width) | Primitives    | 
++------------------+-----------------------------------------------------+----------------+----------------------+---------------+
+|chan_top_2x_gated | u_core/u_input_buffer/u_in_count/u_fifo/buffer_reg  | User Attribute | 8 x 49               | RAM32M x 9    | 
+|chan_top_2x_gated | u_core/u_input_buffer/u_out_count/u_fifo/buffer_reg | User Attribute | 32 x 49              | RAM32M x 9    | 
+|chan_top_2x_gated | u_core/u_circ_buffer/out_fifo/buffer_reg            | User Attribute | 16 x 37              | RAM32M x 7    | 
+|chan_top_2x_gated | u_core/u_shifter/u_fifo/buffer_reg                  | User Attribute | 32 x 57              | RAM32M x 10   | 
+|chan_top_2x_gated | u_core/u_downselect/u_fifo/buffer_reg               | User Attribute | 32 x 58              | RAM32M x 10   | 
+|chan_top_2x_gated | u_core/u_final_cnt/u_fifo/buffer_reg                | User Attribute | 8 x 74               | RAM32M x 13   | 
++------------------+-----------------------------------------------------+----------------+----------------------+---------------+
+
+Note: The table above is a preliminary report that shows the Distributed RAMs at the current stage of the synthesis flow. Some Distributed RAMs may be reimplemented as non Distributed RAM primitives later in the synthesis flow. Multiple instantiated RAMs are reported only once.
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP and Shift Register Reporting
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6837] The timing for the instance i_481/u_core/u_shifter/u_avg_filter/corr_factor_rom/addra_d_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the block ram. Providing additional output register may help in improving timing.
+INFO: [Synth 8-6837] The timing for the instance i_6/mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the block ram. Providing additional output register may help in improving timing.
+
+Report RTL Partitions: 
++-+--------------+------------+----------+
+| |RTL Partition |Replication |Instances |
++-+--------------+------------+----------+
++-+--------------+------------+----------+
+---------------------------------------------------------------------------------
+Start Applying XDC Timing Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Applying XDC Timing Constraints : Time (s): cpu = 00:00:42 ; elapsed = 00:00:46 . Memory (MB): peak = 1863.125 ; gain = 555.656 ; free physical = 588 ; free virtual = 10038
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:00:54 ; elapsed = 00:00:58 . Memory (MB): peak = 1937.734 ; gain = 630.266 ; free physical = 458 ; free virtual = 9913
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP and Shift Register Reporting
+---------------------------------------------------------------------------------
+
+Block RAM: Final Mapping  Report
++------------------+------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+|Module Name       | RTL Object | PORT A (Depth x Width) | W | R | PORT B (Depth x Width) | W | R | Ports driving FF | RAMB18 | RAMB36 | 
++------------------+------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+|axi_fifo_3:       | buffer_reg | 64 x 37(READ_FIRST)    | W |   | 64 x 37(WRITE_FIRST)   |   | R | Port A and B     | 0      | 1      | 
+|axi_fifo_64:      | buffer_reg | 512 x 48(READ_FIRST)   | W |   | 512 x 48(WRITE_FIRST)  |   | R | Port A and B     | 0      | 1      | 
+|axi_fifo_2:       | buffer_reg | 64 x 13(READ_FIRST)    | W |   | 64 x 13(WRITE_FIRST)   |   | R | Port A and B     | 1      | 0      | 
+|chan_top_2x_gated | mem_reg    | 512 x 57(READ_FIRST)   | W |   | 512 x 57(WRITE_FIRST)  |   | R | Port A and B     | 0      | 1      | 
++------------------+------------+------------------------+---+---+------------------------+---+---+------------------+--------+--------+
+
+
+Distributed RAM: Final Mapping  Report
++------------------+-----------------------------------------------------+----------------+----------------------+---------------+
+|Module Name       | RTL Object                                          | Inference      | Size (Depth x Width) | Primitives    | 
++------------------+-----------------------------------------------------+----------------+----------------------+---------------+
+|chan_top_2x_gated | u_core/u_input_buffer/u_in_count/u_fifo/buffer_reg  | User Attribute | 8 x 49               | RAM32M x 9    | 
+|chan_top_2x_gated | u_core/u_input_buffer/u_out_count/u_fifo/buffer_reg | User Attribute | 32 x 49              | RAM32M x 9    | 
+|chan_top_2x_gated | u_core/u_circ_buffer/out_fifo/buffer_reg            | User Attribute | 16 x 37              | RAM32M x 7    | 
+|chan_top_2x_gated | u_core/u_shifter/u_fifo/buffer_reg                  | User Attribute | 32 x 57              | RAM32M x 10   | 
+|chan_top_2x_gated | u_core/u_downselect/u_fifo/buffer_reg               | User Attribute | 32 x 58              | RAM32M x 10   | 
+|chan_top_2x_gated | u_core/u_final_cnt/u_fifo/buffer_reg                | User Attribute | 8 x 74               | RAM32M x 13   | 
++------------------+-----------------------------------------------------+----------------+----------------------+---------------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP and Shift Register Reporting
+---------------------------------------------------------------------------------
+
+Report RTL Partitions: 
++-+--------------+------------+----------+
+| |RTL Partition |Replication |Instances |
++-+--------------+------------+----------+
++-+--------------+------------+----------+
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6837] The timing for the instance mem_reg (implemented as a Block RAM) might be sub-optimal as no optional output register could be merged into the block ram. Providing additional output register may help in improving timing.
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:01:00 ; elapsed = 00:01:04 . Memory (MB): peak = 1952.438 ; gain = 644.969 ; free physical = 494 ; free virtual = 9949
+---------------------------------------------------------------------------------
+
+Report RTL Partitions: 
++-+--------------+------------+----------+
+| |RTL Partition |Replication |Instances |
++-+--------------+------------+----------+
++-+--------------+------------+----------+
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6064] Net \u_core/u_pfb/p_1_in  is driving 656 big block pins (URAM, BRAM and DSP loads). Created 66 replicas of its driver. 
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:01:01 ; elapsed = 00:01:06 . Memory (MB): peak = 1952.438 ; gain = 644.969 ; free physical = 499 ; free virtual = 9954
+---------------------------------------------------------------------------------
+
+Report Check Netlist: 
++------+------------------+-------+---------+-------+------------------+
+|      |Item              |Errors |Warnings |Status |Description       |
++------+------------------+-------+---------+-------+------------------+
+|1     |multi_driven_nets |      0|        0|Passed |Multi driven nets |
++------+------------------+-------+---------+-------+------------------+
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:01:01 ; elapsed = 00:01:06 . Memory (MB): peak = 1952.438 ; gain = 644.969 ; free physical = 499 ; free virtual = 9954
+---------------------------------------------------------------------------------
+
+Report RTL Partitions: 
++-+--------------+------------+----------+
+| |RTL Partition |Replication |Instances |
++-+--------------+------------+----------+
++-+--------------+------------+----------+
+---------------------------------------------------------------------------------
+Start Rebuilding User Hierarchy
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Rebuilding User Hierarchy : Time (s): cpu = 00:01:03 ; elapsed = 00:01:08 . Memory (MB): peak = 1952.438 ; gain = 644.969 ; free physical = 498 ; free virtual = 9961
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Ports
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Ports : Time (s): cpu = 00:01:03 ; elapsed = 00:01:08 . Memory (MB): peak = 1952.438 ; gain = 644.969 ; free physical = 498 ; free virtual = 9961
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:01:03 ; elapsed = 00:01:08 . Memory (MB): peak = 1952.438 ; gain = 644.969 ; free physical = 498 ; free virtual = 9961
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Nets
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Nets : Time (s): cpu = 00:01:03 ; elapsed = 00:01:08 . Memory (MB): peak = 1952.438 ; gain = 644.969 ; free physical = 498 ; free virtual = 9961
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP and Shift Register Reporting
+---------------------------------------------------------------------------------
+
+Static Shift Register Report:
++------------------+-----------------------------------------------------------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+|Module Name       | RTL Name                                                        | Length | Width | Reset Signal | Pull out first Reg | Pull out last Reg | SRL16E | SRLC32E | 
++------------------+-----------------------------------------------------------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+|chan_top_2x_gated | u_core/u_input_buffer/rd_en_d_reg[2]                            | 3      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_input_buffer/rd_side_d_reg[2]                          | 3      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_input_buffer/start_sig_d_reg[2]                        | 3      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_pfb/sample_ram_0/dia_d_reg[31]                         | 4      | 32    | NO           | NO                 | YES               | 32     | 0       | 
+|chan_top_2x_gated | u_core/u_pfb/sample_ram_0/addra_d_reg[5]                        | 4      | 2     | NO           | NO                 | YES               | 2      | 0       | 
+|chan_top_2x_gated | u_core/u_pfb/TAP_DELAY[1].sample_ram_inst/addra_d_reg[5]        | 4      | 31    | NO           | NO                 | YES               | 31     | 0       | 
+|chan_top_2x_gated | u_core/u_pfb/TAP_DELAY[1].sample_ram_inst/addra_d_reg[4]        | 3      | 151   | NO           | NO                 | YES               | 151    | 0       | 
+|chan_top_2x_gated | u_core/u_pfb/phase_d_reg[38][3]                                 | 36     | 4     | NO           | NO                 | YES               | 0      | 8       | 
+|chan_top_2x_gated | u_core/u_pfb/COEFFS[31].pfb_taps_nn/addra_d_reg[0]              | 3      | 4     | NO           | NO                 | YES               | 4      | 0       | 
+|chan_top_2x_gated | u_core/u_circ_buffer/rd_side_d_reg[2]                           | 3      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_circ_buffer/rd_en_d_reg[2]                             | 4      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_circ_buffer/rd_tlast_d_reg[2]                          | 4      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_shifter/u_avg_filter/comb_section_0/u_dsp/c_d1_reg[47] | 5      | 48    | NO           | NO                 | YES               | 48     | 0       | 
+|chan_top_2x_gated | u_core/u_shifter/u_avg_filter/slice_valid_d3_reg                | 4      | 1     | NO           | NO                 | NO                | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_shifter/u_avg_filter/int_valid_d4_reg                  | 5      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_shifter/tdataq_reg[3][15]                              | 4      | 16    | NO           | NO                 | YES               | 16     | 0       | 
+|chan_top_2x_gated | u_core/u_shifter/tdatai_reg[3][15]                              | 4      | 16    | NO           | NO                 | YES               | 16     | 0       | 
+|chan_top_2x_gated | u_core/u_shifter/tuser_d_reg[4][20]                             | 3      | 9     | NO           | NO                 | YES               | 9      | 0       | 
+|chan_top_2x_gated | u_core/u_shifter/take_d_reg[4]                                  | 3      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_shifter/tuser_d_reg[4][23]                             | 5      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_downselect/tdata_d_reg[5][31]                          | 6      | 32    | NO           | NO                 | YES               | 32     | 0       | 
+|chan_top_2x_gated | u_core/u_downselect/tuser_d_reg[5][22]                          | 6      | 24    | NO           | NO                 | YES               | 24     | 0       | 
+|chan_top_2x_gated | u_core/u_downselect/tlast_d_reg[5]                              | 6      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_downselect/take_d_reg[4]                               | 5      | 1     | NO           | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_shifter/u_avg_filter/comb_section_0/tvalid_d_reg[3]    | 6      | 1     | YES          | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_downselect/u_pipe_mux/sel_d3_reg[3]                    | 4      | 1     | YES          | NO                 | YES               | 1      | 0       | 
+|chan_top_2x_gated | u_core/u_pfb/tvalid_pipe_reg[42]                                | 36     | 1     | YES          | NO                 | YES               | 0      | 2       | 
+|chan_top_2x_gated | u_core/u_pfb/tlast_d_reg[42]                                    | 36     | 1     | YES          | NO                 | YES               | 0      | 2       | 
++------------------+-----------------------------------------------------------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP and Shift Register Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+Report BlackBoxes: 
++------+--------------+----------+
+|      |BlackBox name |Instances |
++------+--------------+----------+
+|1     |xfft          |         1|
++------+--------------+----------+
+
+Report Cell Usage: 
++------+-----------+------+
+|      |Cell       |Count |
++------+-----------+------+
+|1     |xfft       |     1|
+|2     |CARRY4     |    25|
+|3     |DSP48E1    |    65|
+|4     |DSP48E1_1  |     2|
+|5     |DSP48E1_2  |     1|
+|6     |DSP48E1_3  |     1|
+|7     |LUT1       |    60|
+|8     |LUT2       |   113|
+|9     |LUT3       |   261|
+|10    |LUT4       |   127|
+|11    |LUT5       |   141|
+|12    |LUT6       |   305|
+|13    |RAM32M     |    52|
+|14    |RAMB18E1_4 |     1|
+|15    |RAMB18E1_5 |     1|
+|16    |RAMB18E1_6 |    69|
+|17    |RAMB18E1_7 |     1|
+|18    |RAMB36E1_1 |     1|
+|19    |RAMB36E1_2 |     2|
+|20    |SRL16E     |   379|
+|21    |SRLC32E    |    12|
+|22    |FDCE       |   567|
+|23    |FDPE       |    13|
+|24    |FDRE       |  3301|
+|25    |FDSE       |     3|
++------+-----------+------+
+
+Report Instance Areas: 
++------+--------------------------------------+--------------------------------------------+------+
+|      |Instance                              |Module                                      |Cells |
++------+--------------------------------------+--------------------------------------------+------+
+|1     |top                                   |                                            |  5570|
+|2     |  u_core                              |chan_top_2x_2048M_16iw_16ow_32tps           |  5480|
+|3     |    u_circ_buffer                     |circ_buffer                                 |   365|
+|4     |      out_fifo                        |axi_fifo_19                                 |   150|
+|5     |      u_ram0                          |dp_block_read_first_ram__parameterized1_126 |    42|
+|6     |      u_ram1                          |dp_block_read_first_ram__parameterized1_127 |    42|
+|7     |    u_downselect                      |downselect_2048                             |   407|
+|8     |      u_fifo                          |axi_fifo_51__parameterized0                 |   196|
+|9     |      u_pipe_mux                      |pipe_mux_16_1                               |    57|
+|10    |    u_final_cnt                       |count_cycle_cw16_65                         |   352|
+|11    |      u_fifo                          |axi_fifo_51__parameterized1                 |   177|
+|12    |    u_input_buffer                    |input_buffer                                |   754|
+|13    |      u_in_count                      |count_cycle_cw16_8                          |   263|
+|14    |        u_fifo                        |axi_fifo_18                                 |   140|
+|15    |      u_out_count                     |count_cycle_cw16_18                         |   310|
+|16    |        u_fifo                        |axi_fifo_18__parameterized0                 |   185|
+|17    |      u_ram_0                         |dp_block_read_first_ram                     |    40|
+|18    |      u_ram_1                         |dp_block_read_first_ram_125                 |    40|
+|19    |    u_pfb                             |pfb_2x_2048Mmax_16iw_16ow_32tps             |  2655|
+|20    |      \COEFFS[10].pfb_taps_nn         |dp_block_write_first_ram                    |     2|
+|21    |      \COEFFS[11].pfb_taps_nn         |dp_block_write_first_ram_0                  |     2|
+|22    |      \COEFFS[12].pfb_taps_nn         |dp_block_write_first_ram_1                  |     2|
+|23    |      \COEFFS[13].pfb_taps_nn         |dp_block_write_first_ram_2                  |     2|
+|24    |      \COEFFS[14].pfb_taps_nn         |dp_block_write_first_ram_3                  |     2|
+|25    |      \COEFFS[15].pfb_taps_nn         |dp_block_write_first_ram_4                  |     2|
+|26    |      \COEFFS[16].pfb_taps_nn         |dp_block_write_first_ram_5                  |     2|
+|27    |      \COEFFS[17].pfb_taps_nn         |dp_block_write_first_ram_6                  |     2|
+|28    |      \COEFFS[18].pfb_taps_nn         |dp_block_write_first_ram_7                  |     2|
+|29    |      \COEFFS[19].pfb_taps_nn         |dp_block_write_first_ram_8                  |     2|
+|30    |      \COEFFS[1].pfb_taps_nn          |dp_block_write_first_ram_9                  |     2|
+|31    |      \COEFFS[20].pfb_taps_nn         |dp_block_write_first_ram_10                 |     2|
+|32    |      \COEFFS[21].pfb_taps_nn         |dp_block_write_first_ram_11                 |     2|
+|33    |      \COEFFS[22].pfb_taps_nn         |dp_block_write_first_ram_12                 |     2|
+|34    |      \COEFFS[23].pfb_taps_nn         |dp_block_write_first_ram_13                 |     2|
+|35    |      \COEFFS[24].pfb_taps_nn         |dp_block_write_first_ram_14                 |     2|
+|36    |      \COEFFS[25].pfb_taps_nn         |dp_block_write_first_ram_15                 |     2|
+|37    |      \COEFFS[26].pfb_taps_nn         |dp_block_write_first_ram_16                 |     2|
+|38    |      \COEFFS[27].pfb_taps_nn         |dp_block_write_first_ram_17                 |     2|
+|39    |      \COEFFS[28].pfb_taps_nn         |dp_block_write_first_ram_18                 |     2|
+|40    |      \COEFFS[29].pfb_taps_nn         |dp_block_write_first_ram_19                 |     2|
+|41    |      \COEFFS[2].pfb_taps_nn          |dp_block_write_first_ram_20                 |     2|
+|42    |      \COEFFS[30].pfb_taps_nn         |dp_block_write_first_ram_21                 |     2|
+|43    |      \COEFFS[31].pfb_taps_nn         |dp_block_write_first_ram_22                 |    31|
+|44    |      \COEFFS[3].pfb_taps_nn          |dp_block_write_first_ram_23                 |     2|
+|45    |      \COEFFS[4].pfb_taps_nn          |dp_block_write_first_ram_24                 |     2|
+|46    |      \COEFFS[5].pfb_taps_nn          |dp_block_write_first_ram_25                 |     2|
+|47    |      \COEFFS[6].pfb_taps_nn          |dp_block_write_first_ram_26                 |     2|
+|48    |      \COEFFS[7].pfb_taps_nn          |dp_block_write_first_ram_27                 |     2|
+|49    |      \COEFFS[8].pfb_taps_nn          |dp_block_write_first_ram_28                 |     2|
+|50    |      \COEFFS[9].pfb_taps_nn          |dp_block_write_first_ram_29                 |     2|
+|51    |      \MAC[10].pfb_mac_i              |dsp48_pfb_mac                               |     1|
+|52    |      \MAC[10].pfb_mac_q              |dsp48_pfb_mac_30                            |     1|
+|53    |      \MAC[11].pfb_mac_i              |dsp48_pfb_mac_31                            |     1|
+|54    |      \MAC[11].pfb_mac_q              |dsp48_pfb_mac_32                            |     1|
+|55    |      \MAC[12].pfb_mac_i              |dsp48_pfb_mac_33                            |     1|
+|56    |      \MAC[12].pfb_mac_q              |dsp48_pfb_mac_34                            |     1|
+|57    |      \MAC[13].pfb_mac_i              |dsp48_pfb_mac_35                            |     1|
+|58    |      \MAC[13].pfb_mac_q              |dsp48_pfb_mac_36                            |     1|
+|59    |      \MAC[14].pfb_mac_i              |dsp48_pfb_mac_37                            |     1|
+|60    |      \MAC[14].pfb_mac_q              |dsp48_pfb_mac_38                            |     1|
+|61    |      \MAC[15].pfb_mac_i              |dsp48_pfb_mac_39                            |     1|
+|62    |      \MAC[15].pfb_mac_q              |dsp48_pfb_mac_40                            |     1|
+|63    |      \MAC[16].pfb_mac_i              |dsp48_pfb_mac_41                            |     1|
+|64    |      \MAC[16].pfb_mac_q              |dsp48_pfb_mac_42                            |     1|
+|65    |      \MAC[17].pfb_mac_i              |dsp48_pfb_mac_43                            |     1|
+|66    |      \MAC[17].pfb_mac_q              |dsp48_pfb_mac_44                            |     1|
+|67    |      \MAC[18].pfb_mac_i              |dsp48_pfb_mac_45                            |     1|
+|68    |      \MAC[18].pfb_mac_q              |dsp48_pfb_mac_46                            |     1|
+|69    |      \MAC[19].pfb_mac_i              |dsp48_pfb_mac_47                            |     1|
+|70    |      \MAC[19].pfb_mac_q              |dsp48_pfb_mac_48                            |     1|
+|71    |      \MAC[1].pfb_mac_i               |dsp48_pfb_mac_49                            |     1|
+|72    |      \MAC[1].pfb_mac_q               |dsp48_pfb_mac_50                            |     1|
+|73    |      \MAC[20].pfb_mac_i              |dsp48_pfb_mac_51                            |     1|
+|74    |      \MAC[20].pfb_mac_q              |dsp48_pfb_mac_52                            |     1|
+|75    |      \MAC[21].pfb_mac_i              |dsp48_pfb_mac_53                            |     1|
+|76    |      \MAC[21].pfb_mac_q              |dsp48_pfb_mac_54                            |     1|
+|77    |      \MAC[22].pfb_mac_i              |dsp48_pfb_mac_55                            |     1|
+|78    |      \MAC[22].pfb_mac_q              |dsp48_pfb_mac_56                            |     1|
+|79    |      \MAC[23].pfb_mac_i              |dsp48_pfb_mac_57                            |     1|
+|80    |      \MAC[23].pfb_mac_q              |dsp48_pfb_mac_58                            |     1|
+|81    |      \MAC[24].pfb_mac_i              |dsp48_pfb_mac_59                            |     1|
+|82    |      \MAC[24].pfb_mac_q              |dsp48_pfb_mac_60                            |     1|
+|83    |      \MAC[25].pfb_mac_i              |dsp48_pfb_mac_61                            |     1|
+|84    |      \MAC[25].pfb_mac_q              |dsp48_pfb_mac_62                            |     1|
+|85    |      \MAC[26].pfb_mac_i              |dsp48_pfb_mac_63                            |     1|
+|86    |      \MAC[26].pfb_mac_q              |dsp48_pfb_mac_64                            |     1|
+|87    |      \MAC[27].pfb_mac_i              |dsp48_pfb_mac_65                            |     1|
+|88    |      \MAC[27].pfb_mac_q              |dsp48_pfb_mac_66                            |     1|
+|89    |      \MAC[28].pfb_mac_i              |dsp48_pfb_mac_67                            |     1|
+|90    |      \MAC[28].pfb_mac_q              |dsp48_pfb_mac_68                            |     1|
+|91    |      \MAC[29].pfb_mac_i              |dsp48_pfb_mac_69                            |     1|
+|92    |      \MAC[29].pfb_mac_q              |dsp48_pfb_mac_70                            |     1|
+|93    |      \MAC[2].pfb_mac_i               |dsp48_pfb_mac_71                            |     1|
+|94    |      \MAC[2].pfb_mac_q               |dsp48_pfb_mac_72                            |     1|
+|95    |      \MAC[30].pfb_mac_i              |dsp48_pfb_mac_73                            |     1|
+|96    |      \MAC[30].pfb_mac_q              |dsp48_pfb_mac_74                            |     1|
+|97    |      \MAC[31].pfb_mac_i              |dsp48_pfb_mac_75                            |     1|
+|98    |      \MAC[31].pfb_mac_q              |dsp48_pfb_mac_76                            |     1|
+|99    |      \MAC[3].pfb_mac_i               |dsp48_pfb_mac_77                            |     1|
+|100   |      \MAC[3].pfb_mac_q               |dsp48_pfb_mac_78                            |     1|
+|101   |      \MAC[4].pfb_mac_i               |dsp48_pfb_mac_79                            |     1|
+|102   |      \MAC[4].pfb_mac_q               |dsp48_pfb_mac_80                            |     1|
+|103   |      \MAC[5].pfb_mac_i               |dsp48_pfb_mac_81                            |     1|
+|104   |      \MAC[5].pfb_mac_q               |dsp48_pfb_mac_82                            |     1|
+|105   |      \MAC[6].pfb_mac_i               |dsp48_pfb_mac_83                            |     1|
+|106   |      \MAC[6].pfb_mac_q               |dsp48_pfb_mac_84                            |     1|
+|107   |      \MAC[7].pfb_mac_i               |dsp48_pfb_mac_85                            |     1|
+|108   |      \MAC[7].pfb_mac_q               |dsp48_pfb_mac_86                            |     1|
+|109   |      \MAC[8].pfb_mac_i               |dsp48_pfb_mac_87                            |     1|
+|110   |      \MAC[8].pfb_mac_q               |dsp48_pfb_mac_88                            |     1|
+|111   |      \MAC[9].pfb_mac_i               |dsp48_pfb_mac_89                            |     1|
+|112   |      \MAC[9].pfb_mac_q               |dsp48_pfb_mac_90                            |     1|
+|113   |      \TAP_DELAY[10].sample_ram_inst  |dp_block_read_first_ram__parameterized0     |    45|
+|114   |      \TAP_DELAY[11].sample_ram_inst  |dp_block_read_first_ram__parameterized0_91  |    45|
+|115   |      \TAP_DELAY[12].sample_ram_inst  |dp_block_read_first_ram__parameterized0_92  |    45|
+|116   |      \TAP_DELAY[13].sample_ram_inst  |dp_block_read_first_ram__parameterized0_93  |    45|
+|117   |      \TAP_DELAY[14].sample_ram_inst  |dp_block_read_first_ram__parameterized0_94  |    45|
+|118   |      \TAP_DELAY[15].sample_ram_inst  |dp_block_read_first_ram__parameterized0_95  |    45|
+|119   |      \TAP_DELAY[16].sample_ram_inst  |dp_block_read_first_ram__parameterized0_96  |    45|
+|120   |      \TAP_DELAY[17].sample_ram_inst  |dp_block_read_first_ram__parameterized0_97  |    45|
+|121   |      \TAP_DELAY[18].sample_ram_inst  |dp_block_read_first_ram__parameterized0_98  |    45|
+|122   |      \TAP_DELAY[19].sample_ram_inst  |dp_block_read_first_ram__parameterized0_99  |    45|
+|123   |      \TAP_DELAY[1].sample_ram_inst   |dp_block_read_first_ram__parameterized0_100 |    45|
+|124   |      \TAP_DELAY[20].sample_ram_inst  |dp_block_read_first_ram__parameterized0_101 |    45|
+|125   |      \TAP_DELAY[21].sample_ram_inst  |dp_block_read_first_ram__parameterized0_102 |    45|
+|126   |      \TAP_DELAY[22].sample_ram_inst  |dp_block_read_first_ram__parameterized0_103 |    45|
+|127   |      \TAP_DELAY[23].sample_ram_inst  |dp_block_read_first_ram__parameterized0_104 |    45|
+|128   |      \TAP_DELAY[24].sample_ram_inst  |dp_block_read_first_ram__parameterized0_105 |    45|
+|129   |      \TAP_DELAY[25].sample_ram_inst  |dp_block_read_first_ram__parameterized0_106 |    45|
+|130   |      \TAP_DELAY[26].sample_ram_inst  |dp_block_read_first_ram__parameterized0_107 |    45|
+|131   |      \TAP_DELAY[27].sample_ram_inst  |dp_block_read_first_ram__parameterized0_108 |    45|
+|132   |      \TAP_DELAY[28].sample_ram_inst  |dp_block_read_first_ram__parameterized0_109 |    45|
+|133   |      \TAP_DELAY[29].sample_ram_inst  |dp_block_read_first_ram__parameterized0_110 |    45|
+|134   |      \TAP_DELAY[2].sample_ram_inst   |dp_block_read_first_ram__parameterized0_111 |    45|
+|135   |      \TAP_DELAY[30].sample_ram_inst  |dp_block_read_first_ram__parameterized0_112 |    45|
+|136   |      \TAP_DELAY[31].sample_ram_inst  |dp_block_read_first_ram__parameterized0_113 |    45|
+|137   |      \TAP_DELAY[3].sample_ram_inst   |dp_block_read_first_ram__parameterized0_114 |    45|
+|138   |      \TAP_DELAY[4].sample_ram_inst   |dp_block_read_first_ram__parameterized0_115 |    45|
+|139   |      \TAP_DELAY[5].sample_ram_inst   |dp_block_read_first_ram__parameterized0_116 |    45|
+|140   |      \TAP_DELAY[6].sample_ram_inst   |dp_block_read_first_ram__parameterized0_117 |    45|
+|141   |      \TAP_DELAY[7].sample_ram_inst   |dp_block_read_first_ram__parameterized0_118 |    45|
+|142   |      \TAP_DELAY[8].sample_ram_inst   |dp_block_read_first_ram__parameterized0_119 |    45|
+|143   |      \TAP_DELAY[9].sample_ram_inst   |dp_block_read_first_ram__parameterized0_120 |    45|
+|144   |      pfb_mac_i_start                 |dsp48_pfb_mac_0                             |     1|
+|145   |      pfb_mac_q_start                 |dsp48_pfb_mac_0_121                         |     1|
+|146   |      pfb_rnd_i                       |dsp48_pfb_rnd                               |     3|
+|147   |      pfb_rnd_q                       |dsp48_pfb_rnd_122                           |     3|
+|148   |      pfb_taps_0                      |dp_block_write_first_ram_123                |     2|
+|149   |      sample_delay                    |dp_block_read_first_ram__parameterized1     |    34|
+|150   |      sample_ram_0                    |dp_block_read_first_ram__parameterized0_124 |    42|
+|151   |      tap_ctrl                        |mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps    |   167|
+|152   |        coeff_mem                     |pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom      |    41|
+|153   |      u_fifo                          |axi_fifo_3                                  |    83|
+|154   |    u_shifter                         |exp_shifter_2048Mmax_16iw_256avg_len        |   861|
+|155   |      u_avg_filter                    |cic_M256_N1_R1_iw5_0                        |   342|
+|156   |        comb_section_0                |comb_M256_N1_iw5_0                          |   218|
+|157   |          u_diff_delay                |axi_fifo_64                                 |   114|
+|158   |          u_dsp                       |dsp48_comb_M256_N1_iw5_0                    |    97|
+|159   |        corr_factor_rom               |cic_M256_N1_R1_iw5_0_correction_sp_rom      |    14|
+|160   |        correction_multiplier         |dsp48_cic_M256_N1_R1_iw5_0_corr             |     1|
+|161   |        integrator_section_0          |dsp48_cic_M256_N1_R1_iw5_0                  |     8|
+|162   |        slicer                        |slicer_48_13                                |    13|
+|163   |        u_fifo                        |axi_fifo_2                                  |    79|
+|164   |      u_fifo                          |axi_fifo_51                                 |   195|
++------+--------------------------------------+--------------------------------------------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:01:03 ; elapsed = 00:01:08 . Memory (MB): peak = 1952.438 ; gain = 644.969 ; free physical = 498 ; free virtual = 9961
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 53 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:00:53 ; elapsed = 00:00:57 . Memory (MB): peak = 1952.438 ; gain = 232.062 ; free physical = 554 ; free virtual = 10016
+Synthesis Optimization Complete : Time (s): cpu = 00:01:04 ; elapsed = 00:01:08 . Memory (MB): peak = 1952.445 ; gain = 644.969 ; free physical = 554 ; free virtual = 10016
+INFO: [Project 1-571] Translating synthesized netlist
+INFO: [Project 1-454] Reading design checkpoint '/home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/ip/xfft/xfft.dcp' for cell 'u_core/u_fft'
+INFO: [Netlist 29-17] Analyzing 397 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2018.3
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Parsing XDC File [/home/avgarde/MyAV/optimization_scripts/backpressure_fix/ooc_clk.xdc]
+Finished Parsing XDC File [/home/avgarde/MyAV/optimization_scripts/backpressure_fix/ooc_clk.xdc]
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 1984.453 ; gain = 0.000 ; free physical = 491 ; free virtual = 9954
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 52 instances were transformed.
+  RAM32M => RAM32M (RAMD32, RAMD32, RAMD32, RAMD32, RAMD32, RAMD32, RAMS32, RAMS32): 52 instances
+
+INFO: [Common 17-83] Releasing license: Synthesis
+412 Infos, 121 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:01:11 ; elapsed = 00:01:15 . Memory (MB): peak = 1984.453 ; gain = 683.035 ; free physical = 594 ; free virtual = 10057
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -2, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 8 CPUs
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+OOC_DONE
+INFO: [Common 17-206] Exiting Vivado at Fri Sep 18 15:46:51 2026...

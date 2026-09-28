@@ -1,0 +1,1962 @@
+# PFB Channelizer — Handoff State
+
+**Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
+
+Last updated: 2026-09-26 (v4.4 detector + gate implemented and integrated; full-core sim rounds 1-3; NEW DEFECT C20; gate BRAM = E3), by Claude Code.
+
+**Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
+
+| | link |
+|---|---|
+| **This handoff, live snapshot** | https://claude.ai/code/artifact/fc5d1f9c-27af-4b2e-b287-ff7b685e0395 |
+| **Deep dive: channelizer -> voice, block by block** | https://claude.ai/code/artifact/6d876d73-2146-47d7-a690-48b916412761 |
+
+Both are private to HemP's account until shared from the page's own share menu.
+**Give Cowork the first link** -- Cowork has no shell, so that page is how it reads
+current state without asking Claude Code to paste the file.
+
+⚠️ **The page is a SNAPSHOT, not a live mirror of the file.** Editing `HANDOFF.md`
+does not update it. After a real checkpoint, regenerate and republish:
+```bash
+python3 /tmp/claude-1000/-home-avgarde-MyAV/*/scratchpad/mk_handoff.py
+# then, in Claude Code: republish scratchpad/pfb-handoff.html -> same URL
+```
+The generator is a standalone markdown->HTML converter; it reads `HANDOFF.md`
+and touches nothing else. Keep the same file path on republish or the URL changes.
+
+---
+
+## AIM
+
+Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## STATUS: **v4.4 IMPLEMENTED + INTEGRATED LOCALLY; FULL-CORE SIM FOUND 2 ISSUES -- NOT BUILT (2026-09-25/26)**
+
+**Nothing built, nothing flashed.** All work local (theseus tree under `/home/avgarde/MyAV`).
+Spec: `optimization_scripts/v4_gating/FROZEN_DESIGN_v4.md` (v4.4). Rules: `CONSTRAINTS.md`.
+Report (proofs, charts, Q&A): `reports/v4_gating_20260926/` (`report.html`, `report.pdf`).
+
+### What exists now
+| piece | where | state |
+|---|---|---|
+| detector `chan_activity_det.v` (md5 `ba4d70ad`) | theseus `src/verilog` + master in `v4_gating/` | unit-tested H/L/Q PASS; OOC 214.286 MHz WNS **+0.294 ns**, 3,715 LUT, 6,647 FF, 6 DSP, 0 BRAM |
+| gate `chan_pkt_gate.v` (md5 `043cd627`) | same | unit test PASS at BP=0 and BP=1 (413 pkts, 22,994 words bit-exact, 14,500 stalled output cycles, peak buffer 554/1020); OOC WNS **+1.158 ns**, 265 LUT, 390 FF, **1 RAMB36** |
+| `chan_top` (md5 `e41fd0fc`) | theseus | detector on xfft output; 64-deep skid; gate replaces count_cycle (`GATING=1`); `avg_len` tied 0; reload + mask paths tied off (ready=1) |
+| `chan_top_2x_gated` (md5 `11a0a8fa`) | theseus | soft reset -> core only; gate reader waits for FIFO room; input blocked for core reset + 40 cycles |
+| `noc_block_channelizer` (md5 `b509b6dd`) | theseus | SR 137 THRESH_T=2033, 138 FCAP=22, 139 SOFT_RESET, 140 WIN_HALF=818; RB 131 STATUS, 134 FRAME_COUNT, 136 INST_ID; RB 130 = 0; RB 141 = FIFO or gate overflow |
+| top level `rfnoc_ce_auto_inst_x310_v4.v` | MyAV root | INST_ID 0..3; used via `--auto-inst-src`; `build_v4_gated.sh` written, **not run** |
+| backups | `theseus_pre_v4_backup_20260925/` (+ MD5SUMS) | originals of all 4 edited files |
+
+`exp_shifter` unchanged (md5 `3b2851bc`, v3 baseline). E3: gate buffer in BRAM (HemP), 578 -> 582 tiles.
+📌 Vivado 2018.3 silently ignores `ram_style="block"` for the gate buffer **under the ce_clk constraint** (Synth 8-6849 -> LUTRAM) unless write+read share one always block and outputs come via assign. Always run OOC **with** the clock XDC.
+
+### Verification done
+- 2 fresh-context adversarial reviews. Cycle 1 found a real FIFO-overflow bug (gate released a 339-word packet into a 512 FIFO holding 256) -- fixed; plus ce_rst tail fragment, soft-reset sample loss, spec drift. Cycle 2: no blockers; 4 should-fix applied.
+- **Full-core sim** (`v4_gating/tb_v4_core.v` + `chk_v4_core.py`): GATING=0 reference and GATING=1 DUT on the same samples, 3,500 frames, tones/burst/weak tone, 2 soft resets + 1 ce_rst, back-pressure BP 0-4.
+  - Every gate/integration check PASSED in every run: no fragment, headers/lengths valid, payload bit-exact, pure silence in all silent windows, weak tone never on, no overflow, tied-off ports inert under garbage.
+  - Round 1 (max input rate): downselect almost_full ~340 cycles -> circ_buffer corrupted whole frames upstream of the gate.
+  - Round 2 (+64 skid): skid filled too. The core sustains **1 record/cycle** at max input; gate capacity is 16F/(16F+5) records/cycle = 0.76 (fcap 1) .. 0.986 (fcap 22). **Gate cannot keep up at the absolute max rate.**
+  - Round 3 (1 sample / 4 cycles): almost_full 0, skid peak 5/64, gated core == reference **52,481 / 52,481 records**. Only failure: stray channels -> traced to C20.
+
+### 📌 NEW DEFECT C20 -- CORE OUTPUT DEPENDS ON INPUT CADENCE (reference v3 core)
+Same samples, reference DUT: **1 or 2 cycles/sample -> identical output, ch3 tone 31.8 dB above the rest; 3, 4 or 6 cycles/sample -> identical-to-each-other but different output, 19.5 dB** (tone smeared over all 16 channels, from frame 11 on, persistent). Not a tap-load artefact: same with input starting at cycle 2000. Live HW believed safe (CHDR packets leave the input FIFO back-to-back) -- **inference, unproven**. Logged as a CONSTRAINTS floor rule. Not fixed.
+
+### Open (HemP)
+1. **fcap** -- with packet-burst input at full rate, small fcap makes the gate fall behind (fcap 1: ~225-record deficit per 364-sample packet > 84 buffered). Options: clamp fcap >= 8 + burst-mode sim, or zero-stall gate redesign. **HemP is reviewing; do not change until told.**
+2. Keep or revert the 64-deep skid.
+3. C20 root cause (input_buffer / pfb_2x sequencing) -- later.
+
+### NEXT
+1. HemP's fcap decision. 2. Burst-mode full-core sim (364-sample packets at full rate + gaps = how HW feeds the core). 3. Full-image OOC/build only after the sim is green. 4. Host v4, GRC control, viewer.
+
+---
+
+## EARLIER STATUS: **NEW OBJECTIVE -- ACTIVITY-GATED STREAMING (Tier 1, FPGA). STEP 1 SIM DONE (2026-09-24)**
+
+**Read `CONSTRAINTS.md` before writing code. Do not weaken it to make a change pass.**
+
+### 🎯 THE OBJECTIVE AND THE DECISION
+
+Only channels that carry a signal leave the FPGA (one, several, any combination).
+**HemP decided 2026-09-24: RTL is allowed for this feature** (CONSTRAINTS.md exception
+E1; the 2026-09-21 "host-side only" ruling stands for everything else). Full focus on
+Tier 1 = FPGA detector + packetiser. **Deadline Saturday 2026-09-26 EOD.**
+Fallback (to be agreed): if sim is not green by Friday noon or build 1 fails timing,
+Saturday = RTL + sim complete, hardware Monday.
+
+Why it must be in the FPGA: once a channel is masked, the host never sees it, so the
+host cannot notice it becoming active.
+
+Also recorded today:
+- **6 h two-stream soak on v3 PASSED** (reported by HemP, night of 2026-09-23; no soak
+  log found on disk).
+- ⚠️ **`chan16_voice_decoder_dsd.grc` on disk is NOT the certified file.** md5
+  `ad1d01d4...`, 4,184 lines, mtime 2026-09-23 16:51 (certified: `c5613863...`, 2,186
+  lines). It adds an `auto_channel_selector` epy block: absolute **-50 dBFS** threshold,
+  **350 ms** hang, forwards the loudest channel. This is a working host-side selector
+  already, and it is now the regression target.
+
+### 🔎 WHAT ALREADY EXISTS IN THE RTL (read from source)
+
+- `downselect_2048.v:144` already gates per record by channel; `:63`
+  `curr_channel = s_axis_tuser[3:0]` -- the channel index rides inside the core.
+- Host can already set that mask: `SR_MASK_RELOAD_LAST` (134) -> `select_reg` (`:136`).
+- Order: circ_buffer(317) -> xfft(339) -> exp_shifter(365) -> downselect(389) -> count_cycle(418).
+- CHDR header carries nothing: `has_time(1'b0)`, `vita_time(64'd0)` (wrapper 180/182);
+  `m_axis_tuser()` unconnected (wrapper 346). The framer captures the header on the
+  **tlast beat** (`chdr_framer_2clk.v:38`).
+- All user registers and the core are on **ce_clk** (readback `posedge ce_clk`, wrapper 219).
+- UHD 3.15 has `recv(..., one_packet)` (`stream.hpp:223-227`); `rx_channelize_multi.cpp:256,260`
+  currently merges 8 packets per recv.
+- Reusable Ettus blocks on disk (`fpga-uhd-3.15/usrp3/lib/rfnoc/`): `complex_to_magsq.v`,
+  `vector_iir.v` (`set_vector_len`=16 = per-channel average), `moving_sum.v`,
+  `threshold_scaled.v`, `peak_detector.v`.
+
+### 🏗️ DESIGN (v3, after 2 fresh-context adversarial review cycles; cycle 3 pending freeze)
+
+- **Detector** taps the **xfft output** (pre-AGC) with BLK_EXP -> absolute power, wide
+  arithmetic; per-channel leaky integrator (LUTRAM, 48-bit with 16 fractional bits);
+  per-channel floors from a host min-hold calibration (handles ch0 DC spur and a
+  different radio), floor clamp, hysteresis, 350 ms hang, leakage (-31 dBc) and image
+  (-19.89 dB) guards on excess power that also hold OFF, force field. All margins are
+  registers.
+- **Packetiser** runs **alongside** the untouched count_cycle: en=0 = today's path
+  bit-identical; en=1 = packets of whole frames starting at ch0, 2-word header
+  `{A5, ver, seq, mask}` + 32-bit frame counter, F capped (default 22 frames), heartbeat
+  every 100 ms when mask=0, hard cap 352 records. `en` latches and self-clears at stream
+  start. Wrapper header path and bus_clk untouched.
+- **Host v4**: `one_packet` recv, header check, exact zero-fill back to the SAME 16-channel
+  400 k/s ZMQ format, so the on-disk GRC runs unchanged; writes `avg_len` explicitly.
+- Documented trade-offs: a real signal > ~27 dB below a strong one is suppressed (limit of
+  -31 dBc isolation); onset loss ~2-5 ms (harmless for DMR, clips an FM syllable edge).
+
+### ✅ STEP 1 RESULT -- WHAT exp_shifter DOES AT avg_len 0 vs 128 (xsim, 2026-09-24)
+
+Stimulus: ch5 tone, 50% FS -> 18.06 dB lower -> 50% FS, sigma-4 LSB noise.
+Both runs: 21,010 in / 41,783 out, ratio 1.9887, 0 round-robin errors, 0 overflow.
+BLK_EXP 3 -> 0 -> 3 (exactly 18.06 dB; the step reached the FFT ~32 frames late = PFB length).
+Channel index and BLK_EXP bit-identical between the two runs.
+
+| | **avg_len = 0** (every power-up; `rx_channelize_multi` never writes it) | **avg_len = 128** (`rx_channelize.cpp:161`) |
+|---|---|---|
+| scaling | **absolute**: shift = BLK_EXP - 2, no averaging | **slow AGC**: holds peak at 2^13 = 8192 (HEAD_ROOM 2) |
+| 18 dB down-step | output follows | -17.8 dB, recovers 1 bit per ~32-40 frames to 0 dB |
+| 18 dB up-step | -- | clean tone at x4, x2, x1 over ~112 frames (4.5 ms); peaks at 32768 = the edge of full scale |
+| strong signal | **WRAPS** (see C19) | no wrap for this step; a larger step would |
+| idle channel | +/-15 LSB | **-2..+2 LSB** (quantisation-starved) |
+
+Proof, avg_len 0: every ch5 sample equals `wrap16(avg128_value x 8)` within +/-8 LSB
+(100% of samples in both strong segments); in the weak segment avg0 == avg128 exactly (100%).
+
+📌 **CORRECTION / NEW DEFECT C19 -- AT avg_len = 0 THE CHANNELIZER OUTPUT WRAPS ON STRONG
+SIGNALS, AND THAT IS THE LIVE CONFIGURATION.** exp_shifter's left shift has no saturation.
+With a 50% FS tone (BLK_EXP 3) the unwrapped ch5 peak would be **62,728**; int16 wraps it.
+For this tone, wrap begins at about **26% FS (-11.7 dBFS) at the channelizer input**.
+`set_avg_len` has no DATA_AT_RESET (wrapper 255-259), default 0 (`axi_setting_reg.v:27`), and
+`rx_channelize_multi` never writes it -- so every v3 live run was absolute-scaled with no
+overflow protection. Earlier captures were 3-12% FS, which is why nothing broke.
+**Consequences:** HemP's -50 dBFS GRC threshold IS a fixed absolute level (good); a nearby
+or hot transmitter corrupts its own channel (wrapped samples -> DSD sync loss). The old
+line "absolute amplitude is unmeasurable" was measured at avg_len 128 and is true only there.
+**Also confirmed:** the detector must tap pre-AGC (independent of avg_len, no wrap).
+Options, undecided: (a) keep avg_len 0 and keep the channelizer input below ~26% FS;
+(b) avg_len 128 (no steady wrap, but absolute level lost and idle channels starved);
+(c) RTL: saturate exp_shifter's left shift (small, but changes core output in the overflow
+case). Cheap add for Tier 1 either way: a sticky per-instance WRAP flag from the detector.
+
+Tool note: the `SIM_BIN_WRITE` stage-dump block in chan_top did not elaborate (no
+grc_word_writer in `elaborate.log`, though `-d SIM_BIN_WRITE=` was on the xvlog line),
+and it declares `wire [63:0] exp_st_tdata` twice (lines 469, 472). Not needed -- the
+tb_stress output carries BLK_EXP in tuser[20:16].
+
+📌 **CORRECTION to C18: the project `.claude/skills/` IS loaded.** In the 2026-09-24
+session both skills were listed and invoked with base directory
+`/home/avgarde/MyAV/.claude/skills/...`. The desktop app's registry copy was reaped and
+does not matter. `MyAV/.claude/skills/` is the one that loads.
+
+### NEXT
+
+1. Decide C19 option (a)/(b)/(c) -- it sets the avg_len v4 writes and whether
+   exp_shifter changes.
+2. Freeze the design, then doubt cycle 3 on the frozen version.
+3. Write `chan_activity_det.v` and `chan_pkt_gate.v` (new files), then the chan_top mux and
+   wrapper registers -- one review gate per file.
+4. Testbench + Python checker (CONSTRAINTS.md "pending" rows), sim green by Friday noon.
+5. Build 1, flash `.bin`, power cycle, en=0 regression, en=1 walkie, gated soak overnight.
+
+---
+
+## EARLIER STATUS: **50% DUAL-STREAM BUG SOLVED -- 4 DEDICATED DDCs, BOTH STREAMS AT 100% (2026-09-23)**
+
+### ✅ THE RESULT
+
+Two simultaneous streams, 20 s, `rx_channelize_multi_v3 --inst 0,1 --ant 0,2 --rate 200e3`:
+
+```
+inst 0: 8,002,176 records, 0 overflow, 0 timeout, 0 zmq dropped, RB_OVERFLOW=0
+inst 1: 8,002,176 records, 0 overflow, 0 timeout, 0 zmq dropped, RB_OVERFLOW=0
+```
+
+| | shared DDC_0 (before) | **4 dedicated DDCs (now)** |
+|---|---|---|
+| inst0 | ~202,000 rec/s | **400,109 rec/s** |
+| inst1 | ~202,000 rec/s | **400,109 rec/s** |
+| of expected | 50% | **100.0%** |
+| overflow | ~2,700/s each | **0** |
+
+**Each stream now performs exactly as well as it does alone.** Record counts
+identical to the single-stream run, byte for byte.
+
+### 🔑 ROOT CAUSE -- IT WAS THE SHARED CROSSBAR PORT, NOT THE HOST
+
+`noc_shell` presents **ONE** 64-bit crossbar port per block regardless of
+`NUM_CHAINS` (`noc_shell.v:33-35`). The X310 radio has no decimation of its
+own, so every active radio channel pushes the full master-clock rate at that
+port:
+
+```
+200 MS/s x 4 B (sc16)                      =   800 MB/s per channel
+crossbar port: bus_clk 187.5 MHz x 64 bit  = 1,500 MB/s
+two chains through ONE block's port        = 1,600 MB/s  -> oversubscribed
+```
+
+Then `axi_demux.v:61` -- `assign i_tready_int = |(o_tready & st);` -- means the
+shared input's tready follows ONLY the currently selected chain, so a full
+chain-0 buffer stalls chain 1 entirely. Head-of-line blocking on top of an
+oversubscribed port.
+
+**This explains the one observation nothing else could:** at 150 kS/s inst1
+died mid-run and in the SAME second inst0 jumped to the full expected rate with
+overflow falling to 0. The shared port had freed up.
+
+⚠️ **HANDOFF previously eliminated "link/bandwidth" on the grounds that
+200 k rec/s total is 1/20th of proven capacity. That eliminated the OUTPUT
+bandwidth.** The input side is 200 MS/s regardless of `--rate`, which is
+exactly why the measured loss fraction was flat (50%, 50%, 41%) across rates.
+That row in the elimination table was wrong.
+
+### 🏗️ THE IMAGE -- v3, NUM_CE = 8
+
+| CE | block | fed by |
+|---|---|---|
+| 0 | `noc_block_ddc inst_ddc` | Radio_0:0 -- antenna 0, REAL on the 2942 |
+| 1 | `noc_block_ddc inst_ddc2` | Radio_0:1 -- 2945 only, no RF on 2942 |
+| 2 | `noc_block_ddc inst_ddc3` | Radio_1:0 -- antenna 2, REAL on the 2942 |
+| 3 | `noc_block_ddc inst_ddc4` | Radio_1:1 -- 2945 only, no RF on 2942 |
+| 4-7 | `noc_block_channelizer` x4 | DDC_0..3 chain 0 |
+
+**No parameter overrides anywhere** -- `NUM_CHAINS=2` is the module default, so
+the shipped `ddc.xml` matches the silicon exactly. DUC dropped. The DSP core is
+byte-identical to v1.
+
+```
+bitstream_archive:  optimized_1_16_version_3_4xddc/bitstream/usrp_x310_1_16_4xddc_v3.bin
+md5 80b7b0c87c4fa7fae6b926f7c7a02d7d      15,877,916 bytes      built 2026-09-23 15:33
+```
+
+### 📉 RESOURCES AND TIMING
+
+| resource | v1 | **v3** | of device |
+|---|---|---|---|
+| Slice LUTs | 124,244 | **166,455** | 65.48% |
+| Slice Registers | 188,942 | **246,385** | 48.46% |
+| Block RAM Tile | 516.5 | **578** | 72.70% |
+| DSP48E1 | 530 | **715** | 46.43% |
+
+`All user specified timing constraints are met.` 0 failing of 207,096 endpoints.
+
+| clock | v1 (6 CE) | v2 (8 CE) | **v3 (8 CE)** |
+|---|---|---|---|
+| `bus_clk` 187.5 MHz | +0.186 ns | +0.075 ns | **+0.055 ns** |
+| `ce_clk` 214.286 MHz | +0.125 ns | +0.145 ns | +0.120 ns |
+
+⚠️ **`bus_clk` +0.055 ns is 1.0% of the 5.333 ns period -- the tightest margin
+in this project's history.** Do not add CEs without first freeing routing
+pressure (see the RAM_STYLE item below).
+
+### 📌 CORRECTION C15 -- `NUM_CHAINS=1` BREAKS UHD ENUMERATION, 8 CEs DO NOT
+
+The v2 image (identical but `#(.NUM_CHAINS(1))` per DDC) **would not
+enumerate**: `Block ctrl (CE_03_Port_60) no response packet`.
+
+Decoding that message mattered. The format is `CE_%02d_Port_%02X`, so:
+- `Port_60` is **hex** -- crossbar port 6, block port 0
+- `CE_03` is the 4th block in discovery order (DmaFIFO_0, Radio_0, Radio_1, **DDC_0**) -- i.e. **the FIRST DDC**
+
+DDC_0 sits at that same crossbar port 6 in v1, where it works. A CE-count
+overflow would fail the LAST block, not the first. Removing the override fixed
+it: v3 has the same 8 CEs, same 14 crossbar ports, and enumerates cleanly.
+
+**Also tested and ruled out:** patching `ddc.xml` to declare 1 sink/1 source
+stopped UHD probing chain 1, but the endpoint **still failed on port 0**. The
+XML was a symptom, not the disease. Reverted; conda package cache untouched;
+backup at `uhd_xml_patch/ddc_2port_ORIGINAL.xml`.
+
+### 📌 CORRECTION C16 -- THE CROSSBAR IS NOT WHERE CONTENTION HAPPENS
+
+`axi_crossbar.v` instantiates **one `axi_slave_mux` per output**, each seeing
+every input. `axi_slave_mux.v:59-95` is a 2-state arbiter: grant on
+`forward_valid[select]`, hold until `i_tlast && i_tvalid && o_tready`, then
+`select <= select + 1`. So it is **packet-atomic, round-robin fair, and
+independent per output** -- genuinely non-blocking for distinct source/dest
+pairs. Contention happened *behind* one output, not inside the matrix.
+
+### 📌 CORRECTION C17 -- ETHERNET FIGURES WERE 16x TOO HIGH
+
+400,000 rec/s is already the TOTAL across all 16 channels (25,000 x 16), and a
+record is **4 bytes** (sc16), not 64. Correct wire figures at 200 kS/s:
+
+| | payload | on the wire (all framing) | of 1 GbE |
+|---|---|---|---|
+| 1 stream | 1.60 MB/s | 1.68 MB/s | 1.3% |
+| 2 streams | 3.20 MB/s | 3.37 MB/s | 2.7% |
+| 4 streams | 6.40 MB/s | 6.74 MB/s | **5.4%** |
+
+352 records x 4 B + 8 B CHDR = 1,416 B packet; +42 B UDP/IP/MAC +4 FCS
++20 preamble/IFG = 1,482 B wire; **95.0% framing efficiency**.
+**No jumbo frames, no sc8, no 10 GbE needed.** 1 GigE ceiling for this design
+is ~14.8 MS/s input at 100% link use.
+
+### 🔧 TOOLING
+
+`rx_channelize_multi_v3` (source `rx_channelize_multi.cpp`, backup
+`.bak_pre_v3_20260923_132010`) now carries an explicit antenna map:
+
+```c
+static const AntMap ANT[4] = {
+    { "0/Radio_0", 0, "0/DDC_0" },   // antenna 0 -- REAL on the 2942
+    { "0/Radio_0", 1, "0/DDC_1" },   // antenna 1 -- 2945 only
+    { "0/Radio_1", 0, "0/DDC_2" },   // antenna 2 -- REAL on the 2942
+    { "0/Radio_1", 1, "0/DDC_3" },   // antenna 3 -- 2945 only
+};
+```
+Default `--ant 0,2`. **For the 2945: `--ant 0,1,2,3` -- no rebuild, no code change.**
+
+`check_device_free.sh` (new) replaces `pgrep -x`, which is a **silent false
+negative**: Linux truncates `/proc/<pid>/comm` to 15 chars and
+`uhd_image_loader` is 16 (`rx_channelize_multi` is 19). It reported "nothing
+running" while a flash was actively writing. The script compares `argv[0]`'s
+basename instead.
+
+
+`rx_channelize_multi.cpp` gained **input validation** late in the session
+(backup `.bak_pre_validate_*`). The old code fell back to `int(k)` on an
+unparsed antenna token, which silently reused antenna 2 and produced
+`RuntimeError: On node 0/Radio_1, output port 0 is already connected` --
+a confusing UHD error for what was a typo in `--ant`. Now:
+
+| stage | check | exit |
+|---|---|---|
+| before device open | range 0-3, no duplicates, `--inst` count == `--ant` count | **2** |
+| after device open | frontend exists in the property tree | **3** |
+
+Checking the frontend against the property tree is what separates "you asked
+for antenna 1 on a 2942" (a real 2-channel daughterboard is absent) from a
+genuine fault. **On the 2945 all four pass and nothing changes.**
+
+`check_device_free.sh` had **two gaps of its own**, both now fixed: it did not
+list the `rx_channelize_multi_v3` binary name, and it did not check the ZMQ
+ports. A **Ctrl-Z'd process (pid 71687, state `T`)** held :5555 and :5556 while
+the script reported the device free -- so `zmq_bind FAILED` looked like a code
+fault when it was a suspended job. The script now reports process **state**
+(flagging `T`) and probes ports 5550-5559.
+
+⚠️ **A stopped job still owns its sockets.** `Ctrl-Z` does not release a bind.
+Use `fg` then `Ctrl-C`, or `kill %1` -- never walk away from a `^Z`.
+
+`verify_2stream.py` (new) -- subscribes to **both** ZMQ endpoints at once,
+deinterleaves 16, prints per-channel dBFS side by side, and PASSes only if both
+chains agree on which channel is hot. This is the walkie-talkie test: one
+signal into two antennas must land in the same bin twice.
+
+**Soak kit (new), for 24-48 h unattended runs:**
+
+| file | what |
+|---|---|
+| `soak_2stream.grc` | 506 lines, compiles clean under grcc 3.10.1.1 |
+| `run_soak.sh` | launcher, logs rate/overflow per second |
+| `soak_report.py` | post-run summary -- drift, overflow bursts, gaps |
+
+`mk_handoff.py` now lives in the **project folder**, not the scratchpad (the
+scratchpad copy was lost once already with an old session).
+
+### 📡 1 GbE FORENSICS AND THE 20 MHz QUESTION
+
+Today's wire figures, end to end, at the **current** 200 kS/s:
+
+```
+352 records x 4 B + 8 B CHDR                      = 1,416 B CHDR packet
++ 8 UDP + 20 IP + 14 MAC + 4 FCS + 8 pre + 12 IFG = 1,482 B on the wire
+framing efficiency                                = 95.0%
+```
+
+| streams | payload | wire | of 1 GbE |
+|---|---|---|---|
+| 1 | 1.60 MB/s | 1.68 MB/s | 1.3% |
+| 2 | 3.20 MB/s | 3.37 MB/s | 2.7% |
+| 4 | 6.40 MB/s | 6.74 MB/s | **5.4%** |
+
+**Scaling to 20 MHz per channelizer -- the FPGA is not the wall, Ethernet is.**
+
+The PFB is M/2-oversampled, so it emits **2 records per input sample**
+regardless of M. At fs = 20 MS/s that is 40 M records/s:
+
+```
+40e6 rec/s x 4 B                = 160.0 MB/s payload
+/ 0.95 framing                  = 168.4 MB/s wire  = 1,347 Mbit/s
+1 GbE                           = 1,000 Mbit/s     -> DOES NOT FIT
+```
+
+Working the other way, the ceiling on this cable:
+
+| | max fs in | why |
+|---|---|---|
+| one channelizer | **~14.8 MS/s** | 125 MB/s wire x 0.95 / 4 B / 2 |
+| four channelizers | **~3.7 MS/s each** | the same budget split four ways |
+| practical (~80% link) | ~11.9 / ~3.0 MS/s | leave headroom, do not run a cable at 100% |
+
+Every other limit has room to spare at 20 MS/s:
+
+| limit | value | 20 MS/s demand | verdict |
+|---|---|---|---|
+| channelizer core (`ce_clk` 214.286 MHz, C10) | 71.43 MS/s in | 20 MS/s | **28% -- fine** |
+| channelizer crossbar port | 1,500 MB/s | 160 MB/s out | **11% -- fine** |
+| DDC crossbar port, 1 chain each | 1,500 MB/s | 800 MB/s from the radio | **53% -- fine** |
+
+⚠️ That last row is why the **4-dedicated-DDC architecture holds at any
+`--rate`**: the radio pushes 800 MB/s per channel whatever you decimate to, so
+one chain per block stays under the port either way. Two chains would be
+1,600 MB/s and oversubscribed at 20 MHz exactly as it was at 200 kHz.
+
+**So 20 MHz per channelizer needs 10 GbE (SFP+ port 1 is already fitted and
+routed -- it simply carries no data in this design), or sc8 samples, or fewer
+simultaneous streams.** No FPGA rebuild is implied by the rate itself.
+
+### 🧩 AGENT SKILLS INSTALLED (2026-09-23)
+
+Two skills from `addyosmani/agent-skills`, fetched as raw markdown (no `npx`,
+no installer). Both verified byte-identical to GitHub `main` on 2026-09-24.
+
+| skill | md5 | why this one |
+|---|---|---|
+| `doubt-driven-development` | `f9ed4a58f060e10b4b28922ac93f857a` | forces an adversarial review of a claim **before** an expensive action. The `NUM_CHAINS=1` blunder cost a 2.5 h build because an analogy went unchallenged. |
+| `constraint-driven-development` | `99c5a737188665e5fb5a96d7edee4f08` | writes the project's hard rules into `CONSTRAINTS.md` so they cannot be quietly relaxed. |
+
+📌 **CORRECTION C18 -- THIS HOST RUNS THE DESKTOP APP, AND IT IGNORES
+`.claude/skills/`.** There is no `claude` CLI on this machine (`command -v
+claude` fails; nothing named `claude` under `~`). The app is
+`claude-desktop 1.40609.0` at `/usr/lib/claude-desktop`, and it loads skills
+from its own registry:
+
+```
+~/.config/Claude/local-agent-mode-sessions/skills-plugin/
+    b0ba9d15-.../e8c9440a-.../skills/      <- 12 stock + our 2 = 14
+```
+
+A grep of the whole app config for `MyAV/.claude/skills` returns **no hits** --
+the app never sees the project directory. So the skills are installed in BOTH
+places: `MyAV/.claude/skills/` is the durable master (survives app state), the
+registry copy is what actually loads. **If the registry path is ever
+regenerated, re-copy from the project master.** The path carries a session id,
+so treat it as volatile.
+
+⚠️ **`references/floor-guard.md` is INOPERABLE in this project as shipped.**
+Its contract is "the diff between the merge base and the working tree" and
+`/home/avgarde/MyAV` **is not a git repository**. The floor must be enforced by
+reading `CONSTRAINTS.md`, not by a diff guard, unless the tree is `git init`ed.
+
+Likewise constraint-driven's Step 4 tool list (biome, gitleaks, semgrep, axe,
+lighthouse) targets a JS/Python web repo. **None apply to 2,044 Verilog files,
+xsim testbenches and a Vivado build.** The value here is the written contract,
+not the tooling.
+### ⚠️ HARDWARE DISCIPLINE LEARNED THE HARD WAY
+
+**ONE flash, ONE power cycle, nothing in between.** Three back-to-back flashes
+without a reboot left block control unreachable (`no response packet` on an
+endpoint that was fine before). Recovery was one v1 flash + one power cycle.
+The loader tells you on its last line -- believe it.
+
+### ❓ STILL OPEN
+
+- **`--taps` hazard unresolved.** 65,536-word file into a 512-word staging RAM
+  with a 9-bit wrapping pointer; the file's last 512 words are all zeros.
+  Arithmetic says it should zero the coefficients. Never confirmed either way.
+  **Do not pass `--taps` or `--mask`** -- the core self-configures, proven by
+  every clean run above.
+- **-31 dBc isolation vs the float prototype's -290 dB** -- still unexplained.
+- **Absolute amplitude unmeasurable** -- BFP exponent in `m_axis_tuser`,
+  unconnected at `noc_block_channelizer.v:342`.
+- **Channelizer transparency untested** -- bypass-vs-channelized eye comparison.
+
+### NEXT
+
+1. **Live-RF validation of both streams** with the walkie (microsteps below in
+   the session notes) -- same signal into both antennas, verify it lands in the
+   same channel on both instances. Use `verify_2stream.py`: it PASSes only if
+   both chains report the SAME hot channel.
+2. **24-48 h soak** once item 1 passes -- `run_soak.sh`, then `soak_report.py`.
+   Watch for overflow bursts and record-count drift between the two instances.
+3. **Write `CONSTRAINTS.md`** (proposed content awaiting go-ahead) so the hard
+   rules -- flash the .bin never the .bit, one flash then one power cycle,
+   never pass --taps/--mask, never mix the two conda UHD envs -- are a contract
+   rather than prose buried in this file.
+4. **`RAM_STYLE("distributed")` build.** 64 shallow RAMs per channelizer
+   (16 or 64 words deep) each burn a whole RAMB18 -- Vivado's own
+   `methodology.rpt` says so **152 times**. Five parameter additions in
+   `pfb_2x_...v` frees **128 BRAM tiles**, taking BRAM 72.7% -> ~50% and
+   easing the +0.055 ns `bus_clk` pressure.
+5. Resolve the `--taps` question: one run with, one without, compare
+   empty-channel levels.
+6. Strip the two `[INSTR]` fprintf from `gr-dsd-ext` (~50/s each).
+7. DDC CORDIC to +1244 Hz (C13).
+8. Bypass-vs-channelized eye comparison.
+
+---
+
+## EARLIER STATUS: **4x IMAGE VALIDATED ON LIVE RF -- ONE INSTANCE AT A TIME (2026-09-21)**
+
+### ✅ ALL FOUR CHANNELIZERS PROVEN ON LIVE RF, INDIVIDUALLY, ZERO LOSS
+
+`chan_regs4`: all four read `NUM_TAPS=512  FFT_MAX=16  PFB_MSB=39  RB_OVERFLOW=0`.
+Live-RF runs through `rx_channelize` at 446.10625 MHz, decim 1000:
+
+| instance | radio | records | overflow | timeout | zmq dropped |
+|---|---|---|---|---|---|
+| pfbchannelizer_0 | Radio_0 | 137,624,032 | **0** | 0 | 0 |
+| pfbchannelizer_1 | Radio_1 | 121,319,744 | **0** | 0 | 0 |
+| pfbchannelizer_2 | Radio_1 | **362,229,504** | **0** | 0 | 0 |
+| pfbchannelizer_3 | Radio_1 | 15,614,144 | **0** | 0 | 0 |
+
+All whole 16-channel frames (records/16 exact in every case). `rx_channelize_multi`
+single-instance measured **4,001,088 rec/s at 2 MS/s, 0 overflow, 12 s solid**
+(16 MB/s) and **400,400 rec/s** on each of the four at 200 kS/s.
+**The 4x bitstream is good. The DSP core is good.**
+
+### 🔴 TWO SIMULTANEOUS STREAMS LOSE EXACTLY 50% EACH -- HOST SIDE, NOT THE FPGA
+
+`rx_channelize_multi --inst 0,1` (Radio_0 -> DDC_0 ch0 -> chan0, Radio_1 -> DDC_0 ch1 -> chan1):
+
+| `--rate` | expected each | measured each | fraction | ovf/s each |
+|---|---|---|---|---|
+| 100 kS/s | 200,000 | ~100,000 | **50%** | ~2,700 |
+| 200 kS/s | 400,000 | ~202,000 | **50%** | ~2,700 |
+| 400 kS/s | 800,000 | ~330,000 | 41% | ~2,050 |
+
+**`RB_OVERFLOW = 0` on both instances in EVERY run** -- the gated output FIFO
+never filled. The loss is at the radio/host boundary.
+
+**Three forensic facts that pin it:**
+1. **Lockstep overflow.** The two streamers reported IDENTICAL overflow counts
+   second by second (3184/3184, 3163/3163, ... 62,824 total each), differing by
+   1 in only two seconds out of twenty. Cross-checked against stderr byte count:
+   62,824 x 2 = 125,648 `O` chars + 1,632 bytes of UHD banner = 127,280 observed.
+2. **Contention, not capacity.** At 150 kS/s `inst1` died mid-run and in the SAME
+   second `inst0` jumped to 299,936 rec/s -- the full expected 2 x 149,701 --
+   with overflow falling to **0**.
+3. **recv() granularity collapses.** Single stream: each `recv()` returns ~2,912
+   records = the whole 8-packet buffer. Two streams: each `recv()` returns
+   ~337 records = ONE packet. Total `recv()` rate pins at ~3,000/s regardless of
+   data rate.
+
+### ❌ ELIMINATED BY MEASUREMENT -- do not re-test these
+
+| hypothesis | killed by |
+|---|---|
+| host receive loop too slow | same loop did 4,001,088 rec/s clean |
+| link / bandwidth | 200 k rec/s TOTAL still halves; 1/20th of proven capacity |
+| transport buffers | `num_recv_frames` 2048/4096, `recv_buff_size` 25 MB as DEVICE args: no change. `rmem_max` is 25 MB |
+| SID collision | UHD debug shows distinct endpoints `sid 0.14>2.128` and `sid 0.15>2.144` |
+| streamer creation order | moved `get_rx_stream` after the full graph build: 419 k vs 442 k, no help |
+| DDC chain 1 rate not applied | both chains read back `decim 1000` (readback added to the tool) |
+
+### 🚧 ONE STREAMER / TWO CHANNELS IS IMPOSSIBLE -- `has_time = 1'b0`
+
+The canonical RFNoC 3 answer is a single streamer with N channels. Implemented and
+measured: **0 records delivered**, steady 19 ovf/s. Cause at
+`noc_block_channelizer.v:180`:
+```verilog
+cvita_hdr_encoder ( .pkt_type(2'd0), .eob(1'b0), .has_time(1'b0),
+                    .vita_time(64'd0), ...
+```
+The block emits **no timestamps**, and a multi-channel streamer aligns channels BY
+timestamp, so the aligner never releases anything. UHD refuses outright:
+`Invalid recv stream command - stream now on multiple channels in a single
+streamer will fail to time align.` Line 97 has a commented-out `s_axis_data_tuser`
+assignment -- the original author started this and stopped.
+
+⚠️ **HemP has ruled RTL changes OUT, permanently.** The timestamp route is closed.
+Any fix must be host-side only.
+
+### 🖥️ `chan16_view.py` SEGFAULT IS Qt, NOT GNU RADIO
+
+Segfaults instantly under the normal desktop session; runs fine for 25 s with
+`QT_QPA_PLATFORM=offscreen`. So the ZMQ source, the 16-way deinterleave and the
+flowgraph are all sound. Host is an **NVIDIA Quadro K1000M (Kepler)** on a
+**Wayland** session with Qt falling back to XWayland, driving 16 OpenGL frequency
+sinks. Workarounds to try, in order:
+```
+QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1 python3 chan16_view.py
+QT_OPENGL=software python3 chan16_view.py
+QT_QPA_PLATFORM=wayland python3 chan16_view.py
+```
+
+### 🔎 UNTESTED AND MOST PROMISING -- transport hints belong in STREAM args
+
+The buffer/frame hints were passed as **device** args, where the flow-control
+calculation never sees them. In UHD 3.15 the RX flow-control window is derived
+from the **transport's** receive buffer via `get_rx_flow_control_window(bpp,
+xport.recv_buff_size, rx_hints)`, and `rx_hints` comes from
+**`stream_args.args`**, not the device address. A starved FC window would stall
+the FPGA, which then backpressures the radio into overflow while the channelizer
+FIFO stays empty -- exactly the observed signature. **Try
+`sa.args["recv_buff_size"]` / `sa.args["num_recv_frames"]` / `sa.args["spp"]`
+before anything else.**
+
+### NEXT
+
+1. Stream-args transport hints (above). Cheapest remaining shot, no RTL, no rebuild.
+2. If that fails, read UHD 3.15 `device3_io_impl.cpp` + `super_recv_packet_handler.hpp`
+   (source is NOT on disk -- conda ships binaries only) to find the real FC limit.
+3. Fallback that works TODAY: **one instance at a time**, which is fully proven
+   above. Sig-gen validation on one instance, DMR on the other, run sequentially.
+4. Fix the Qt segfault, then the live 16-channel display.
+
+### 🔧 TOOLING CHANGED THIS SESSION
+
+- `rx_channelize_multi.cpp` -- added DDC rate **readback** per chain (with a
+  `*** RATE DID NOT TAKE ***` flag), per-second live rate/overflow reporting,
+  `--devargs` passthrough, and overflow beats now count their delivered samples.
+  Backups: `.bak_pre_diag_*`, `.bak_pre_C1_*`, `.bak_pre_C1b_*`.
+- `scratchpad/x300_peek.py` -- recreated (lost with an old scratchpad). Direct
+  PEEK32 of ZPU shmem over UDP 49152; works regardless of claim state or UHD
+  version. Reads CLAIM_STATUS/TIME/SRC, FPGA compat, git hash.
+
+---
+
+## EARLIER STATUS: **BITSTREAM BUILT -- 1:16 GATED CORE, 368/795 BRAM, TIMING MET (2026-09-18)**
+
+### ✅ FULL X310 IMAGE BUILT AND VERIFIED (1h 20m)
+
+`uhd_image_builder.py ddc duc channelizer -d x310 -t X310_RFNOC_HG`
+`Build DONE ... X310_RFNOC_HG`, NUM_CE = 3 (DDC + DUC + 1:16 channelizer).
+
+**FLASH THIS FILE (correction C9 -- never the .bit):**
+```
+build/usrp_x310_fpga_RFNOC_HG.bin   15,877,916 bytes
+md5 02676405e710a8643fd531eded55ffb2      built 2026-09-18 17:52
+archived: bitstream_archive/usrp_x310_1_16_gated_20260918.bin
+```
+Header check done: `.bin` starts `ffffffff`, `.bit` starts `0009 0ff0` (the
+116-byte Xilinx header). The previous working 2048-core image is preserved at
+`bitstream_archive/usrp_x310_fpga_RFNOC_HG_3CE_2048core_20260907.bin`
+(md5 b0cf2b2656874cf664e75afed95b65aa) -- fall back to it if needed.
+
+### 📉 RESOURCES -- THE 1:16 OPTIMISATION PAID OFF ON THE REAL BUILD
+
+| resource | OLD 3-CE (2048 core) | **NEW 3-CE (1:16 gated)** | of device |
+|---|---|---|---|
+| **Block RAM Tile** | 702 (88.30%) | **368** | **46.29%** |
+| Slice LUTs | 110,443 | 106,276 | 41.81% |
+| Slice Registers | 164,273 | 152,267 | 29.95% |
+| DSP48E1 | 337 | 305 | 19.81% |
+
+**334 BRAM tiles freed. 427 tiles now spare.**
+
+### ⏱️ TIMING -- MET, AND BETTER THAN THE PREVIOUS VALIDATED BUILD
+
+`All user specified timing constraints are met.` 0 failing of 477,590 endpoints.
+
+| clock | old 3-CE | **this build** |
+|---|---|---|
+| `bus_clk` 187.5 MHz | +0.099 ns | **+0.172 ns** |
+| `ce_clk` 214.286 MHz | +0.119 ns | **+0.142 ns** |
+
+Global WNS +0.016 ns is `radio_clk_2x -> DB1_DAC_DCI`, **18 endpoints** -- the
+X310 DAC data-clock fixture (correction C11), NOT the RFNoC fabric. Unchanged
+from every previous build.
+
+### 🎯 4-INSTANCE PROJECTION FROM REAL BUILD DATA
+
+Base (infra + DDC + DUC + 1 channelizer) = 368 tiles; each extra 1:16 instance
+= 40 tiles (OOC measured).
+
+| | BRAM | DSP | LUT |
+|---|---|---|---|
+| +3 more channelizers | 368+120 = **488 / 795 (61%)** | 305+225 = **530 / 1540 (34%)** | 106k+8.4k = **115k / 254k (45%)** |
+
+⚠️ **The 4x risk is TIMING, not resources.** Going 1 CE -> 3 CE previously cost
+`bus_clk` 0.256 -> 0.099 ns because the crossbar grew 4 -> 6 ports. Six CEs will
+grow it again. Resources fit comfortably; crossbar timing is the thing to watch.
+
+### NEXT
+
+1. Flash the **.bin** with `uhd_image_loader` from the **rfnoc3** conda env
+   (UHD 3.15; the sdr_env 4.1 host will reject compat 0x24). Check
+   `ethtool enp0s25 | grep Speed` = 1000 Mb/s first.
+2. Re-run the Stage-3/4 loopback and the live-RF walk (`--rate 200e3`,
+   PMR446 channel step) to confirm hardware behaviour matches simulation.
+3. `rx_channelize.cpp`: DELETE the tap-reload and mask-load sections (the core
+   self-configures now); optionally poll `RB_OVERFLOW` (141).
+4. Then attempt the 4-instance image.
+
+---
+
+## EARLIER STATUS: **PRODUCTION 1:16 CORE COMPLETE -- SELF-CONFIGURING, BACKPRESSURE-PROOF, 4x FEASIBLE (2026-09-18)**
+
+### ✅ SET A + SET B APPLIED AND VERIFIED
+
+**Set A -- the core now configures itself entirely from the bitstream.**
+`chan_top_2x_2048M_16iw_16ow_32tps.v`: `fft_size_s` hardwired 12'd16 (was 12'd8
+-- an 8-channel core at power-up), `nfft` constant 5'b00100, the 9-way size case
+tree collapsed, `payload_length_s` hardwired 16'd352.
+⚠️ **The change-detect at the old line 278 HAD to go with it.** With `fft_size_s`
+pinned to 16 while UHD drives the `fft_size` port to 128, `fft_size_s != fft_size`
+is permanently true -> `reset_cnt` reloads every cycle -> **reset_int asserted
+forever = dead core.** Hardwiring without removing that comparison bricks the part.
+
+**Set B -- `chan_top_2x_gated.v` (new).** Ties the core's `m_axis_tready` HIGH
+(the only condition proven correct), absorbs output in a 512-deep BRAM FIFO, and
+converts backpressure to the INPUT. Includes `~full` write guard (without it the
+write pointer laps and silently corrupts -- the very fault being fixed),
+reset-masked `s_axis_tready`, and a sticky `overflow_sticky` flag.
+
+**Host software now sets NOTHING on the channelizer.** Taps self-load from ROM
+via mem_ctrl's S_CONFIG at reset; mask defaults 16'hFFFF; M and packet size are
+hardwired. Verified on hardware-readback path: `FFT_MAX=16`, `NUM_TAPS=512`.
+**Step 8's "512-tap reload" and "1-word mask" are NOT needed and were deleted.**
+
+### 📊 VERIFICATION -- 5/5 BACKPRESSURE PATTERNS, ALL GOLDEN
+
+| pattern | out/in | RR err | overflow | peak FIFO | tlast | tones |
+|---|---|---|---|---|---|---|
+| bp0 none | 1.989 | 0 | 0 | 1/512 | 352 | GOLDEN |
+| bp1 20/10 | 1.989 | 0 | 0 | 321/512 | 352 | GOLDEN |
+| bp2 8/8 | 1.973 | 0 | 0 | 345/512 | 352 | GOLDEN |
+| bp3 random | 1.964 | 0 | 0 | 359/512 | 352 | GOLDEN |
+| bp4 bursty | 1.983 | 0 | 0 | 303/512 | 352 | GOLDEN |
+
+ch5/10/12 +31.2500, ch3 -41.5039, ch2 +41.2598 -- bin-exact on every pattern.
+
+**FIFO sizing is MEASURED, not guessed:** peak 359 against HIGH_THRESH=256 means
+the in-flight residue is **~103 records** (not the ~35 estimated). HIGH_THRESH=384
+would have peaked ~487/512 -- 25 slots from overflow. 256 leaves 153 slots.
+
+### 🏗️ OOC SYNTHESIS -- xc7k410t, ce_clk constrained at 214.286 MHz (NOT 200)
+
+| resource | per instance | of device |
+|---|---|---|
+| Slice LUTs | 2,787 | 1.10% |
+| Slice Registers | 6,283 | 1.24% |
+| **Block RAM Tile** | **40** (3x RAMB36 + 74x RAMB18) | 5.03% |
+| DSP48 | 75 | 4.87% |
+
+**Timing: WNS +1.321 ns, 0 failing of 25,367 endpoints. WHS +0.063 ns.**
+"All user specified timing constraints are met."
+
+**BRAM 357 -> 40 tiles per instance = 8.9x reduction.** The output FIFO confirmed
+mapped to BRAM (0 inference rejections).
+
+### 🎯 FOUR INSTANCES ARE NOW FEASIBLE -- the mission gate is passed
+
+| | old 2048 core | new 1:16 core |
+|---|---|---|
+| BRAM / instance | 357 | **40** |
+| 4 instances | 1,428 tiles | **160 tiles** |
+| + X310 infra & DDC/DUC (~346) | 1,774 = **223% IMPOSSIBLE** | **506 of 795 = 64%** |
+
+DSP 4x = 300 + ~230 infra = 530 of 1540 (34%). LUT 4x = 11,148 of 254,200 (4.4%).
+
+### ⚠️ KNOWN COSMETIC ITEM (documented, not chased)
+
+bp2/bp3 produced 2 and 1 packets of **256** records instead of 352. Benign:
+256 = 16x16 so frames stay aligned, CHDR is self-describing, zero data loss,
+zero RR errors, tones golden. Likely the ungated `cnt_reset` in
+`count_cycle_cw16_65` (byte-identical to pristine). No functional impact.
+
+### NEXT
+
+1. Full `uhd_image_builder.py` bitstream build with the gated core, then flash
+   the **.bin** (never the .bit -- correction C9) and re-validate on the 2942.
+2. `rx_channelize.cpp`: delete the tap-reload and mask-load sections entirely;
+   optionally read `RB_OVERFLOW` (141) per instance.
+3. Then the 4-instance image.
+
+---
+
+## EARLIER STATUS: **1:16 NARROWING PROVEN CORRECT -- BUT A LATENT THESEUS BACKPRESSURE DEFECT FOUND (2026-09-17)**
+
+### 🔴 THE BIG FINDING -- IT AFFECTS THE ORIGINAL 2048 CORE TOO, NOT JUST THE 1:16 BUILD
+
+**The commutator silently DROPS SAMPLES when its output is backpressured with
+short stalls.** This is in **pristine theseus code** (`circ_buffer.v`,
+byte-identical to the shipped source). It is NOT a consequence of the 1:16
+narrowing of pfb_2x/mem_ctrl/taps.
+
+⚠️ **SCOPE OF THE CLAIM -- read carefully.** What was actually measured is
+*narrowed RTL + the original 2048-pt FFT* failing bp2. `circ_buffer` is
+byte-identical but is INSTANTIATED with `FFT_SIZE_WIDTH(12)` upstream vs `(5)`
+here, which changes `ADDR_WIDTH` 11->4 and therefore the pointer-wrap bit used
+by `full0`/`full1`. So "the shipped 2048 bitstream carries this defect" is
+PLAUSIBLE BUT NOT PROVEN. Settling it needs one run of the *pristine* core at
+bp2. Low mission value (the 2048 build is being replaced), so it is parked.
+
+**Why it matters for the mission:** a DMA backend, a congested crossbar, or
+**four parallel channelizers contending on the 2945** can produce exactly this
+pattern. Treat any backpressured deployment as unvalidated until this is fixed.
+
+Measured on the real Phase-0 stimulus (`sig_ch6_tb.bin`), 1:16 core,
+golden = ch5/10/12 +31.2500, ch3 -41.5039, ch2 +41.2598:
+
+| `m_axis_tready` pattern | out/in (want 2.0) | tones |
+|---|---|---|
+| always high (bp0) | 1.989 | **GOLDEN** |
+| 128 high / 64 low (bp4) | 1.962 | **GOLDEN** |
+| 20 high / 10 low (bp1) | 1.003 | WRONG (-62.5) |
+| 8 high / 8 low (bp2) | 1.538 | WRONG (+40.283) |
+| random ~50% (bp3) | 1.036 | WRONG (-62.5) |
+
+**The 2048-pt FFT build fails too** -- it survives bp1 but FAILS bp2
+(ch5 +40.283). Its deeper internal buffering only masks the defect.
+
+**Forensic localisation** (7 clocked AXI stage monitors, lean vs throttled):
+`input_buffer` out is bit-identical; `pfb_2x` out = 7882 accepted beats but
+`circ_buffer` out = only 4112 -- **half the data vanishes inside circ_buffer**.
+At `pfb_2x` beat 347 both runs carry identical data `FF60001A` but the phase tag
+reads `0x0B` (lean) vs `0x0A` (throttled): **the commutator phase repeated
+instead of advancing**. Dropped samples => wrong samples combined => frequency
+shift, while the round-robin stays perfect (the FFT regenerates channel indices
+downstream). That is why every earlier check missed it.
+
+### ✅ THE 1:16 NARROWING ITSELF IS CORRECT -- PROVEN
+
+`pfb_2x` (31 bank-flip lines), `mem_ctrl`, the M=16 tap ROM, `downselect`,
+`pipe_mux_16_1`, narrowed phase buses and buffers: **all correct**.
+- Unthrottled: bit-exact golden, 0.0 Hz error on every tone.
+- Narrowed RTL + original 2048 FFT under throttle: **golden** -- proves the
+  narrowing is not the fault.
+- **Taps verified genuinely regenerated for M=16**, not sliced from the 2048
+  prototype: all 512 values byte-identical to `M_16_taps.bin`
+  (`Channelizer(M=16,...).gen_tap_file()`), only 31/512 coincidental matches vs
+  the 2048 ROM, 481/512 nonzero, unity DC gain per phase.
+
+### 🟢 WORKING FIX -- input-side backpressure conversion (16-pt FFT retained)
+
+`optimization_scripts/backpressure_fix/chan_top_gated.v` wraps the core and:
+- ties the core's `m_axis_tready` **permanently HIGH** (the bp0 condition,
+  proven correct),
+- absorbs output in a 2048-deep FIFO (with a loud sim overflow check),
+- applies backpressure to the **INPUT** instead (withhold `s_axis_tvalid`,
+  assert at 1024 occupancy, release at 256). Input stalls are demonstrably safe.
+
+Result -- all previously failing patterns now pass, **16-pt FFT kept, all
+resource savings retained**:
+
+| pattern | out/in | tones | RR err | overflow |
+|---|---|---|---|---|
+| bp0 always high | 1.989 | **GOLDEN** | 0 | 0 |
+| bp1 20/10 | 1.954 | **GOLDEN** | 0 | 0 |
+| bp2 8/8 | 1.965 | **GOLDEN** | 0 | 0 |
+| bp3 random | 1.965 | **GOLDEN** | 0 | 0 |
+| bp4 128/64 | 1.944 | **GOLDEN** | 0 | 0 |
+
+**5 of 5 patterns pass, every tone bin-exact (0.0 Hz error).** Only cosmetic
+nit: bp2 reported 1 "bad tlast spacing", which is the final truncated packet at
+`$finish`, not a data fault.
+
+**NOT yet applied to the working tree** -- it lives in `optimization_scripts/backpressure_fix/` and needs
+HemP's review. `theseus-cores-master/` was NOT modified in this session.
+
+### ❌ FIXES THAT WERE TRIED AND FAILED (do not retry)
+
+1. **64-pt FFT with BRAM delay lines** -- a single throttled run passed, but that
+   was a lucky backpressure phase; it fails bp1/bp2 under the sweep. (N=16 and
+   N=32 *cannot* use BRAM stages -- Xilinx forbids it, `Valid values are - 0`.)
+2. **Elastic output FIFO with hysteresis** -- useless: the loss happens *upstream*
+   of any output buffer, inside circ_buffer.
+3. **Increasing circ_buffer's FIFO slack** (depth 16->64, thresh 8->16, slack
+   8->48) -- no effect. The fault is in the elastic state machines
+   (transitions gated on `almost_full == 0`), not in capacity.
+4. **Gating `count_cycle_cw16_65`'s `cnt_reset`** -- NOT a real bug. It is
+   byte-identical to pristine and the original produces correct 1000-record
+   packets under the same throttle; the 768-record packets are a *symptom*.
+
+### 🧪 NEW TEST INFRASTRUCTURE (`optimization_scripts/backpressure_fix/`, reusable)
+
+- `tb_stress.v` -- clocked AXI monitor (records only on `tvalid && tready`,
+  eliminating the `grc_word_writer` buffered-copy race), input/output transfer
+  accounting that **can see whole-frame loss**, tlast-spacing assertion, and 5
+  selectable backpressure patterns (always/2:3/1:2/random/bursty).
+- `chan_top_instr.v` -- chan_top with 7 clocked per-stage AXI monitors.
+- `cmp_stages.py` -- finds the first stage whose transfer sequence diverges.
+- **Always include the negative control** (known-bad config) -- a suite that
+  cannot detect the known fault proves nothing.
+
+### ⚠️ TESTING LESSONS PAID FOR THIS SESSION
+
+- **A single passing run proves nothing.** Two different "fixes" passed one run
+  each by backpressure-phase luck and failed the sweep.
+- **Round-robin integrity does NOT prove no data loss** -- whole-frame drops keep
+  the 0..15 sequence perfect. Use in/out transfer accounting.
+- An **orphan GUI xsim** (40 min old) was writing the same output file and
+  produced bogus early results. Check for stale `xsimk` before trusting a capture.
+- Truncated captures analysed as if complete gave a fictitious "ratio 1.01".
+- `pgrep -f`/`pkill -f` matched my own shell again (exit 144) -- match `-x` on
+  the process name, or inspect `/proc/<pid>/cmdline`.
+
+### NEXT
+
+1. **Review `optimization_scripts/backpressure_fix/chan_top_gated.v`** and decide whether to adopt
+   input-side backpressure conversion in the working tree.
+2. Re-run the sweep on the **pristine** 2048 core (not just narrowed+2048) to
+   nail the upstream-defect claim for an upstream bug report.
+3. Then resume Step 8 (host software: 512-tap reload, 1-word mask) and the
+   bitstream build.
+
+---
+
+## EARLIER STATUS: **END-TO-END PROVEN -- LIVE DMR VOICE DECODED THROUGH THE CHANNELIZER (2026-09-11)**
+
+### ✅ STAGE 6 COMPLETE -- the project deliverable is met
+
+HemP built the working flowgraph. **Audio comes out of the speakers from a live
+walkie, through the FPGA channelizer, in real time.**
+
+```
+chan16_voice_decoder_dsd.grc
+  md5   c56138639e34f6cdc7be89637ab9d94b
+  2186 lines, 33 blocks (13 enabled), mtime 2026-09-10 13:39
+```
+
+**The claim that can be defended:** a 1:16 polyphase filter bank running in a
+Kintex-7 XC7K410T splits live off-air RF into 16 channels at 12.5 kHz spacing,
+and one of those channels carries a DMR signal intact enough to recover
+intelligible speech. Frame sync requires **24 consecutive symbols correct in
+SIGN** and the vocoder requires the FEC to close -- recovered audio is a far
+stronger proof of channel fidelity than any spectrum plot.
+
+### 🔑 ROOT CAUSE OF THE 24-HOUR DECODE FAILURE -- and it was mine, not the FPGA's
+
+Two changes in HemP's file, both absent from the chain I had built.
+
+**1. `dc_blocker_xx_0` (ff, D=256, long form) between the quad demod and DSD.**
+
+DSD's frame sync is a **pure sign test against literal zero**, not against its
+learned centre level:
+```c
+dsd_frame_sync.c:163   if (symbol > 0) { dibit = 49; /* '1' */ }
+                       else            { dibit = 51; /* '3' */ }
+dsd.h:265-268          DMR_MS_VOICE_SYNC "133313311131311113313331"
+                                          ^ only the characters '1' and '3'
+```
+All 24 signs must be right or the `strcmp` fails and sync never fires.
+
+Measured eye from `capture_ch0.c8`: four clean humps at **-1400 / -200 / +1133 /
++2333 Hz** -- a real 4FSK eye, but centred on **+467 Hz instead of zero**. Two
+independent kills follow:
+
+- the inner-negative rail sat at **-200 Hz** instead of its nominal -625 Hz:
+  **68% of its sign margin eaten.** Any noise or drift over 200 Hz flips it.
+- at `gain_demod = 4.0`, `dsd_symbol.c:96` does `(short)(x * 32768)`. Clip
+  frequency = 48000 / (2*pi*4.0) = **1910 Hz**. The top rail at +2333 Hz gives
+  1.2214 -> **40,028**, which overflows int16 and wraps to **-25,512**. The
+  strongest POSITIVE symbol was reported strongly NEGATIVE.
+
+The DC blocker fixes both at once: re-centres the eye (restoring the full
++/-625 Hz inner margin, 3x better) and frees 8,012 counts of headroom (top rail
+40,028 -> **32,015**, inside the 32,767 limit).
+
+**Placement is the whole insight.** After the demodulator the signal is real and
+**DC is literally the carrier frequency error in hertz** -- removing it is
+arithmetically identical to retuning the receiver exactly onto the transmitter.
+On the **complex IQ** it is NOT: there it high-passes I and Q separately, which
+distorts phase. I tried exactly that earlier and measured the eye going from
+4 humps to 8. Right block, wrong place, by me.
+
+**2. `ok_to_block = True` on the audio sink.** Measured objectively at the
+PulseAudio sink monitor: **False -> RMS 0.00000. True -> RMS 0.33004 @ 1002 Hz.**
+My stated reason for False -- that blocking would back-pressure ZMQ and break
+symbol timing -- is void: the publisher uses `ZMQ_DONTWAIT` + `SNDHWM 32`, so the
+link is **deliberately lossy** and the radio can never be back-pressured. The
+sound card is free to pace the graph, and something has to.
+
+**3. Squelch removed.** `dsd_block_ff_impl.cc:265-278` scans each block and
+**skips DSD entirely if every sample is exactly 0.0**. `simple_squelch_cc` emits
+exact zeros when gated, and its power average starts at 0 (= -inf dB, below any
+threshold), so it gates at startup. Removing it removes a whole class of
+"the decoder is silently not running".
+
+**4. `uvquality` 1 -> 3, `verbosity` 0 -> 2** (prints sync, slot indicators and
+BER bars so the decode state is visible instead of guessed).
+
+### 🧩 THE WORKING CHAIN -- 13 enabled blocks
+
+```
+rx_channelize (C++, OWNS the USRP)      ZMQ PUB tcp://127.0.0.1:5555
+ 1  zeromq_sub_source_0            400 k complex/s, interleaved
+ 2  blocks_deinterleave_0 (16)     -> 16 x 25 kS/s   output k = channelizer ch k
+ 3  qtgui_freq_sink_x_0..15        fc = lo + k*12500 (k<8) ; lo - (16-k)*12500 (k>=8)
+ 4  blocks_selector_0              16 -> 1, input_index = selected_ch
+ 5  rational_resampler_xxx_0_0     ccf 48/25          -> 48 kS/s
+ 6  low_pass_filter_0_0            ccf cutoff 6250, transition 2000, Hamming
+ 7  analog_quadrature_demod_cf_0_0 gain 4.0           -> REAL valued
+ 8  dc_blocker_xx_0                ff D=256 long form, delay 510 smp = 10.6 ms
+ 9  dsd_block_ff_0_0               DMR_MOTOTRBO / C4FM / uv3 / verb2  -> 8 kS/s
+10  rational_resampler_audio_0     fff interp 6       -> 48 kS/s
+11  blocks_multiply_const_vxx_0_0  x volume (3.0)
+12  audio_sink_0_0                 48000, ok_to_block True
+13  qtgui_time_sink_x_0            eye monitor, tapped off block 7
+```
+
+**14 blocks are DISABLED** -- a complete duplicate decode chain (my earlier
+attempt) plus two capture taps. They cost nothing switched off, but if one is
+re-enabled by accident you get **two audio sinks fighting over the sound card**,
+which sounds exactly like a broken decoder. `blocks_file_sink_1` (channel 4) is
+the offline-analysis tap if it is ever wanted.
+
+### 📐 WHY 48 kHz -- IT IS NOT THE SOUND CARD
+
+`dsd_main.c:226-227` hard-codes `samplesPerSymbol = 10` and `symbolCenter = 4`.
+DMR runs at 4800 symbols/s. **10 x 4800 = 48000.** Feed DSD any other rate and
+its symbol clock is wrong by that ratio and it will never decode. The sound card
+also wanting 48 kHz is a coincidence, not the reason.
+
+`dsd_block_ff` is declared `gr::sync_decimator(..., 6)` -- exactly one output per
+six inputs, always, decode or no decode. That is why the audio sink never starves
+during silence.
+
+### 🔬 DECODE FLOW INSIDE DSD -- stage by stage, for the record
+
+**A. `getSymbol()`** -- for C4FM (`rf_mod = 0`) averages the **4 samples at
+i = 3,4,5,6** of each 10-sample symbol (the middle, away from transitions).
+Timing recovery is the `state->jitter` logic nudging the read position by +/-1.
+Float -> int16 at line 96, so **`gain_demod` decides how much of the 16-bit range
+the symbols occupy.** `dmr_filter()` (root-raised-cosine) is applied only once
+already locked -- the FIRST sync must be found on the unfiltered signal.
+
+**B. `getFrameSync()`** -- 24-symbol sliding window, each symbol sign-sliced to
+'1' or '3', `strcmp` against 4 DMR patterns (only 4 because frame =
+DMR_MOTOTRBO rather than auto-detect). Voice match -> synctype **12**; data ->
+**10**. A handheld in direct mode is a Mobile Station, so it sends the **MS**
+patterns. **For C4FM, `state->min/max` update ONLY on a sync match**
+(`dsd_dibit.c:132`: "in c4fm min/max must only be updated during sync").
+Initial values: min -15000, max +15000, center 0.
+
+**C. `processDMRvoice()`** -- 6 passes = one DMR superframe (bursts A-F). Each
+pass reads, in order: 54 dibits of the OTHER slot's tail, 12 CACH (dibit 2 =
+slot number, drives the SLOT indicators), 36 AMBE frame 1, 18 AMBE frame 2a,
+24 sync/embedded signalling, 18 AMBE frame 2b, 36 AMBE frame 3.
+Current slot = 36+18+24+18+36 = **132 dibits = 264 bits = exactly one DMR burst**
+(three 72-bit voice frames + one 48-bit sync field).
+
+**D. Deinterleave** -- the `rW/rX/rY/rZ` index tables scatter each dibit's two
+bits into `ambe_fr[4][24]`, undoing DMR's bit interleaving for the FEC stage.
+
+**E. Voice/data gate** -- the 24-dibit sync field is re-read from INSIDE the
+burst and sets `mutecurrentslot`. **Uppercase `[SLOT0]` = voice burst being
+vocoded. Lowercase `[slot0]` = locked but signalling, audio discarded.** That
+case difference is a genuinely useful live diagnostic.
+
+**F. `processMbeFrame()`** x3 per burst. ⚠️ **`dmr_voice.c:258-269` deliberately
+DISCARDS the first voice burst after every sync acquisition** -- "we don't know
+if anything received before the first sync after no carrier is valid". You always
+lose roughly the first 60 ms of every transmission; a clipped first syllable is
+by design, not a fault. 3 frames x 20 ms = 60 ms of speech per 60 ms TDMA period
+= exactly real time, which is why single-slot DMR plays back with no gaps despite
+a 50% transmit duty cycle.
+
+**G. `processAudio()`** -- DSD applies **its own AGC** before handing anything
+back: target peak 30000/32768, 25 x 160-sample (500 ms) peak hold, instant
+attack, <=5%-per-block release, gain cap 50, initial 25. Output is
+`short / 32768.0`, front **zero-padded** if DSD had no full block ready -- those
+zeros are the click at the start of a transmission.
+
+### ⚠️ FOUR FINDINGS IN THE WORKING FILE -- reported, NOT changed
+
+1. **`volume = 3.0` is about 3x into hard clipping.** DSD already normalises to
+   a peak of 30000/32768 = **0.916** regardless of RF level, so 3.0 gives 2.75
+   and the sound card clamps everything above 1.0. Some of the harshness is
+   clipping, not the vocoder. **Try 1.0.**
+2. **Two debug `fprintf` are still compiled into the installed library** --
+   `dmr_voice.c:266` and `dsd_audio.c:280`, ~50 per second each. **They are
+   mine**, from the instrumentation used to find this. They flood stderr and
+   drown DSD's own verbosity-2 output. `.bak_instr` backups exist; removing them
+   needs a `gr-dsd-ext` rebuild.
+3. **`gain_demod = 4.0` has only 2% of headroom.** Exact full-scale gain for
+   nominal DMR +/-1944 Hz deviation is **3.9298**; at 4.0 the clip point is
+   1910 Hz, which is BELOW nominal deviation. It works only because this walkie
+   measures +/-1866 Hz (32,015 of 32,767). A closer, hotter or in-spec radio
+   wraps sign -- the exact failure the DC blocker just rescued. **3.6-3.8 gives
+   real margin at negligible cost in resolution.**
+4. **`qtgui_time_sink_x_0` has `srate: ch_rate` (25000) but is fed 48 kHz.**
+   Cosmetic only -- the trace is real, the time axis reads 1.92x too slow.
+
+### 📌 CORRECTION C13 -- THE LO IS 1244 Hz LOW, ON ALL 16 CHANNELS
+
+`rx_channelize` requests 446.106250 MHz. The SBX synthesiser lands on
+**446.105006 MHz -- 1244 Hz low.** Every channel centre is therefore 1244 Hz low
+against the PMR446 grid, so every signal sits **+1244 Hz high inside its own
+bin**, before the transmitting radio's own crystal error. `rx_channelize.cpp:142`
+sets the DDC CORDIC to `freq = 0.0`, so nothing corrects it upstream.
+
+The GRC plot labels are built from the ACHIEVED LO (`lo = 446105006`), so they
+read true. **Optional improvement:** set the CORDIC to +1244 Hz and the
+correction happens in the FPGA for all 16 channels at once, leaving the DC
+blocker only each radio's crystal error to mop up. Not needed -- the DC blocker
+already works -- but it is the more correct place to fix a receiver-side error.
+
+### 📌 CORRECTION C14 -- `blocks_selector` DOES NOT STALL
+
+I previously warned that the 16-way fan-out into `blocks_selector` could deadlock,
+on the theory that a selector reading only its chosen input would let the other 15
+buffers fill. The installed GNU Radio 3.10.1.1 header settles it:
+
+```
+blocks/selector.h:26   "Samples from other input ports are consumed and dumped"
+```
+
+It drains all 16. **That warning was wrong.** The design is sound.
+
+### ❌ WHAT STAGE 6 DOES NOT PROVE
+
+- **Absolute amplitude is still unmeasurable.** The BFP block exponent lives in
+  `m_axis_tuser`, unconnected at `noc_block_channelizer.v:342`. Channel-to-channel
+  ratios are valid; absolute levels are not.
+- **The -31 dBc isolation floor is still unexplained** against the float
+  prototype's -290 dB. Coefficient quantisation predicts about -128 dB, so it
+  remains an implementation or configuration limit: `PFB_MSB` truncation, the BFP
+  `avg_len`, or a subtle tap-ordering mismatch. **Do not quote -31 dB as the
+  channelizer's rejection without that caveat.**
+- **Channelizer transparency is untested.** Correct channel MAPPING is proven
+  many ways over. Whether the per-channel filter degrades the signal is not --
+  see NEXT item 3.
+
+### NEXT
+
+1. `volume` 3.0 -> 1.0 and `gain_demod` 4.0 -> 3.7, then re-listen. Cheapest
+   available quality win, two slider moves.
+2. Strip the two `[INSTR]` fprintf and rebuild `gr-dsd-ext` so the verbosity-2
+   output is readable.
+3. **Bypass-vs-channelized eye comparison.** Capture the same transmission
+   through the channelizer and again with `--bypass`, run the identical eye
+   analysis on both. This is the one experiment that separates "the channelizer
+   MAPS correctly" from "the channelizer is TRANSPARENT", and it bears directly
+   on the unexplained -31 dBc vs -290 dB gap.
+4. Set the DDC CORDIC to +1244 Hz (C13).
+5. Carried over, still not done: `run_live.sh` is stale (hardcodes `--rate 2e6`
+   and contains a self-matching `pkill -f`); check `chan16_view.grc` sink labels
+   (HemP's decoder file is already correct); `CLAUDE.md` line 3 still says
+   "NI USRP-2945 ... RFNoC 4.0" -- the board is a **2942** and theseus-cores is
+   **RFNoC 3**.
+
+---
+
+## EARLIER STATUS: **LIVE RF REACHES THE HOST THROUGH THE CHANNELIZER (2026-09-08)**
+
+### ✅ STAGE 5a -- 3-CE image built, flashed, and streaming live RF
+
+Rebuilt with `uhd_image_builder.py ddc duc channelizer -d x310 -t X310_RFNOC_HG`.
+Build 2h26m, 0 errors. `NUM_CE = 3`. All three enumerate on hardware:
+`DmaFIFO_0, Radio_0, Radio_1, DDC_0, DUC_0, pfbchannelizer_0`.
+DDC/DUC take module defaults, which are **identical to stock**
+(ddc NUM_CHAINS=2 NUM_HB=3 CIC_MAX_DECIM=255; duc NUM_CHAINS=1 NUM_HB=2
+CIC_MAX_INTERP=128) -- this is the configuration Ettus ships, not an experiment.
+
+**Post-route, 3 CE vs the old 1 CE:**
+
+| | 1 CE | 3 CE |
+|---|---|---|
+| Slice LUTs | 86,939 (34.20%) | 110,443 (43.45%) |
+| Slice Registers | 124,242 (24.44%) | 164,273 (32.31%) |
+| Block RAM Tile | 665.5 (83.71%) | **702 (88.30%)** -- 93 tiles free |
+| DSP48E1 | 226 | 337 |
+
+`inst_ddc` 22 RAMB36 + 74 DSP; `inst_duc` 11 RAMB36 + 37 DSP; both sum exactly
+to the observed +36.5 tile / +111 DSP growth. `inst_channelizer` unchanged from
+the validated build: **9,390 LUT / 23,452 FF / 356 RAMB36 / 107 DSP48** (was
+9,371 / 23,392 / 356 / 107) -- the DSP core was NOT pruned or altered.
+
+**Timing: all constraints met, 0 failing of 513,647 endpoints.**
+
+| clock | 1 CE | 3 CE |
+|---|---|---|
+| `bus_clk` 187.5 MHz | +0.256 ns | **+0.099 ns** (crossbar grew 4->6 ports) |
+| `ce_clk` 214.286 MHz | +0.127 ns | +0.119 ns |
+| `radio_clk_2x` | +0.017 ns | +0.472 ns |
+
+### 📌 FOUR CORRECTIONS TO THE OLD RECORD
+
+**C9. FLASH THE `.bin`, NEVER THE `.bit`.** HANDOFF used to annotate the `.bit`
+as "for uhd_image_loader". That is **wrong** and cost a build cycle. The `.bit`
+carries a 116-byte Xilinx header (`0009 0ff0 0ff0 0ff0 ...`); the `.bin` starts
+at the raw configuration stream (`ffffffff ...`). Flashing the `.bit` wrote
+successfully (all 121 sectors, "Finalizing image load...successful.") but the
+FPGA **failed to configure and fell back to the factory image** -- compat 38.0,
+git `0x026793B8`, the stock UHD 4.1 build. `~/.bash_history:1473` shows the
+original working flash used `.bin`.
+**Consequence, and it is reassuring: the X310 dual-image fallback is REAL and
+was observed. A bad primary image gives you the factory image, not a brick.**
+
+**C10. `ce_clk` is 214.286 MHz, not 200 MHz.** `x300.v:290` wires `ce_clk` to
+`bus_clk_gen` CLKOUT4; the IP header reports CLK_OUT1 187.500 (bus_clk) and
+CLK_OUT4 214.286 (ce_clk). 200 MHz was the *simulation* clock. Real channelizer
+ceiling is 71.43 MS/s in / 142.86 M records/s out, not 66.67 / 133.33.
+
+**C11. The old "WNS only +0.016 ns" panic was misattributed.** That path was
+`radio_clk_2x -> DB1_DAC_DCI`, 18 endpoints -- the DAC data-clock interface, an
+X310 fixture with nothing to do with the RFNoC fabric. The RFNoC-relevant
+margins were +0.256 / +0.127 ns. In the 3-CE build the global WNS of +0.011 ns
+sits on `sfpp_io_i1/ten_gige_phy_i/.../gtxe2_i/RXOUTCLK` -- the 10 GbE receiver
+on SFP+ port 1, which carries no data in this design (we use 1 GigE on port 0).
+
+**C12. `multi_usrp` CANNOT be used with this image, so GNU Radio cannot drive
+the USRP.** `MultiUSRP()` throws `For legacy APIs, all devices require the same
+number of radios, DDCs and DUCs` -- 2 radios vs 1 DDC block vs 1 DUC block.
+`UHD: USRP Source` in GRC *is* `multi_usrp`, so it throws too. And even if it
+loaded, legacy_compat builds a fixed radio->DDC->host chain and has no way to
+splice in `pfbchannelizer_0` (which has no UHD block controller at all -- hence
+`Can't find a block controller for key pfbchannelizer`).
+**Therefore: one C++ process must own the device, configure the channelizer, and
+stream. GNU Radio is a display peer over ZMQ, not the driver.**
+
+### 🔑 TAPS, MASK AND fft_size ARE NOT IN THE BITSTREAM
+
+They are runtime state and **a power cycle wipes all of them**:
+- tap RAM re-initialises from the bitstream -> back to the built-in 2048 prototype
+- UHD re-applies the block XML defaults at every init -> `fft_size`=128, `pkt_size`=255
+- changing `fft_size` pulses `reset_int` (chan_top:265) -> clears `load_done` -> mask gone
+
+`rx_channelize` rewrites all of it on every run. If empty channels ever sit at
+-6..-15 dB instead of -26 dB, the taps did not load.
+
+### ⚠️ THE REAL BLOCKER TODAY WAS THE ETHERNET LINK, NOT THE DESIGN
+
+`journalctl -k` shows **8+ link transitions on 2026-09-08**, and twice the link
+negotiated **100 Mbps instead of 1000** -- classic bad cable / loose connector /
+marginal SFP+ copper transceiver. A stream that had run 113.7 s and delivered
+45,484,416 records with 0 overflows and 0 ZMQ drops died with
+`x300 fw poke32 - reply timed out` then `send: Network is unreachable`.
+**Check `ethtool enp0s25 | grep Speed` BEFORE every session. 100 Mbps = 12.5 MB/s
+and cannot sustain the 2 MS/s configuration (32 MB/s).**
+
+### 📏 RATE CHOICE DECIDES WHAT YOU CAN SEE -- this was a design error of mine
+
+Channel spacing = fs/M. At fs = 2 MS/s that is **125 kHz**, but the whole PMR446
+band is only **200 kHz**, so every PMR446 channel lands in channelizer ch5 and
+stepping the walkie cannot move it. At **fs = 200 kS/s** spacing becomes
+**12.5 kHz = exactly one PMR446 channel**, and with LO = 446.10625 MHz all 16
+PMR446 channels map 1:1 onto the 16 channelizer channels
+(ch0 = PMR446 9 ... ch7 = 16, ch8 = PMR446 1 ... ch15 = 8).
+Decim 1000 is inside the DDC's 2040 limit. Output 400 k records/s = 3.2 MB/s.
+
+### ✅ WHAT IS PROVEN ON LIVE RF
+
+- `Radio_1 -> DDC_0 -> pfbchannelizer_0 -> host` streams at exactly **2x the input
+  rate** (4.000 M rec/s at 2 MS/s; 400.3 k rec/s at 200 kS/s), whole 16-channel
+  frames, **0 overflows, 0 timeouts**, over 45.5 M records in one run.
+- Stream commands DO propagate upstream through UHD's generic block controller
+  to the radio (the fallback path in `rx_channelize` never fired).
+- ZMQ bridge to GNU Radio is lossless (0 dropped messages at 4 M items/s).
+- **BYPASS measurement with the walkie keyed** (channelizer out of the path):
+  carrier +657.928 kHz = **446.156503 MHz**, IQ image at -657.928 kHz **19.89 dB
+  down** (uncalibrated SBX quadrature imbalance -- will appear as a real signal in
+  the mirror channel and must NOT be blamed on the filter), DC spur at 0 Hz.
+
+### ❌ WHAT IS NOT PROVEN
+
+**The channelized output has never been verified to contain the right signal in
+the right channel on live RF.** Attempt 1 recorded silence (PTT released during
+tap/mask checks -- ch5 flat at RMS 4.9-5.0, ratio 1.04x over 5 s). Attempt 2 died
+when the Ethernet link dropped. This is the actual remaining project result.
+
+### ❓ OPEN: idle channel mantissas are only 1-5 LSBs
+
+At 30 dB RX gain the per-channel levels read **-76 to -87 dBFS** (1-5 counts of
+32768) with FFT peaks at -87..-98 dB. Expected far more. Prime suspect is **DDC
+output scaling at decim 1000** (CIC gain is rate^N; UHD compensates, but that
+compensation is unverified at this decimation). **Cheapest test: one
+`--bypass --rate 200e3` run and look at raw sample statistics** -- that separates
+"DDC scaling wrong" from "channelizer not passing signal".
+Note this is separate from the known BFP problem: the block exponent lives in
+`m_axis_tuser`, unconnected at `noc_block_channelizer.v:342`, so absolute
+amplitude is unmeasurable from channelized output and only channel-to-channel
+ratios are valid.
+
+### 🔧 NEW TOOLING (2026-09-08)
+
+- `rx_channelize.cpp` -- RX-only. Owns the device; sets radio LO/gain/antenna and
+  DDC decimation; writes fft_size/pkt_size/avg_len; loads taps + 64-word mask;
+  `graph->connect(Radio_1, DDC_0, [pfbchannelizer_0])`; streams; publishes fc32
+  over ZMQ (ZMQ_DONTWAIT + shallow HWM so a slow subscriber drops messages
+  instead of backpressuring the radio into overflow; every message is a whole
+  16-record multiple so the subscriber can never lose channel phase).
+  Flags: `--bypass` (channelizer out of the path, amplitude MEANINGFUL),
+  `--freq --gain --rate --secs 0` (forever) `--taps --mask --zmq --out`.
+- `chan16_view.grc` / `chan16_view.py` -- ZMQ SUB -> deinterleave(16) -> 16 QT
+  frequency sinks, autoscale on, file sink disabled by default (3.2 MB/s).
+- `live_16ch.py` -- same display as a standalone Python app.
+- `x300_peek.py` (scratchpad) -- direct PEEK32 of ZPU shmem over UDP 49152.
+  Works regardless of claim state OR UHD version compat. 0x6014 CLAIM_STATUS,
+  0xA018 FPGA compat, 0xA028 git hash.
+- `run_live.sh` -- **STALE, do not use.** Hardcodes `--rate 2e6` (125 kHz
+  channels) and contains a self-matching `pkill -f`.
+
+### 🪤 TRAPS PAID FOR TODAY
+
+1. **`pgrep -f` / `pkill -f` match your own shell** when the pattern appears
+   anywhere in the command you are running. Killed my own shell twice
+   (exit 144). Use `pgrep -x <exename>` or an explicit PID.
+2. **Check for a running `uhd_image_loader` before starting one.** Checking
+   CLAIM_STATUS is NOT enough -- a flash in progress is not a claim. Two
+   concurrent writers to the same SPI flash risks the device.
+3. **A flat trace pinned at 0 dB in a QT frequency sink means NO DATA** -- it is
+   the sink's uninitialised zero-filled trace, not a signal.
+4. Set the sink y-range or autoscale to match reality. BFP makes idle channels
+   sit near -95 dB, so a fixed 0..-140 window looks empty.
+
+### NEXT
+
+1. `ethtool` speed check; reseat cable/SFP+ until the link holds 1000 Mbps.
+2. `--bypass --rate 200e3` to settle the DDC-scaling question.
+3. Hold PTT and step the walkie through PMR446 channels -- energy must walk
+   ch8 -> ch9 -> ... one plot per 12.5 kHz step. **That is the outstanding result.**
+4. Fix `run_live.sh`; correct the GRC sink labels (they still say "analog 1-8 /
+   digital band" from an outdated PMR446 allocation -- it is 16 channels at
+   12.5 kHz across 446.0-446.2, all 16 map 1:1).
+
+---
+
+## EARLIER STATUS: **M=16 TAPS LOADED AND WORKING (2026-09-07)**
+
+### ✅ STAGE 4 COMPLETE -- taps generated, loaded, and measured
+
+**Tap generation.** Used theseus-cores' OWN generator, not a reimplementation.
+`channelizer.py` runs under `sdr_env` (numpy 1.26 / scipy 1.13 / py3.9) with two
+offline shims in the scratchpad -- **no conda env was modified**:
+- `mpmath.py` stub -- fp_utils uses only `int(mp.power(2,idx))`, exact integer
+  powers of two, which Python ints compute identically. Only reached from
+  `gen_mask_vec`, not the tap path.
+- `pandas.py` stub -- `spec_an.py` imports pandas and has **zero** `pd.` use sites.
+- `np_compat.py` -- restores `np.int`/`np.float`/`np.bool`, removed in numpy 1.24.
+
+Recipe (run from `.../noc_block_channelizer_tb/python/`):
+```
+Channelizer(M=16, max_M=2048, gen_2X=True, taps_per_phase=32,
+            desired_msb=39, qvec=(16,15), qvec_coef=(25,24))
+chan.gen_tap_file("/home/avgarde/MyAV/M_16_taps.bin")
+```
+**Use `desired_msb=39`, from the FPGA's `RB_PFB_MSB` readback -- `gen_taps()`
+defaults to 40.** Generated `chan.fil_msb = 39`, matching the hardware.
+
+Tap file verified: 65,536 words, 481 nonzero, **nonzero at phase >= 16 : 0**,
+max = 16,777,215 = 2^24-1 (full scale for q(25,24)), and
+**sum/M = 16,777,214.94 ~= 2^24-1 -> unity DC gain per phase.**
+
+**Loading.** 65,536 words to `SR_RELOAD`(131), last to `SR_RELOAD_LAST`(132):
+**0.62 s, 106,378 writes/s.** No FIFO overflow -- `mem_ctrl` drains at up to one
+word per 200 MHz clock, far faster than the host can supply.
+
+### 📊 THE TAPS DEMONSTRABLY WORK
+
+On the real captured stimulus, empty vs occupied decided from the **input**
+spectrum (not fitted to the output):
+
+| metric | built-in 2048 prototype | M=16 taps | change |
+|---|---|---|---|
+| mean empty-channel level | -14.50 dB | **-26.27 dB** | **-11.77 dB** |
+| strongest empty channel | -10.34 dB | **-24.40 dB** | -14.06 dB |
+| isolation (weakest occupied - strongest empty) | **-3.66 dB** | **+8.68 dB** | +12.34 dB |
+
+**Better than the isolation number: three channels went from leakage-dominated to
+showing their OWN genuine tone.**
+
+| ch | before (dominant peak) | after | its own predicted tone |
+|---|---|---|---|
+| 4 | +83.496 kHz (leakage), 2nd peak only 1.2 dB down | **-31.250 kHz, 2nd peak 25.2 dB down** | -31.2500 |
+| 6 | -93.750 kHz (leakage) | **-31.250 kHz, 2nd peak 22.7 dB down** | -31.2500 |
+| 11 | -93.750 kHz (leakage) | **-31.250 kHz, 2nd peak 24.4 dB down** | -31.2500 |
+
+**And ALL 12 tones in the input now land in the predicted channel at the predicted
+in-channel offset -- 10 of 12 at exactly 0.0 Hz error, 2 at 15.3 Hz = 1 bin
+(bin width 15.26 Hz).** That includes the six -20 dB image tones which were
+previously buried under leakage, and the +312.5000 kHz tone that sits exactly on
+the ch2/ch3 boundary (offset +62.5000 kHz, half a channel).
+
+### 📏 FIRST QUOTABLE ISOLATION FIGURE
+
+Measured with a **clean synthetic stimulus** fed from the host -- no ADC, no RF,
+so none of the old under-levelling caveats apply. `gen_synth_stim.py`: single
+complex tone, ch5 at +0.25 x spacing (656.25 kHz), **50% of int16 full scale**,
+**exactly 86,016 cycles in the 262,144-sample record so there is zero truncation
+leakage**.
+
+```
+worst of ALL 15 other channels   -30.92 dBc   (ch4, adjacent)
+worst of the 13 NON-adjacent     -31.26 dBc   (ch3)
+mean of the 13 NON-adjacent      -37.37 dBc
+best (quietest) channel          -48.82 dBc   (ch13, diametrically opposite)
+```
+Roll-off is textbook -- monotonic with distance from ch5 in both directions,
+bottoming at the maximally distant channel:
+```
+d=1 -30.92/-31.26   d=3 -31.96/-33.09   d=5 -34.79/-37.31   d=7 -41.32/-48.80
+d=2 -31.26/-31.96   d=4 -33.09/-34.79   d=6 -37.31/-41.33   d=8 -48.82
+```
+Leaked peaks sit at +31.2500 kHz in odd channels and -93.7500 in even ones =
+`((656.25 - k*125 + 125) mod 250) - 125` exactly. Pure aliased stopband leakage.
+
+### ⚠️ THE -31 dB IS NOT THE FILTER DESIGN -- AND IS NOT YET EXPLAINED
+
+The **float** prototype achieves **-290 to -340 dB** stopband (root-raised-erf,
+K=22.086093, 512 taps; -290.77 dB at 0.75x spacing, -334.06 dB at 1.25x). So the
+~-31 dB measured floor is an **implementation or configuration limit, not a
+design limit**. Do not quote -31 dB as "the channelizer's rejection" without
+this caveat.
+
+**Ruled out by arithmetic:**
+- coefficient quantisation -- q(25,24) over 512 taps predicts about **-128 dB**
+- 16-bit output quantisation -- predicts far below -31 dB
+
+**Leading candidates, untested:**
+- the PFB output truncation at `PFB_MSB` (39 vs the library default 40)
+- the BFP `exp_shifter` stage / `avg_len`
+- a tap ordering mismatch between `gen_tap_vec()` and `mem_ctrl`'s address map
+  (a *subtle* one -- a gross error is excluded, since frequency mapping is
+  bin-exact and all 12 tones land correctly)
+
+**Next experiments, cheapest first:** regenerate with `desired_msb=40` and
+re-measure; sweep `avg_len`; try a tone at exactly a channel centre (offset 0)
+to separate skirt from in-band effects.
+
+### 🔑 BFP MAKES ABSOLUTE AMPLITUDE UNMEASURABLE ON HARDWARE
+
+Feeding the identical tone **18.06 dB lower** produced an output whose signal
+channel RMS was **8168.4 vs 8168.3 -- unchanged to 0.01 dB**, and every
+channel's dBc figure moved by <= 0.01 dB. The BFP stage auto-normalises the
+mantissa and puts the scale in the block exponent, which lives in `tuser` --
+**left unconnected at `noc_block_channelizer.v:342`.**
+
+Consequences:
+1. **Hardware output carries NO absolute amplitude information.** Any
+   measurement of true signal level, gain, or dynamic range is impossible until
+   `m_axis_tuser` is wired through to the host.
+2. **Ratios between channels remain valid**, because all 16 channels share one
+   block exponent per FFT frame. That is why the isolation figures above stand.
+3. An additive-vs-multiplicative leakage test **cannot be done** this way -- BFP
+   normalises the amplitude change away. (I attempted it; the premise was
+   invalid.)
+
+### 📌 CORRECTION TO AN EARLIER RECORD
+
+"`K` is optimised per-M by `LPFilter`, NOT the hardcoded 22.086" is **wrong for
+the actual tap path**. `channelizer.py:149-161`:
+```python
+def gen_float_taps(self, gen_2X, K=None):
+    if K is None:
+        if gen_2X: self.K = 22.086093     # hardcoded
+        else:      self.K = 30.794
+```
+The per-M optimiser is `gen_fil_params()`, a separate table-building utility that
+`gen_taps()` never calls. Generated K for M=16 = **22.086093**.
+Separately, the FPGA's `RB_FIL_K` reads **10.706550**, which matches neither and
+is still unexplained -- it does not affect our taps, since we overwrite the ROM.
+
+### ✅ STAGE 3 COMPLETE -- host-fed loopback, `host -> pfbchannelizer_0 -> host`
+
+Tool: `stage3_loopback.cpp` + `validate_stage3.py` + `compare_hw_sim.py`.
+Stimulus = the exact Phase 0 file `sig_ch6_tb.bin` (262,144 samples).
+
+**STRUCTURAL -- clean:**
+```
+input samples sent      262,144
+output records received  524,160     (128 short = tail awaiting tlast, 128 < 352)
+ratio out/in             1.9995      (expect 2.0000, M/2 oversampled)
+records / 16            32,760.0000  exact -> whole 16-channel frames
+rx errors                0
+```
+
+**FREQUENCY MAPPING -- BIN-EXACT against falsifiable predictions.**
+Predictions come from the *input* spectrum, not fitted. Bin width 30.52 Hz:
+
+| input tone (abs) | predicted chan | predicted offset | HW measured | error |
+|---|---|---|---|---|
+| +656.2500 kHz | ch5 | +31.2500 | +31.2500 | 0.0 Hz |
+| -718.7500 kHz | ch10 | +31.2500 | +31.2500 | 0.0 Hz |
+| -468.7500 kHz | ch12 | +31.2500 | +31.2500 | 0.0 Hz |
+| **+333.4961 kHz** | **ch3** | **-41.5039** | **-41.5039** | **0.0 Hz** |
+| **+291.2598 kHz** | **ch2** | **+41.2598** | **+41.2598** | **0.0 Hz** |
+
+The last two matter most: -41.5039 and +41.2598 kHz are **off-grid** values from
+real off-air signal in the 446 MHz capture, not designed tones. Hitting them
+bin-exactly cannot be luck.
+
+**HW vs SIM -- 14 of 16 channels agree bin-exactly on peak position (delta 0.0 Hz).**
+The 2 that differ (ch7, ch8) have **no dominant peak** -- top-two margin 1.03 dB
+(sim ch7) and 1.44 dB (hw ch8) -- and both contain the same peak set in a
+different order. An argmax comparison there is meaningless. They are the two
+weakest channels, i.e. the ones polluted because M=16 taps are still not loaded.
+
+De-interleave phase = **0**, confirmed two independent ways: best match to sim
+(6.1 kHz mean error vs 34.8 kHz for the runner-up) and packet arithmetic
+(352 = 16x22, so every packet starts on a frame boundary).
+
+### ⚠️ NOT BIT-EXACT -- and this bears on the FFT open question
+
+Config was matched to the TB: `fft_size=16`, `avg_len=128`, identical 64-word
+mask. Only `payload_length` differed (352 vs 1000, forced by the MTU -- see
+below), and that sets packet boundaries only; `count_cycle` passes tdata through
+untouched. Yet no 64-record window of hardware output appears anywhere in the
+sim stream.
+
+Amplitude, hardware relative to sim (sim restricted to its exp=0 records):
+
+| channel group | hw vs sim |
+|---|---|
+| tone-dominated (2,3,5,10,12) | **-1.4 to -2.0 dB** |
+| mid (0,1,4,6,11,13,14,15) | -2.5 to -4.4 dB |
+| leakage-dominated (7,8,9) | **-8.2 to -8.8 dB** |
+
+The deficit grows as the channel gets weaker => **the hardware has a lower
+low-level/rounding floor than the sim**, while agreeing closely where a real
+tone dominates. That is the signature of the documented FFT-core difference:
+the sim ran HemP's hardwired `xfft_16` plus the tuser remap, hardware runs the
+pristine runtime-configurable 2048-point `xfft` at `nfft=16`.
+
+**So the open question is now partly answered: at M=16 the two are equivalent in
+channelization (bin-exact frequency mapping) but NOT at bit level.**
+
+### 🔑 FOUR NEW HARDWARE FACTS (all cost real debugging time)
+
+1. **THE CHANNEL MASK MUST BE LOADED OR NOTHING MOVES.** `downselect_2048.v:62`
+   `assign s_axis_tready = ~almost_full & load_done_d1;` -- until a beat arrives
+   with tlast (which sets `load_done`, lines 117-119) the downselect holds
+   tready LOW and backpressures all the way to the input. Symptom: TX wedges
+   after ~13 packets, RX gets zero records, **no error message**.
+   Load 63 words to `SR_MASK_RELOAD` (133), the 64th to `SR_MASK_RELOAD_LAST`
+   (134). `select_addr` 0 fills `select_reg[31:0]`, so **bit n = channel n**.
+2. **`payload_length` MTU TRAP.** `count_cycle_cw16_65` gets
+   `cnt_limit = payload_length-1` and counts **RECORDS**, but `cvita_hdr_encoder`
+   uses the same register as a **BYTE** count. With `RESIZE_OUTPUT_PACKET=0`
+   `chdr_framer` fills in the real length from tlast, so the actual packet is
+   **4*PL + 8 bytes**. The TB's `PL=1000` gives 4008 bytes against a **1472-byte
+   max frame** -- nothing can traverse the link. Constraint **4*PL+8 <= 1472
+   => PL <= 366**. Use **352 = 16x22** so packets are whole 16-channel frames.
+3. **C7 IS NOT A BLOCKER FOR C++.** The missing XML `setreg` only blocks
+   *name-based* access. `sr_write(130, 128)` by numeric address works --
+   verified, wrote 128 and read back 128. The RTL `axi_setting_reg` listens on
+   raw `set_addr==130` regardless of the XML.
+4. **ORDER MATTERS: configure BEFORE loading the mask.** Changing `fft_size` or
+   `payload_length` triggers `reset_cnt = RESET_HIGH_CNT` at `chan_top:265`,
+   which pulses `reset_int` and resets `downselect_2048`, clearing `load_done`.
+   Write fft_size/pkt_size/avg_len first, then the mask.
+
+### 📌 CORRECTION TO AN EARLIER RECORD
+
+The note "50% of records carried exp=16 with 330x different mantissa scale" does
+not hold for `chan_results_ch6.bin`. Measured: exp=0 on **98.22%** (392,256 of
+399,360), exp=16 on **1.78%** (7,104), mantissa scale ratio **58.9x**, and no
+other exponent value. The field is still corrupt -- a 16-point FFT can only
+produce block exponents 0..4 -- but the proportions were wrong.
+
+### ✅ STAGE 1 + STAGE 2 COMPLETE ON THE REAL 2942
+
+**The bitstream was already loaded** (from a prior session). Confirmed on the board:
+```
+FW Version    : 6.0
+FPGA Version  : 36.0            <- 0x24, UHD 3.15 era, NOT the 0x26 stock 4.1 image
+FPGA git hash : 9647d3c-dirty   <- "-dirty" = locally modified tree = OUR build
+RFNoC blocks  : DmaFIFO_0, Radio_0, Radio_1, pfbchannelizer_0
+```
+`pfbchannelizer_0` enumerates => NOC_ID `F2A3373CFBFB4BFA` matched the XML. **No flashing needed.**
+
+**STAGE 2 -- control path proven end to end, 9/9 PASS, reproduced twice.**
+Tool: `chan_regs.cpp` (168 lines, C++ against libuhd 3.15). Read the DSP core's
+hard-wired constants over Ethernet -- values that exist nowhere but inside the Verilog:
+
+| register | addr | read | expect |
+|---|---|---|---|
+| RB_NUM_TAPS | 128 | 65536 | 65536 |
+| RB_FFT_MAX | 137 | 2048 | 2048 |
+| RB_PFB_MSB | 138 | 39 | 39 |
+| RB_FIL_K | 139 | 179626102 | 179626102 (= 10.706550 in u(32,24)) |
+| RB_FIL_OFFSET | 140 | 8357151 | 8357151 (= 0.498125 in u(32,24)) |
+| unmapped | 200 | `0BADC0DE0BADC0DE` | RTL `default` arm |
+
+Write round trip: `sr_write(SR_FFT_SIZE=129, 16)` -> reads back 16. **PASS.**
+Chain proven: host -> Ethernet -> crossbar -> noc_shell -> `set_stb` -> `axi_setting_reg` -> RTL.
+
+### ⚠️ THREE NEW FINDINGS FROM HARDWARE
+
+1. **The block boots as a 1:128 channelizer, not 1:16.** The shipped XML
+   `share/uhd/rfnoc/blocks/pfb_channelizer_m2.xml` has `<arg>fft_size` default
+   **128** and `pkt_size` default **255**, applied by UHD at every block init.
+   Proven non-persistent: run `chan_regs` twice, "before write" reads 128 both times.
+   **Every host program MUST write fft_size=16 explicitly.** RTL `at_reset(767)` for
+   SR_PKT_SIZE never survives init.
+2. **C7 CONFIRMED ON DISK.** That XML has `readback RB_AVG_LEN` (130) but **no
+   `setreg`** for SR_AVG_LEN. Host genuinely cannot write `avg_len`; it reads 0.
+3. **`NUM_CE = 1` -- the image has NO DDC and NO DUC.** `rfnoc_ce_auto_inst_x310.v`
+   instantiates only `noc_block_channelizer`. Because we invoked
+   `uhd_image_builder.py channelizer`, it *replaced* the default block set.
+   Radio_0/1 and DmaFIFO_0 are X310 top-level fixtures, not CEs.
+   **Consequence: the radio runs at 200 MS/s with no way to decimate to 2 MS/s.**
+   Channelizer ceiling from Phase 0 is 66.67 MS/s in / 133.33 M records/s out
+   (533 MB/s), vs ~110 MB/s on 1 GigE. Live RF through the radio is impossible
+   in this image.
+
+### GOTCHA THAT COST 40 MINUTES TODAY
+
+`uhd_find_devices` printed **"No UHD Devices Found"** while the board answered
+pings and PEEK32 perfectly. Cause: a leftover `phase0_txrx_capture.py` (PID 13883,
+rfnoc3 env, running 1h53m) held the claim, renewing `CLAIM_STATUS` once a second.
+UHD 3.15's `x300_find_with_addr` hits
+`if (mb_eeprom.size() == 0 or claimed(zpu_ctrl)) continue;` and drops the device
+**with no error message at all**.
+
+Diagnosis by direct PEEK32 of ZPU shared memory (base `0x6000`), which works
+regardless of claim state:
+```
+0x6014 CLAIM_STATUS   1 pinned  -> 0 after kill
+0x6018 CLAIM_TIME     +1/s      -> frozen after kill (it was the HOST renewing)
+0x601C CLAIM_SRC      0xD5347353 (foreign process hash)
+0xA018 FPGA compat    0x00240000
+0xA028 git hash       0xF9647D3C
+```
+**If discovery ever silently fails again, read 0x6014 first.** Also note
+`phase0_txrx_capture.py` uses the classic `uhd.usrp_source` API, which builds the
+default radio chain and **cannot see the channelizer** -- it was never going
+through the block.
+
+### ✅ THE IMAGE EXISTS
+
+```
+fpga-uhd-3.15/usrp3/top/x300/build/
+    usrp_x310_fpga_RFNOC_HG.bit      15,878,032   <- do NOT flash this (see C9)
+    usrp_x310_fpga_RFNOC_HG.bin      15,877,916   <- FLASH THIS ONE
+    usrp_x310_fpga_RFNOC_HG.lvbitx   21,470,957
+    usrp_x310_fpga_RFNOC_HG.bin      15,877,916
+    usrp_x310_fpga_RFNOC_HG.rpt          88,281
+```
+Build time **1h 36m** (13:21 -> 14:57). `Build DONE ... X310_RFNOC_HG`.
+
+**POST-ROUTE TIMING — PASSES:**
+```
+WNS   +0.016 ns   TNS 0.000   0 failing / 386,632 endpoints   (setup)
+WHS   +0.003 ns   THS 0.000   0 failing / 386,135             (hold)
+WPWS  +0.001 ns   TPWS 0.000  0 failing / 142,782             (pulse width)
+"All user specified timing constraints are met."
+```
+Margin is thin (16 ps) but every endpoint passes. Safe to load.
+
+**POST-ROUTE RESOURCES — the real baseline, first ever measured:**
+
+| | whole X310 | of device |
+|---|---|---|
+| Slice LUTs | 86,939 | 34.20% |
+| Slice Registers | 124,242 | 24.44% |
+| **Block RAM Tile** | **665.5** | **83.71%** |
+| DSP48E1 | 226 | 14.68% |
+
+Channelizer alone: `inst_channelizer` LUT 9,371 / FF 23,392 / **RAMB36 356** / RAMB18 54 / DSP48 107.
+`channelizer_top` (chan_top_2x_2048M): LUT 6,766 / FF 18,210 / RAMB36 348 / DSP48 107.
+
+**356 of 795 RAMB36 = 44.8% of the chip for a 1:16 channelizer** — the 2048-max over-provisioning, now measured. It is why the design sits at 84% BRAM.
+
+**Corrections to old records:**
+- Old "RAMB36 43.5%" was **approximately right** (real 44.8%) — my earlier claim that it was fiction was too strong; it was unsupported by any report on disk, but the number itself was sound.
+- Old "WNS +0.354 ns" was **wrong**. Real WNS is **+0.016 ns**, 20x tighter. Do not plan on having margin.
+
+### FIVE FAILURES HIT AND FIXED — none in the DSP core
+
+| Failure | Cause | Fix |
+|---|---|---|
+| `[GEN_RFNOC_INST ERROR] No blocks specified!` | `-I` is `nargs='+'` (uhd_image_builder.py:94) and swallowed the positional | block name FIRST: `uhd_image_builder.py channelizer -d x310 ...` |
+| `xfft` IP locked, `synth_design failed` | `.xci` customised with Vivado **2017.4**; `viv_generate_ip.tcl` has no `upgrade_ip` | explicit `upgrade_ip` 9.0 -> 9.1; all 8 config params preserved, part corrected 325t -> 410t |
+| HLS `bad lexical cast ... core_revision 2609040941` | **Vivado HLS date overflow**: YYMMDDHHMM > 2^31. Breaks ALL Vivado HLS from 1 Jan 2022 onward. Almost certainly why UHD 4.4+ pins `2021.1_AR76780` | dropped `addsub_hls` + `noc_block_addsub.v` (unused by this design) from `Makefile.x300.inc:94` and `lib/rfnoc/Makefile.srcs` |
+| `ERROR: [Synth 8-439] module 'xfft_16' not found` | `chan_top` had been modified for the Phase 0 sim to use a 16-pt FFT + a hand-written tuser remap. Neither `xfft_16` nor pristine's `xfft_2048` matches the real IP module name, which is **`xfft`** | restored pristine `chan_top`, renamed instantiation to `xfft` |
+| n/a | (my `pkill` pattern matched its own shell) | use explicit PIDs |
+
+**The channelizer RTL compiled against the stock UHD 3.15 `noc_shell` with zero changes** — the premise of Path A, now proven in a real build, not just by port-diff.
+
+### ⚠️ TWO CONSEQUENCES OF THE chan_top REVERT
+
+1. **The BFP exponent bug is gone.** The removed remap contained `assign fft_tuser[20:16] = fft_tuser_raw[8:4];` — the line that produced the impossible `{0,16}` exponents. The 2048-pt IP's 24-bit tuser now connects directly (`XK_INDEX[10:0]`, `BLK_EXP[20:16]`). **On hardware expect exponents in 0-4. If so, that confirms the diagnosis.**
+2. **Hardware != Phase 0 sim.** Hardware runs a runtime-configurable 2048-pt FFT set to `fft_size=16`; Phase 0 simulated a hardwired 16-pt FFT. Should be equivalent at M=16 — **not proven**.
+3. **`commutator_sim` will now break** — it references its own `xfft_16` IP. HemP's version preserved at `theseus_pre_phase1_backup_20260904/chan_top_2x_HemP_xfft16_version.v`.
+
+### BUILD RECIPE (repeatable)
+
+`/home/avgarde/MyAV/run_phase1_build.sh` — argument order and `-d x310` rationale are commented in the file.
+```bash
+cd fpga-uhd-3.15/usrp3/top/x300 && source ./setupenv.sh --vivado-path=/home/avgarde/xilinx_shim/Vivado
+cd ../../tools/scripts && python3 ./uhd_image_builder.py channelizer -d x310 -t X310_RFNOC_HG -I <theseus>/fpga-rfnoc/m2_channelizer
+```
+`-d x310` maps to directory `x300` AND defaults the target to `X310_RFNOC_HG` (xc7k410t). `-d x300` would default to `X300_RFNOC_HG` = **xc7k325t, wrong chip**.
+
+### NEXT: chase the isolation gap, then STAGE 5 (DDC rebuild for live RF)
+
+Stage 4 is done. Two threads now: explain the -31 dB vs -290 dB gap (cheap,
+loopback only, see the candidate list above), and the DDC rebuild for live RF.
+
+| # | Stage | Why |
+|---|---|---|
+| 3 | **`host -> pfbchannelizer_0 -> host`.** Feed the exact Phase 0 stimulus `sig_ch6_tb.bin`, capture output, compare against the simulated `chan_results_ch6.bin`. | Host sets the rate, so no overflow is possible. A bit-exact match would also **close the open question** of whether the runtime-configurable 2048-pt FFT at `fft_size=16` equals the hardwired 16-pt FFT the sim used. Compare `tdata[31:0]` only -- `m_axis_tuser` is unconnected at `noc_block_channelizer.v:342`, so hardware carries no channel index or BFP exponent. De-interleave by position. |
+| 4 | **Load M=16 taps** through `SR_RELOAD` (131) / `SR_RELOAD_LAST` (132), re-run stage 3, measure isolation. | Still the only real functional gap. Until this is done, empty channels sit at -6..-15 dB and **no isolation figure is quotable.** Doable entirely in loopback, no RF. |
+| 5 | **Rebuild with a DDC** (`uhd_image_builder.py ddc channelizer ...`) for live-RF end to end. | 1h36m build. Risk: BRAM already 83.71%, WNS only +0.016 ns. Defer until 3 and 4 pass. |
+
+⚠️ X300 FPGA compat: **0x24 for UHD 3.15**, 0x26 for UHD 4.1. The loaded image is
+3.15 — the conda `sdr_env` (4.1) will REJECT it, and vice versa. Never mix envs.
+⚠️ UHD 3.15's Python API has **no** `rfnoc` (`hasattr(uhd,'rfnoc')` is False), and
+gr-uhd 3.8 exposes no RFNoC blocks. gr-ettus/gr-theseus are not installed.
+**All RFNoC host work is C++ against libuhd 3.15.** Build line:
+```
+g++ -std=c++14 x.cpp -o x -I$CONDA_PREFIX/include -L$CONDA_PREFIX/lib -luhd -Wl,-rpath,$CONDA_PREFIX/lib
+```
+
+---
+
+## Earlier Phase 1 milestones (2026-09-04)
+
+### ✅ LICENCE GATE PASSED — the biggest Phase 1 risk is retired
+
+Vivado **2018.3 installed** at `/tools/Xilinx/Vivado/2018.3` (17 GB), runs (`Vivado v2018.3, SW Build 2405991`).
+Trivial `xc7k410tffg900-2` synthesis run under it:
+```
+INFO: [Common 17-349] Got license for feature 'Synthesis' and/or device 'xc7k410t'
+Synthesis finished with 0 errors, 0 critical warnings and 0 warnings.
+```
+**The Enterprise eval licence works with 2018.3 on the 410T.** No Docker fallback needed.
+
+**Bonus — an open question closed:** the checkout succeeded while `enp0s25` was **DOWN**. FlexLM does enumerate a down interface's MAC, so the licence does not require the link to be up. (The link is still required for the USRP itself.)
+
+### ✅ SOLVED — 2018.3 was missing its environment scripts; fixed with a no-root shim
+
+`/tools/Xilinx/Vivado/2018.3/` has **no `settings64.sh` and no `.settings64-Vivado.sh`** (2022.2 has both). The install is otherwise complete — all content dirs present, binary runs, both Synthesis and Implementation licences check out.
+
+This **would** have broken the UHD build: `usrp3/tools/scripts/setupenv_base.sh` **line 187 executes `$VIVADO_PATH/settings64.sh`** unconditionally, after only checking `$VIVADO_PATH/bin` is a directory (lines 174-175). So the existence check passes and the build then dies.
+
+`/tools` is root-owned and sudo needs a password, so instead of patching the install there is a **shim directory owned by the user**:
+
+```
+/home/avgarde/xilinx_shim/Vivado/2018.3/
+    bin, common, data, doc, lib, lnx64, scripts, tps, ...   -> symlinks to /tools/Xilinx/Vivado/2018.3/*
+    settings64.sh            <- real file, ours
+    .settings64-Vivado.sh    <- real file, ours (exports XILINX_VIVADO + PATH to the REAL install)
+```
+
+**Use it by pointing UHD's setupenv at the shim as the Vivado BASE path:**
+```bash
+source ./setupenv.sh --vivado-path=/home/avgarde/xilinx_shim/Vivado
+# setupenv then forms VIVADO_PATH = <that>/2018.3 and finds settings64.sh
+```
+or directly: `source /home/avgarde/xilinx_shim/Vivado/2018.3/settings64.sh`
+
+**Verified (2026-09-04), four checks:**
+1. `XILINX_VIVADO=/tools/Xilinx/Vivado/2018.3`, `which vivado` -> the real binary
+2. `vivado -version` runs: `Vivado v2018.3 (64-bit) SW Build 2405991`
+3. setupenv's exact logic reproduced — line 174 existence OK, line 187 source OK, line 191 hidden-variant OK
+4. **Licence still checks out through the shim**: `Got license for feature 'Synthesis' and/or device 'xc7k410t'`, synthesis 0 errors
+
+If root ever becomes available the same two files can be dropped into `/tools/Xilinx/Vivado/2018.3/` and the shim deleted — but it is not necessary.
+
+### Disk — 113 G free
+
+Freed 20 G by deleting `/home/avgarde/vivado_installer_2018_3` (the extracted installer, redundant once 2018.3 was verified working). 439 G total, 304 G used, **113 G free**.
+
+Still available if needed, in order of value:
+- `~/Downloads/Xilinx_Vivado_SDK_2018.3_1207_2324.tar.gz` — **19 G**, no root. Deliberately kept: re-downloading is slow and it is the only way to add components later. Delete after the first successful build.
+- `/tools/Xilinx/SDK` — **6.8 G**, needs root. Embedded-software tool, not used for FPGA image builds.
+- Vivado 2022.2 trim — **~115 G installed**, needs root + the GUI installer (`/tools/Xilinx/.xinstall/Vivado_2022.2/xsetup`, Add/Remove Devices, drop UltraScale/UltraScale+/RFSoC/Versal). Could return 40-60 G.
+
+113 G is comfortably enough for a full X310 build; none of the above is required.
+
+🔑 **`~/Downloads/theseus-cores-master.zip` (1.1 M) is the pristine source for correction C3.** The earlier note that "no backup of `xfft.xci` exists on disk" is superseded — the original download is right there. **Do not delete it.**
+
+---
+
+## HARDWARE — CONFIRMED (probe, 2026-09-02)
+
+| | |
+|---|---|
+| Board | **USRP-2942** — settled. 2 TX + 2 RX frontends; the 2945 is 4-channel RX-only, so 2 working TX rules it out. EEPROM `product: 30818` (0x7862) not decodable without NI's map. |
+| Serial | **326CEFE** (2026-09-08: HemP swapped to a DIFFERENT 2942. Old unit was 326CF9A). IP 192.168.10.2 |
+| Daughterboards | 2x SBX v5 (TX 0x0068 / RX 0x0069), serials **3258C9C** (A), **32529DA** (B), 400-4400 MHz, RX antennas TX/RX RX2 CAL, PGA0 0-31.5 dB. Re-probed on the new unit 2026-09-08. |
+| Loaded FPGA | stock UHD 4.1 X310_RFNOC_HG, **compat 38.0**, git 26793b8. DDCx2, DUCx2, Radiox2, Replay. No channelizer. |
+| Gains | TX 0–31.5 dB (PGA0). RX 0–31.5 PGA0, **0–37.5 aggregate** (extra 6 dB is ADC-digital — keep ≤31.5 to stay analogue) |
+| Antennas | TX: `TX/RX`, `CAL`. RX: `TX/RX`, `RX2`, `CAL`. Subdev `A:0 B:0` both directions |
+| Rate | MCR 200 MHz fixed. 2 MS/s = exact decim/interp 100. 1GigE practical ceiling ~20–25 MS/s (frame size 1472, no jumbo) |
+
+Network: `enp0s25` = 192.168.10.1/24. **Its MAC `d4:c9:ef:51:72:c9` is the Xilinx licence HOSTID — never disable, replace, or MAC-spoof it.**
+
+## HOST — CONFIRMED
+
+Ubuntu **22.04.5**, kernel 6.8.0-138, 15 GiB RAM + 2 GiB swap, **113 G free of 439 G** (single fs).
+Vivado **2022.2** (115 G) and **2018.3** (17 G), both at `/tools/Xilinx/Vivado/`. 2018.3 is the Phase 1 tool; use it via the shim at `~/xilinx_shim/Vivado`.
+UHD 4.1.0.5 + GNU Radio 3.10.1.1 **only in conda env `sdr_env`**. Always `conda activate sdr_env`.
+
+**Xilinx licence** (`~/.Xilinx/Xilinx.lic`): 60-day node-locked eval, Enterprise tier, **expires 18-Oct-2026**. Covers XC7K410T (only WebPACK excludes it). **PROVEN 2026-09-04**: both `Synthesis` and `Implementation` features check out under Vivado 2018.3 for `xc7k410tffg900-2`; a trivial design synthesised, placed and routed with 0 errors. FlexLM enumerates the HOSTID MAC even with `enp0s25` DOWN, so the link is not a licensing prerequisite.
+
+⚠️ **`sudo` requires a password that Claude Code does not have.** Anything under `/tools` or needing root (swapfile, SDK removal, 2022.2 trim) must be run by HemP. Everything else has been worked around without root — see the shim above.
+
+---
+
+## PHASE 0 — COMPLETE (what is proven)
+
+Simulated on real over-the-air captured RF (446 MHz, 2 MS/s, tones at +0.25 x channel spacing).
+
+**PROVEN:**
+- **Channel mapping correct.** Tones land in the designed channels — verified on three independent capture sets (ch 3/6/10/13, then 2/12, then 2/10/12).
+- **Frequency translation correct.** Every tone appears at exactly **+31.2500 kHz** in its own channel's baseband, bin-exact (15.26 Hz resolution). This is the strongest single result: a falsifiable prediction derived from `per-channel rate = 2*fs/M = 250 kS/s`, met with zero error.
+- **Amplitude fidelity.** Output tone spread tracks input spread to within 0.59 dB.
+- **Output format bit-exact.** 100.0000% round-robin, reserved bits [63:57] zero in every record, `eob_tag` exactly once per frame on ch15.
+- Pipeline: 218 cycles / 1090 ns @ 200 MHz. Output rate = **133.33 records/us** (= f_clk x flow_ctrl duty 2/3); `records = floor((T_run - 90us) x 133.33 / 1024) x 1024`. Verified: 600us -> 67,584 exactly.
+
+**NOT PROVEN — do not quote an isolation/rejection figure:**
+1. Every capture so far has been badly under-levelled: 5.9%, 3.3%, 11.66% of ADC full scale. Target is 50–60%. Below that you measure the ADC floor, not the filter.
+2. **The design runs its default 2048-channel prototype filter.** `NUM_TAPS = 65536` (2048 phases x 32 taps) and the TB ties `s_axis_reload_tvalid` to `1'b0`, so M=16 taps are never loaded. Empty channels sit at −6 to −15 dB instead of −60 to −100 dB.
+
+## OPEN TECHNICAL ITEMS (carried into Phase 1)
+
+- **M=16 taps.** `shared_tools/python/` DOES exist (sibling of the model's `python/` dir). Chain is `tap_equation` -> `gen_fixed_filter` -> `gen_tap_vec` -> `gen_tap_file`, producing 65,536 big-endian int32 words as 32 taps x 2048 phases, phases >= M zero-padded — matching the RTL map (`addr[15:11]`=tap, `addr[10:0]`=phase). `K` is optimised per-M by `LPFilter`, NOT the hardcoded 22.086.
+- **BFP exponent field is suspect.** `tuser[20:16]` only ever reads {0, 16}, never 1–4 as a 16-point FFT should. `chan_top:138` takes `fft_tuser_raw[8:4]`, but with `C_M_AXIS_DATA_TUSER_WIDTH=16` and `xk_index=true` Xilinx byte-aligns XK_INDEX into `[7:0]`, putting BLK_EXP at `[12:8]`. `[8:4]` would capture `{BLK_EXP[0], 4'b0}` = exactly 0 or 16. **Inferred, not read from PG109 — verify before changing RTL.**
+- **No valid synthesis baseline.** Every `.rpt` on disk shows 0 BRAM, 3 DSP, `WNS = NA` — the core was pruned from both builds. HANDOFF's old "43.5% RAMB36 / WNS +0.354 ns" is unsupported.
+- FFT config word: **`16'h0004` is CORRECT**, `16'h0104` is wrong. `chan_top:181` is `{11'd0, nfft}` with `nfft=5'b00100`. Open question CLOSED.
+- `pfbchan_block_ctrl_impl.cpp` is in **`gr-theseus/lib/`** (488 lines), NOT `uhd-theseus/lib/`. Open question CLOSED.
+
+---
+
+## PHASE 1 DECISION (2026-09-03) — Path A1, Vivado 2018.3
+
+**Go RFNoC 3 with the STOCK `EttusResearch/fpga` `UHD-3.15.LTS` tree and Vivado 2018.3.**
+**Do NOT use the theseus-cores fork. Do NOT use Vivado 2017.4.**
+
+### Vivado: no alternative exists
+
+No UHD release has ever pinned 2022.2. Verified at every tag to master:
+`3.13-3.14 -> 2017.4 | 3.15 -> 2018.3 | 4.0-4.2 -> 2019.1 | 4.3-4.11rc3 + master -> 2021.1 (+AR76780)`
+High-water mark is 2021.1, frozen since 4.3, identical across all six device trees. **A second Vivado install is unavoidable — but it costs the same on Path A (2018.3) and Path B (2019.1), so the toolchain does not decide anything.**
+
+Forcing 2022.2 fails at the IP: `viv_generate_ip.tcl` has **no `upgrade_ip` in its path**, and the X310 needs `axi_intercon_2x64_128_bd` (a block design) and `ddr3_32bit` (MIG). No reported success anywhere.
+
+### Why 2018.3 and not 2017.4
+
+2017.4 means the theseus fork, and the fork is **incompatible with a UHD 3.15 host**: its `noc_shell.v` declares `MAJOR_COMPAT_NUM = 5`, UHD-3.15.LTS declares **6**, and `compat_check.cpp` throws unconditionally on a major mismatch — **after a multi-hour build**. It would force UHD 3.13/3.14 + GNU Radio 3.7 + Python 2 on Ubuntu 22.04.
+
+The fork exists for exactly one commit (`9418836fc7`, ~10 lines, Apr 2019) and **that patch is already upstream in a better form** — stock 3.15's `uhd_image_builder.py` has the Case 3 logic verbatim, and fixed a fallback bug the fork left in.
+
+Self-consistent chain, every link primary-sourced:
+```
+conda-forge gnuradio-uhd 3.8.5.0 pins uhd >=3.15.0,<3.15.1
+  -> host UHD 3.15 -> expects noc_shell compat MAJOR 6
+    -> FPGA tree must be UHD-3.15.LTS -> Vivado 2018.3
+      -> no VIVADO_VER_FULL, so no AR patch hunt
+```
+
+### GATE PASSED (2026-09-03) — the wrapper survives the 3.14 -> 3.15 jump
+
+The compat 5->6 bump was a protocol version bump, **not an interface change**:
+- `noc_shell`: **43 ports, byte-identical** between UHD-3.14 and UHD-3.15.LTS. All 16 ports the wrapper connects exist.
+- `axi_wrapper`: all 24 ports the wrapper connects exist in 3.15. `SIMPLE_MODE` and `RESIZE_OUTPUT_PACKET` both still present.
+
+**So `noc_block_channelizer.v` should compile against stock 3.15 unmodified. "Zero RTL changes" holds.**
+
+### CORRECTIONS — apply BEFORE the first build (each costs a 4–8 h build cycle if missed)
+
+| # | Fix |
+|---|---|
+| **C1** | **`-t X310_RFNOC_HG`, NOT `X300_RFNOC_HG`.** `PRODUCT_ID_MAP["X300"]=xc7k325t`, `["X310"]=xc7k410t`. The theseus README and the old HANDOFF both named the target that builds for the **wrong FPGA**. (`-d x300` stays correct — it selects the directory.) |
+| **C2** | `fpga-rfnoc/m2_channelizer/Makefile.inc` line 52: `chan_top_2X_...` -> `chan_top_2x_...`. 31 of 32 sources resolve; only this one, purely on case. Unresolved-module error on ext4. **VERIFIED on disk.** |
+| **C3** | **Revert `fpga-src/axi_m2_channelizer/ip/xfft/xfft.xci`** — touched by the 2022.2 OOC runs; Vivado is forward-compatible only. **No backup exists on disk** — get the pristine copy from the original theseus-cores zip BEFORE deleting generated products. |
+| **C4** | Point `-I` at `m2_channelizer` **in situ** — `Makefile.inc` computes `$(OOT_DIR)/../../fpga-src/axi_m2_channelizer`, walking up two levels. |
+| **C5** | Invoke as `python3 ./uhd_image_builder.py` — shebang is `#!/usr/bin/env python`, absent on 22.04. |
+| **C6** | Keep `rfnoc_stubs.v` OUT (it is correctly not in `Makefile.inc`). If pulled in it silently shadows `noc_shell`/`axi_wrapper` -> an image that synthesises, loads, enumerates, and **moves no data**. |
+| **C7** | `SR_AVG_LEN` (addr 130) exists in RTL but **has no setreg in the block XML** — host can never program the BFP averaging length. 4 lines of XML + one `sr_write`, no RTL change. **First suspect if hardware BFP differs from sim.** |
+| **C8** | Cosmetic: GRC `fpga_module_name` = `noc_block_pfbchan`, actual module = `noc_block_channelizer`. |
+
+### SKIP GNU RADIO 3.8 FOR FIRST LIGHT
+
+The old plan budgeted for building UHD 3.15 + GR 3.8 + gr-theseus from source. Almost none of that is needed:
+```
+conda create -n rfnoc3 -c conda-forge gnuradio=3.8.5.0 uhd=3.15.0.0    # pin cmake<4
+```
+**Both are prebuilt on conda-forge for linux-64.** The only thing living solely in gr-theseus is the tap maths — port `tap_equation()` + `gen_fixed_filter()` to a standalone Python script (~350 lines of pure arithmetic, cross-checkable against the Phase 0 golden model).
+
+⚠️ **X300 FPGA compat major is 0x24 for UHD 3.15 and 0x26 for UHD 4.1.** Existing images will be rejected by a 3.15 host; your custom bitstream will be rejected by the conda 4.1 host. Separate conda envs, separate `UHD_IMAGES_DIR`, **never `conda activate` one on top of the other, never use `LD_LIBRARY_PATH`.** Both libuhd variants in one process = two incompatible `uhd::rfnoc` namespaces + two boost ABIs = segfault or silent corruption.
+
+### EXECUTION ORDER — cheapest gate first
+
+| # | Step | Status |
+|---|---|---|
+| 1 | Free disk (2022.2 Add/Remove Devices: drop UltraScale/RFSoC/Versal, keep 7-series) | ⬜ skipped — 94 G free, workable; do it if tight |
+| 2 | `sudo apt install libncursesw5` | ⬜ verify |
+| 3 | Install **Vivado 2018.3**, 7-series only | ✅ **DONE** 2026-09-04, 17 GB |
+| 4 | **GATE** — force a licence checkout with a trivial `xc7k410t` synth | ✅ **PASSED** 2026-09-04 |
+| 4b | Missing `settings64.sh` / `.settings64-Vivado.sh` -> user-owned shim at `~/xilinx_shim/Vivado/2018.3` | ✅ **DONE + VERIFIED** 2026-09-04 |
+| 5 | Apply C1–C6 | ⬜ next |
+| 6 | Add a 32 G swapfile (insurance for full-410T P&R on 15 GiB) | ⬜ **needs root — the only remaining sudo item.** Optional insurance, not a blocker |
+| 7 | `git clone -b UHD-3.15.LTS https://github.com/EttusResearch/fpga.git` | ⬜ |
+| 8 | Build from `usrp3/tools/scripts`, expect 4–8 h. **Check WNS in the `.rpt` before loading anything.** | ⬜ |
+| 9 | In parallel: create the `rfnoc3` conda env, build `uhd-theseus` against that prefix explicitly, port the tap maths | ⬜ |
+| 10 | `uhd_image_loader` **from the rfnoc3 env** | ⬜ |
+
+Build invocation (with C1, C4, C5 applied):
+```bash
+cd <fpga-clone>/usrp3/tools/scripts
+source ./setupenv.sh --vivado-path=/home/avgarde/xilinx_shim/Vivado   # shim, see 4b
+nohup python3 ./uhd_image_builder.py -d x300 -t X310_RFNOC_HG \
+  -I /home/avgarde/MyAV/theseus-cores-master/theseus-cores-master/fpga-rfnoc/m2_channelizer \
+  > build.log 2>&1 &
+```
+Disable laptop suspend before starting. Output lands in `usrp3/top/x300/build/`.
+
+### RFNoC 4 (Path B) — deferred, and why
+
+Not blocked, just worse right now. The DSP core needs **zero** changes either way; only the ~348-line wrapper and the host software are in play. Realistic port: block YAML + generated shell (~2 d), CtrlPort via the `ctrlport_to_settings_bus.v` shim which lets all four `axi_setting_reg` instances port verbatim (~1 d), datapath to `axis_data` with `sideband_at_end: True` (~1 d, and it lets you delete the whole `cvita_hdr_encoder`/`SR_PKT_SIZE` section), C++ controller rewrite (**3–5 d, the big one**). Host side is free — UHD 4.1 + GR 3.10 already work.
+
+**The arithmetic decides it: 45 days of licence at 4–8 h per build attempt. A1 reaches a first bitstream in 1–2 weeks leaving 4–5 weeks to debug. B reaches one at week 3–5 leaving days.** Hardware bring-up always needs iteration.
+
+Note for later: `noc_block_channelizer.v:340` leaves `.m_axis_tuser()` **unconnected** — the channel index and BFP exponent have **never** reached the host on either RFNoC generation. A port loses nothing that currently works, and RFNoC 4 offers a cleaner route (per-packet CHDR metadata) at ~+1 week.
+
+---
+
+## TOOLING (this repo)
+
+- `analyse_channels.py` — de-interleaves any `chan_results*.bin`, auto-detects M and active channels, marks every peak, plots. **Applies the BFP exponent by default** (`--exp-mode apply`); `isolate` and `ignore` for cross-checks. Guards `nfft < 16`.
+- `parse_chan_results.py` — structural validation with a real PASS/FAIL (round-robin, equal counts, reserved bits, `eob_tag`, BFP set). `--file` argument.
+- `demo_one_channel.py` — 8-step teaching version of the de-interleave.
+- `run_phase0_sim.tcl` — batch xsim, run length as `-tclargs` (default 600us).
+- `phase0_convert_capture.py` — capture -> testbench stimulus, `--format fc32|sc16`.
+- `phase0_txrx_capture.grc` — the working capture path. ⚠️ Its variable names lie (`f_ch3` = `2*spacing+offset` = **channel 2**). Rename them.
+
+**Workflow discipline that has already cost time twice:** one experiment, one name, end to end —
+`cap_<chans>.fc32 -> sig_<chans>_tb.bin -> chan_results_<chans>.bin -> ..._spectra.png`.
+Before believing any result, `ls -la` the chain: **any file older than your change cannot contain your change.**
+
+## Open Question / Unresolved
+
+- BFP exponent extraction (`[8:4]` vs `[12:8]`) — verify against Xilinx PG109 before touching RTL.
+- `avg_len` reset value, given C7 means the host can never write it. Check `usrp3/lib/control/axi_setting_reg.v` once the Phase 1 clone exists.
+- Was conda-forge's `uhd 3.15.0.0` built with RFNoC? Almost certainly (upstream default is ON, feedstock doesn't override) but confirm after install: `ls $CONDA_PREFIX/share/uhd/rfnoc/blocks/`.
+- `fpga-rfnoc/testbenches/noc_block_channelizer_tb/` is **dead as shipped** — its Makefile references a previous generation of core filenames that no longer exist. Only the standalone `chan_top` TB in `fpga-src` is live.
+- `CLAUDE.md` line 3 still says "NI USRP-2945 ... RFNoC 4.0". Board is **2942**, and theseus-cores is **RFNoC 3**. Needs correcting.
+
+## Working Style (applies to both Cowork and Claude Code)
+
+- Forensic RTL & bit-level analysis: exact bit patterns, exact cycle counts, cite actual signal names — no hand-waving.
+- No code or file changes without explicit go-ahead first.
+- No LaTeX / dollar-sign math notation.
+- Prefer small, manual, guided steps over large automated batch changes.
+- Treat simulation waveforms and `.bin`/`.wdb` captures as ground truth, not just the RTL as written.
+- If a fact here conflicts with what you find in source, flag the conflict — don't silently pick one.
+- Answer direct questions in one line when that's what was asked.
+
+## Division of Work — Cowork vs Claude Code
+
+**Claude Code (has a terminal):** all installs, `git clone`s, `make`/Tcl/Vivado runs, `uhd_image_loader`, compile-error iteration, file edits.
+**Cowork (no shell):** path and architecture decisions, reading across many files, web research, interpreting failures, capturing reasoning into docs.
+Rule: needs a terminal -> Code. Needs a decision or research -> Cowork.
+
+## How This File Gets Updated
+
+- Cowork updates this after a planning session reaches a real decision.
+- Claude Code updates this after a debugging/coding session lands a confirmed fix or change.
+- Both sides read this file first, before the deeper history docs.

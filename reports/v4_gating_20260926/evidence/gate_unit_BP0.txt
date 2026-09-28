@@ -1,0 +1,14 @@
+  packets 413, words 22994, epochs seen [0, 1, 2]
+   note: short/partial packet ep0 W1=481 len=59 k=3
+  PASS  no trailing fragment (every output word belongs to a closed packet)  0 words
+  PASS  every header: A5, ant 2, mode 0, ver 1, mask!=0, seq +1 per packet, spare byte 0  bad 0
+  PASS  every payload word bit-exact at its (frame, channel) position  bad 0
+  PASS  frames-per-packet within 1..min(22, 349/k)  bad 0
+  PASS  short packets only where an upstream loss was injected  short 1, losses 2
+  PASS  a packet starts at every frame where mask!=0 and no packet was open  missed 0
+  PASS  no packet starts on a frame whose latched mask was 0 (nothing sent when quiet)  extra 0
+  PASS  W1 == frames counted by the gate (true frame minus lost ch0s), restarts at 0 after reset  
+  PASS  input stall <= 5 consecutive cycles  max 4
+  PASS  no buffer overflow (flags_sticky[3] == 0)  flags 00
+  VERDICT: PASS
+GATE UNIT BP=0 records=69612 maxstall=4 flags=00 peak_buffer=339 out_stall_cycles=0

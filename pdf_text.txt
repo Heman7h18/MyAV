@@ -1,0 +1,1665 @@
+DRONESENSE
+
+Hardware Requirements
+->present
+1.USRP 2945(4RX,10 MHz to 6 GHz)
+2.Antennas for band of frequencies.
+3.calibration module with source,switch and LNA (400M to 6ghz).
+4.Phase matched cables.
+5.SBC
+->future improvements
+1.More than 8Rx .
+2. frequency range to be increased.
+3.directional antenna.
+4.number of circle to be reduced by reducing the antenna bandwidth.
+
+1.USRP 2945(4RX)
+●
+●
+●
+●
+
+Analog bandwidth =80M
+Sampling rate=100M
+3 ch channelizer =27M (80M band divided into 3ch so 80/3=26.667 hence 27M is the bandwidth of each channel)
+Noise floor = ~85dbm(gain=100)
+
+2.Antennas for band of frequencies.
+●
+
+Depending on the bands that antenna can be optimized (interested bands for now refer slide 5)
+
+3.calibration module with source,switch and LNA (400M to 6ghz).
+●
+
+Depending on the number of bands that can be optimized the calibration module to be designed
+
+4.Phase matched cables.
+
+frequency bands
+Lower_MHz
+
+Upper_MHz
+
+Band_Name
+
+Military_Uses_Public
+
+Civilian_Uses
+
+License_Status
+
+40 MHz ISM slice
+
+Short-range telemetry (trials)
+
+Hobby RC (some regions)
+
+Unlicensed (region dependent)
+
+54
+
+6 m amateur band
+
+Experimental/test telemetry
+
+Amateur experimental FPV (licensed)
+
+Licensed (amateur)
+
+72
+
+76
+
+Old VHF RC band / TV guard
+
+Legacy test use
+
+Legacy RC in some regions
+
+Licensed / legacy
+
+87.5
+
+108
+
+FM Broadcast
+
+—
+
+FM broadcast
+
+Licensed (broadcast)
+
+108
+
+137
+
+Aviation (navigation & comms)
+
+Avionics environment; nav integration
+
+Not for civilian FPV
+
+Licensed / Protected (aviation)
+
+137
+
+174
+
+VHF high / services
+
+Test telemetry
+
+Various services (data/meteorological)
+
+Licensed
+
+174
+
+225
+
+VHF / lower UHF hybrid
+
+Tactical VHF data, short-range control
+
+Experimental / ﬂight test
+
+Licensed
+
+225
+
+400
+
+UHF military air band
+
+Primary LOS C2 (voice & data)
+
+Mostly not civilian
+
+Licensed (military allocations)
+
+400
+
+430
+
+UHF
+
+Tactical telemetry, backup C2
+
+Amateur / some public safety uses
+
+Licensed / some shared
+
+433.05
+
+434.79
+
+433 MHz ISM (70cm slice)
+
+Local tactical telemetry (permissive)
+
+RC, telemetry, sensors (EU/Asia)
+
+Unlicensed (ETSI regions)
+
+450
+
+512
+
+UHF
+
+Tactical video/data links (regional)
+
+Land-mobile, law enforcement UAV links
+
+Licensed
+
+512
+
+806
+
+UHF / TV bands
+
+Tactical payload/test ops
+
+TV broadcast / repurposed mobile bands
+
+Licensed
+
+806
+
+960
+
+Cellular lower bands
+
+Military trunked radios
+
+Cellular (2G/3G historically)
+
+Licensed
+
+863
+
+870
+
+868 MHz ISM (EU)
+
+Short-range telemetry trials
+
+LoRaWAN, RC/telemetry in EU
+
+Unlicensed (ETSI/EU)
+
+902
+
+928
+
+902–928 MHz ISM (US)
+
+Long-range tactical telemetry (where permitted)
+
+LoRa, LRS, telemetry (Americas)
+
+Unlicensed (FCC/Americas)
+
+960
+
+1215
+
+L-band (GNSS vicinity / avionics)
+
+Avionics, GNSS-proximity issues
+
+GNSS, ADS-B, avionics systems
+
+Licensed / Protected
+
+1240
+
+1300
+
+1.24–1.3 GHz (23 cm amateur / L-band)
+
+Digital/analog video downlinks, payload telemetry
+
+Amateur analog FPV (licensed)
+
+Licensed (amateur/AMT)
+
+1320
+
+1350
+
+L-band slices
+
+Radar altimetry/test, telemetry
+
+Limited civilian drone use
+
+Licensed / Protected
+
+1350
+
+1400
+
+L-band
+
+Telemetry, sensor feeds
+
+—
+
+Licensed
+
+1400
+
+1600
+
+L-band / GNSS & satcom adj.
+
+SATCOM feeder, guardbands
+
+GNSS L1/L2 civilian nav
+
+Licensed / Protected
+
+1700
+
+2000
+
+L-band / S-band fringe
+
+Tactical LTE / MANET experiments
+
+Mobile broadband (cellular)
+
+Licensed
+
+2000
+
+2300
+
+S-band region
+
+UAV telemetry/video (S-band uplink/downlink)
+
+Some commercial & video/data uses, satcom services
+
+Licensed
+
+2300
+
+2400
+
+2.3–2.4 GHz
+
+Tactical payload links / mesh
+
+Various mobile/WiMAX; adjacent to 2.4 ISM
+
+Licensed / shared
+
+2390
+
+2395
+
+AMT slices (ﬂight test telemetry)
+
+Flight test telemetry
+
+Flight-test telemetry (AMT)
+
+Licensed / reserved (AMT)
+
+2400
+
+2483.5
+
+2.4 GHz ISM
+
+Tactical WLAN/links (mil tests)
+
+Primary RC control & FPV (civilian)
+
+Unlicensed (global ISM)
+
+2500
+
+2690
+
+2.5–2.69 GHz
+
+Mobile broadband experiments
+
+LTE/5G civilian bands (licensed)
+
+Licensed
+
+2700
+
+3400
+
+2.7–3.4 GHz (radar / 5G midbands)
+
+Radar payloads, UAV SAR data links
+
+5G midband (licensed)
+
+Licensed / Shared
+
+3300
+
+3700
+
+3.3–3.7 GHz (3.5 GHz CBRS / 5G)
+
+Shared tactical broadband (CBRS-like)
+
+CBRS / 5G private networks
+
+Shared / Licensed depending on region
+
+3700
+
+4200
+
+3.7–4.2 GHz
+
+Radars, payload comms
+
+Fixed links / satellite C-band in parts
+
+Licensed
+
+Fixed P2P, satellite C-band
+
+Licensed
+
+40.66
+
+40.7
+
+50
+
+4400
+
+4990
+
+4.4–4.99 GHz (C-band)
+
+High-capacity encrypted UAV payload/video links, SATCOM
+feeder
+
+4990
+
+5150
+
+4.99–5.15 GHz
+
+Fixed service / misc
+
+Transition bands
+
+Licensed / region dep.
+
+5150
+
+5350
+
+UNII-1 / 5.15–5.35 GHz
+
+Short-range tactical data/FPV
+
+Indoor Wi‑Fi, low-power APs
+
+Unlicensed (low power, region dep.)
+
+5470
+
+5725
+
+UNII-2C / 5.47–5.725 GHz
+
+Tactical high-throughput links (DFS)
+
+Wi‑Fi (DFS required)
+
+Unlicensed w/DFS
+
+5725
+
+5875
+
+5.725–5.875 GHz ISM / UNII-3
+
+Short-range high-bandwidth tactical/payload links
+
+FPV video (analog/digital), Wi‑Fi
+
+Unlicensed (ISM / region dep.)
+
+5850
+
+5925
+
+5.85–5.925 GHz
+
+Transition / vehicular comms
+
+Some DSRC/ITS allocations
+
+Licensed / region dep.
+
+5925
+
+6425
+
+5.925–6.425 GHz (Wi‑Fi 6E region)
+
+Tactical WLAN backhaul (mil experiments)
+
+Wi‑Fi 6E unlicensed (region dep., rules)
+
+Unlicensed in some regions (strict rules)
+
+6425
+
+7000
+
+6.425–7.0 GHz
+
+Higher C-band satellite and ﬁxed links
+
+Licensed ﬁxed links
+
+Licensed
+
+for other operating frequency
+https://docs.google.com/spreadsheets/d/19vWSJtJGQiMx2ahcEfz4t5Edwy7xn_bNWro23RrTEBI/edit?gid=0#gid=0
+
+Present frequency of interest
+As we can do from 10 MHz to 6 GHz in USRP the bands that we can focus on
+Usual drone bands(unlicenced)
+433.05 – 434.79
+863 – 870
+902 – 928
+1240 – 1300
+1296 – 1300
+2400 – 2483.5
+5150 – 5250
+5250 – 5350
+5470 – 5725
+5725 – 5875
+5925 – 6425 (low-power)
+
+we have to optimize the power and gain on these bands
+
+->band from 860 to 2000
+
+->band from 2000 to 3000
+
+->band from 3000 to 4000
+
+->band from 4000 to 5000
+
+->band from 5000 to 6000
+
+863 – 870
+
+2400 – 2483.5
+
+3300-3700
+
+4400-4990
+
+5150 – 5250
+
+902 – 928
+
+2500-2690
+
+5250 – 5350
+
+1240 – 1300
+
+5470 – 5725
+
+1296 – 1300
+
+5725 – 5875
+
+1700-2000
+
+5925 – 6425 (low-power)
+
+Antenna radius concept
+https://docs.google.com/spreadsheets/d/1w_LoJka7n38-F0a3vgaTVcSXxjXvH2Td/edit?gid=891067835#gid=891067835
+
+band
+
+interelement spacing(cm)
+
+radius(cm)
+7.5
+
+5.3
+
+band from 2000 to 3000
+
+5
+
+3.54
+
+band from 3000 to 4000
+
+3.75
+
+2.65
+
+band from 4000 to 5000
+
+3
+
+2.12
+
+band from 5000 to 6000
+
+2.5
+
+1.77
+
+band from 860 to 2000
+
+Aim of the exercise is to finally come up with an RF Front End design
+FSPL calculation t be done for 10 kms and 5 kms with min Power transmit from drone
+Note: ->here transmission power(23dbm) of drone is also considered in power received column
+-> LNA gain is not taken into picture in the received power calculation
+
+Freq(GHz)
+
+Distance (Km)
+
+Gtx(dBi)
+
+Grx(dBi)
+
+2.4
+
+2
+
+3
+
+6
+
+97.06
+
+-74.06
+
+2.4
+
+5
+
+3
+
+6
+
+105.02
+
+-82.02
+
+2.4
+
+10
+
+3
+
+6
+
+111.04
+
+-88.04
+
+3
+
+6
+
+104.73
+
+-81.73
+
+5.8
+
+2
+
+FSPL(dB)
+
+Power Received, Pr(dBm)
+
+5.8
+
+5
+
+3
+
+6
+
+112.69
+
+-89.69
+
+5.8
+
+10
+
+3
+
+6
+
+118.71
+
+-95.71
+
+https://docs.google.com/spreadsheets/d/1dr-38tfJYvzuHjlp_XpV4jkGDuGT7pGiwY0Au2P3r3o/edit?gid=17816353#
+gid=17816353
+
+nput
+
+put
+rf
+nt
+d
+
+RF FRONT END BLOCK DIAGRAM
+Radius1
+ant1
+
+ant2
+
+Radius2
+ant3
+
+ant4
+
+ant1
+
+ant2
+
+ant3
+
+SP8T
+
+SP8T
+
+LNA
+
+LNA
+
+SPDT
+
+SPDT
+
+Radius3
+ant4
+
+ant1
+
+Signal
+generator
+1:4
+splitter
+
+ant2
+
+Radius4
+ant3
+
+ant4
+
+Aux io
+
+ant2
+
+ant3
+
+SP8T
+
+SP8T
+
+LNA
+
+LNA
+
+SPDT
+
+SPDT
+
+USRP
+Digital board
+
+ant1
+
+Digital lines
+the channel count per switch
+will depend upon the number
+of radius levels that we have:
+currently fixed at SP6T
+the number of switches shall
+
+RF lines
+
+ant4
+
+Antenna Setup and Specs
+Present setup
+• 4 antennas omnidirectional antenna
+• Mutually coupling to be investigate across radius
+• Elevation beam width greater than 45 degree and azimuth 360 degree
+• Strict parameter control during fabrication: parameter to be checked and
+invigilated during manufacturing
+• Mounting holes need to be taken care of
+• Mounting components material to be taken care of
+• calibration of RF path to be taken care
+
+Frequency range
+
+height(mm)
+
+patch size (diameter)(mm)
+
+ground plain size
+(diameter)(mm)
+
+radius(mm)
+
+5100-5900
+
+16
+
+20
+
+33
+
+14.7
+
+3300-3800
+
+16.5
+
+26
+
+51
+
+23
+
+1700-2700
+
+30
+
+64
+
+72
+
+32
+
+Antenna model
+Type: Microstrip Vivaldi
+Size: 23cm x 14cm
+Gain: 9 - 12dbi
+
+Challenges:
+Beam widths in the Azimuth and Elevation aren’t consistent at the favoured frequencies
+due to the fact that the antenna is broadband and high gain.
+
+S11 of vivaldi @ 2G4
+
+S11 of vivaldi @ 5G8
+
+S21: Isolation between two adjacent
+antennas
+
+S11 of 3G to 6G Antenna
+
+S11 of 868M to 2G Antenna
+
+calibration plan
+SPDT
+Circle 1: 1st floor
+
+SPDT
+
+Turn table
+TX Source
+ant
+
+P2
+SP6T
+
+VNA
+
+P1
+Circle 2: Ground
+floor
+
+calibration plan
+Calibration port 1 always
+connected to P1 of VNA
+Total eight 8 calibration files
+generated and stored for TX to
+RX_ij
+where i = floor no, j= antenna
+number in the floor
+
+SPDT
+
+SPDT
+calibration kit
+
+P2
+
+calibration to be performed till
+the antenna cables port
+SPDT
+
+VNA
+
+P1
+
+Setup photos
+2.4 ghz setup
+
+5.8 ghz setup
+
+2.4 ghz setup
+
+Unambiguous range table
+
+dz
+
+dz/lambda
+
+Unambiguous range inv_sin(dz/lambda)
+
+setup 1 with elevation - @2.5GHz
+
+1.605
+
+0 - 39 deg
+
+setup 2 with elevation - @5.85GHz
+
+2.39
+
+0 - 25 deg
+
+1.9
+setup 3 with elevation
+
+0 - 30 deg
+
+NO OF
+MEASUREMENT
+POINTS PER THETA
+PER PHI
+
+ANT_01
+
+ANT_02
+
+ANT_03
+
+ANT_04
+
+ANT_11
+
+ANT_12
+
+ANT_13
+
+ANT_14
+
+1
+
+Azimuth 01
+
+1
+
+0
+
+0
+
+0
+
+0
+
+0
+
+0
+
+0
+
+2
+
+Azimuth 02
+
+0
+
+1
+
+0
+
+0
+
+0
+
+0
+
+0
+
+0
+
+3
+
+Azimuth 03
+
+0
+
+0
+
+1
+
+0
+
+0
+
+0
+
+0
+
+0
+
+4
+
+Azimuth 04
+
+0
+
+0
+
+1
+
+0
+
+0
+
+0
+
+0
+
+5
+
+Elevation 01_1
+
+6
+
+Elevation 02_1
+
+7
+8
+
+0
+
+0
+
+0
+
+1
+
+0
+
+0
+
+0
+
+0
+
+0
+
+0
+
+0
+
+0
+
+1
+
+0
+
+0
+
+Elevation 03_1
+
+0
+
+0
+
+0
+
+0
+
+0
+
+0
+
+1
+
+0
+
+Elevation 04_1
+
+0
+
+0
+
+0
+
+0
+
+0
+
+0
+
+0
+
+1
+
+10 degree resolution in azimuth
+5 degree resolution in elevation
+Unambiguous range : approx 30 degree per setup
+No of az X el points= 36 X 6
+Each az,el has 8 points
+So total number of measurements = 36 X 6 X 8 =1728 total measurement points
+Angle control shall be done manually through software
+S21 measurement shall be automated
+Initially theta1= TX to RX1 and theta2=TX 2 to RX2 shall be measured
+Then perform delta_theta1=theta1-theta2
+check if the measurement is done as delta_theta2= RX1 to RX2
+Is delta_theta1 = delta_theta2
+
+software feature
+1, separate az, el and az-el control
+2. for a particular az, el one button should be there that takes all the measurement
+3. S21 to be taken for 3 freq points, for 5g8 band-> 5725, 5800, 5850
+for 2G4 band 2400, 2450, 2483
+4. once values are captured it has to be logged into a file
+5. values to be taken as complex numbers
+6. one antenna has to be set as reference
+7. an option of array steering matrix generation should be there
+8. array steering matrix should have the provision to get generated using any of the above frequencies
+9. array steering matrix generation is simple, divide the s21 of the ref ant with rest of the ant and stack it in the
+form of MxN where M is the antenna number and N is the normaized s21 against each az, el
+For Az, S_0i/S_01 where i=2,3,4
+For El, S_11/S_01, S_12/S_02, S_13/S_03, S_14/S_04
+
+Azimuth sectoral diagram
+based on this the elevation will be activated in actual setup
+
+Array steering matrix: two arrays one for az and one for elevation
+
+Az table for finding the az
+
+all values will be in
+complex format to
+capture both
+magnitude and
+phase
+
+0,0
+
+0, 5
+
+0,10
+
+0,15
+
+0,20
+
+0, 25
+
+0, 30
+
+10,0
+
+10,5
+
+0, 5
+
+0,10
+
+0,15
+
+0,20
+
+0, 25
+
+0, 30
+
+10,0
+
+10,5
+
+Ref ANT
+NOrmalize all values
+with ANT_01
+ANT_01
+ANT_02
+ANT_03
+ANT_04
+
+El table for finding the elevation
+0,0
+ANT_01
+NOrmalize by
+ANT_01
+
+ANT_11
+ANT_02
+
+NOrmalize by
+ANT_02
+
+ANT_12
+ANT_03
+
+NOrmalize by
+ANT_03
+
+ANT_13
+ANT_04
+
+NOrmalize by
+ANT_04
+
+ANT_14
+
+Logging table format
+
+ANT_01_Freq1
+
+ANT_01_Freq2
+
+ANT_01_Fre ANT_02_F ANT_02_F ANT_02_F ANT_03_F ANT_03_F ANT_03_F ANT_04_F ANT_04_F ANT_04_F ANT_11_F ANT_11_F ANT_11_F
+q3
+req1
+req2
+req3
+req1
+req2
+req3
+req1
+req2
+req3
+req1
+req2
+req3
+
+so on
+
+Digital
+board
+
+2nd Compartment Base
+Mounting
+
+SB
+
+C
+
+U
+
+P
+R
+S
+
+SP6T
+
+Use clamp
+accordinglyfor
+both the switch
+
+SPDT
+
+Top attached to
+the base of ant
+compartment
+
+Digital
+board
+
+SB
+C
+
+3 AC sockets
+1 usrp dc
+adapter
+1 dc sbc adapter
+1 smps
+P
+
+WALL
+
+R
+S
+U
+
+detachable
+walls screwed
+to ribs
+
+Connector details
+1.
+2.
+3.
+4.
+5.
+6.
+
+2 usb
+1 ethernet
+2 power socket 2 pin mxp
+1 AC socket
+cable glaND
+
+Digital planning
+QPC6064SR SP6T
+
+HSWA2-63DR+ SPDT
+HMC8414 LNA
+
+SP6T
+
+RFFE_Gain Section
+
+SPDT
+
+SP6T
+
+RFFE_Gain Section
+
+SPDT
+
+SP6T
+
+SP6T
+
+RFFE_Gain Section
+
+SPDT
+
+ZCU208
+
+RFFE_Gain Section
+
+SPDT
+
+SP6T
+
+SP6T
+
+RFFE_Gain Section
+
+RFFE_Gain Section
+
+SPDT
+
+SPDT
+
+Power
+Splitter
+
+S2P
+
+1 CTRL:5
+1 5V PWR
+SP6T
+
+6 CTRL: -5V
+1 -5V PWR
+
+Lna 1
+
+1 CTRL:3.3
+1 5V PWR
+
+DCA
+
+CTRL::3.3
+5V/3.3 V PWR
+
+2 CTRL:
+1 5V/3.
+
+Lna 2
+
+1 CTRL:5
+1 5V PWR
+
+Lna 3
+
+Lna 4
+
+1 CTRL: 5
+1 5V PWR
+
+S2P
+S2P
+
+HEX
+
+SPDT
+
+Storing/
+Gating
+
+RF Front end control block
+AUX IO
+
+2.5G
+Hz
+
+Resampler
+
+Channelizer-16
+
+C
+
+Peak detector
+
+FFT
+
+Change the resampler based on the subchannel bandwidth and keep the channelizer order
+constant.
+160M/16= 10 MHz
+320M/16=20 MHz
+480M/16= 40 MHz
+RBW has to be taken care of . needs to be constant , so the number of samples in the finite
+acquisition need to increase accordingly. FIFO depth to be kept max
+
+IQ to
+Operator console for
+GUI
+
+16Channel
+izer
+16Channeliz
+er
+
+Aoa
+
+Aoa
+
+7 or 9 channelizer per
+channel
+
+Aoa
+16Channel
+izer
+16Channel
+izer
+16Channel
+izer
+
+Aoa
+Aoa
+
+Aoa
+Aoa
+
+16Channeliz
+er
+16Channel
+izer
+16Channeliz
+er
+
+Aoa
+
+Aoa
+
+Aoa
+
+16 AoA blocks for each
+sub channel
+
+CH1
+CH2
+CH3
+CH4
+
+Only the channels crossing the target
+threshold will be streamed forward
+
+8 point FFT
+@200 MHz
+
+PEAK DETECTOR
+
+CH5
+
+Resampler
+
+16-CHANNELIZE
+R
+
+16 point FF
+
+Change the resampler based on the subchannel bandwidth and keep the
+channelizer order constant.
+
+CH5
+
+160M/16= 10 MHz
+320M/16=20 MHz
+480M/16= 40 MHz
+RBW has to be taken care of . needs to be constant , so the number of
+samples in the finite acquisition need to increase accordingly. FIFO depth
+to be kept max
+
+stream to host
+
+Circular
+interleav
+er
+
+Only the sub-channels crossing the
+target threshold will be streamed
+forward
+
+PEAK DETECT
+
+Handshaking between the host and FPGA
+
+RFFE1
+
+RFFE2
+
+RFFE3
+
+RFFE4
+
+ZCU208
+
+RFFE5
+
+RFFE6
+
+RFFE7
+
+1.Drone Detection: use whatever is available with us
+2.GNSS Spoofing and Jammign Attack
+https://gpspatron.com/gp-cloud/
+Chart, maps, dashboard and alarms
+3.Denial of Service Attack
+4.Replay Attack
+Refer image in next slide for 3 and 4
+5.Terrestrial Radio Monitoring:
+https://www.decodio.com/products/red/
+6.SCADA RTU Link Monitoring: not required right now
+
+Antenna Set arrangement
+Stack 1: 5G8 omni
+Stack 2: 2G4 omni
+Stack 3: 5G8 dir
+Stack 4: 2G4 dir
+Stack 5: 400M omni
+Arrangement done for
+Array Calculator
+7 antennas
+
+https://docs.google.com/spreadshe
+ets/d/1wWBW6xJdgX5T5k5WqAr9
+TaFek7NqGEZt/edit?gid=8910678
+35#gid=891067835
+
+Operating frequency sheet
+
+https://docs.google.com/spreadsheet
+s/d/19vWSJtJGQiMx2ahcEfz4t5Edw
+y7xn_bNWro23RrTEBI/edit?gid=106
+3033299#gid=1063033299
+
+Antenna Set
+Placement
+(From top)
+
+Antenna Set Description
+
+Inter-element spacing (cm)
+
+Radius (cm)
+
+Remarks
+
+4
+
+2G4 Directional LPDA
+
+6
+
+6.91
+
+elevation: 30
+condition satisfied
+
+3
+
+5G8 Directional LPDA
+
+2.54
+
+2.93
+
+elevation: 30
+condition satisfied
+
+1
+
+3000M-6000M Small Patch
+
+2.5
+
+2.88
+
+condition satisfied
+
+2
+
+900M - 3000M Big Patch
+
+5
+
+5.76
+
+Not able to meet the interelement
+spacing criteria, usable from 1778
+MHz, losing the 2500-3000M (500M)
+and 1800 to 2400 M (600M) bands
+
+5
+
+Biconical Adcock antennas
+
+16.67
+
+19.2
+
+??
+
+PD bring up
+Compartment 1 : RFFE electronics and
+switch (Shape: circular), no of ports in the
+RFFE enclosure will be equal to the number
+of antenna stacks=5 in our case
+No of RFFE=7 in our case
+Compartment 2: X440+Power Divider+SBC
+(Shape: rectangle)
+Interfaces: Ethernet , power interfadce (use
+the same connector as DIWAR), HDMI
+
+X440
+https://www.ni.com/en/support/document
+ation/dimensional-drawings/model.ettus-us
+rp-x440.html?srsltid=AfmBOori2-Hv3ngZ0pb
+Ks0Owp6Roy1kehQR76p9XBUel2K5LqxaQLh
+xp
+SBC
+https://www.advantech.com/en-us/product
+s/bc6786b7-b69b-4fdd-9b63-79180dbd5dcb
+/mio-5377r/mod_6df6e9a4-e0a6-4433-a76
+7-a8aa2f4e7a5e
+
+RF OUT 4
+RF OUT 3
+
+RF OUT 5
+
+Compartment 1
+Compartment 2
+
+RF OUT 2
+
+Tripod Adapter
+(optional)
+
+Power
+Divider
+
+RF O
+
+Tripod
+
+RF OUT 1
+RF In
+
+RF OU
+
+

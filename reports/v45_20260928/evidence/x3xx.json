@@ -1,0 +1,6 @@
+{"wns": 0.168, "whs": 0.055, "endpoints": "45,253", "lut": "6,698", "ff": "13,051",
+ "strategy": "opt NoBramPowerOpt; place ExtraNetDelay_high; phys_opt AggressiveExplore; route Explore -tns_cleanup; phys_opt Explore (as build_x300.tcl)",
+ "replicated": "placer physical synthesis replicated u_core/reset_int x41 and u_det/ek_reg[1] x8 on its own",
+ "worst": "u_pfb/sample_ram_0/wea_d_reg -> ram_reg/WEBWE[2], fo=128, 4.033 ns path, 3.774 ns routing (93.6%), 0 logic levels",
+ "second": "u_det/c3_reg[0] -> pold4_reg[35]/D +0.195 ns; u_pfb/tvalid_d_reg[2] -> rd_addr_d CE +0.197 ns",
+ "physopt": "both explicit phys_opt passes skipped themselves: WNS already >= 0 (they only act on failing paths)"}

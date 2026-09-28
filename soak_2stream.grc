@@ -1,0 +1,725 @@
+options:
+  parameters:
+    author: HemP
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    comment: 'SOAK TEST -- two channelizer streams, designed to run for 24-48 h.
+
+      Start the publisher FIRST, with logging: ./run_soak.sh which runs rx_channelize_multi_v3
+      --inst 0,1 --ant 0,2 --secs 0 and tees its per-second rate/overflow lines to
+      soak_logs/.
+
+      THIS FLOWGRAPH IS A VIEWER ONLY.  The authoritative backpressure data is the
+      publisher log: it reads RB_OVERFLOW straight out of the FPGA, which nothing
+      on the GNU Radio side can see.
+
+      DELIBERATELY LEAN FOR LONG RUNS: no file sinks (3.2 MB/s would be 553 GB over
+      48 h), only 2 spectrum sinks instead of 32, and the level traces are decimated
+      2500:1 so the time sinks are not fed 25 kS/s for two days.'
+    copyright: ''
+    description: 24-48 h soak monitor for two simultaneous channelizer streams
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: qt_gui
+    hier_block_src_path: '.:'
+    id: soak_2stream
+    max_nouts: '0'
+    output_language: python
+    placement: (0,0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: run
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: PFB Soak Monitor -- 2 streams, dedicated DDCs
+    window_size: 1600,900
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: avg_len
+  id: variable
+  parameters:
+    comment: 100 ms power average at 25 kS/s
+    value: '2500'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [560, 12.0]
+    rotation: 0
+    state: enabled
+- name: ch_rate
+  id: variable
+  parameters:
+    comment: per-channel rate = 2*fs/M
+    value: '25000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [312, 12.0]
+    rotation: 0
+    state: enabled
+- name: lo
+  id: variable
+  parameters:
+    comment: ACHIEVED LO, not the request
+    value: '446105006'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [416, 12.0]
+    rotation: 0
+    state: enabled
+- name: sel_a
+  id: variable_qtgui_chooser
+  parameters:
+    comment: channel to inspect on instance 0
+    gui_hint: 0,0,1,1
+    label: inst0  channel
+    label0: ''
+    label1: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    labels: '[]'
+    num_opts: '0'
+    option0: '0'
+    option1: '1'
+    option2: '2'
+    option3: '3'
+    option4: '4'
+    options: '[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]'
+    orient: Qt.QHBoxLayout
+    type: int
+    value: '0'
+    widget: combo_box
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 108.0]
+    rotation: 0
+    state: enabled
+- name: sel_b
+  id: variable_qtgui_chooser
+  parameters:
+    comment: channel to inspect on instance 1
+    gui_hint: 0,1,1,1
+    label: inst1  channel
+    label0: ''
+    label1: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    labels: '[]'
+    num_opts: '0'
+    option0: '0'
+    option1: '1'
+    option2: '2'
+    option3: '3'
+    option4: '4'
+    options: '[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]'
+    orient: Qt.QHBoxLayout
+    type: int
+    value: '0'
+    widget: combo_box
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [24, 220.0]
+    rotation: 0
+    state: enabled
+- name: db_a
+  id: blocks_nlog10_ff
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    k: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: '10'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1216, 432.0]
+    rotation: 0
+    state: enabled
+- name: db_b
+  id: blocks_nlog10_ff
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    k: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: '10'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1216, 696.0]
+    rotation: 0
+    state: enabled
+- name: dec_a
+  id: blocks_keep_one_in_n
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: 25 kS/s -> 10 S/s, so a 48 h trace stays sane
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: avg_len
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1040, 432.0]
+    rotation: 0
+    state: enabled
+- name: dec_b
+  id: blocks_keep_one_in_n
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: 25 kS/s -> 10 S/s
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: avg_len
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1264, 800.0]
+    rotation: 0
+    state: enabled
+- name: deint_a
+  id: blocks_deinterleave
+  parameters:
+    affinity: ''
+    alias: ''
+    blocksize: '1'
+    comment: output k = channelizer channel k
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_streams: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [312, 136.0]
+    rotation: 0
+    state: enabled
+- name: deint_b
+  id: blocks_deinterleave
+  parameters:
+    affinity: ''
+    alias: ''
+    blocksize: '1'
+    comment: output k = channelizer channel k
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_streams: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [216, 936.0]
+    rotation: 0
+    state: enabled
+- name: fft_a
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'True'
+    average: '0.2'
+    axislabels: 'True'
+    bw: ch_rate
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: ''
+    ctrlpanel: 'False'
+    fc: lo
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 1,0,1,1
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"inst0  spectrum"'
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [856, 596.0]
+    rotation: 0
+    state: enabled
+- name: fft_b
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'True'
+    average: '0.2'
+    axislabels: 'True'
+    bw: ch_rate
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: ''
+    ctrlpanel: 'False'
+    fc: lo
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 1,1,1,1
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"inst1  spectrum"'
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1152, 1052.0]
+    rotation: 0
+    state: enabled
+- name: level
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: a dropout over hours shows here as a gap or a step
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 2,0,1,2
+    label1: inst0 (ant0)
+    label10: ''
+    label2: inst1 (ant2)
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '"channel power over time -- 48 h soak"'
+    nconnections: '2'
+    size: '2048'
+    srate: '10'
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: float
+    update_time: '0.50'
+    width1: '2'
+    width10: '1'
+    width2: '2'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: channel power (dB)
+    ymax: '10'
+    ymin: '-120'
+    yunit: '""'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1400, 540]
+    rotation: 0
+    state: enabled
+- name: mag_a
+  id: blocks_complex_to_mag_squared
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [672, 432.0]
+    rotation: 0
+    state: enabled
+- name: mag_b
+  id: blocks_complex_to_mag_squared
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [824, 776.0]
+    rotation: 0
+    state: enabled
+- name: mavg_a
+  id: blocks_moving_average_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: 100 ms average
+    length: avg_len
+    max_iter: '4000'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    scale: 1.0/avg_len
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [864, 284.0]
+    rotation: 0
+    state: enabled
+- name: mavg_b
+  id: blocks_moving_average_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: 100 ms average
+    length: avg_len
+    max_iter: '4000'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    scale: 1.0/avg_len
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [944, 764.0]
+    rotation: 0
+    state: enabled
+- name: sel_blk_a
+  id: blocks_selector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: drains all 16, forwards one
+    enabled: 'True'
+    input_index: sel_a
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_inputs: '16'
+    num_outputs: '1'
+    output_index: '0'
+    showports: 'False'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [456, 336.0]
+    rotation: 0
+    state: enabled
+- name: sel_blk_b
+  id: blocks_selector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: drains all 16, forwards one
+    enabled: 'True'
+    input_index: sel_b
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_inputs: '16'
+    num_outputs: '1'
+    output_index: '0'
+    showports: 'False'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [664, 840.0]
+    rotation: 0
+    state: enabled
+- name: zmq_a
+  id: zeromq_sub_source
+  parameters:
+    address: tcp://127.0.0.1:5555
+    affinity: ''
+    alias: ''
+    comment: instance 0 -- ant0 Radio_0:0 -> DDC_0
+    hwm: '-1'
+    key: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [16, 548.0]
+    rotation: 0
+    state: enabled
+- name: zmq_b
+  id: zeromq_sub_source
+  parameters:
+    address: tcp://127.0.0.1:5556
+    affinity: ''
+    alias: ''
+    comment: instance 1 -- ant2 Radio_1:0 -> DDC_2
+    hwm: '-1'
+    key: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [0, 828.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [db_a, '0', level, '0']
+- [db_b, '0', level, '1']
+- [dec_a, '0', db_a, '0']
+- [dec_b, '0', db_b, '0']
+- [deint_a, '0', sel_blk_a, '0']
+- [deint_a, '1', sel_blk_a, '1']
+- [deint_a, '10', sel_blk_a, '10']
+- [deint_a, '11', sel_blk_a, '11']
+- [deint_a, '12', sel_blk_a, '12']
+- [deint_a, '13', sel_blk_a, '13']
+- [deint_a, '14', sel_blk_a, '14']
+- [deint_a, '15', sel_blk_a, '15']
+- [deint_a, '2', sel_blk_a, '2']
+- [deint_a, '3', sel_blk_a, '3']
+- [deint_a, '4', sel_blk_a, '4']
+- [deint_a, '5', sel_blk_a, '5']
+- [deint_a, '6', sel_blk_a, '6']
+- [deint_a, '7', sel_blk_a, '7']
+- [deint_a, '8', sel_blk_a, '8']
+- [deint_a, '9', sel_blk_a, '9']
+- [deint_b, '0', sel_blk_b, '0']
+- [deint_b, '1', sel_blk_b, '1']
+- [deint_b, '10', sel_blk_b, '10']
+- [deint_b, '11', sel_blk_b, '11']
+- [deint_b, '12', sel_blk_b, '12']
+- [deint_b, '13', sel_blk_b, '13']
+- [deint_b, '14', sel_blk_b, '14']
+- [deint_b, '15', sel_blk_b, '15']
+- [deint_b, '2', sel_blk_b, '2']
+- [deint_b, '3', sel_blk_b, '3']
+- [deint_b, '4', sel_blk_b, '4']
+- [deint_b, '5', sel_blk_b, '5']
+- [deint_b, '6', sel_blk_b, '6']
+- [deint_b, '7', sel_blk_b, '7']
+- [deint_b, '8', sel_blk_b, '8']
+- [deint_b, '9', sel_blk_b, '9']
+- [mag_a, '0', mavg_a, '0']
+- [mag_b, '0', mavg_b, '0']
+- [mavg_a, '0', dec_a, '0']
+- [mavg_b, '0', dec_b, '0']
+- [sel_blk_a, '0', fft_a, '0']
+- [sel_blk_a, '0', mag_a, '0']
+- [sel_blk_b, '0', fft_b, '0']
+- [sel_blk_b, '0', mag_b, '0']
+- [zmq_a, '0', deint_a, '0']
+- [zmq_b, '0', deint_b, '0']
+
+metadata:
+  file_format: 1

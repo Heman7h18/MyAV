@@ -1,0 +1,14 @@
+Only needed if you simulate with Icarus Verilog (not needed for Vivado xsim).
+
+File: pfb_2048Mmax_16iw_16ow_32tps.v, inside the read/write address process:
+
+-            next_wr_addr = {offset_cnt + 1, phase};
++            next_wr_addr = {offset_cnt + 1'b1, phase};
+
+Why: offset_cnt is a 1-bit reg, so "offset_cnt + 1" is a self-determined
+expression with an unsized literal inside a concatenation. Vivado/XSim
+accept this (they default the unsized literal to 32 bits and truncate);
+Icarus Verilog treats it as an indefinite-width error under the LRM's
+strict rule. Sizing the literal explicitly (1'b1) makes the intent
+unambiguous and is functionally identical -- it does not change simulation
+or synthesis results either tool would produce.

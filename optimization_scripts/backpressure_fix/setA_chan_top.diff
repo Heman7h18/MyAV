@@ -1,0 +1,81 @@
+--- chan_top.orig	2026-09-18 12:04:05.984737386 +0530
++++ chan_top.new	2026-09-18 12:04:06.000737534 +0530
+@@ -205,27 +205,8 @@
+                 next_fft_config_tvalid = 1'b1;
+                 next_config_state = S_IDLE;
+             end
+-            if (fft_size == FFT_8) begin
+-                next_nfft = 5'b00011;
+-            end else if (fft_size == FFT_16) begin
+-                next_nfft = 5'b00100;
+-            end else if (fft_size == FFT_32) begin
+-                next_nfft = 5'b00101;
+-            end else if (fft_size == FFT_64) begin
+-                next_nfft = 5'b00110;
+-            end else if (fft_size == FFT_128) begin
+-                next_nfft = 5'b00111;
+-            end else if (fft_size == FFT_256) begin
+-                next_nfft = 5'b01000;
+-            end else if (fft_size == FFT_512) begin
+-                next_nfft = 5'b01001;
+-            end else if (fft_size == FFT_1024) begin
+-                next_nfft = 5'b01010;
+-            end else if (fft_size == FFT_2048) begin
+-                next_nfft = 5'b01011;
+-            end else begin
+-                next_nfft = 5'b00011;
+-            end
++            // 1:16 HARDWIRED -- always program the FFT to 16 points.
++            next_nfft = 5'b00100;
+         end
+         S_IDLE :
+         begin
+@@ -246,18 +227,17 @@
+     if (sync_reset == 1'b1) begin
+         config_state <= S_IDLE;
+         fft_config_tvalid <= 1'b0;
+-        nfft <= 5'b00011;
+-        fft_size_s <= 12'd8;
+-        // default to 8
++        nfft <= 5'b00100;          // 1:16 HARDWIRED: nfft=4 => 16-point
++        fft_size_s <= 12'd16;      // was 12'd8 -- an 8-channel core at power-up
+         reset_cnt <= 5'd31;
+         reset_int <= 1'b1;
+     end else begin
+         config_state <= next_config_state;
+         fft_config_tvalid <= next_fft_config_tvalid;
+         nfft <= next_nfft;
+-        if (fft_size != 0) begin
+-            fft_size_s <= fft_size;
+-        end
++        // fft_size_s deliberately NOT updated from the fft_size port:
++        // this is a hardwired 1:16 core.  UHD's XML re-applies fft_size=128
++        // at every block init, which would otherwise reconfigure the core.
+         reset_cnt <= next_reset_cnt;
+         reset_int <= next_reset_int;
+     end
+@@ -267,7 +247,7 @@
+ begin
+     async_reset <= !(sync_reset | reset_int);
+     async_reset_d1 <= async_reset;
+-    payload_length_s <= payload_length;
++    payload_length_s <= 16'd352;   // 16*22 frames; 4*352+8 = 1416 B < 1472 MTU
+     payload_length_m1 <= payload_length_s - 1;
+ end
+ 
+@@ -275,9 +255,12 @@
+ always @*
+ begin
+     next_reset_cnt = reset_cnt;
+-    if (fft_size_s != fft_size || payload_length_s != payload_length) begin
+-        next_reset_cnt = RESET_HIGH_CNT;
+-    end else if (reset_cnt != 0) begin
++    // fft_size_s and payload_length_s are now CONSTANTS, so there is no
++    // "config changed" event to re-pulse reset for.  The old comparison
++    // against the host ports MUST go: with fft_size_s hardwired to 16 and
++    // UHD driving fft_size=128, it would be permanently true and would hold
++    // reset_int asserted forever -- a dead core.
++    if (reset_cnt != 0) begin
+         next_reset_cnt = reset_cnt - 1;
+     end
+     if (reset_cnt != RESET_ZEROS) begin

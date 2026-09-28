@@ -1,0 +1,17 @@
+#!/bin/bash
+# Is anything holding the USRP?  Compares only argv[0]'s basename, so it can
+# never match the shell that runs it -- and it is immune to the 15-character
+# /proc/<pid>/comm truncation that makes `pgrep -x uhd_image_loader` a silent
+# false negative (16 chars -> comm is 'uhd_image_loade').
+found=0
+for c in /proc/[0-9]*/cmdline; do
+  a0=$(tr '\0' '\n' < "$c" 2>/dev/null | head -1)
+  case "${a0##*/}" in
+    uhd_image_loader|rx_channelize|rx_channelize_multi|chan_regs|chan_regs4)
+      p=${c%/cmdline}; p=${p#/proc/}
+      echo "  BUSY  pid $p  ${a0##*/}"
+      found=1 ;;
+  esac
+done
+[ $found -eq 0 ] && echo "  device free -- nothing holding the USRP"
+exit $found

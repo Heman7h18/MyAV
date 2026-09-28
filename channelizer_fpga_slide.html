@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FPGA Polyphase Channelizer Block Diagram Slide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #090d16 0%, #0f172a 50%, #050811 100%);
+            --card-bg: rgba(15, 23, 42, 0.75);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --neon-cyan: #00f2ff;
+            --neon-blue: #3b82f6;
+            --neon-purple: #a855f7;
+            --neon-pink: #ec4899;
+            --neon-green: #10b981;
+            --neon-amber: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Slide Container 16:9 Aspect Ratio */
+        .slide-container {
+            width: 1400px;
+            height: 787.5px;
+            background: rgba(11, 15, 25, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 40px rgba(0, 242, 255, 0.08);
+            backdrop-filter: blur(16px);
+            display: flex;
+            flex-direction: column;
+            padding: 36px 44px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Ambient Glow Effects */
+        .glow-1 {
+            position: absolute;
+            top: -100px;
+            left: -100px;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(0, 242, 255, 0.12) 0%, rgba(0,0,0,0) 70%);
+            pointer-events: none;
+        }
+        .glow-2 {
+            position: absolute;
+            bottom: -100px;
+            right: -100px;
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.12) 0%, rgba(0,0,0,0) 70%);
+            pointer-events: none;
+        }
+
+        /* Header */
+        .slide-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 16px;
+        }
+
+        .slide-title-group h1 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #ffffff 0%, #38bdf8 50%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .slide-title-group p {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 400;
+        }
+
+        .tag-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .badge {
+            font-family: 'Fira Code', monospace;
+            font-size: 11px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .badge.purple { color: var(--neon-purple); border-color: rgba(168, 85, 247, 0.3); }
+        .badge.green { color: var(--neon-green); border-color: rgba(16, 185, 129, 0.3); }
+
+        /* Main Content Layout */
+        .slide-body {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 24px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* Diagram Area */
+        .diagram-area {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            overflow: hidden;
+        }
+
+        .diagram-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .anim-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s;
+        }
+        .anim-control:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        /* Canvas SVG Styles */
+        svg.architecture-diagram {
+            width: 100%;
+            height: 100%;
+            flex: 1;
+        }
+
+        /* SVG Node Styling */
+        .fpga-block {
+            fill: #0f172a;
+            stroke: #334155;
+            stroke-width: 2;
+            rx: 10;
+            ry: 10;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .fpga-block:hover {
+            stroke: var(--neon-cyan);
+            filter: drop-shadow(0 0 12px rgba(0, 242, 255, 0.4));
+            fill: #1e293b;
+        }
+
+        .fpga-block.active {
+            stroke: var(--neon-cyan);
+            fill: #1e293b;
+        }
+
+        .block-title {
+            fill: #f8fafc;
+            font-weight: 700;
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            pointer-events: none;
+        }
+
+        .block-subtitle {
+            fill: var(--text-muted);
+            font-size: 10px;
+            font-family: 'Fira Code', monospace;
+            pointer-events: none;
+        }
+
+        .block-spec {
+            fill: #38bdf8;
+            font-size: 9.5px;
+            font-family: 'Fira Code', monospace;
+            pointer-events: none;
+        }
+
+        /* Bus & Signals */
+        .bus-line {
+            stroke: #475569;
+            stroke-width: 3;
+            fill: none;
+        }
+
+        .bus-line.data {
+            stroke: #0284c7;
+            stroke-width: 3.5;
+        }
+
+        .bus-line.control {
+            stroke: var(--neon-amber);
+            stroke-width: 2;
+            stroke-dasharray: 4,4;
+        }
+
+        .bus-label {
+            fill: #94a3b8;
+            font-size: 9px;
+            font-family: 'Fira Code', monospace;
+            text-anchor: middle;
+        }
+
+        /* Flow Particles */
+        .particle {
+            fill: var(--neon-cyan);
+            animation: flowAnimation 3s infinite linear;
+        }
+
+        @keyframes flowAnimation {
+            0% { stroke-dashoffset: 40; }
+            100% { stroke-dashoffset: 0; }
+        }
+
+        .animated-bus {
+            stroke-dasharray: 8, 8;
+            animation: flowAnimation 1.5s infinite linear;
+        }
+
+        /* Side Info Panel */
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .info-card h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-card p {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .feature-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        .feature-item::before {
+            content: "✦";
+            color: var(--neon-cyan);
+            font-size: 10px;
+            margin-top: 2px;
+        }
+
+        /* Detail Inspector Box */
+        .inspector-box {
+            flex: 1;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px stroke rgba(56, 189, 248, 0.3);
+            border-left: 4px solid var(--neon-cyan);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .inspector-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .inspector-verilog {
+            font-family: 'Fira Code', monospace;
+            font-size: 11px;
+            color: var(--neon-purple);
+            background: rgba(0, 0, 0, 0.4);
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            width: fit-content;
+        }
+
+        .inspector-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+
+        /* Footer */
+        .slide-footer {
+            margin-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #64748b;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 12px;
+        }
+
+        .footer-note {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--neon-green);
+            box-shadow: 0 0 8px var(--neon-green);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slide-container">
+        <div class="glow-1"></div>
+        <div class="glow-2"></div>
+
+        <!-- Header -->
+        <div class="slide-header">
+            <div class="slide-title-group">
+                <h1>1:16 Polyphase Filter Bank (PFB) Channelizer Architecture</h1>
+                <p>Cycle-Accurate Hardware Signal Flow & DSP Subsystem Block Diagram (AXI4-Stream Standard)</p>
+            </div>
+            <div class="tag-group">
+                <span class="badge">Xilinx Kintex/UltraScale+</span>
+                <span class="badge purple">M = 16 Channels</span>
+                <span class="badge green">DSP48E Pipelined</span>
+            </div>
+        </div>
+
+        <!-- Main Body -->
+        <div class="slide-body">
+            <!-- Diagram SVG -->
+            <div class="diagram-area">
+                <div class="diagram-toolbar">
+                    <span>💡 Click any block to inspect hardware implementation details</span>
+                    <div class="anim-control" onclick="toggleAnimation()">
+                        <span id="anim-icon">⚡</span> <span id="anim-text">Data Flow Active</span>
+                    </div>
+                </div>
+
+                <svg class="architecture-diagram" viewBox="0 0 950 480">
+                    <defs>
+                        <!-- Gradients -->
+                        <linearGradient id="grad-input" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.2"/>
+                            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9"/>
+                        </linearGradient>
+                        <linearGradient id="grad-fir" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.25"/>
+                            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9"/>
+                        </linearGradient>
+                        <linearGradient id="grad-fft" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#2563eb" stop-opacity="0.25"/>
+                            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9"/>
+                        </linearGradient>
+                        <linearGradient id="grad-out" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#059669" stop-opacity="0.25"/>
+                            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9"/>
+                        </linearGradient>
+
+                        <!-- Arrow Markers -->
+                        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8"/>
+                        </marker>
+                        <marker id="arrow-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
+                        </marker>
+                    </defs>
+
+                    <!-- BUS LINES & CONNECTORS -->
+                    <!-- Input to Commutator -->
+                    <path class="bus-line data animated-bus" d="M 30 210 L 95 210" marker-end="url(#arrow)"/>
+                    <text x="62" y="200" class="bus-label">s_axis_tdata</text>
+                    <text x="62" y="225" class="bus-label">[31:0] IQ</text>
+
+                    <!-- Commutator to BRAM -->
+                    <path class="bus-line data animated-bus" d="M 225 210 L 265 210" marker-end="url(#arrow)"/>
+                    <text x="245" y="200" class="bus-label">TDM Arm</text>
+
+                    <!-- BRAM to FIR MAC -->
+                    <path class="bus-line data animated-bus" d="M 395 210 L 435 210" marker-end="url(#arrow)"/>
+                    <text x="415" y="200" class="bus-label">M-Phase</text>
+                    <text x="415" y="225" class="bus-label">Parallel</text>
+
+                    <!-- Coeff ROM to FIR MAC -->
+                    <path class="bus-line data" d="M 505 90 L 505 155" marker-end="url(#arrow)"/>
+                    <text x="545" y="125" class="bus-label">Coeff ROM [17:0]</text>
+
+                    <!-- FIR MAC to FFT -->
+                    <path class="bus-line data animated-bus" d="M 575 210 L 615 210" marker-end="url(#arrow)"/>
+                    <text x="595" y="200" class="bus-label">Pipelined</text>
+                    <text x="595" y="225" class="bus-label">Filter Out</text>
+
+                    <!-- FFT to Exponent Shifter -->
+                    <path class="bus-line data animated-bus" d="M 735 210 L 775 210" marker-end="url(#arrow)"/>
+                    <text x="755" y="200" class="bus-label">Bins (0..M-1)</text>
+
+                    <!-- Shifter to Output Buffer -->
+                    <path class="bus-line data animated-bus" d="M 885 210 L 885 305 L 755 305" marker-end="url(#arrow)"/>
+
+                    <!-- Output Buffer to Master Interface -->
+                    <path class="bus-line data animated-bus" d="M 615 305 L 140 305 L 140 375" marker-end="url(#arrow)"/>
+                    <text x="360" y="295" class="bus-label">m_axis_tdata [31:0] TDM Channel Streams</text>
+
+                    <!-- CONTROL BUS (AXI-Lite & Counter) -->
+                    <path class="bus-line control" d="M 160 155 L 160 110 L 330 110 L 330 155" marker-end="url(#arrow-amber)"/>
+                    <text x="245" y="100" class="bus-label" fill="#f59e0b">Circular Buffer Addr Sync (count_cycle)</text>
+
+                    <!-- FPGA BLOCK NODES -->
+                    <!-- 1. AXI Stream Slave -->
+                    <g onclick="selectBlock('axis_in')" class="block-group">
+                        <rect x="10" y="160" width="85" height="100" class="fpga-block" style="stroke: #0284c7;"/>
+                        <text x="52" y="195" class="block-title" text-anchor="middle">AXI-Stream</text>
+                        <text x="52" y="212" class="block-title" text-anchor="middle">Slave</text>
+                        <text x="52" y="235" class="block-subtitle" text-anchor="middle">s_axis_tdata</text>
+                        <text x="52" y="248" class="block-spec" text-anchor="middle">100-250 MHz</text>
+                    </g>
+
+                    <!-- 2. Commutator -->
+                    <g onclick="selectBlock('commutator')" class="block-group">
+                        <rect x="95" y="155" width="130" height="110" class="fpga-block" id="node-commutator" fill="url(#grad-input)"/>
+                        <text x="160" y="185" class="block-title" text-anchor="middle">Commutator</text>
+                        <text x="160" y="202" class="block-subtitle" text-anchor="middle">input_buffer.v</text>
+                        <text x="160" y="225" class="block-spec" text-anchor="middle">M=16 De-Mux</text>
+                        <text x="160" y="242" class="block-spec" text-anchor="middle">TDM Switch</text>
+                    </g>
+
+                    <!-- 3. Circular BRAM Storage -->
+                    <g onclick="selectBlock('circ_ram')" class="block-group">
+                        <rect x="265" y="155" width="130" height="110" class="fpga-block" id="node-circ_ram" fill="url(#grad-input)"/>
+                        <text x="330" y="185" class="block-title" text-anchor="middle">Circular BRAM</text>
+                        <text x="330" y="202" class="block-subtitle" text-anchor="middle">circ_buffer.v</text>
+                        <text x="330" y="225" class="block-spec" text-anchor="middle">Dual-Port RAM</text>
+                        <text x="330" y="242" class="block-spec" text-anchor="middle">Ping-Pong Sync</text>
+                    </g>
+
+                    <!-- 4. Coefficient ROM -->
+                    <g onclick="selectBlock('coeff_rom')" class="block-group">
+                        <rect x="435" y="30" width="140" height="60" class="fpga-block" id="node-coeff_rom"/>
+                        <text x="505" y="55" class="block-title" text-anchor="middle">Coeff Polyphase ROM</text>
+                        <text x="505" y="72" class="block-subtitle" text-anchor="middle">pfb_..._dp_rom.v</text>
+                    </g>
+
+                    <!-- 5. Polyphase FIR Engine -->
+                    <g onclick="selectBlock('fir_engine')" class="block-group">
+                        <rect x="435" y="155" width="140" height="110" class="fpga-block" id="node-fir_engine" fill="url(#grad-fir)" style="stroke: #a855f7;"/>
+                        <text x="505" y="185" class="block-title" text-anchor="middle">Polyphase FIR</text>
+                        <text x="505" y="202" class="block-subtitle" text-anchor="middle">dsp48_pfb_mac.v</text>
+                        <text x="505" y="225" class="block-spec" text-anchor="middle">DSP48E Systolic</text>
+                        <text x="505" y="242" class="block-spec" text-anchor="middle">Multiply-Accum</text>
+                    </g>
+
+                    <!-- 6. Streaming FFT Engine -->
+                    <g onclick="selectBlock('fft_engine')" class="block-group">
+                        <rect x="615" y="155" width="120" height="110" class="fpga-block" id="node-fft_engine" fill="url(#grad-fft)" style="stroke: #3b82f6;"/>
+                        <text x="675" y="185" class="block-title" text-anchor="middle">Streaming FFT</text>
+                        <text x="675" y="202" class="block-subtitle" text-anchor="middle">Xilinx FFT v9.1</text>
+                        <text x="675" y="225" class="block-spec" text-anchor="middle">Radix-4 Pipelined</text>
+                        <text x="675" y="242" class="block-spec" text-anchor="middle">N-Point DFT</text>
+                    </g>
+
+                    <!-- 7. Dynamic Scaling / Exp Shifter -->
+                    <g onclick="selectBlock('exp_shifter')" class="block-group">
+                        <rect x="775" y="155" width="110" height="110" class="fpga-block" id="node-exp_shifter"/>
+                        <text x="830" y="185" class="block-title" text-anchor="middle">Exp Shifter</text>
+                        <text x="830" y="202" class="block-subtitle" text-anchor="middle">exp_shifter.v</text>
+                        <text x="830" y="225" class="block-spec" text-anchor="middle">Dynamic Gain</text>
+                        <text x="830" y="242" class="block-spec" text-anchor="middle">Scaling Guard</text>
+                    </g>
+
+                    <!-- 8. Output Buffer & Downselect -->
+                    <g onclick="selectBlock('out_buffer')" class="block-group">
+                        <rect x="615" y="270" width="140" height="70" class="fpga-block" id="node-out_buffer" fill="url(#grad-out)"/>
+                        <text x="685" y="298" class="block-title" text-anchor="middle">AXI FIFO Buffer</text>
+                        <text x="685" y="315" class="block-subtitle" text-anchor="middle">axi_fifo_64.v</text>
+                        <text x="685" y="330" class="block-spec" text-anchor="middle">Backpressure Control</text>
+                    </g>
+
+                    <!-- 9. AXI Stream Master Output -->
+                    <g onclick="selectBlock('axis_out')" class="block-group">
+                        <rect x="50" y="375" width="180" height="65" class="fpga-block" style="stroke: #10b981;"/>
+                        <text x="140" y="402" class="block-title" text-anchor="middle">AXI-Stream Master Out</text>
+                        <text x="140" y="420" class="block-subtitle" text-anchor="middle">m_axis_tdata [31:0] + tlast/tuser</text>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Side Inspector & Key Takeaways Panel -->
+            <div class="side-panel">
+                <!-- Selected Component Inspector -->
+                <div class="inspector-box" id="inspector">
+                    <div class="inspector-title" id="insp-title">Polyphase FIR Engine</div>
+                    <div class="inspector-verilog" id="insp-verilog">dsp48_pfb_mac.v</div>
+                    <div class="inspector-desc" id="insp-desc">
+                        Convolves incoming circular buffer samples with polyphase sub-filter coefficients. Uses cascaded Xilinx DSP48E slices for high-frequency (250+ MHz) multiply-accumulate operations without timing closure violations.
+                    </div>
+                </div>
+
+                <!-- Architectural Highlights Card -->
+                <div class="info-card">
+                    <h3>⚡ Key Architectural Features</h3>
+                    <ul class="feature-list">
+                        <li class="feature-item"><strong>Max Throughput:</strong> Continuous 1 Sample/Clock streaming without dropping frames.</li>
+                        <li class="feature-item"><strong>Commutator Buffer:</strong> Dual-port ping-pong BRAM prevents bus contention during TDM read/write.</li>
+                        <li class="feature-item"><strong>Mathematical Precision:</strong> Bit-exact 48-bit accumulator output with rounding to 16-bit IQ.</li>
+                        <li class="feature-item"><strong>Channel Isolation:</strong> > 80 dB adjacent channel suppression via prototype LPF.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="slide-footer">
+            <div class="footer-note">
+                <div class="indicator"></div>
+                <span>AXI4-Stream Compliant Block Diagram | RFNoC Ready Core Subsystem</span>
+            </div>
+            <div>Slide 1 of 1 • Polyphase Filter Bank Hardware Architecture</div>
+        </div>
+    </div>
+
+    <script>
+        const details = {
+            'axis_in': {
+                title: 'AXI4-Stream Input Interface',
+                verilog: 'chan_top_2048M_16iw_16ow_32tps.v',
+                desc: 'Receives high-speed streaming wideband IQ data. Standard handshake signals (s_axis_tvalid, s_axis_tready) enforce flow control and avoid input overflow.'
+            },
+            'commutator': {
+                title: 'Input Commutator Stage',
+                verilog: 'input_buffer.v',
+                desc: 'Routes incoming sequential time-domain samples across M=16 polyphase branches in a modulo cyclic pattern. Ensures time-alignment across all arms.'
+            },
+            'circ_ram': {
+                title: 'Circular Dual-Port RAM Buffer',
+                verilog: 'circ_buffer.v & dp_block_read_first_ram.v',
+                desc: 'Dual-port Block RAM storing historical window samples. Ping-pong address switching enables seamless simultaneous writing of new samples and reading of filter taps.'
+            },
+            'coeff_rom': {
+                title: 'Polyphase Coefficient ROM',
+                verilog: 'pfb_2048Mmax_16iw_16ow_32tps_dp_rom.v',
+                desc: 'Pre-computed prototype low-pass filter coefficients decomposed into M polyphase sets. Stored in high-speed dual-port Block RAMs.'
+            },
+            'fir_engine': {
+                title: 'Polyphase FIR Filter Engine',
+                verilog: 'dsp48_pfb_mac.v & dsp48_pfb_rnd.v',
+                desc: 'Convolves incoming circular buffer samples with polyphase sub-filter coefficients. Uses cascaded Xilinx DSP48E slices for high-frequency multiply-accumulate operations.'
+            },
+            'fft_engine': {
+                title: 'Streaming FFT Engine',
+                verilog: 'Xilinx FFT v9.1 IP Core',
+                desc: 'Computes the N-point Discrete Fourier Transform (DFT) on the polyphase filter outputs. Converts spatial phase shifts into distinct frequency channel bins.'
+            },
+            'exp_shifter': {
+                title: 'Dynamic Exponent Shifter / Scaler',
+                verilog: 'exp_shifter_2048Mmax_16iw_256avg_len.v',
+                desc: 'Monitors peak amplitudes across FFT bins and applies dynamic bit shifting to maintain optimal dynamic range without numeric clipping or bit truncation.'
+            },
+            'out_buffer': {
+                title: 'AXI Output FIFO & TDM Packer',
+                verilog: 'axi_fifo_64.v & downselect_2048.v',
+                desc: 'Buffers channelized FFT output frames and handles down-selection/decimation. Outputs channel-tagged data with tuser / tlast indicators.'
+            },
+            'axis_out': {
+                title: 'AXI4-Stream Master Output Interface',
+                verilog: 'm_axis_tdata [31:0]',
+                desc: 'Delivers individual filtered channel IQ streams to downstream processors, RFNoC radio blocks, or host DMA buffer queues.'
+            }
+        };
+
+        function selectBlock(id) {
+            document.querySelectorAll('.fpga-block').forEach(el => el.classList.remove('active'));
+            const el = document.getElementById('node-' + id) || event.currentTarget.querySelector('.fpga-block');
+            if(el) el.classList.add('active');
+
+            if(details[id]) {
+                document.getElementById('insp-title').innerText = details[id].title;
+                document.getElementById('insp-verilog').innerText = details[id].verilog;
+                document.getElementById('insp-desc').innerText = details[id].desc;
+            }
+        }
+
+        let animActive = true;
+        function toggleAnimation() {
+            animActive = !animActive;
+            const buses = document.querySelectorAll('.animated-bus');
+            buses.forEach(b => {
+                b.style.animationPlayState = animActive ? 'running' : 'paused';
+            });
+            document.getElementById('anim-icon').innerText = animActive ? '⚡' : '⏸';
+            document.getElementById('anim-text').innerText = animActive ? 'Data Flow Active' : 'Data Flow Paused';
+        }
+    </script>
+</body>
+</html>

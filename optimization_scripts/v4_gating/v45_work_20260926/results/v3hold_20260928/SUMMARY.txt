@@ -1,0 +1,16 @@
+v3hold experiment, 2026-09-28 (tb_v3hold.v: second DUT = ungated v3, GATING=0, output back-pressured -> wrapper input hold)
+Pre-registered outcome table (HemP session 2026-09-28): A = v3 alone shows isolated whole-frame diffs -> pre-existing core behaviour.
+RESULT: OUTCOME A.
+mode  hold_cyc  mismatched  shape
+bp1   31659     848         53 runs, every run exactly 16 records (one frame); epoch lengths equal
+bp4   31241     944         59 runs, all exactly 16 records; epoch lengths equal
+bp2   58245     704 (ep0-2) single frames; + epoch 3 desync (21,328; lengths 6193/6171, 22352/22353)
+bp3   59179     704 (ep0-2) single frames; + epoch 3 desync (same)
+Frames recur with the hold rhythm (bp1 epoch 0: frames 60,120,179,239,...).
+=> C21: each wrapper input hold alters ~1 (sometimes 2 consecutive) PFB frame(s) at record level, in the
+   pure v3 core. The 2026-09-17 "input stalls are safe" proof was tone-bin level only; it still holds there.
+   Round-6 v4.5 BP1-4 frame differences are this effect (v4.5 holds far less: 876-1841 cycles).
+Epoch-3 desync in bp2/bp3: soft reset driven into a GATING=0 core -- impossible in production
+   (wrapper: soft_reset = GATING & write). Recorded, not chased.
+Note: chk_v4_core.py crashes on v3 output (k=0 packet parse) -- expected; only the record comparison applies.
+Next: lockstep test (tb_v4_core_lockstep.v + chk_lockstep.py) = decisive test of the gate itself.
