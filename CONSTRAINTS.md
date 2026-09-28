@@ -1,15 +1,20 @@
 # Constraints
 
-Last reviewed: 2026-09-28 by HemP (v4.5 zero-stall gate; lockstep full-core criterion; C21 logged) / Claude Code (drafted). Previous: 2026-09-26 (v4.4 H1-H6; E3; C20)
+Last reviewed: 2026-09-28 by HemP (burst experiment: C21 = every input gap; C21 parked, v4.5 build approved; tree is now a local git repo) / Claude Code (drafted). Previous: 2026-09-28 (v4.5 zero-stall gate; lockstep; C21 logged), 2026-09-26 (v4.4 H1-H6; E3; C20)
 
 The quality bar for this project, with numbers. Read this before writing or
 changing any RTL, host code, build or flash step. **Do not weaken this file to
 make a change pass** -- tightening is silent, loosening needs HemP's explicit
 go-ahead and a line in the Exceptions table.
 
-Scope note: this tree is **not a git repository**, so the skill's diff-based
-floor guard (`.claude/skills/constraint-driven-development/references/floor-guard.md`)
-cannot run. The floor is enforced by reading this file before acting.
+Scope note: since 2026-09-28 `/home/avgarde/MyAV` is a **local-only git repository**
+(branch `main`, no remote, a pre-push hook refuses every push; bitstreams, captures,
+waveforms and generated simulator/Vivado state are ignored; the three third-party
+repositories inside it -- `fpga-uhd-3.15`, `pfb_channelizer_gen`, `dmrforhemanth` -- are
+excluded and their local edits are saved under `nested_repos/` by `snapshot_nested.sh`).
+The skill's diff-based floor guard
+(`.claude/skills/constraint-driven-development/references/floor-guard.md`) can now run
+against `git diff`; the floor is still also enforced by reading this file before acting.
 
 ## Floor (always enforced, no setup required)
 
@@ -29,7 +34,7 @@ Each rule is here because breaking it has already cost real time on this project
 | `exp_shifter` stays **byte-identical** to the v3 baseline (md5 `3b2851bc04ef86e452cf6f6a96eafd79`) | HemP H6 2026-09-25: mode 0 only; the mode-switching version is shelved in `v4_gating/shelved_exp_modes/` |
 | `avg_len` = **0**, tied in `chan_top` RTL (host writes cannot change it) | HemP D1 2026-09-25: absolute scaling; avg_len 128 is a per-antenna AGC that breaks array calibration and wraps at burst onset |
 | **C20** -- the core's input must arrive in back-to-back bursts (<= 2 ce_clk cycles per sample inside a burst); never a steady trickle of >= 3 cycles per sample. Any testbench, and any future platform (RFSoC), must respect this until C20 is fixed | full-core sim 2026-09-25: same samples, reference (v3) core -- 1 or 2 cycles/sample give identical output, ch3 tone 31.8 dB above the other channels; 3, 4 or 6 cycles/sample give a different, identical-to-each-other output at 19.5 dB (tone smeared across all 16 channels), persistent, and NOT a start-up/tap-load artefact (same result with input starting at cycle 2000). Live hardware is believed safe because CHDR packets leave the input FIFO back-to-back (inference, not yet proven) |
-| **C21** -- every input hold (chan_top_2x_gated's safe back-pressure) alters about 1 (sometimes 2 consecutive) whole PFB frame(s) at record level, in the v3 core itself. Therefore any test that compares two cores must feed them an identical input cadence (lockstep); a comparison against a reference with a different cadence is invalid. "Input-side stalls are safe" (2026-09-17) holds at tone-bin level only | v3hold experiment 2026-09-28 (`v45_work_20260926/results/v3hold_20260928/`): ungated v3 under output back-pressure vs v3 never held -- BP1 848 mismatched records = 53 runs of exactly 16, BP4 944 = 59 runs of 16, epoch lengths equal, recurring with the hold rhythm (BP1 frames 60, 120, 179, 239 ...). **UNTESTED: whether an ordinary input gap has the same effect.** On hardware the core's input pauses after every 364-sample CHDR packet (~550 times/s at 200 kS/s); if a plain gap triggers C21 like a hold does, v3 already shows it on every packet and it is NOT rare. Burst-mode experiment (`tb_v3burst`) pending (correction 2026-09-28: an earlier wording called these "rare"). Not fixed; root cause (input_buffer / pfb_2x sequencing, same family as C20) open |
+| **C21** -- **every stop-and-restart of the core's input alters exactly one whole PFB frame** (16 records), in the v3 core itself: a plain gap between packets does it, and so does a wrapper input hold (to the core a hold IS a gap: `chan_top_2x_gated.v:105` `core_s_tvalid = s_axis_tvalid & ~hold & ~in_block`). Independent of where the gap starts in the 8-sample block and of gap length (300 and 2,000 cycles give bit-identical output). Therefore any test that compares two cores must feed them an identical input cadence (lockstep); a comparison against a reference with a different cadence is invalid. "Input-side stalls are safe" (2026-09-17) holds at tone-bin level only. **PARKED by HemP 2026-09-28** (option c): not fixed before the v4.5 build; v4.5 neither causes nor fixes it | v3hold experiment 2026-09-28 (`v45_work_20260926/results/v3hold_20260928/`): holds -> 53 / 59 runs of exactly 16 records. **Burst experiment 2026-09-28** (`results/v3burst_20260928/`, `tb_v3burst.v` + `chk_v3burst.py`, design reviewed adversarially first): no holds, 12,000 samples in 364- or 365-sample bursts with 2,000- or 300-cycle gaps -> **32 gaps, 32 altered frames, every run exactly 16 records**; positive control (1 sample / 3 cycles, the C20 regime) differs as required. Size: difference energy median 5.4 dB below the frame's own signal (2.0 .. 14.7 dB). **Hardware (inference: each 364-sample CHDR packet reaches the core as one burst): the working v3 image corrupts ~550 of 25,000 frames/s (2.2%), one bad sample in ~45.5 per channel.** Not proven: which output is correct (the continuous reference is not a golden model). Lead, unverified: `exp_shifter_2048Mmax_16iw_256avg_len.v:147` samples the CIC output bus on clock time without its valid. Root cause (same family as C20) open |
 | This file does not get weakened to make a change pass | -- |
 
 ## Enforced with numbers -- activity-gated streaming (Tier 1)

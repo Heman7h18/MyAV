@@ -55,6 +55,7 @@ simulation matched a v3 reference record for record in all five back-pressure mo
 """ + table(["Question", "Answer", "Status"], [
  ["Does v4.5 corrupt the core at full input rate?", "No. Lockstep full-core: 55,265 records per mode identical to the v3 reference in all 5 back-pressure modes; downselect never stalled; forced-stall control fails as it must.", OK],
  ["What were the 1-2 odd frames on Saturday?", "C21, a property of the v3 core itself: every input hold alters about one frame. Reproduced with no gate at all.", NOTE],
+ ["Does an ordinary packet gap do the same?", "Yes. Burst experiment: every stop-and-restart of the core's input alters exactly one frame, whatever the gap's position or length. On hardware that is about 550 of 25,000 frames per second in the working v3 image (inference). Parked by HemP; v4.5 neither causes nor fixes it.", NOTE],
  ["Is it ready to build?", "Wrapper elaboration proven. With the real X310 build settings the channelizer closes at +0.168 ns with no source change. Thin, and the full chip decides. The stale v3 .bin must be moved aside before launch.", OPEN],
  ["Will the voice chain work after flashing?", "Not until host v4 exists: today's host treats every word as an IQ sample. The first hardware session uses the new capture tool instead.", OPEN],
 ]))
@@ -182,9 +183,35 @@ modes BP 0-4.</p>
 <h4>5.3 C21, in one paragraph</h4>
 <p>Each input hold changes about one (sometimes two consecutive) whole PFB frames at record level, then the output
 returns to matching a never-held core exactly. It happens in the untouched v3 core. The 2026-09-17 result "input
-stalls are safe" was proven at tone-bin level, which one altered frame does not move. <b>Open question:</b>
-whether an ordinary input gap (after every 364-sample CHDR packet on hardware, about 550 per second) has the same
-effect; if so, v3 already shows it on every packet. A burst-mode experiment is prepared.</p>
+stalls are safe" was proven at tone-bin level, which one altered frame does not move. To the core a hold is simply
+its input going quiet: <code>chan_top_2x_gated.v:105</code> is
+<code>core_s_tvalid = s_axis_tvalid &amp; ~hold &amp; ~in_block</code>, and with GATING=0 the core's output ready is 1.
+So the real question was whether an ordinary gap between packets does the same. Section 5.4 answers it.</p>
+<h4>5.4 Burst experiment: every input gap alters one frame</h4>
+<p>Two ungated v3 cores, the same 12,000 samples (absolute stimulus path; X/Z and constant data make the checker
+fail), no soft reset or ce_rst, no output back-pressure (hold cycles 0, verified). One core gets its input
+continuously; the other gets bursts of BURST samples at full rate, then GAP idle cycles, as CHDR packets reach
+the core on hardware. The plan was reviewed by a fresh-context adversarial reviewer before running; it caught a
+possible false PASS (relative stimulus path) and that 364-sample bursts only test 2 of the 8 positions in the
+8-sample block, hence the 365 runs.</p>
+""" + table(["Run", "Burst / gap", "Gaps", "Records different", "Shape", "Meaning"], [
+ ["P, positive control", "1 sample / 2 cycles", "12,000", "23,719 of 23,952", "persistent from frame 11", OK + " differences found, as required (the C20 regime); the gap path and checker work"],
+ ["A, packet grid", "364 / 2,000", "32", "512", "32 runs of exactly 16", BAD + " one whole frame per gap"],
+ ["B, all 8 positions", "365 / 2,000", "32", "512", "32 runs of exactly 16", BAD + " same at every position in the block"],
+ ["C, short gap", "365 / 300", "32", "512", "same frames; output bit-identical to B", BAD + " gap length does not matter from 300 cycles"],
+]) + """
+<p><b>Size.</b> In run A the altered frame's difference energy is a median 5.4 dB below that frame's own signal
+(range 2.0 to 14.7 dB below); in frames carrying the ch3 tone, 6.7 to 10.2 dB below. It is not a copy of any
+neighbouring frame: the samples are wrong. Record counts are equal (23,952 each), the channel order never breaks,
+and the streams never desynchronise.</p>
+<p><b>What it means on hardware (inference).</b> If each 364-sample CHDR packet reaches the core as one burst from
+the input FIFO, the working v3 image corrupts about 550 of 25,000 frames per second (2.2%): one bad sample in every
+45.5 or so per channel, an impulse-like disturbance repeating at about 549 Hz. DMR voice survived it because its
+FEC is strong; SNR measurement, direction finding and AI on the IQ would see it. <b>Not proven:</b> which output is
+correct (the continuous reference is not a golden model), and the real gap of about 389,000 cycles, which cannot be
+simulated (no free-running counter was found in the data path, and 300 = 2,000 exactly). <b>Lead, unverified:</b>
+<code>exp_shifter_2048Mmax_16iw_256avg_len.v:147</code> reads the CIC output bus on clock time without its valid.
+<b>Decision (HemP, 2026-09-28):</b> parked; v4.5 neither causes nor fixes it; the build goes ahead.</p>
 """)
 
 sec("timing", "6. Synthesis, timing and build readiness", table(["Out-of-context, 214.286 MHz, xc7k410t-2", "WNS", "LUT", "FF", "BRAM", "DSP"], [
@@ -214,7 +241,7 @@ v3's and cannot be predicted from these numbers. The build itself is the test: t
  ["2", "Timing margin per channelizer: +0.176 ns default settings" + (f", +{X3['wns']:.3f} ns with the exact X310 build strategy; full-chip ce_clk (v3 +0.120 ns) is decided by the build" if X3 else " (v3 chip ce_clk was +0.120 ns)"), fan_status],
  ["3", "Move the v3 outputs out of <code>top/x300/build/</code> before launch (the builder can exit 0 on failure); after the build check md5 changed, 'timing met' in the report, RB 136 on hardware", OPEN + " at launch"],
  ["4", "Machine to itself: the v3 build peaked at 9.9 GB of 15.9 GB (free memory fell to 200 MB)", OPEN + " scheduling"],
- ["5", "Burst-mode experiment (does a packet gap trigger C21?)", NOTE + " not a blocker: it concerns the core, v3 alike"],
+ ["5", "Burst-mode experiment (does a packet gap trigger C21?)", DONE + " yes, one frame per gap (section 5.4); parked, not a blocker"],
 ]) + """
 <p><b>Build time:</b> the v3 8-CE image took 2 h 15 min (2026-09-23 13:18 to 15:33). v4.5 adds about 10% logic:
 expect about 2.5 h, up to 3 h. <b>Do not run Vivado work during the build</b>; a second Vivado session plus a
@@ -248,7 +275,7 @@ as they must: a corrupted A5 marker, a sequence gap, and the wrong antenna id (7
 sec("notproven", "8. What is NOT proven yet", """
 <ul>
  <li>Full-chip timing: only out-of-context numbers exist until the build.</li>
- <li>Whether an ordinary input gap triggers C21 (burst-mode experiment prepared, not run).</li>
+ <li>C21 on real hardware: the burst experiment shows it in simulation; the hardware effect is inferred from how packets reach the core. Which output is correct is not proven (no golden model).</li>
  <li>The gate's own backlog hold under the real core: it fired only in unit tests (the output FIFO's hold always engaged first in the full-core runs).</li>
  <li>Long real-time behaviour with production parameters in the integrated core (the full-core runs use a compressed tick; the detector unit tests use the production thresholds, hang and window).</li>
  <li>Host v4, the GRC control block and the viewer: not written.</li>
@@ -259,7 +286,7 @@ sec("notproven", "8. What is NOT proven yet", """
 sec("defects", "9. Defect and finding register", table(["ID", "What", "Status"], [
  ["C19", "exp_shifter left shift wraps on strong signals", "accepted (H6); detector taps before it"],
  ["C20", "core output depends on a steady input cadence of 3+ cycles per sample", OPEN + " logged, not fixed"],
- ["C21", "each input hold alters about one whole PFB frame (v3 core)", OPEN + " logged 2026-09-28; packet-gap question open"],
+ ["C21", "every stop-and-restart of the core's input (hold or plain packet gap) alters exactly one whole PFB frame (v3 core)", OPEN + " characterised 2026-09-28 (burst experiment); PARKED by HemP"],
  ["R1", "v4.4 gate stalls reach circ_buffer at full rate / after a host hiccup", DONE + " removed by v4.5"],
  ["D1", "v4.5 draft: backlog hold on the open packet could deadlock", DONE + " fixed, negative control"],
  ["D2", "v4.5 draft: stall monitor blind (watched a boundary that could no longer fail)", DONE + " moved to circ_buffer; forced-stall control proves it"],
@@ -274,7 +301,7 @@ QA = [
  ("What was the deadlock?", "In the first v4.5 draft the backlog hold counted the packet still being built. That packet can only finish with more input, which the hold was blocking; if it exceeded the release threshold the datapath froze. Counting only committed packets fixes it, because committed data drains without any input. A copy of the buggy version is kept as a negative control and still deadlocks in the test."),
  ("Why a lockstep reference?", "C21 shows the core's own output changes when its input is held. A reference that is never held therefore differs from the gated core even when the gate is perfect. Feeding the reference exactly the samples the gated core accepted, on the same cycles, removes that effect; any remaining difference can only be the gate. It is stricter: nothing after a reset is excluded any more."),
  ("Doesn't lockstep hide problems?", "It cannot see a fault both cores share, by design; those are core issues (C20, C21) tracked separately. It can see anything the gate does: the forced-stall control, which stalls only the gated core, fails with 3,579 corrupted records."),
- ("Is C21 a problem on hardware?", "Every host-induced input hold alters about one frame, a glitch of 40 microseconds of the 16 channels. Holds only happen when the host or link falls behind. Whether the ordinary gap after every CHDR packet has the same effect is not yet known; if it does, the working v3 image has always had it."),
+ ("Is C21 a problem on hardware?", "Very likely yes, and it always has been. The burst experiment shows that every stop-and-restart of the core's input alters exactly one frame, and on hardware the input stops after every 364-sample packet: about 550 of 25,000 frames per second (2.2%) in the working v3 image. Each altered frame is only about 5 dB cleaner than its own signal. DMR survived it; SNR, direction finding and AI on the IQ would see it. It is parked for after the v4.5 build."),
  ("How do you know the new stall flag works?", "The forced-stall control holds circ_buffer's output ready low for 8 cycles in simulation: the flag goes to 1 and the checker fails. In normal runs it stays 0 in both the gated and the reference core."),
  ("Why is timing tighter than in v3?", "The detector's channel-index register drives 776 loads; 90% of that path is wire delay. The real build's placer duplicates that register by itself (8 copies), so no source change is needed. With the exact X310 build settings the whole channelizer closes at +0.168 ns out of context; the worst paths left are single registers in the unchanged pfb_2x that fan out to 128-228 loads. The detector and gate add area, which stretches those wires."),
  ("What will I see on the host after flashing?", "With nothing keyed: no packets at all, while RB 134 counts about 25,000 frames per second. With the walkie keyed: 25-word packets (k = 1) every 0.88 ms with the channel's bit in the mask. The capture tool checks every header."),
@@ -288,7 +315,8 @@ sec("qa", "10. Questions your seniors may ask (v4.5)", qa_html)
 files = [("rx_v45_capture.cpp", MYAV + "/rx_v45_capture.cpp", "capture tool source"),
          ("rx_v45_capture", MYAV + "/rx_v45_capture", "capture tool binary (UHD 3.15)"),
          ("v45_work_20260926/run_v45_sims.sh", MYAV + "/optimization_scripts/v4_gating/v45_work_20260926/run_v45_sims.sh", "rebuild + run every simulation"),
-         ("v45_work_20260926/tb_v3burst.v", MYAV + "/optimization_scripts/v4_gating/v45_work_20260926/tb_v3burst.v", "burst-mode experiment (prepared)"),
+         ("v45_work_20260926/tb_v3burst.v", MYAV + "/optimization_scripts/v4_gating/v45_work_20260926/tb_v3burst.v", "burst-mode experiment (run 2026-09-28)"),
+         ("v45_work_20260926/chk_v3burst.py", MYAV + "/optimization_scripts/v4_gating/v45_work_20260926/chk_v3burst.py", "burst-mode checker"),
          ("v45_work_20260926/ooc_core_v45.tcl", MYAV + "/optimization_scripts/v4_gating/v45_work_20260926/ooc_core_v45.tcl", "whole-channelizer OOC"),
          ("v45_work_20260926/ooc_core_v45_x3xx.tcl", MYAV + "/optimization_scripts/v4_gating/v45_work_20260926/ooc_core_v45_x3xx.tcl", "whole-channelizer OOC, exact X310 build strategy"),
          ("FROZEN_DESIGN_v4.md", MYAV + "/optimization_scripts/v4_gating/FROZEN_DESIGN_v4.md", "spec, section C = v4.5"),

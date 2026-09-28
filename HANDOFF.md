@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-09-28 (v4.5 FULL-CORE SIM GREEN in lockstep; C21 found; build being prepared -- see top status), by Claude Code.
+Last updated: 2026-09-28 evening (burst experiment: C21 = every input gap, PARKED; v4.5 build LAUNCHED on HemP's word; MyAV is now a local git repo -- see top status), by Claude Code.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,19 +30,40 @@ and touches nothing else. Keep the same file path on republish or the URL change
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
 
-## STATUS: **v4.5 ZERO-STALL GATE -- FULL-CORE SIM GREEN (LOCKSTEP) 2026-09-28; BUILD BEING PREPARED, NOT RUN**
+## STATUS: **v4.5 ZERO-STALL GATE -- FULL-CORE SIM GREEN (LOCKSTEP); BUILD LAUNCHED 2026-09-28 EVENING (result: see the build section below once filled in)**
 
-**Nothing built, nothing flashed.** Work folder: `optimization_scripts/v4_gating/v45_work_20260926/`
+**Nothing flashed.** Work folder: `optimization_scripts/v4_gating/v45_work_20260926/`
 (README, rebuild/run script `run_v45_sims.sh`, all evidence under `results/`). Spec: FROZEN_DESIGN_v4.md
 section C is now v4.5.
 
-### 2026-09-28 results
+### 2026-09-28 evening -- burst experiment, C21 parked, build go
+- **Burst experiment answers the C21 question: YES, every input gap alters one frame.**
+  Two ungated v3 cores, same 12,000 samples, no holds, no resets; one fed continuously, one in
+  364/365-sample bursts with 2,000- or 300-cycle gaps: **32 gaps -> 32 altered frames, every run exactly
+  16 records**, independent of the gap's position in the 8-sample block (365 covers all 8) and of its
+  length (300 and 2,000 give bit-identical output). Positive control (1 sample / 3 cycles, C20) differs
+  as required. Altered frame: difference median 5.4 dB below its own signal. To the core a hold IS a gap
+  (`chan_top_2x_gated.v:105`). Evidence `v45_work_20260926/results/v3burst_20260928/SUMMARY.txt`.
+- ⚠️ **Hardware inference: the working v3 image corrupts ~550 of 25,000 frames/s (2.2%)** -- one bad
+  sample in ~45.5 per channel. DMR survived it (FEC). Matters for SNR / AoA / AI on IQ. Not proven which
+  output is correct (no golden model). Lead: `exp_shifter...v:147` reads the CIC bus without valid.
+- **HemP 2026-09-28: C21 PARKED (option c)**; v4.5 neither causes nor fixes it; proceed to the build.
+- **Timing, exact X310 build strategy** (whole channelizer OOC, tree sources): **+0.168 ns**, hold
+  +0.055, 0 failing of 45,253. The placer replicated `ek_reg[1]` x8 and `reset_int` x41 itself ->
+  **ek max_fanout fix NOT needed, tree unchanged.** Worst path now stock pfb_2x `sample_ram_0/wea_d_reg`
+  (fo 128, 94% routing). Full-chip ce_clk (v3 +0.120) is decided by the build.
+- **Local git** (HemP 2026-09-28): `MyAV/.git`, branch `main`, no remote, pre-push hook refuses pushes.
+  Commit: `bash snapshot_nested.sh && git add -A && git commit -m "..."`. The 3 third-party repos inside
+  are excluded; their edits are saved in `nested_repos/`. `install_vivado_2018_3.sh` is excluded (it holds
+  a plaintext password -- HemP may want to delete that line).
+- Report `reports/v45_20260928/` (HTML + PDF) now has the X310-strategy timing and the burst section.
+
+### 2026-09-28 results (earlier)
 - **v3hold experiment -> NEW DEFECT C21:** the ungated v3 core, under the wrapper's input hold,
   changes ~1 whole PFB frame per hold event (BP1: 53 runs of exactly 16 records; BP4: 59; lengths
   equal; recurring with the hold rhythm). So Saturday's 1-2 differing frames were C21, not v4.5.
   "Input stalls are safe" (09-17) holds at tone level only. Logged as a CONSTRAINTS floor rule; not
-  fixed. ⚠️ UNTESTED whether an ordinary input gap (every 364-sample packet on HW, ~550/s) has the
-  same effect -- if so, v3 already shows it on every packet (burst-mode experiment pending).
+  fixed. (Evening: the burst experiment showed an ordinary input gap does the same -- see above.)
 - **Lockstep full-core test** (reference fed exactly the samples the gated core accepted, same
   cycles, same resets): **BP 0-4 all PASS, 55,265 records each, 0 mismatched, no transient excluded,
   lock_miss 0, flags 00.** Forced-stall control FAILED as required (flag 10, 3,579 records).
@@ -81,10 +102,14 @@ at any fcap** (even 22). v3 was immune because nothing inside it ever paused.
 
 ### OPEN (updated 2026-09-28)
 1. ~~Round 6 BP1-4 frame differences~~ -> RESOLVED: C21 (pre-existing core), lockstep PASS.
-2. Build: being prepared (whole-channelizer OOC + readiness review). Launch only on HemP's word.
+2. Build: LAUNCHED 2026-09-28 evening on HemP's word (after an adversarial readiness review).
+   After it: md5 differs from v3 (80b7b0c8), "All user specified timing constraints are met",
+   archive the .bin; then flash (.bin only, one flash + one power cycle) in a HW session.
 3. fcap is no longer a safety issue in v4.5 (only latency/overhead). Host still must not write
    SR 138 >= 32 (5-bit register: 32 -> 0 -> F=1, harmless now but wasteful).
-4. Report addendum for v4.5 (reports/v4_gating_20260926 still describes v4.4).
+4. ~~Report addendum for v4.5~~ -> DONE: reports/v45_20260928/ (v4_gating_20260926 kept for v4.4).
+5. C21 (every input gap alters one frame, v3 core) -- PARKED by HemP 2026-09-28; root cause open.
+6. Host v4 (strip headers, zero-fill back to the 16-channel format) -- needed before GNU Radio works on v4.5.
 
 ---
 
