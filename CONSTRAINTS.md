@@ -1,6 +1,6 @@
 # Constraints
 
-Last reviewed: 2026-09-28 by HemP (burst experiment: C21 = every input gap; C21 parked, v4.5 build approved; tree is now a local git repo) / Claude Code (drafted). Previous: 2026-09-28 (v4.5 zero-stall gate; lockstep; C21 logged), 2026-09-26 (v4.4 H1-H6; E3; C20)
+Last reviewed: 2026-09-29 (v4.5 build 1 timing FAIL recorded) / 2026-09-28 by HemP (burst experiment: C21 = every input gap; C21 parked, v4.5 build approved; tree is now a local git repo) / Claude Code (drafted). Previous: 2026-09-28 (v4.5 zero-stall gate; lockstep; C21 logged), 2026-09-26 (v4.4 H1-H6; E3; C20)
 
 The quality bar for this project, with numbers. Read this before writing or
 changing any RTL, host code, build or flash step. **Do not weaken this file to
@@ -50,7 +50,7 @@ part of the Tier 1 work; until it exists the row is an aspiration, not a gate.
 | No upstream stall (v4.4 FAILED at max rate 2026-09-25. **v4.5 zero-stall gate: PASS 2026-09-28, lockstep, all 5 BP modes, 55,265 records each, 0 mismatched, lock_miss 0, flags 00; forced-stall control FAILED as required** -- evidence `v45_work_20260926/results/lockstep_20260928/`) | `downselect` `almost_full` never asserts, any pattern, at the core's MAX input rate; the gate never refuses a record; sticky `up_stall` (gate_flags[4]: circ_buffer / xfft / downselect refused) never set, OR-accumulated over the whole run; **LOCKSTEP: the gated core's downselect records == a GATING=0 reference fed exactly the samples the gated core accepted, on the same cycles, with the same resets -- record for record, ALL epochs, NO post-reset transient excluded, equal epoch lengths, lock_miss = 0** (HemP 2026-09-28; replaces the old non-lockstep comparison with a 64-frame exclusion, which C21 makes fail even for v3); forced-stall control (`+FSTALL=30000`) MUST set up_stall and fail | circ_buffer drops samples when its output stalls (known theseus defect) -- round 1 of the full-core sim hit exactly this | `v4_gating/tb_v4_core.v` + `chk_v4_core.py` (lockstep since 2026-09-28), BP 0-4 + FSTALL control | sim, before build |
 | Pure silence, sim | After every signal is off and its hang has expired: **0 packets** until the next signal; the gate counts frames (RB 134) throughout | same rule as the HW rows, proven before the build | `v4_gating/tb_v4_core.v` + `chk_v4_core.py` | sim, before build |
 | Packet size | Every packet <= 352 records | 4*PL+8 <= 1472 B MTU (PL <= 366); 352 = today | TB assertion + sticky RB flag | sim, HW |
-| Timing | `ce_clk` and `bus_clk` WNS >= 0 ns | "All user specified timing constraints are met" or no flash | Vivado timing report (**external**) | build |
+| Timing | `ce_clk` and `bus_clk` WNS >= 0 ns (and the global WNS/WHS; a failing path in logic we do not use still fails the rule) | "All user specified timing constraints are met" or no flash. v4.5 build 1 (2026-09-28) FAILED: bus_clk -0.094 ns -> not flashed | Vivado timing report (**external**); also check every report is newer than the launch and `build/` holds a fresh .bin (the builder copies stale outputs and exits 0 on failure) | build |
 | HW regression, en=0 | Both streams **400,109 rec/s**, 0 overflow, 0 timeout, 20 s | the v3 measured result | `rx_channelize_multi_v4 --inst 0,1 --ant 0,2` (pending) | HW |
 | Empty band (**pure silence**) | **0 packets** on the stream -- no heartbeat, no header-only packet, nothing -- AND RB 134 FRAME_COUNT advancing at 2 x fs / 16 frames/s | HemP H3 2026-09-25: nothing is sent when no channel is active; FRAME_COUNT is how an idle band is told apart from a dead link | v4 per-second log: packets/s and FRAME_COUNT delta (pending) | HW |
 | Single transmitter | Mask == keyed channel only; release after hang +/- 50 ms | hang default 350 ms is HemP's proven GRC value | v4 per-second log (pending) | HW |
@@ -64,7 +64,8 @@ part of the Tier 1 work; until it exists the row is an aspiration, not a gate.
 | Soak, 2 streams, v3 image | 6 h pass (reported by HemP 2026-09-23 night; no log on disk) | must not fall when gated |
 | Onset loss, gated | not measured | record; must not exceed integration time + 1 packet |
 | False detections per hour, empty band | not measured | record from first gated soak; must not rise |
-| `bus_clk` slack | +0.055 ns (v3) | watch -- has fallen with every addition |
+| `bus_clk` slack | +0.055 ns (v3); **-0.094 ns v4.5 build 1 (2026-09-28, FAILED; all 37 endpoints in stock PCIe DMA RX logic)** | has fallen with every addition; now below 0 -- build 2 must recover it without an exception |
+| `ce_clk` slack | +0.120 ns (v3); +0.006 ns v4.5 build 1 | watch -- 6 ps left |
 | BRAM | 578 tiles, 72.70% (v3) | must not grow for Tier 1 beyond E3 (detector: 0 BRAM; gate: 1 RAMB36 per instance = +4) |
 
 ## Exceptions

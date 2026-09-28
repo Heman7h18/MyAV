@@ -47,7 +47,7 @@ else:
 
 # =================================================================================== content
 sec("glance", "At a glance", """
-<p class="lede">The v4.5 activity-gated channelizer is <b>verified in simulation</b> and <b>not yet built</b>.
+<p class="lede">The v4.5 activity-gated channelizer is <b>verified in simulation</b>; <b>build 1 missed timing by 94 ps</b> in unused stock PCIe logic, so it is not flashable yet.
 The gate no longer pauses its input, so nothing it does can reach the defective commutator. A lockstep full-core
 simulation matched a v3 reference record for record in all five back-pressure modes. A new defect of the
 <i>existing</i> core (C21) was found and characterised on the way. Nothing has been flashed; all work is local.</p>
@@ -56,7 +56,7 @@ simulation matched a v3 reference record for record in all five back-pressure mo
  ["Does v4.5 corrupt the core at full input rate?", "No. Lockstep full-core: 55,265 records per mode identical to the v3 reference in all 5 back-pressure modes; downselect never stalled; forced-stall control fails as it must.", OK],
  ["What were the 1-2 odd frames on Saturday?", "C21, a property of the v3 core itself: every input hold alters about one frame. Reproduced with no gate at all.", NOTE],
  ["Does an ordinary packet gap do the same?", "Yes. Burst experiment: every stop-and-restart of the core's input alters exactly one frame, whatever the gap's position or length. On hardware that is about 550 of 25,000 frames per second in the working v3 image (inference). Parked by HemP; v4.5 neither causes nor fixes it.", NOTE],
- ["Is it ready to build?", "Wrapper elaboration proven. With the real X310 build settings the channelizer closes at +0.168 ns with no source change. Thin, and the full chip decides. The stale v3 .bin must be moved aside before launch.", OPEN],
+ ["Did the build work?", "Build 1 failed timing: bus_clk -0.094 ns on 37 endpoints, all in the stock PCIe DMA logic we do not use; ce_clk met at +0.006 ns. The v4.5 logic is in the image and meets timing, but the rule is no flash. Build 2 needs HemP's choice of option (section 9.1).", BAD],
  ["Will the voice chain work after flashing?", "Not until host v4 exists: today's host treats every word as an IQ sample. The first hardware session uses the new capture tool instead.", OPEN],
 ]))
 
@@ -274,7 +274,7 @@ as they must: a corrupted A5 marker, a sequence gap, and the wrong antenna id (7
 
 sec("notproven", "8. What is NOT proven yet", """
 <ul>
- <li>Full-chip timing: only out-of-context numbers exist until the build.</li>
+ <li>Full-chip timing that passes: build 1 failed on bus_clk (section 9.1); no v4.5 image is flashable yet.</li>
  <li>C21 on real hardware: the burst experiment shows it in simulation; the hardware effect is inferred from how packets reach the core. Which output is correct is not proven (no golden model).</li>
  <li>The gate's own backlog hold under the real core: it fired only in unit tests (the output FIFO's hold always engaged first in the full-core runs).</li>
  <li>Long real-time behaviour with production parameters in the integrated core (the full-core runs use a compressed tick; the detector unit tests use the production thresholds, hang and window).</li>
@@ -292,7 +292,30 @@ sec("defects", "9. Defect and finding register", table(["ID", "What", "Status"],
  ["D2", "v4.5 draft: stall monitor blind (watched a boundary that could no longer fail)", DONE + " moved to circ_buffer; forced-stall control proves it"],
  ["T1", "detector index register fanout 776 -> +0.176 ns" + ("; replicated automatically under the X310 strategy" if X3 else ""), fan_status],
  ["P1", "rounds 4-5 simulated stale v4.4 libraries", DONE + " always compile with -work xil_defaultlib; the rebuild script enforces it"],
-]))
+]) + """
+<h4>9.1 Build 1 result (2026-09-28 20:46 to 23:53): timing failed, not flashable</h4>
+<p>Launched after a second adversarial readiness review. That review found that the v3 image also sat in
+<code>build-X310_RFNOC_HG/</code>, the folder the builder copies from even after a failure; both folders were archived
+first, so any image could only come from this build. Vivado reported <b>"The design did not satisfy timing
+constraints"</b> and <code>Status: Failure</code>; the copy step did not run, <code>build/</code> is empty, and the generated
+<code>x300.bin</code> was renamed <code>x300.bin.TIMING_FAILED_DO_NOT_FLASH</code>.</p>
+""" + table(["Clock / item", "v3 (built 2026-09-23)", "v4.5 build 1"], [
+ ["bus_clk 187.5 MHz", "+0.055 ns", BAD + " -0.094 ns, 37 endpoints, TNS -1.283 ns"],
+ ["ce_clk 214.286 MHz", "+0.120 ns", OK + " +0.006 ns"],
+ ["hold, all clocks", "met", OK + " met (WHS +0.003 ns)"],
+ ["where the 37 failures are", "-", "all in stock Ettus PCIe DMA receive logic: <code>x300_pcie_int/rx_pipeline_reg</code> to <code>rx_dma_clock_crossing_fifo</code>, 12 logic levels, 71% routing; PCIe is not used here (1 GbE)"],
+ ["channelizer's own worst path", "-", "<code>u_det/mask_reg[2]</code> to <code>g_gate.u_gate/f_r2_reg</code> +0.012 ns (met)"],
+ ["v4.5 really in the image", "-", OK + " 4 x chan_activity_det (about 3,700 LUT, 6 DSP) and 4 x chan_pkt_gate (1 RAMB36) in the routed hierarchy"],
+ ["chip", "166,455 LUT / 246,385 FF / 578 BRAM / 715 DSP", "182,404 LUT (71.8%) / 272,926 FF / 578 BRAM / 739 DSP; memory peak 11.3 GB"],
+]) + """
+<p><b>Reading.</b> Nothing in the v4.5 RTL fails. Adding about 16k LUT and 27k FF crowded the whole chip, and the first
+victim is stock infrastructure on bus_clk, which already had the thinnest margin in v3. The rule is unchanged: timing
+not met, no flash. <b>Options for build 2 (HemP decides):</b> A, a 2942-sized image without the two channelizers on the
+radio chains that carry no RF on a 2942 (largest relief; the 4-antenna 2945 image becomes a later build);
+B, RAM_STYLE distributed on the shallow PFB RAMs (frees about 128 BRAM tiles; changes the core, so re-simulate);
+C, the same sources with different implementation directives (cheap, no guarantee); D, flash anyway, only with an
+explicit written exception (not recommended). Evidence: <code>v45_work_20260926/build_record_20260928/</code>.</p>
+""")
 
 QA = [
  ("What exactly does 'zero-stall' mean?", "The gate's s_ready is wired to the constant 1, so it accepts a record on every cycle one is offered. Header words never use the payload RAM's write port; they wait in a 64-entry queue and the reader adds them in front of each packet when it reads out, where back-pressure is harmless."),
@@ -306,7 +329,7 @@ QA = [
  ("Why is timing tighter than in v3?", "The detector's channel-index register drives 776 loads; 90% of that path is wire delay. The real build's placer duplicates that register by itself (8 copies), so no source change is needed. With the exact X310 build settings the whole channelizer closes at +0.168 ns out of context; the worst paths left are single registers in the unchanged pfb_2x that fan out to 128-228 loads. The detector and gate add area, which stretches those wires."),
  ("What will I see on the host after flashing?", "With nothing keyed: no packets at all, while RB 134 counts about 25,000 frames per second. With the walkie keyed: 25-word packets (k = 1) every 0.88 ms with the channel's bit in the mask. The capture tool checks every header."),
  ("Why can't I use GNU Radio straight away?", "The current host program treats every word as a sample of a full 16-channel stream. It needs host v4 to strip headers, place channels and zero-fill silence back into the old format."),
- ("How long is the build, and can I work in Vivado meanwhile?", "About 2.5 hours, up to 3. No: the build alone uses about 10 GB of 15.9 GB, and a second Vivado session freezes the machine and loses the build."),
+ ("How long is the build, and can I work in Vivado meanwhile?", "About 3 hours: v4.5 build 1 took 3h07m and peaked at 11.3 GB of 15.5 GB. No: a second Vivado session can exhaust memory, freeze the machine and lose the build."),
  ("Is anything shared outside this laptop?", "No. All work, reports and tools are local only."),
 ]
 qa_html = "".join(f"<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>" for q, a in QA)
@@ -337,7 +360,7 @@ Report:
 CARDS = [("Lockstep full-core", "5 / 5", "55,265 records each, 0 different", ""),
          ("Gate unit suite", "PASS", "worst case peak 940 / 1,019, 0 discards", ""),
          ("New defect", "C21", "input holds alter ~1 frame (v3 core)", " warnc"),
-         ("Timing", f"+{X3['wns']:.3f} ns" if X3 else ("+0.176 ns" if not FAN else f"+{FAN['wns']:.3f} ns"), "whole channelizer, X310 build settings, 0 failing" if X3 else ("whole channelizer" + ("" if not FAN else " with fanout fix")), " warnc")]
+         ("Build 1", "-0.094 ns", "bus_clk, stock PCIe logic; not flashable", " warnc")]
 
 # =================================================================================== rendering
 def svg_inline(name):

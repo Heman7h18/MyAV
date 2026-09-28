@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-09-28 evening (burst experiment: C21 = every input gap, PARKED; v4.5 build LAUNCHED on HemP's word; MyAV is now a local git repo -- see top status), by Claude Code.
+Last updated: 2026-09-29 00:00 (v4.5 build 1 FAILED TIMING by 94 ps on bus_clk, all 37 endpoints in the unused stock PCIe DMA path; NOT flashable; options for build 2 below), by Claude Code.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,9 +30,32 @@ and touches nothing else. Keep the same file path on republish or the URL change
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
 
-## STATUS: **v4.5 ZERO-STALL GATE -- FULL-CORE SIM GREEN (LOCKSTEP); BUILD LAUNCHED 2026-09-28 EVENING (result: see the build section below once filled in)**
+## STATUS: **v4.5 BUILD 1 FAILED TIMING (bus_clk -0.094 ns, stock PCIe logic) -- NOT FLASHABLE; HemP TO CHOOSE BUILD 2 OPTION**
 
-**Nothing flashed.** Work folder: `optimization_scripts/v4_gating/v45_work_20260926/`
+**Nothing flashed.** Build record: `optimization_scripts/v4_gating/v45_work_20260926/build_record_20260928/SUMMARY.txt`.
+
+### 2026-09-28/29 -- v4.5 bitstream build 1 (20:46 -> 23:53, 3h07m)
+- Launched after an adversarial readiness review (13 findings; fixed: v3 outputs in BOTH `build/` and
+  `build-X310_RFNOC_HG/` archived to `bitstream_archive/v3_build_outputs_20260923/`, launcher run via `bash`,
+  source md5 record, positive checks). WebTalk left on as for v3 (HemP's choice).
+- **Result: "The design did not satisfy timing constraints", Status: Failure.** post_build did not run ->
+  `top/x300/build/` is empty. The generated `x300.bin`/`.bit` were renamed `*.TIMING_FAILED_DO_NOT_FLASH`.
+- | clock | v3 | **v4.5 build 1** |
+  |---|---|---|
+  | bus_clk 187.5 MHz | +0.055 ns | **-0.094 ns, 37 endpoints, TNS -1.283** |
+  | ce_clk 214.286 MHz | +0.120 ns | **+0.006 ns** (met) |
+  | hold (all) | met | met (WHS +0.003) |
+- **All 37 failing endpoints are stock Ettus PCIe DMA RX logic** (`x300_pcie_int/rx_pipeline_reg` ->
+  `rx_dma_clock_crossing_fifo`, 12 logic levels, 71% routing) -- unused here (1 GbE). Nothing in the v4.5
+  RTL fails; the extra ~16k LUT / 27k FF crowded the chip. ce_clk worst: stock DDC_3 +0.006; channelizer's
+  own worst: det `mask_reg` -> gate `f_r2_reg` +0.012.
+- **v4.5 is in the image** (positive proof): 4 x `chan_activity_det` (~3,700 LUT, 6 DSP) + 4 x `chan_pkt_gate`
+  (1 RAMB36). Chip: LUT 182,404 (71.8%), FF 272,926, BRAM 578, DSP 739. Memory peak 11.3 GB, no swap.
+- **Floor holds: timing failed -> no flash.** Options for build 2 (HemP decides, see SUMMARY.txt):
+  **A** 2942-sized image without the two channelizers on the RF-less chains (biggest relief; the 4-antenna
+  2945 image becomes a later build); **B** RAM_STYLE distributed on the shallow PFB RAMs (-128 BRAM, needs
+  re-sim); **C** same sources, different implementation directives (cheap, no guarantee); **D** flash anyway
+  = only with an explicit CONSTRAINTS exception (not recommended). Work folder: `optimization_scripts/v4_gating/v45_work_20260926/`
 (README, rebuild/run script `run_v45_sims.sh`, all evidence under `results/`). Spec: FROZEN_DESIGN_v4.md
 section C is now v4.5.
 
@@ -102,9 +125,8 @@ at any fcap** (even 22). v3 was immune because nothing inside it ever paused.
 
 ### OPEN (updated 2026-09-28)
 1. ~~Round 6 BP1-4 frame differences~~ -> RESOLVED: C21 (pre-existing core), lockstep PASS.
-2. Build: LAUNCHED 2026-09-28 evening on HemP's word (after an adversarial readiness review).
-   After it: md5 differs from v3 (80b7b0c8), "All user specified timing constraints are met",
-   archive the .bin; then flash (.bin only, one flash + one power cycle) in a HW session.
+2. Build 1 (2026-09-28) FAILED timing: bus_clk -0.094 ns in unused stock PCIe DMA logic; ce_clk +0.006.
+   Not flashable. HemP to choose build-2 option A/B/C (D only with an explicit exception).
 3. fcap is no longer a safety issue in v4.5 (only latency/overhead). Host still must not write
    SR 138 >= 32 (5-bit register: 32 -> 0 -> F=1, harmless now but wasteful).
 4. ~~Report addendum for v4.5~~ -> DONE: reports/v45_20260928/ (v4_gating_20260926 kept for v4.4).

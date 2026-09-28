@@ -1,0 +1,51 @@
+v4.5 bitstream build 1 -- 2026-09-28 20:46:16 -> 23:53:48 (3h07m). RESULT: TIMING FAILED -> NOT FLASHABLE.
+
+Launcher  : bash /home/avgarde/MyAV/build_v4_gated.sh (setsid nohup), log MyAV/build_v45.log
+Sources   : SOURCES_MD5.txt (taken just before launch; all match the simulated v4.5 tree)
+Session   : build.log "Start of session at: Mon Sep 28 20:46:18 2026" (fresh; v3 outputs had been moved to
+            bitstream_archive/v3_build_outputs_20260923/ first)
+Builder   : "ERROR: [Builder 0-0] The design did not satisfy timing constraints. (Implementation outputs were
+            still generated)"; "Process terminated. Status: Failure"; Errors 2, Critical Warnings 102;
+            make Error 2 -> post_build did NOT run -> top/x300/build/ is EMPTY (no usrp_x310_*.bin).
+Image     : build-X310_RFNOC_HG/x300.bin (md5 db211c19..., timing-failing) renamed
+            x300.bin.TIMING_FAILED_DO_NOT_FLASH (and .bit). Never flash it (CONSTRAINTS floor: timing met or no flash).
+
+TIMING (post_route_timing_summary.rpt)
+  global      WNS -0.094 ns  TNS -1.283 ns  37 failing of 883,446 endpoints   WHS +0.003 (hold met)   WPWS +0.001
+  bus_clk     187.5 MHz   WNS -0.094   TNS -1.283   37 failing     (v3: +0.055)
+  ce_clk      214.286 MHz WNS +0.006   0 failing                   (v3: +0.120)
+  radio_clk   +0.083;  10GbE RXOUTCLK +0.024;  IoRxClock +0.031
+  ALL 37 failing endpoints (failing_paths_all37.rpt, unique pins, slack < 0):
+      source  x300_pcie_int/rx_pipeline_reg/o_tdata_reg[*]
+      dest    x300_pcie_int/rx_dma_stuff_generator[0..2].rx_dma_clock_crossing_fifo/... (ram_full, wr count CE)
+      = the STOCK Ettus PCIe DMA receive path. Not used in this setup (host link is 1 GbE on SFP+ port 0).
+      Worst: 5.324 ns data path, 12 logic levels (5 CARRY4), 71% routing.
+  ce_clk top paths (ce_clk_top10.rpt): stock inst_ddc4 (DDC_3) axi_rate_change -> chdr_deframer hdr_fifo +0.006;
+      channelizer's own worst: inst_channelizer2 u_det/mask_reg[2] -> g_gate.u_gate/f_r2_reg +0.012.
+  Reading: nothing in the v4.5 RTL fails, but the whole chip is now at the edge -- adding ~16k LUT / 27k FF
+  crowded the routing of the stock infrastructure (bus_clk +0.055 -> -0.094) and ce_clk kept only 6 ps.
+
+UTILISATION (post_route_util.rpt; util_hier_channelizers.txt)
+  LUT 182,404 (71.8%)  FF 272,926 (53.7%)  BRAM tiles 578 (72.7%)  DSP 739 (48.0%)
+  v3: 166,455 / 246,385 / 578 / 715.  Predicted (readiness review): ~182.9k / ~273.5k / ~580 / 739 -- matches.
+  POSITIVE PROOF v4.5 is in the image: each of the 4 channelizer_top (chan_top_2x_gated) contains
+  u_det chan_activity_det (~3,700 LUT, ~6,640 FF, 6 DSP) and g_gate.u_gate chan_pkt_gate (355 LUT incl.
+  92 LUTRAM, 538 FF, 1 RAMB36).
+Memory peak: 11,314 MB used of 15.5 GB, swap ~5 MB (memory_during_build.log). Browsers/IDE closed.
+
+NOT covered by this build (unchanged caveat): TBs ran TICK_LOG2 9 / HANG_TICKS 4 / WARM_FRAMES 256; the image
+uses the defaults 18 / 286 / 256 (noc_block_channelizer passes only GATING and INST_ID). Timing covers the real
+values; behaviour at real hang/heartbeat times is first seen on hardware.
+
+OPTIONS FOR BUILD 2 (HemP decides; nothing started):
+  A. 2942-sized image: drop the two channelizers (and optionally DDCs) on the radio chains that carry NO RF on
+     a 2942 (instances 1 and 3). Removes ~2 x 6.6k LUT / 13k FF plus their crossbar ports -> biggest timing
+     relief. Costs the 2945 4-antenna image (that becomes a separate build later).
+  B. RAM_STYLE("distributed") on the 64 shallow PFB RAMs per channelizer (HANDOFF 09-23 item): frees ~128 BRAM
+     tiles, eases routing. Changes the (proven) core -> re-sim needed.
+  C. Same sources, different implementation directives (e.g. place Explore / phys_opt AggressiveFanoutOpt):
+     cheap to try, 94 ps gap, but no guarantee and ce_clk would stay at a few ps.
+  D. Flash anyway because the failures are in unused PCIe logic: FORBIDDEN by the CONSTRAINTS floor unless HemP
+     writes an explicit exception. (Static timing is already signed off at the slow process/voltage/
+     temperature corner, so +6 ps on ce_clk is a pass, not a hazard; the case for D rests only on PCIe being
+     unused, and the floor exists precisely so that such arguments are not made mid-project.)
