@@ -1,0 +1,46 @@
+== net_s1_iop8.0  seed 1  iop 8.000 ns
+  PASS  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  32800 words each
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  PASS  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  VERDICT: PASS
+== beh_s2_iop3.1  seed 2  iop 3.100 ns
+  PASS  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  32800 words each
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  PASS  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  VERDICT: PASS
+== neg_dup_s1_iop8.0  seed 1  iop 8.000 ns
+  FAIL  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  ph0: len 4800/6437, first diff at 1; ph1: len 4800/9596, first diff at 1; ph2: len 10240/13657, first diff at 1; ph3: len 800/1069, first diff at 1; ph5: len 6400/8651, first diff at 1; ph6: len 960/1694, first diff at 1; ph7: len 4800/9493, first diff at 1
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  FAIL  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  ph0: got 6437 want 4800, first diff 1; ph1: got 9596 want 4800, first diff 1; ph2: got 13657 want 10240, first diff 1; ph3: got 1069 want 800, first diff 1; ph5: got 8651 want 6400, first diff 1; ph6: got 1694 want 960, first diff 1; ph7: got 9493 want 4800, first diff 1
+  NEGATIVE CONTROL: CAUGHT (checker failed as required)
+== net_s3_iop5.2  seed 3  iop 5.200 ns
+  PASS  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  32800 words each
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  PASS  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  VERDICT: PASS
+== beh_s3_iop5.2  seed 3  iop 5.200 ns
+  PASS  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  32800 words each
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  PASS  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  VERDICT: PASS
+== neg_lose_s1_iop8.0  seed 1  iop 8.000 ns
+  FAIL  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  ph0: len 4800/1474, first diff at 41; ph1: len 4800/3222, first diff at 65; ph2: len 10240/1455, first diff at 45; ph3: len 800/267, first diff at 42; ph5: len 6400/1909, first diff at 47; ph6: len 960/674, first diff at 55; ph7: len 4800/3237, first diff at 73
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  FAIL  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  ph0: got 1474 want 4800, first diff 41; ph1: got 3222 want 4800, first diff 65; ph2: got 1455 want 10240, first diff 45; ph3: got 267 want 800, first diff 42; ph5: got 1909 want 6400, first diff 47; ph6: got 674 want 960, first diff 55; ph7: got 3237 want 4800, first diff 73
+  NEGATIVE CONTROL: CAUGHT (checker failed as required)
+== beh_s1_iop8.0  seed 1  iop 8.000 ns
+  PASS  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  32800 words each
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  PASS  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  VERDICT: PASS
+== neg_reorder_s1_iop8.0  seed 1  iop 8.000 ns
+  FAIL  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  ph0: len 4800/4800, first diff at 47; ph1: len 4800/4800, first diff at 63; ph2: len 10240/10240, first diff at 36; ph3: len 800/800, first diff at 47; ph5: len 6400/6400, first diff at 64; ph6: len 960/960, first diff at 54; ph7: len 4800/4800, first diff at 63
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  FAIL  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  ph0: got 4800 want 4800, first diff 47; ph1: got 4800 want 4800, first diff 63; ph2: got 10240 want 10240, first diff 36; ph3: got 800 want 800, first diff 47; ph5: got 6400 want 6400, first diff 64; ph6: got 960 want 960, first diff 54; ph7: got 4800 want 4800, first diff 63
+  NEGATIVE CONTROL: CAUGHT (checker failed as required)
+== net_s2_iop3.1  seed 2  iop 3.100 ns
+  PASS  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  32800 words each
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  PASS  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  VERDICT: PASS
+overall exit code 0 (0 = every run as required); checker re-run after fixing its x-word parsing (neg_reorder crashed the old parser)

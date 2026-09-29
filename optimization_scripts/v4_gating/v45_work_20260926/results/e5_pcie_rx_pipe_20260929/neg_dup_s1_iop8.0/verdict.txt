@@ -1,0 +1,14 @@
+== /home/avgarde/MyAV/v45_simbuild/pcie_rx_pipe/neg_dup_s1_iop8.0  seed 1  iop 8.000 ns
+  PASS  testbench finished (no timeout / deadlock)  
+  FAIL  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  ph0: len 4800/6437, first diff at 1; ph1: len 4800/9596, first diff at 1; ph2: len 10240/13657, first diff at 1; ph3: len 800/1069, first diff at 1; ph5: len 6400/8651, first diff at 1; ph6: len 960/1694, first diff at 1; ph7: len 4800/9493, first diff at 1
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  FAIL  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  ph0: got 6437 want 4800, first diff 1; ph1: got 9596 want 4800, first diff 1; ph2: got 13657 want 10240, first diff 1; ph3: got 1069 want 800, first diff 1; ph5: got 8651 want 6400, first diff 1; ph6: got 1694 want 960, first diff 1; ph7: got 9493 want 4800, first diff 1
+  PASS  no output outside a phase (phase tag -1 or unknown)  [0, 1, 2, 3, 5, 6, 7]
+  PASS  every enabled phase delivered words (no vacuous pass)  ph0:4800, ph1:4800, ph2:10240, ph3:800, ph5:6400, ph6:960, ph7:4800
+  PASS  disabled phase delivered nothing in either DUT  phases [4]
+  PASS  both sources had every input word accepted  in_a 19919 in_b 19919 of 19919
+  PASS  coverage: stock FIFO filled (gate stalled) in u_a  a_full 200019 cycles
+  PASS  coverage: E5 register held a word while the FIFO was full (u_b)  b_fifo_full 152051 cycles
+  PASS  coverage: E5 register completely full, input refused (u_b)  b_stall 164984 cycles
+  PASS  coverage: chunker error state reached in both DUTs (phase 6)  err cycles a 3606 b 3836
+  NEGATIVE CONTROL: CAUGHT (checker failed as required)

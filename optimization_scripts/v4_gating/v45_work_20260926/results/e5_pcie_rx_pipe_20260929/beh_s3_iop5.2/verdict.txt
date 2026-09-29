@@ -1,0 +1,14 @@
+== /home/avgarde/MyAV/v45_simbuild/pcie_rx_pipe/beh_s3_iop5.2  seed 3  iop 5.200 ns
+  PASS  testbench finished (no timeout / deadlock)  
+  PASS  u_a (NONE, stock) == u_b (IN, E5): identical output word sequence in every phase  32800 words each
+  PASS  u_a == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  PASS  u_b == independent model (pad to frame_size, lane swap, drop when disabled, error discards)  all phases
+  PASS  no output outside a phase (phase tag -1 or unknown)  [0, 1, 2, 3, 5, 6, 7]
+  PASS  every enabled phase delivered words (no vacuous pass)  ph0:4800, ph1:4800, ph2:10240, ph3:800, ph5:6400, ph6:960, ph7:4800
+  PASS  disabled phase delivered nothing in either DUT  phases [4]
+  PASS  both sources had every input word accepted  in_a 18080 in_b 18080 of 18080
+  PASS  coverage: stock FIFO filled (gate stalled) in u_a  a_full 119199 cycles
+  PASS  coverage: E5 register held a word while the FIFO was full (u_b)  b_fifo_full 59823 cycles
+  PASS  coverage: E5 register completely full, input refused (u_b)  b_stall 57686 cycles
+  PASS  coverage: chunker error state reached in both DUTs (phase 6)  err cycles a 3587 b 4615
+  VERDICT: PASS

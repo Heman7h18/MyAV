@@ -197,3 +197,16 @@ index 176dad4..c7834d6 100644
 +  .o_tdata(ce_i_tdata[7]), .o_tlast(ce_i_tlast[7]), .o_tvalid(ce_i_tvalid[7]), .o_tready(ce_i_tready[7]),
 +  .debug(ce_debug[7])
 +);
+diff --git a/usrp3/top/x300/x300_pcie_int.v b/usrp3/top/x300/x300_pcie_int.v
+index 1768cbe..ccaee11 100644
+--- a/usrp3/top/x300/x300_pcie_int.v
++++ b/usrp3/top/x300/x300_pcie_int.v
+@@ -363,7 +363,7 @@ module x300_pcie_int #(
+                 .drop(~dmarx_enabled[j]), .dropping(dmarx_busy[j])
+             );
+             
+-            axi_fifo_2clk #(.WIDTH(DMA_STREAM_WIDTH), .SIZE(DMA_CLK_XING_FIFO_SIZE)) rx_dma_clock_crossing_fifo (
++            axi_fifo_2clk #(.WIDTH(DMA_STREAM_WIDTH), .SIZE(DMA_CLK_XING_FIFO_SIZE), .PIPELINE("IN")) rx_dma_clock_crossing_fifo (
+                 .reset(bus_rst),
+                 .i_aclk(bus_clk), .i_tdata(`GET_DMA_BUS(dmarx_tdata_out,j)), .i_tvalid(dmarx_tvalid_out[j]), .i_tready(dmarx_tready_out[j]),
+                 .o_aclk(ioport2_clk), .o_tdata(`GET_DMA_BUS(dmarx_tdata_iop2,j)), .o_tvalid(dmarx_tvalid_iop2[j]), .o_tready(dmarx_tready_iop2[j])
