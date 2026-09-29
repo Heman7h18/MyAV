@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-09-29 00:00 (v4.5 build 1 FAILED TIMING by 94 ps on bus_clk, all 37 endpoints in the unused stock PCIe DMA path; NOT flashable; options for build 2 below), by Claude Code.
+Last updated: 2026-09-30 02:15 (v4.5 BUILD 2 = build 1 + exception E5: TIMING MET, image verified, NOT flashed; flash is HemP's decision), by Claude Code.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,9 +30,37 @@ and touches nothing else. Keep the same file path on republish or the URL change
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
 
-## STATUS: **v4.5 BUILD 1 FAILED TIMING (bus_clk -0.094 ns, stock PCIe logic) -- NOT FLASHABLE; HemP TO CHOOSE BUILD 2 OPTION**
+## STATUS: **v4.5 BUILD 2 (E5) -- TIMING MET, IMAGE VERIFIED, READY TO FLASH ON HemP's DECISION. Nothing flashed.**
 
-**Nothing flashed.** Build record: `optimization_scripts/v4_gating/v45_work_20260926/build_record_20260928/SUMMARY.txt`.
+**Flash this (the .bin, never the .bit):** `bitstream_archive/usrp_x310_4x16_v45_gated_E5_20260930.bin`,
+15,877,916 bytes, md5 `fb808fd52f2b9d06bba267ad99679305`. Before flashing: `ethtool enp0s25` = 1000 Mb/s,
+`check_device_free.sh`, ONE flash, ONE power cycle. Then: en=0 regression (both streams 400,109 rec/s).
+**Report (read first): `reports/v45b2_20260930/report.html`.** Build record:
+`optimization_scripts/v4_gating/v45_work_20260926/build2_20260929/build_record/SUMMARY.txt`.
+
+### 2026-09-29/30 -- build 2 (HemP chose option 1: E5, 4 channelizers kept)
+- **Change = one parameter in stock Ettus RTL** (CONSTRAINTS exception **E5**): `x300_pcie_int.v:366`
+  `rx_dma_clock_crossing_fifo` + `.PIPELINE("IN")` (Ettus's own axi_fifo_flop2 at the FIFO input, cuts build 1's
+  failing unused-PCIe path). Backup `ettus_pre_e5_backup_20260929/`. Known differences a-d written in E5 (RTL
+  reading, not simulated; PCIe unused).
+- **E5 sim before the build:** stock vs E5 per-stream RX slice, 3 seeds x {behavioural, post-synth netlist FIFO
+  model}: 6/6 PASS (32,800 words each, == model); 3 mutations (lose/dup/reorder) all caught.
+  `results/e5_pcie_rx_pipe_20260929/`.
+- **Synthesis** (Ettus flow, stopped after post_synth): netlist delta = exactly +780 FF / +413 LUT (the 6 E5 slices).
+- **Incremental implementation** vs build 1's routed checkpoint (`impl_incr.tcl`; Explore directives, the only ones
+  2018.3 allows incrementally): 99.4 % placement reused. **WNS +0.016 (DAC output fixture, C11), WHS +0.003,
+  0 failing; bus_clk -0.094 -> +0.054, ce_clk +0.006 -> +0.022.** `verify_image.py` 11/11 PASS.
+- **Four-channelizer sims** (`tb_chan_multi.v`, 4 gated cores + lockstep reference): multi-tone same signal into all 4
+  and 4 different signals (incl. a channel hop and a no-RF instance). **All bit-exact checks PASS** (lockstep
+  30,352/30,352, all identity/crosstalk pairs identical, payload bit-exact, silence, weak tone, spectral). 137/142
+  checks: the 5 failures are one check of mine (a fixed +500-frame release allowance) on the instance's OWN tone
+  channel releasing late. Cause: the detector's documented floor absorption + hang (FROZEN_DESIGN_v4.md:42).
+  Post-hoc rule-based analysis explains 27/31 tone releases; ch0 in scenario "same" is 14 frames past my approximate
+  model (open, minor). `results/chan_multi_20260930/`.
+- Fresh-context review before implementation found no blocker; 14 findings, all folded in (see report section 6).
+  Cross-model skipped (HemP preference). Local commits only.
+
+(Build 1 below is kept for the record.)
 
 ### 2026-09-28/29 -- v4.5 bitstream build 1 (20:46 -> 23:53, 3h07m)
 - Launched after an adversarial readiness review (13 findings; fixed: v3 outputs in BOTH `build/` and
@@ -123,10 +151,14 @@ at any fcap** (even 22). v3 was immune because nothing inside it ever paused.
   control: flag set + 3,578 corrupted records (monitor works).
 - ⚠️ Rounds 4/5 were INVALID (compiled into `work`, xelab used stale v4.4). Always `-work xil_defaultlib`.
 
-### OPEN (updated 2026-09-28)
+### OPEN (updated 2026-09-30)
 1. ~~Round 6 BP1-4 frame differences~~ -> RESOLVED: C21 (pre-existing core), lockstep PASS.
-2. Build 1 (2026-09-28) FAILED timing: bus_clk -0.094 ns in unused stock PCIe DMA logic; ce_clk +0.006.
-   Not flashable. HemP to choose build-2 option A/B/C (D only with an explicit exception).
+2. ~~Build 1 FAILED timing~~ -> build 2 (E5) MET, image verified 2026-09-30. **NEXT: HemP's flash decision**,
+   then en=0 regression, gated walkie test, soak.
+7. Minor: ch0 release in tb_chan_multi scenario "same" is 14 frames past my approximate release model
+   (needs the per-frame block exponent logged to settle; not a data/leakage/crosstalk issue).
+8. Continuous carriers (FM, CW) stop streaming after 1-2 s: the detector's documented floor-absorption trade-off
+   (FROZEN_DESIGN_v4.md:42). Decide whether analog FM use needs a longer win_half (SR 140) before relying on it.
 3. fcap is no longer a safety issue in v4.5 (only latency/overhead). Host still must not write
    SR 138 >= 32 (5-bit register: 32 -> 0 -> F=1, harmless now but wasteful).
 4. ~~Report addendum for v4.5~~ -> DONE: reports/v45_20260928/ (v4_gating_20260926 kept for v4.4).

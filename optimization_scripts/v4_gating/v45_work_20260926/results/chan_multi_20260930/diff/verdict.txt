@@ -1,0 +1,54 @@
+== /home/avgarde/MyAV/v45_simbuild/chan_multi/diff  scenario diff  bp [0, 1, 4, 0]
+  PASS  testbench finished (no timeout / deadlock)  
+  PASS  LOCKSTEP inst 0: downselect records == GATING=0 reference, record for record, equal length, lock_miss 0  compared 30352, mismatched 0 (first frames []), lengths 30352/30352, lock_miss 0
+  PASS  reference core: almost_full never, flags 00, no overflow  af 0 flags 00 ovf 0
+  PASS  inst 0 == inst 3: downselect records bit-identical and packets identical except the instance id  ds 30352/30352 same, out words 1647/1647 same
+  PASS  inst 0: consumed every input sample  idx 15200 of 15200
+  PASS  inst 0: clean 0..15 round robin, 30352 records  errors 0, first ch0 at 0
+  PASS  inst 0: almost_full never, gate never refused, FIFO no overflow (peak <= 510), flags 00, consts 16,512,39  bp=0 af=0 ds_refused=0 ovf=0 fifo_peak=1 gbuf_peak=44 flags=00 hold_cyc=0 out_words=1647
+  PASS  inst 0: packets well-formed (A5, ant 0, seq +1, lengths, <= 352), no trailing fragment  43 packets, bad hdr 0 [], bad len 0, over 0, fragment 0
+  PASS  inst 0: every payload word bit-exact vs its own downselect record  words 1518, bad 0
+  PASS  inst 0: ch1 streamed during frames 460-1000  540 of 540
+  PASS  inst 0: ch7 streamed during frames 560-900  340 of 340
+  PASS  inst 0: PURE SILENCE frames 0-380: 0 packets  0 frames
+  PASS  inst 0: PURE SILENCE frames 1600-1900: 0 packets  0 frames
+  PASS  inst 0: only its own tone channels ever streamed (no leakage, no crosstalk)  0 stray (frame, ch), first []
+  PASS  inst 0: tone ch1 (amp 2500) peaks at +0.100 cyc/rec, >= 20 dB over the strongest idle channel  peak +0.1000 (bin 0.0019), margin 30.2 dB over ch8
+  PASS  inst 0: tone ch7 (amp 1500) peaks at +0.100 cyc/rec, >= 20 dB over the strongest idle channel  peak +0.1000 (bin 0.0030), margin 26.3 dB over ch2
+  PASS  inst 1: consumed every input sample  idx 15200 of 15200
+  PASS  inst 1: clean 0..15 round robin, 30352 records  errors 0, first ch0 at 0
+  PASS  inst 1: almost_full never, gate never refused, FIFO no overflow (peak <= 510), flags 00, consts 16,512,39  bp=1 af=0 ds_refused=0 ovf=0 fifo_peak=28 gbuf_peak=66 flags=00 hold_cyc=0 out_words=2190
+  PASS  inst 1: packets well-formed (A5, ant 1, seq +1, lengths, <= 352), no trailing fragment  48 packets, bad hdr 0 [], bad len 0, over 0, fragment 0
+  PASS  inst 1: every payload word bit-exact vs its own downselect record  words 2046, bad 0
+  PASS  inst 1: ch3 streamed during frames 480-700  220 of 220
+  PASS  inst 1: ch12 streamed during frames 760-1000  240 of 240
+  PASS  inst 1: ch10 streamed during frames 510-1000  490 of 490
+  PASS  inst 1: weak ch6 never streamed  0 frames
+  PASS  inst 1: PURE SILENCE frames 0-380: 0 packets  0 frames
+  PASS  inst 1: PURE SILENCE frames 1600-1900: 0 packets  0 frames
+  FAIL  inst 1: only its own tone channels ever streamed (no leakage, no crosstalk)  16 stray (frame, ch), first [(1500, 12), (1501, 12), (1502, 12), (1503, 12)]
+  PASS  inst 1: tone ch3 (amp 2000) peaks at +0.100 cyc/rec, >= 20 dB over the strongest idle channel  peak +0.1000 (bin 0.0048), margin 24.0 dB over ch6
+  PASS  inst 1: tone ch12 (amp 2000) peaks at +0.100 cyc/rec, >= 20 dB over the strongest idle channel  peak +0.1000 (bin 0.0043), margin 24.3 dB over ch6
+  PASS  inst 1: tone ch10 (amp 2500) peaks at -0.150 cyc/rec, >= 20 dB over the strongest idle channel  peak -0.1500 (bin 0.0021), margin 26.1 dB over ch6
+  PASS  inst 2: consumed every input sample  idx 15200 of 15200
+  PASS  inst 2: clean 0..15 round robin, 30352 records  errors 0, first ch0 at 0
+  PASS  inst 2: almost_full never, gate never refused, FIFO no overflow (peak <= 510), flags 00, consts 16,512,39  bp=4 af=0 ds_refused=0 ovf=0 fifo_peak=0 gbuf_peak=0 flags=00 hold_cyc=0 out_words=0
+  PASS  inst 2: packets well-formed (A5, ant 2, seq +1, lengths, <= 352), no trailing fragment  0 packets, bad hdr 0 [], bad len 0, over 0, fragment 0
+  PASS  inst 2: every payload word bit-exact vs its own downselect record  words 0, bad 0
+  PASS  inst 2: PURE SILENCE frames 0-380: 0 packets  0 frames
+  PASS  inst 2: PURE SILENCE frames 1600-1900: 0 packets  0 frames
+  PASS  inst 2: PURE SILENCE frames 0-1900: 0 packets  0 frames
+  PASS  inst 2: only its own tone channels ever streamed (no leakage, no crosstalk)  0 stray (frame, ch), first []
+  PASS  inst 3: consumed every input sample  idx 15200 of 15200
+  PASS  inst 3: clean 0..15 round robin, 30352 records  errors 0, first ch0 at 0
+  PASS  inst 3: almost_full never, gate never refused, FIFO no overflow (peak <= 510), flags 00, consts 16,512,39  bp=0 af=0 ds_refused=0 ovf=0 fifo_peak=1 gbuf_peak=44 flags=00 hold_cyc=0 out_words=1647
+  PASS  inst 3: packets well-formed (A5, ant 3, seq +1, lengths, <= 352), no trailing fragment  43 packets, bad hdr 0 [], bad len 0, over 0, fragment 0
+  PASS  inst 3: every payload word bit-exact vs its own downselect record  words 1518, bad 0
+  PASS  inst 3: ch1 streamed during frames 460-1000  540 of 540
+  PASS  inst 3: ch7 streamed during frames 560-900  340 of 340
+  PASS  inst 3: PURE SILENCE frames 0-380: 0 packets  0 frames
+  PASS  inst 3: PURE SILENCE frames 1600-1900: 0 packets  0 frames
+  PASS  inst 3: only its own tone channels ever streamed (no leakage, no crosstalk)  0 stray (frame, ch), first []
+  PASS  inst 3: tone ch1 (amp 2500) peaks at +0.100 cyc/rec, >= 20 dB over the strongest idle channel  peak +0.1000 (bin 0.0019), margin 30.2 dB over ch8
+  PASS  inst 3: tone ch7 (amp 1500) peaks at +0.100 cyc/rec, >= 20 dB over the strongest idle channel  peak +0.1000 (bin 0.0030), margin 26.3 dB over ch2
+  VERDICT: FAIL  (51/52 checks)

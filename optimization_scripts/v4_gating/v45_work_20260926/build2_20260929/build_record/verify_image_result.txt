@@ -1,0 +1,14 @@
+== image v45_simbuild/impl_incr_b2/out
+   x300.bin md5 fb808fd52f2b9d06bba267ad99679305   x300.bit md5 87e9917ae1761dba212064182b6f56a5
+  PASS  size == 15,877,916 bytes (same as the working v3 .bin)  15,877,916 (v3 15,877,916)
+  PASS  header: 32 x FF, bus-width pattern 000000BB 11220044, sync word AA995566 at byte 48  000000bb11220044ffffffffffffffffaa995566
+  PASS  device IDCODE == v3 image's  03656093 (v3 03656093)
+  PASS  .bin == configuration data of x300.bit (byte for byte after the .bit header)  .bit header 116 bytes, .bit 15,878,032
+  PASS  .bin differs from v3 and from build 1 (it is a new image)  md5 fb808fd52f2b9d06bba267ad99679305
+  PASS  timing summary: "All user specified timing constraints are met."  
+  PASS  design WNS >= 0, WHS >= 0, WPWS >= 0, 0 failing endpoints (setup, hold, pulse width)  WNS 0.016 (885148 endpoints)  WHS 0.003 (884651)  WPWS 0.001 (324830)  failing 0/0/0
+  PASS  bus_clk and ce_clk setup and hold slack >= 0  bus_clk: WNS 0.054 WHS 0.045  ce_clk: WNS 0.022 WHS 0.050  ioport2_clk: WNS 1.042 WHS 0.053  radio_clk: WNS 0.083 WHS 0.053
+  PASS  route status: 0 nets with routing errors, every routable net fully routed  errors 0, routable 420753, fully routed 420753
+  PASS  DRC: 0 violations of severity Error  errors []; critical warnings []; 24 rule rows
+  PASS  reports written after the final checkpoint (not stale)  
+  IMAGE VERDICT: PASS -- flashable by the CONSTRAINTS rules (flash the .bin, not the .bit)

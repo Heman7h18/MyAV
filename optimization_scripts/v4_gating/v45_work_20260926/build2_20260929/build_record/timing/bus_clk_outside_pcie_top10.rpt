@@ -1,0 +1,48 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date         : Wed Sep 30 01:05:58 2026
+| Host         : avgarde-HP-EliteBook-8570w running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_timing -setup -group bus_clk -to [get_cells -hier -quiet -filter {NAME !~ x300_pcie_int/* && IS_SEQUENTIAL}] -max_paths 10 -nworst 1 -path_type summary -file e5paths/bus_clk_outside_pcie_top10.rpt
+| Design       : x300
+| Device       : 7k410t-ffg900
+| Speed File   : -2  PRODUCTION 1.12 2017-02-17
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Startpoint                     Endpoint                       Slack(ns)     
+----------------------------------------------------------------------------
+int_reset_sync/reset_double_sync/synchronizer_false_path/stages[9].value_reg[9][0]/C
+                               x300_core/inst_channelizer2/noc_shell/gen_noc_input_port[0].noc_input_port/axi_mux/st_active_reg/R
+                                                              0.092         
+int_reset_sync/reset_double_sync/synchronizer_false_path/stages[9].value_reg[9][0]/C
+                               x300_core/inst_channelizer2/noc_shell/gen_noc_input_port[0].noc_input_port/axi_mux/st_port_reg[0]/R
+                                                              0.092         
+x300_core/inst_noc_block_dram_fifo/noc_shell/gen_noc_input_port[0].noc_input_port/axi_fifo_receive_window/main_fifo/fifo_bram/wr_addr_reg[12]_rep/C
+                               x300_core/inst_noc_block_dram_fifo/noc_shell/gen_noc_input_port[0].noc_input_port/axi_fifo_receive_window/main_fifo/fifo_bram/ram/ram_reg_30/ADDRARDADDR[13]
+                                                              0.111         
+x300_core/inst_noc_block_dram_fifo/noc_shell/cmdin_2clk_i/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.wr/gwas.wsts/ram_full_i_reg/C
+                               x300_core/noc_block_radio_core_i0/noc_shell/output_mux/axi_fifo_flop2/o_tdata_reg[35]/CE
+                                                              0.125         
+x300_core/inst_noc_block_dram_fifo/noc_shell/cmdin_2clk_i/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.wr/gwas.wsts/ram_full_i_reg/C
+                               x300_core/noc_block_radio_core_i0/noc_shell/output_mux/axi_fifo_flop2/o_tdata_reg[38]/CE
+                                                              0.125         
+x300_core/inst_noc_block_dram_fifo/noc_shell/cmdin_2clk_i/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.wr/gwas.wsts/ram_full_i_reg/C
+                               x300_core/noc_block_radio_core_i0/noc_shell/output_mux/axi_fifo_flop2/o_tdata_reg[39]/CE
+                                                              0.125         
+x300_core/inst_noc_block_dram_fifo/noc_shell/cmdin_2clk_i/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.wr/gwas.wsts/ram_full_i_reg/C
+                               x300_core/noc_block_radio_core_i0/noc_shell/output_mux/axi_fifo_flop2/o_tdata_reg[60]/CE
+                                                              0.125         
+x300_core/inst_noc_block_dram_fifo/noc_shell/cmdin_2clk_i/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.wr/gwas.wsts/ram_full_i_reg/C
+                               x300_core/inst_ddc2/noc_shell/output_mux/axi_fifo_flop2/o_tdata_reg[33]/CE
+                                                              0.141         
+x300_core/inst_noc_block_dram_fifo/noc_shell/cmdin_2clk_i/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.wr/gwas.wsts/ram_full_i_reg/C
+                               x300_core/inst_ddc2/noc_shell/output_mux/axi_fifo_flop2/o_tdata_reg[48]/CE
+                                                              0.141         
+x300_core/inst_noc_block_dram_fifo/noc_shell/cmdin_2clk_i/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.wr/gwas.wsts/ram_full_i_reg/C
+                               x300_core/inst_ddc2/noc_shell/output_mux/axi_fifo_flop2/o_tdata_reg[49]/CE
+                                                              0.141         
+
+
+

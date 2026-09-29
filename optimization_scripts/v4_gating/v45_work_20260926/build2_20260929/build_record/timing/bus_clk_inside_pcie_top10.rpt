@@ -1,0 +1,48 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date         : Wed Sep 30 01:05:49 2026
+| Host         : avgarde-HP-EliteBook-8570w running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_timing -setup -group bus_clk -to [get_cells -hier -quiet -filter {NAME =~ x300_pcie_int/* && IS_SEQUENTIAL}] -max_paths 10 -nworst 1 -path_type summary -file e5paths/bus_clk_inside_pcie_top10.rpt
+| Design       : x300
+| Device       : 7k410t-ffg900
+| Speed File   : -2  PRODUCTION 1.12 2017-02-17
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Startpoint                     Endpoint                       Slack(ns)     
+----------------------------------------------------------------------------
+x300_pcie_int/rx_pipeline_reg/o_tdata_reg[33]/C
+                               x300_pcie_int/pcie_out_msg_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/gdm.dm_gen.dm/RAM_reg_0_31_0_5/RAMA_D1/I
+                                                              0.054         
+x300_pcie_int/rx_dma_ctrl_regs/dma_ctrl_logic_generator[4].sw_buf_width_mem_reg[4]/C
+                               x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[23]/D
+                                                              0.108         
+x300_pcie_int/rx_dma_ctrl_regs/dma_ctrl_logic_generator[4].sw_buf_width_mem_reg[4]/C
+                               x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[14]/D
+                                                              0.111         
+x300_pcie_int/rx_dma_ctrl_regs/dma_ctrl_logic_generator[4].sw_buf_width_mem_reg[4]/C
+                               x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[55]/D
+                                                              0.123         
+x300_pcie_int/rx_dma_ctrl_regs/dma_ctrl_logic_generator[4].sw_buf_width_mem_reg[4]/C
+                               x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[46]/D
+                                                              0.125         
+x300_pcie_int/rx_dma_ctrl_regs/dma_ctrl_logic_generator[4].sw_buf_width_mem_reg[4]/C
+                               x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[29]/D
+                                                              0.200         
+x300_pcie_int/rx_dma_ctrl_regs/dma_ctrl_logic_generator[4].sw_buf_width_mem_reg[4]/C
+                               x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[29]/D
+                                                              0.201         
+x300_pcie_int/rx_dma_ctrl_regs/dma_ctrl_logic_generator[4].sw_buf_width_mem_reg[4]/C
+                               x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[37]/D
+                                                              0.202         
+x300_pcie_int/tx_dma_ctrl_regs/dma_ctrl_logic_generator[1].sw_buf_width_mem_reg[1]/C
+                               x300_pcie_int/tx_dma_ctrl_regs/dma_ctrl_logic_generator[1].pkt_count_mem_reg[1][28]/CE
+                                                              0.204         
+x300_pcie_int/tx_dma_ctrl_regs/dma_ctrl_logic_generator[1].sw_buf_width_mem_reg[1]/C
+                               x300_pcie_int/tx_dma_ctrl_regs/dma_ctrl_logic_generator[1].pkt_count_mem_reg[1][29]/CE
+                                                              0.204         
+
+
+

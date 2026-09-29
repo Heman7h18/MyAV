@@ -1,0 +1,74 @@
+v4.5 build 2 (exception E5) -- 2026-09-29 22:09 -> 2026-09-30 00:59. RESULT: TIMING MET, IMAGE VERIFIED. NOT FLASHED.
+
+FLASHABLE FILE (flash the .bin, never the .bit):
+  bitstream_archive/usrp_x310_4x16_v45_gated_E5_20260930.bin
+  15,877,916 bytes   md5 fb808fd52f2b9d06bba267ad99679305   (x300.bit md5 87e9917ae1761dba212064182b6f56a5)
+  full outputs + MD5.txt: bitstream_archive/v45b2_build_outputs_20260929/{synth,impl}/
+  verify_image.py: 11/11 PASS (size = working v3 .bin; 32 x FF, 000000BB 11220044, sync AA995566 at byte 48;
+  IDCODE 03656093 = v3; .bin == .bit payload byte for byte; timing met; fully routed; 0 DRC errors).
+  Same verifier run on build 1 FAILS on timing (-0.094), as it must.
+
+WHAT CHANGED vs build 1 -- exactly one parameter (CONSTRAINTS exception E5, HemP 2026-09-29):
+  fpga-uhd-3.15/usrp3/top/x300/x300_pcie_int.v:366  axi_fifo_2clk rx_dma_clock_crossing_fifo  + .PIPELINE("IN")
+  (md5 647bf36d -> c42e3474; original in ettus_pre_e5_backup_20260929/). All 44 other recorded sources
+  identical to build 1 (SOURCES_MD5.txt, md5sum -c OK).
+
+FLOW
+  1. E5 simulation BEFORE any build (floor rule): results/e5_pcie_rx_pipe_20260929/SUMMARY.txt
+     stock (NONE) vs E5 (IN) per-stream RX slice, 3 seeds x {FIFO behavioural model, FIFO post-synthesis
+     netlist}: 6/6 PASS, 32,800 words each, NONE == IN == independent model; mutations lose / dup /
+     reorder all CAUGHT.
+  2. Ettus synthesis (build_v4_gated.sh, unchanged): 22:09 -> 22:30, stopped by me at 22:34 right after
+     "Command: opt_design" (post_synth.dcp + post-synth reports complete). 0 errors, 36 critical
+     warnings (= build 1). Netlist delta = exactly the E5 slices: +780 FF (6 streams x 130), +413 LUT.
+  3. Incremental implementation (impl_incr.tcl) against build 1's ROUTED checkpoint (md5 53ee10bd):
+     opt NoBramPowerOpt -> read_checkpoint -incremental -> place Explore -> phys_opt AggressiveExplore
+     -> route Explore -tns_cleanup -> phys_opt Explore. (ExtraNetDelay_high is not allowed in 2018.3
+     incremental mode -- man page; caught by the fresh-context review before the run.)
+     Reuse: cells matched 99.68 %, placement reused 99.40 %, nets routed-reused 98.43 %.
+       placed            WNS -0.107   (build 1 at the same step: -0.361)
+       post-place phys   WNS -0.071
+       routed            WNS -0.072   WHS +0.003
+       post-route phys   WNS +0.016   WHS +0.003   -> closure steps NOT needed
+     22:40 -> 00:59 (2h19m). Memory peak ~9.4 GB used, >= 6.1 GB available throughout, swap ~10 MB.
+
+TIMING (post_route_timing_summary.rpt) -- "All user specified timing constraints are met."
+  global  WNS +0.016 ns  TNS 0  0 failing of 885,148   WHS +0.003  0 of 884,651   WPWS +0.001  0 of 324,830
+          (worst setup and worst hold are both the X310 DAC output pins DB1/DB0_DAC_D*, radio_clk_2x ->
+          DAC DCI -- the fixture C11 describes, unrelated to RFNoC; build 1's WHS was the same +0.003)
+  clock        build 1      build 2
+  bus_clk      -0.094       +0.054     worst now x300_pcie_int/rx_pipeline_reg -> pcie_out_msg_fifo (PCIe)
+                                        outside PCIe: +0.092 (reset sync -> inst_channelizer2 noc_shell)
+  ce_clk       +0.006       +0.022     worst: inst_channelizer u_det/mask_reg[2] -> g_gate.u_gate/f_r1_reg
+  radio_clk    +0.083       +0.083
+  IoRxClock    +0.031       +0.031
+  ioport2_clk  +1.120       +1.042
+  E5 register (e5paths/, read-only query of the routed checkpoint):
+    into  in_pipe_i  +0.108 (swap-lane register -> LUT5 -> i_tdata_temp, 94 % routing)
+    out of in_pipe_i +0.507;  into the FIFO endpoints that failed in build 1: +1.042 (now ioport2 side)
+  Critical warnings: 64 x Timing 38-469 (stock MIG IDELAYCTRL), 1 x Vivado 12-1790 (evaluation 10 GbE PHY,
+  also in v3), 1 x Route 35-39 (after route_design, before the post-route phys_opt fixed it) -- same as build 1.
+
+UTILISATION (post_route_util.rpt)   build 1 -> build 2
+  LUT 182,404 -> 182,838 (71.9 %)   FF 272,926 -> 273,795 (53.9 %)   BRAM 578 (72.7 %)   DSP 739 (48.0 %)
+  v4.5 in the image: 4 x u_det chan_activity_det, 4 x g_gate.u_gate chan_pkt_gate (post_route_util_hier.rpt).
+
+FOUR-CHANNELIZER SIMULATIONS (tb_chan_multi.v; results/chan_multi_20260930/; 58 min each, 2 in parallel)
+  4 gated cores (INST_ID 0-3) + GATING=0 lockstep reference on inst 0, 15,200 samples each, fresh compile of the tree.
+  same: one 7-tone input into all 4, identical random back-pressure -> lockstep 30,352/30,352, inst 0 == 1 == 2 == 3
+        bit-identical (records and packets except the id nibble); 86/90 checks.
+  diff: A / B (channel hop 3->12) / noise only (no RF) / A again, back-pressure 0/1/4/0 -> lockstep 30,352/30,352,
+        inst 3 == inst 0 bit-identical, inst 2 sent nothing all run; 51/52 checks.
+  All bit-exact, framing, stall/overflow, silence, weak-tone and spectral checks PASS. The 5 failed checks are ONE
+  check of mine (fixed +500-frame release allowance) on the instance's own tone channel (ch0 same x4, ch12 diff
+  inst 1). Cause: detector release = decay + hang + windowed-floor absorption (documented, FROZEN_DESIGN_v4.md:42).
+  Post-hoc rule-based analysis (release_model.py): strict crosstalk/leakage PASS in all 8 instances; 27/31 tone releases
+  explained; ch0 (same) 14 frames past the approximate model -> open, minor.
+
+NOT COVERED / CAVEATS
+  - E5 behaviour differences a-d (CONSTRAINTS E5) come from reading the RTL; not simulated. PCIe unused.
+  - Detector timing constants: sims use TICK_LOG2 9 / HANG_TICKS 4; the image uses 18 / 286 (unchanged caveat).
+  - Margins stay thin (bus_clk 54 ps, ce_clk 22 ps): any further RTL addition needs the same care.
+  - C21 (every input gap alters one frame, v3 core) still PARKED; not changed by build 2.
+  - Nothing flashed. Flash = HemP's decision: ethtool 1000 Mb/s, check_device_free.sh, ONE flash of the
+    .bin, ONE power cycle.

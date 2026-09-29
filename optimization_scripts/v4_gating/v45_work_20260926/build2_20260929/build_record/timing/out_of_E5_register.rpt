@@ -1,0 +1,686 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date         : Wed Sep 30 01:05:49 2026
+| Host         : avgarde-HP-EliteBook-8570w running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_timing -setup -from [get_cells -hier -quiet -filter {NAME =~ *rx_dma_clock_crossing_fifo*in_pipe_i* && IS_SEQUENTIAL}] -max_paths 10 -nworst 1 -file e5paths/out_of_E5_register.rpt
+| Design       : x300
+| Device       : 7k410t-ffg900
+| Speed File   : -2  PRODUCTION 1.12 2017-02-17
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             0.507ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[54]/D
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.903ns  (logic 0.266ns (5.425%)  route 4.637ns (94.575%))
+  Logic Levels:           1  (LUT6=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          4.637     3.278    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X176Y1                                                      r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[54]_i_1__3/I5
+    New           SLICE_X176Y1         LUT6 (Prop_lut6_I5_O)        0.043     3.321 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[54]_i_1__3/O
+                                       net (fo=1, routed)           0.000     3.321    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/p_0_in[54]
+    New           SLICE_X176Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[54]/D
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X176Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[54]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X176Y1         FDRE (Setup_fdre_C_D)        0.033     3.829    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[54]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.829    
+                                       arrival time                          -3.321    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.507    
+
+Slack (MET) :             0.514ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[22]/D
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.898ns  (logic 0.266ns (5.431%)  route 4.632ns (94.569%))
+  Logic Levels:           1  (LUT6=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          4.632     3.273    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X176Y1                                                      r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[22]_i_1__3/I5
+    New           SLICE_X176Y1         LUT6 (Prop_lut6_I5_O)        0.043     3.316 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[22]_i_1__3/O
+                                       net (fo=1, routed)           0.000     3.316    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/p_0_in[22]
+    New           SLICE_X176Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[22]/D
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X176Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[22]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X176Y1         FDRE (Setup_fdre_C_D)        0.034     3.830    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[22]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.830    
+                                       arrival time                          -3.316    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.514    
+
+Slack (MET) :             0.534ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[6]/D
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.877ns  (logic 0.266ns (5.454%)  route 4.611ns (94.546%))
+  Logic Levels:           1  (LUT6=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          4.611     3.252    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X175Y3                                                      r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[6]_i_1__3/I5
+    New           SLICE_X175Y3         LUT6 (Prop_lut6_I5_O)        0.043     3.295 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[6]_i_1__3/O
+                                       net (fo=1, routed)           0.000     3.295    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/p_0_in[6]
+    New           SLICE_X175Y3         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[6]/D
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X175Y3         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[6]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X175Y3         FDRE (Setup_fdre_C_D)        0.034     3.830    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[6]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.830    
+                                       arrival time                          -3.295    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.534    
+
+Slack (MET) :             0.561ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[24]/D
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.850ns  (logic 0.266ns (5.484%)  route 4.584ns (94.516%))
+  Logic Levels:           1  (LUT6=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          4.584     3.226    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X177Y1                                                      r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[24]_i_1__3/I5
+    New           SLICE_X177Y1         LUT6 (Prop_lut6_I5_O)        0.043     3.269 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[24]_i_1__3/O
+                                       net (fo=1, routed)           0.000     3.269    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/p_0_in[24]
+    New           SLICE_X177Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[24]/D
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X177Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[24]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X177Y1         FDRE (Setup_fdre_C_D)        0.034     3.830    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[24]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.830    
+                                       arrival time                          -3.269    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.561    
+
+Slack (MET) :             0.626ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[57]/D
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.786ns  (logic 0.266ns (5.558%)  route 4.520ns (94.442%))
+  Logic Levels:           1  (LUT6=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          4.520     3.161    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X176Y1                                                      r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[57]_i_1__3/I5
+    New           SLICE_X176Y1         LUT6 (Prop_lut6_I5_O)        0.043     3.204 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[57]_i_1__3/O
+                                       net (fo=1, routed)           0.000     3.204    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/p_0_in[57]
+    New           SLICE_X176Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[57]/D
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X176Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[57]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X176Y1         FDRE (Setup_fdre_C_D)        0.034     3.830    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[57]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.830    
+                                       arrival time                          -3.204    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.626    
+
+Slack (MET) :             0.629ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[25]/D
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.782ns  (logic 0.266ns (5.563%)  route 4.516ns (94.437%))
+  Logic Levels:           1  (LUT6=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          4.516     3.157    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X177Y1                                                      r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[25]_i_1__3/I5
+    New           SLICE_X177Y1         LUT6 (Prop_lut6_I5_O)        0.043     3.200 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata[25]_i_1__3/O
+                                       net (fo=1, routed)           0.000     3.200    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/p_0_in[25]
+    New           SLICE_X177Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[25]/D
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X177Y1         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[25]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X177Y1         FDRE (Setup_fdre_C_D)        0.033     3.829    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/o_tdata_reg[25]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.829    
+                                       arrival time                          -3.200    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.629    
+
+Slack (MET) :             0.648ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[12]/CE
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.552ns  (logic 0.266ns (5.844%)  route 4.286ns (94.156%))
+  Logic Levels:           1  (LUT3=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 f  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          0.787    -0.571    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X102Y18                                                     f  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72/I2
+    New           SLICE_X102Y18        LUT3 (Prop_lut3_I2_O)        0.043    -0.528 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72/O
+                                       net (fo=64, routed)          3.498     2.970    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72_n_0
+    New           SLICE_X174Y2         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[12]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X174Y2         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[12]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X174Y2         FDRE (Setup_fdre_C_CE)      -0.178     3.618    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[12]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.618    
+                                       arrival time                          -2.970    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.648    
+
+Slack (MET) :             0.648ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[26]/CE
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.552ns  (logic 0.266ns (5.844%)  route 4.286ns (94.156%))
+  Logic Levels:           1  (LUT3=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 f  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          0.787    -0.571    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X102Y18                                                     f  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72/I2
+    New           SLICE_X102Y18        LUT3 (Prop_lut3_I2_O)        0.043    -0.528 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72/O
+                                       net (fo=64, routed)          3.498     2.970    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72_n_0
+    New           SLICE_X174Y2         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[26]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X174Y2         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[26]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X174Y2         FDRE (Setup_fdre_C_CE)      -0.178     3.618    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[26]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.618    
+                                       arrival time                          -2.970    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.648    
+
+Slack (MET) :             0.648ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[27]/CE
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.552ns  (logic 0.266ns (5.844%)  route 4.286ns (94.156%))
+  Logic Levels:           1  (LUT3=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 f  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          0.787    -0.571    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X102Y18                                                     f  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72/I2
+    New           SLICE_X102Y18        LUT3 (Prop_lut3_I2_O)        0.043    -0.528 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72/O
+                                       net (fo=64, routed)          3.498     2.970    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72_n_0
+    New           SLICE_X174Y2         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[27]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X174Y2         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[27]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X174Y2         FDRE (Setup_fdre_C_CE)      -0.178     3.618    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[27]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.618    
+                                       arrival time                          -2.970    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.648    
+
+Slack (MET) :             0.648ns  (required time - arrival time)
+  Source:                 x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[44]/CE
+                            (rising edge-triggered cell FDRE clocked by bus_clk  {rise@0.000ns fall@2.667ns period=5.333ns})
+  Path Group:             bus_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.333ns  (bus_clk rise@5.333ns - bus_clk rise@0.000ns)
+  Data Path Delay:        4.552ns  (logic 0.266ns (5.844%)  route 4.286ns (94.156%))
+  Logic Levels:           1  (LUT3=1)
+  Clock Path Skew:        0.099ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.140ns = ( 4.194 - 5.333 ) 
+    Source Clock Delay      (SCD):    -1.582ns
+    Clock Pessimism Removal (CPR):    -0.343ns
+  Clock Uncertainty:      0.055ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.084ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock bus_clk rise edge)    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.213    -3.398    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.723    -1.582    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X107Y25        FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/C
+  ---------------------------------------------------------------------------------    -------------------
+    New           SLICE_X107Y25        FDRE (Prop_fdre_C_Q)         0.223    -1.359 f  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg/Q
+                                       net (fo=71, routed)          0.787    -0.571    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tvalid_temp_reg_0
+    New           SLICE_X102Y18                                                     f  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72/I2
+    New           SLICE_X102Y18        LUT3 (Prop_lut3_I2_O)        0.043    -0.528 r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72/O
+                                       net (fo=64, routed)          3.498     2.970    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp[63]_i_1__72_n_0
+    New           SLICE_X174Y2         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[44]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock bus_clk rise edge)    5.333     5.333 r  
+                  AB27                                              0.000     5.333 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     5.333    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     6.706 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001     7.707    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                                   -7.410     0.297 r  bus_clk_gen/inst/plle2_adv_inst/CLKOUT0
+                                       net (fo=1, routed)           2.084     2.381    bus_clk_gen/inst/CLK_OUT1_bus_clk_gen
+                  BUFGCTRL_X0Y0                                                     r  bus_clk_gen/inst/clkout1_buf/I
+                  BUFGCTRL_X0Y0        BUFG (Prop_bufg_I_O)         0.083     2.464 r  bus_clk_gen/inst/clkout1_buf/O
+                                       net (fo=84871, routed)       1.730     4.194    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/CLK_OUT1
+                  SLICE_X174Y2         FDRE                                         r  x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[44]/C
+                                       clock pessimism             -0.343     3.851    
+                                       clock uncertainty           -0.055     3.796    
+                  SLICE_X174Y2         FDRE (Setup_fdre_C_CE)      -0.178     3.618    x300_pcie_int/rx_dma_stuff_generator[4].rx_dma_clock_crossing_fifo/in_pipe_i/i_tdata_temp_reg[44]
+  ---------------------------------------------------------------------------------
+                                       required time                          3.618    
+                                       arrival time                          -2.970    
+  ---------------------------------------------------------------------------------
+                                       slack                                  0.648    
+
+
+
+

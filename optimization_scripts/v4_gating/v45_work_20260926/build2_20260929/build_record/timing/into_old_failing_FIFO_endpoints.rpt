@@ -1,0 +1,826 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date         : Wed Sep 30 01:05:49 2026
+| Host         : avgarde-HP-EliteBook-8570w running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_timing -setup -to [get_cells -hier -quiet -filter {NAME =~ *rx_dma_clock_crossing_fifo* && IS_SEQUENTIAL && NAME !~ *in_pipe_i*}] -max_paths 10 -nworst 1 -file e5paths/into_old_failing_FIFO_endpoints.rpt
+| Design       : x300
+| Device       : 7k410t-ffg900
+| Speed File   : -2  PRODUCTION 1.12 2017-02-17
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             1.042ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[24]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.534ns  (logic 0.501ns (7.668%)  route 6.033ns (92.332%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.178ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.271ns = ( 6.729 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.386     5.025    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X103Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[24]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.599     6.729    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X103Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[24]/C
+                                       clock pessimism             -0.416     6.313    
+                                       clock uncertainty           -0.045     6.268    
+                  SLICE_X103Y6         FDCE (Setup_fdce_C_CE)      -0.201     6.067    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[24]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.067    
+                                       arrival time                          -5.025    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.042    
+
+Slack (MET) :             1.042ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[46]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.534ns  (logic 0.501ns (7.668%)  route 6.033ns (92.332%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.178ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.271ns = ( 6.729 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.386     5.025    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X103Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[46]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.599     6.729    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X103Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[46]/C
+                                       clock pessimism             -0.416     6.313    
+                                       clock uncertainty           -0.045     6.268    
+                  SLICE_X103Y6         FDCE (Setup_fdce_C_CE)      -0.201     6.067    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[46]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.067    
+                                       arrival time                          -5.025    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.042    
+
+Slack (MET) :             1.042ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[47]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.534ns  (logic 0.501ns (7.668%)  route 6.033ns (92.332%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.178ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.271ns = ( 6.729 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.386     5.025    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X103Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[47]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.599     6.729    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X103Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[47]/C
+                                       clock pessimism             -0.416     6.313    
+                                       clock uncertainty           -0.045     6.268    
+                  SLICE_X103Y6         FDCE (Setup_fdce_C_CE)      -0.201     6.067    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[47]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.067    
+                                       arrival time                          -5.025    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.042    
+
+Slack (MET) :             1.042ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[60]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.534ns  (logic 0.501ns (7.668%)  route 6.033ns (92.332%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.178ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.271ns = ( 6.729 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.386     5.025    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X103Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[60]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.599     6.729    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X103Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[60]/C
+                                       clock pessimism             -0.416     6.313    
+                                       clock uncertainty           -0.045     6.268    
+                  SLICE_X103Y6         FDCE (Setup_fdce_C_CE)      -0.201     6.067    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[60]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.067    
+                                       arrival time                          -5.025    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.042    
+
+Slack (MET) :             1.100ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[0]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.477ns  (logic 0.501ns (7.735%)  route 5.976ns (92.265%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.177ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.270ns = ( 6.730 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.329     4.968    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X103Y4         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[0]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.600     6.730    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X103Y4         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[0]/C
+                                       clock pessimism             -0.416     6.314    
+                                       clock uncertainty           -0.045     6.269    
+                  SLICE_X103Y4         FDCE (Setup_fdce_C_CE)      -0.201     6.068    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[0]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.068    
+                                       arrival time                          -4.968    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.100    
+
+Slack (MET) :             1.100ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[17]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.477ns  (logic 0.501ns (7.735%)  route 5.976ns (92.265%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.177ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.270ns = ( 6.730 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.329     4.968    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X103Y4         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[17]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.600     6.730    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X103Y4         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[17]/C
+                                       clock pessimism             -0.416     6.314    
+                                       clock uncertainty           -0.045     6.269    
+                  SLICE_X103Y4         FDCE (Setup_fdce_C_CE)      -0.201     6.068    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[17]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.068    
+                                       arrival time                          -4.968    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.100    
+
+Slack (MET) :             1.100ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[20]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.477ns  (logic 0.501ns (7.735%)  route 5.976ns (92.265%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.177ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.270ns = ( 6.730 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.329     4.968    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X103Y4         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[20]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.600     6.730    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X103Y4         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[20]/C
+                                       clock pessimism             -0.416     6.314    
+                                       clock uncertainty           -0.045     6.269    
+                  SLICE_X103Y4         FDCE (Setup_fdce_C_CE)      -0.201     6.068    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[20]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.068    
+                                       arrival time                          -4.968    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.100    
+
+Slack (MET) :             1.100ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[34]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.477ns  (logic 0.501ns (7.735%)  route 5.976ns (92.265%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.177ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.270ns = ( 6.730 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.329     4.968    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X103Y4         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[34]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.600     6.730    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X103Y4         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[34]/C
+                                       clock pessimism             -0.416     6.314    
+                                       clock uncertainty           -0.045     6.269    
+                  SLICE_X103Y4         FDCE (Setup_fdce_C_CE)      -0.201     6.068    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[34]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.068    
+                                       arrival time                          -4.968    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.100    
+
+Slack (MET) :             1.150ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[10]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.426ns  (logic 0.501ns (7.797%)  route 5.925ns (92.203%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.178ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.271ns = ( 6.729 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.278     4.917    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X101Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[10]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.599     6.729    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X101Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[10]/C
+                                       clock pessimism             -0.416     6.313    
+                                       clock uncertainty           -0.045     6.268    
+                  SLICE_X101Y6         FDCE (Setup_fdce_C_CE)      -0.201     6.067    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[10]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.067    
+                                       arrival time                          -4.917    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.150    
+
+Slack (MET) :             1.150ns  (required time - arrival time)
+  Source:                 lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Destination:            x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[32]/CE
+                            (rising edge-triggered cell FDCE clocked by ioport2_clk  {rise@0.000ns fall@4.000ns period=8.000ns})
+  Path Group:             ioport2_clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            8.000ns  (ioport2_clk rise@8.000ns - ioport2_clk rise@0.000ns)
+  Data Path Delay:        6.426ns  (logic 0.501ns (7.797%)  route 5.925ns (92.203%))
+  Logic Levels:           5  (LUT2=1 LUT3=1 LUT4=1 LUT6=2)
+  Clock Path Skew:        -0.178ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.271ns = ( 6.729 - 8.000 ) 
+    Source Clock Delay      (SCD):    -1.509ns
+    Clock Pessimism Removal (CPR):    -0.416ns
+  Clock Uncertainty:      0.045ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.057ns
+    Phase Error              (PE):    0.000ns
+
+    Pin Reuse     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  ---------------------------------------------------------------------------------    -------------------
+                                       (clock ioport2_clk rise edge)
+                                                                    0.000     0.000 r  
+                  AB27                                              0.000     0.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     0.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.504     1.504 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.098     2.602    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -8.213    -5.611 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.213    -3.398    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.093    -3.305 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.796    -1.509    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/BusClk
+                  SLICE_X53Y19         FDCE                                         r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/C
+  ---------------------------------------------------------------------------------    -------------------
+    Routing       SLICE_X53Y19         FDCE (Prop_fdce_C_Q)         0.204    -1.305 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/DoubleSyncEnableIn/DoubleSyncBasex/DoubleSyncAsyncInBasex/oSigx/FDCPEx/Q
+                                       net (fo=151, routed)         2.291     0.986    lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaStreamStateEnableOutArray[11]
+    Routing       SLICE_X109Y5                                                      r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/I0
+    Routing       SLICE_X109Y5         LUT4 (Prop_lut4_I0_O)        0.125     1.111 r  lvfpga_chinch_inst/EttusUsrpChinchWrapperx/EttusUsrpDmaFifosx/ChinchDmaFifosx/DmaBlk.DmaComponents[3].DmaInput.ChinchDmaInputFifoInterfacex/NiFpgaFifoCountControlx/Mmux_cCountOutLoc41/O
+                                       net (fo=2, routed)           0.535     1.646    lvfpga_chinch_inst/bDmaCtCountArray<3>[3]
+    Routing       SLICE_X109Y7                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>2/I3
+    Routing       SLICE_X109Y7         LUT6 (Prop_lut6_I3_O)        0.043     1.689 r  lvfpga_chinch_inst/bDmaRxReady<3>2/O
+                                       net (fo=1, routed)           0.335     2.023    lvfpga_chinch_inst/bDmaRxReady<3>2
+    Routing       SLICE_X112Y8                                                      r  lvfpga_chinch_inst/bDmaRxReady<3>3/I5
+    Placement     SLICE_X112Y8         LUT6 (Prop_lut6_I5_O)        0.043     2.066 r  lvfpga_chinch_inst/bDmaRxReady<3>3/O
+                                       net (fo=2, routed)           1.055     3.122    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/bDmaRxReady[0]
+    New           SLICE_X140Y8                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/I0
+    New           SLICE_X140Y8         LUT2 (Prop_lut2_I0_O)        0.043     3.165 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i_i_2__118/O
+                                       net (fo=9, routed)           0.431     3.596    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/rd_en
+    Placement     SLICE_X142Y6                                                      r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/I1
+    Routing       SLICE_X142Y6         LUT3 (Prop_lut3_I1_O)        0.043     3.639 r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.gl0.rd/gr1.gr1_int.rfwft/goreg_dm.dout_i[71]_i_1/O
+                                       net (fo=64, routed)          1.278     4.917    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[71]_0[0]
+    Routing       SLICE_X101Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[32]/CE
+  ---------------------------------------------------------------------------------    -------------------
+
+                                       (clock ioport2_clk rise edge)
+                                                                    8.000     8.000 r  
+                  AB27                                              0.000     8.000 r  FPGA_125MHz_CLK (IN)
+                                       net (fo=0)                   0.000     8.000    FPGA_125MHz_CLK
+                  AB27                                                              r  fpga_125MHz_clk_buf/I
+                  AB27                 IBUF (Prop_ibuf_I_O)         1.372     9.372 r  fpga_125MHz_clk_buf/O
+                                       net (fo=2, routed)           1.001    10.373    bus_clk_gen/inst/CLK_IN1
+                  PLLE2_ADV_X0Y1                                                    r  bus_clk_gen/inst/plle2_adv_inst/CLKIN1
+                  PLLE2_ADV_X0Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKFBOUT)
+                                                                   -7.410     2.963 r  bus_clk_gen/inst/plle2_adv_inst/CLKFBOUT
+                                       net (fo=1, routed)           2.084     5.047    ioport2_clk_unbuf
+                  BUFGCTRL_X0Y2                                                     r  ioport2_clk_bufg_i/I
+                  BUFGCTRL_X0Y2        BUFG (Prop_bufg_I_O)         0.083     5.130 r  ioport2_clk_bufg_i/O
+                                       net (fo=15508, routed)       1.599     6.729    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/rd_clk
+                  SLICE_X101Y6         FDCE                                         r  x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[32]/C
+                                       clock pessimism             -0.416     6.313    
+                                       clock uncertainty           -0.045     6.268    
+                  SLICE_X101Y6         FDCE (Setup_fdce_C_CE)      -0.201     6.067    x300_pcie_int/rx_dma_stuff_generator[3].rx_dma_clock_crossing_fifo/fifo_section[0].impl_srl_i/U0/inst_fifo_gen/gconvfifo.rf/grf.rf/gntv_or_sync_fifo.mem/goreg_dm.dout_i_reg[32]
+  ---------------------------------------------------------------------------------
+                                       required time                          6.067    
+                                       arrival time                          -4.917    
+  ---------------------------------------------------------------------------------
+                                       slack                                  1.150    
+
+
+
+
