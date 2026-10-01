@@ -129,6 +129,8 @@ struct V4Ant {
     std::atomic<bool> running{false}, rate_changed{false}, fault{false};
     std::atomic<double> rate{0}, thr_db{9.0};
     uint64_t rb141_start = 0;                  // RB 141 is sticky until ce_rst: judge the change
+    double lo = 0;                             // achieved RX LO (published: the GUI's frequency axis)
+    int port = 0;                              // its data PUB port (published: the GUI checks the mapping)
     int mapping = 0;                           // 0 unknown, 1/2 decided, 3 ambiguous (retry)
     std::atomic<uint64_t> uhd_ovf{0}, uhd_err{0}, ambiguous{0}, out_frames{0}, zsent{0}, zdrop{0};
     std::mutex rq_mu; std::condition_variable rq_cv;   // control request: 1 start, 2 stop, 3 reset
@@ -276,11 +278,12 @@ static void v4_ant_body(V4Ant& A, MetaQ& meta, std::atomic<bool>& run)
 
     std::printf("  [ant%d] %s\n", A.ant, do_start().c_str());
     while (run) {
-        int r = 0;
-        { std::lock_guard<std::mutex> l(A.rq_mu); r = A.rq; A.rq = 0; }
+        int r = 0; uint64_t taken = 0;
+        { std::lock_guard<std::mutex> l(A.rq_mu); r = A.rq; A.rq = 0; taken = A.rq_seq; }
         if (r) {
             const std::string res = (r == 1) ? do_start() : (r == 2) ? do_stop() : do_reset();
-            { std::lock_guard<std::mutex> l(A.rq_mu); A.rq_res = res; A.done_seq = A.rq_seq; }
+            // the sequence of THIS request: a newer one posted meanwhile keeps waiting for its own
+            { std::lock_guard<std::mutex> l(A.rq_mu); A.rq_res = res; A.done_seq = taken; }
             A.rq_cv.notify_all();
         }
         if (A.rate_changed.exchange(false)) {      // live bandwidth change (H2): lag stays in ms
@@ -300,6 +303,15 @@ static std::string v4_exec(std::vector<std::unique_ptr<V4Ant>>& A, const v4::Cmd
 {
     using v4::Cmd;
     if (c.t == Cmd::BAD)  return "ERR " + c.err;
+    if (c.until_ms) {                            // the sender's deadline (host stalled meanwhile?)
+        const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        if (now > c.until_ms) {
+            char e[160]; std::snprintf(e, sizeof e, "ERR expired: read %.1f s after the sender's deadline "
+                                       "(host was stalled); ignored", double(now - c.until_ms) / 1000.0);
+            return e;
+        }
+    }
     if (c.t == Cmd::PING) return "OK pong";
     if (c.t == Cmd::STATUS) {
         std::ostringstream os; os << "OK";
@@ -352,16 +364,18 @@ static std::string v4_exec(std::vector<std::unique_ptr<V4Ant>>& A, const v4::Cmd
     return out;
 }
 
-static int run_v4(uhd::device3::sptr dev, const std::vector<int>& ants,
+static int run_v4(uhd::device3::sptr dev, const std::vector<int>& ants, int zbase,
                   std::vector<uhd::rx_streamer::sptr>& rxs, std::vector<void*>& zsock, void* zctx,
-                  const std::vector<double>& rate_rb, const V4Opt& o, double secs)
+                  const std::vector<double>& rate_rb, const std::vector<double>& lo_rb,
+                  const V4Opt& o, double secs)
 {
     const size_t N = ants.size();
     std::vector<std::unique_ptr<V4Ant>> A;
     for (size_t k = 0; k < N; ++k) {
         A.emplace_back(new V4Ant);
         V4Ant& a = *A.back();
-        a.ant = ants[k]; a.rx = rxs[k]; a.zs = zsock[k]; a.rate = rate_rb[k]; a.thr_db = o.thr_db;
+        a.ant = ants[k]; a.rx = rxs[k]; a.zs = zsock[k]; a.rate = rate_rb[k]; a.thr_db = o.thr_db; a.lo = lo_rb[k];
+        a.port = zbase + int(k);
         a.chan = dev->get_block_ctrl(uhd::rfnoc::block_id_t("0/pfbchannelizer_" + std::to_string(ants[k])));
         a.ddc  = dev->get_block_ctrl<uhd::rfnoc::ddc_block_ctrl>(uhd::rfnoc::block_id_t(ANT[ants[k]].ddc));
         a.rc.reset(new v4::Recon(a.ant, rate_rb[k] / 8.0, o.lag_ms / 1000.0, o.max_gap_s, o.fcap));
@@ -421,29 +435,34 @@ static int run_v4(uhd::device3::sptr dev, const std::vector<int>& ants,
         std::printf("  t=%3ds", tick / 5);
         for (size_t k = 0; k < N; ++k) {
             V4Ant& a = *A[k]; v4::Stats s; { std::lock_guard<std::mutex> l(a.mu); s = a.rc->st; }
-            uint64_t fc = 0, stv = 0, ovf = 0;
+            uint64_t fc = pv[k].fc, stv = 0, ovf = 0; bool rd_ok = true;
             try { fc = reg_rd(a, RB_FRAME_COUNT); stv = reg_rd(a, RB_STATUS); ovf = reg_rd(a, RB_OVERFLOW); }
-            catch (const std::exception& e) {
+            catch (const std::exception& e) {          // still publish the S line, flagged rd_err=1
+                rd_ok = false;
                 std::printf(" | ant%d register read FAILED: %s", a.ant, e.what());
-                meta.push("E " + std::to_string(a.ant) + " register read failed: " + e.what());
-                continue;
+                meta.push("E " + std::to_string(a.ant) + " ERR register read failed: " + e.what());
             }
             const uint64_t fr = a.out_frames.load();
             const long long dfr = pv[k].have ? (long long)(fr - pv[k].frames) : 0;
-            const long long dfc = (pv[k].have && fc >= pv[k].fc) ? (long long)(fc - pv[k].fc) : -1;
+            const long long dfc = (rd_ok && pv[k].have && fc >= pv[k].fc) ? (long long)(fc - pv[k].fc) : -1;  // -1: n/a
             const long long dpk = pv[k].have ? (long long)(s.pkts - pv[k].pkts) : 0;
             pv[k] = { fr, fc, s.pkts, true };
-            std::printf(" | ant%d %s %7lld rec/s fc %6lld/s pkt %5lld mask %04llx late %llu err %s ovf %llu/%llu zdrop %llu",
-                        a.ant, a.running ? "run" : "STOP", 16 * dfr, dfc, dpk, (unsigned long long)(stv & 0xFFFF),
-                        (unsigned long long)s.late_frames, s.hard_errors() ? "YES" : "0",
-                        (unsigned long long)a.uhd_ovf.load(), (unsigned long long)ovf, (unsigned long long)a.zdrop.load());
-            char ln[300];
-            std::snprintf(ln, sizeof ln, "S %d t=%d running=%d rec_s=%lld fc_s=%lld pkts_s=%lld mask=%04llx status=%016llx "
-                          "rb_ovf=%llu late=%llu resync=%llu hard_err=%d uhd_ovf=%llu zdrop=%llu rate=%.0f thr_db=%.2f",
-                          a.ant, tick / 5, int(a.running.load()), 16 * dfr, dfc, dpk, (unsigned long long)(stv & 0xFFFF),
-                          (unsigned long long)stv, (unsigned long long)ovf, (unsigned long long)s.late_frames,
-                          (unsigned long long)s.gap_resync, int(s.hard_errors()), (unsigned long long)a.uhd_ovf.load(),
-                          (unsigned long long)a.zdrop.load(), a.rate.load(), a.thr_db.load());
+            if (rd_ok)
+                std::printf(" | ant%d %s %7lld rec/s fc %6lld/s pkt %5lld mask %04llx late %llu err %s ovf %llu/%llu zerr %llu",
+                            a.ant, a.fault ? "FAULT" : (a.running ? "run" : "STOP"), 16 * dfr, dfc, dpk,
+                            (unsigned long long)(stv & 0xFFFF), (unsigned long long)s.late_frames, s.hard_errors() ? "YES" : "0",
+                            (unsigned long long)a.uhd_ovf.load(), (unsigned long long)ovf, (unsigned long long)a.zdrop.load());
+            const int ovf_new = rd_ok && ovf && !a.rb141_start;
+            char ln[520];
+            std::snprintf(ln, sizeof ln, "S %d t=%d running=%d fault=%d rd_err=%d rec_s=%lld fc_s=%lld pkts_s=%lld mask=%04llx "
+                          "status=%016llx rb_ovf=%d rb_ovf_at_start=%d late=%llu resync=%llu hard_err=%d uhd_ovf=%llu uhd_err=%llu "
+                          "ambiguous=%llu rejected=%llu stale=%llu zsend_err=%llu port=%d rate=%.0f lo=%.0f thr_db=%.2f",
+                          a.ant, tick / 5, int(a.running.load()), int(a.fault.load()), int(!rd_ok), 16 * dfr, dfc, dpk,
+                          (unsigned long long)(stv & 0xFFFF), (unsigned long long)stv, ovf_new, int(a.rb141_start != 0),
+                          (unsigned long long)s.late_frames, (unsigned long long)s.gap_resync, int(s.hard_errors()),
+                          (unsigned long long)a.uhd_ovf.load(), (unsigned long long)a.uhd_err.load(),
+                          (unsigned long long)a.ambiguous.load(), (unsigned long long)s.rejected, (unsigned long long)s.stale,
+                          (unsigned long long)a.zdrop.load(), a.port, a.rate.load(), a.lo, a.thr_db.load());
             meta.push(ln);
         }
         std::printf("\n"); std::fflush(stdout);
@@ -463,7 +482,8 @@ static int run_v4(uhd::device3::sptr dev, const std::vector<int>& ants,
                         "         this run cannot see new FIFO / gate faults through it\n", a.ant);
         const bool ok = !s.hard_errors() && !a.uhd_ovf && !a.uhd_err && !ovf_new && rd && !a.ambiguous && !a.fault;
         all_ok = all_ok && ok;
-        std::printf("  ant %d: packets %llu (rejected %llu), frames out %llu (data %llu, zero %llu), zmq %llu sent / %llu dropped\n"
+        std::printf("  ant %d: packets %llu (rejected %llu), frames out %llu (data %llu, zero %llu), zmq %llu sent / %llu send errors"
+                    " (a slow subscriber loses messages silently at the PUB HWM: not counted)\n"
                     "         hdr %llu len %llu seq %llu w1 %llu gap %llu short %llu/%llu late %llu resync %llu epoch %llu fcback %llu"
                     "  flags cap %llu order %llu drop %llu DISCARD %llu  uhd ovf %llu err %llu  RB_OVERFLOW %llu%s  -> %s\n",
             a.ant, (unsigned long long)s.pkts, (unsigned long long)s.rejected, (unsigned long long)a.out_frames.load(),
@@ -562,7 +582,7 @@ static int run_main(int argc, char** argv)
 
     const size_t N = insts.size();
     std::printf("\n=== rx_channelize_multi: %zu instance(s)%s ===\n", N, v4 ? ", v4.5 gated image (--v4)" : "");
-    std::vector<double> rate_rb(N, rate);
+    std::vector<double> rate_rb(N, rate), lo_rb(N, freq);
 
     std::string addr = "type=x300,addr=192.168.10.2";
     if (!devargs.empty()) addr += "," + devargs;
@@ -673,7 +693,7 @@ static int run_main(int argc, char** argv)
         // never be ruled out.  decim must read 1000 for --rate 200e3.
         const double rb_in  = ddc->get_arg<double>("input_rate",  0);
         const double rb_out = ddc->get_arg<double>("output_rate", 0);
-        rate_rb[k] = rb_out;
+        rate_rb[k] = rb_out; lo_rb[k] = af;
         std::printf("       ant%d  %s:%zu  LO %.6f MHz gain %.1f -> %s ch0 (DEDICATED port)\n"
                     "            ddc: in %.3f MS/s -> out %.6f MS/s  decim %.0f%s\n"
                     "            -> %s\n",
@@ -731,7 +751,7 @@ static int run_main(int argc, char** argv)
         rxs[k]=dev->get_rx_stream(sa);
     }
 
-    if (v4) return run_v4(dev, ants, rxs, zsock, zctx, rate_rb, vo, secs);
+    if (v4) return run_v4(dev, ants, zbase, rxs, zsock, zctx, rate_rb, lo_rb, vo, secs);
 
     std::vector<Stat> st(N);
     std::atomic<bool> run{true};

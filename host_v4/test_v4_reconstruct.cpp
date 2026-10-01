@@ -224,6 +224,12 @@ static void unit() {
       c = parse_cmd("start all"); CHECK(c.t == Cmd::START && c.ant == -1);
       c = parse_cmd("stop 2");    CHECK(c.t == Cmd::STOP && c.ant == 2);
       c = parse_cmd("reset 0");   CHECK(c.t == Cmd::RESET && c.ant == 0);
+      CHECK(c.until_ms == 0);
+      c = parse_cmd("thr 2 9.5 until=1790000000123"); CHECK(c.t == Cmd::THR && c.val == 9.5 && c.until_ms == 1790000000123LL);
+      c = parse_cmd("ping until=42"); CHECK(c.t == Cmd::PING && c.until_ms == 42);
+      for (const char* s : { "start 0 until=", "start 0 until=abc", "start 0 until=0", "start 0 until=-5",
+                             "start 0 until=12 x", "start 0 till=12", "start 0 until=12 until=13" })
+          { auto b = parse_cmd(s); if (b.t != Cmd::BAD) std::printf("  not rejected: '%s'\n", s); CHECK(b.t == Cmd::BAD); }
       for (const char* s : { "thr 2 5.9", "thr 2 24.1", "thr 4 9", "thr x 9", "thr 2", "thr 2 9dB",
                              "bw 0 99e3", "bw 0 6e6", "bw 0 nan", "start", "start 5", "stop 0 1",
                              "foo", "", "thr all 9", "bw 0 inf" })

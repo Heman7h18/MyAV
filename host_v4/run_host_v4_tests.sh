@@ -5,6 +5,8 @@
 #   1  unit tests of v4_reconstruct.hpp (plain and ASan/UBSan)
 #   2  bit-exact replay, unpaced and paced (random latency < lag, 3 seeds), + negative controls
 #   3  host build + argument validation (only command lines that are REJECTED before device open)
+#   4  validation GRC: generate + grcc, committed files current, host-link unit tests, headless smoke,
+#      status labels visible (Qt offscreen)
 # Logs: host_v4/results/<stamp>/ ; summary in SUMMARY.txt. Exit 0 = every expectation met.
 set -u
 cd "$(dirname "$0")/.."
@@ -91,6 +93,26 @@ done <<'EOF'
 --thresh-db 12 --ant 0,2
 --ant 0,2 --inst 0
 EOF
+say "== 4  validation GRC (chan16_v45_validate): generate, compile, host link + headless flowgraph"
+E=/home/avgarde/miniconda3/envs/sdr_env/bin
+G=$OUT/work/grc; mkdir -p $G
+cp build_chan16_v45_validate.py soak_2stream.grc chan16_voice_decoder_dsd.grc $G/ && mkdir -p $G/host_v4 && cp $H/v45_link_epy.py $G/host_v4/
+( cd $G && $E/python build_chan16_v45_validate.py && $E/grcc chan16_v45_validate.grc -o . ) > $OUT/s4_build.log 2>&1
+expect "generate + grcc compile" 0 $?
+# grcc writes self.connect() lines in a random order each run: compare with those lines sorted
+for f in chan16_v45_validate.grc chan16_v45_validate.py chan16_v45_validate_v45_a.py chan16_v45_validate_v45_b.py; do
+    python3 - $G/$f $f <<'EOF'
+import sys
+def norm(p):
+    L = open(p).read().splitlines(); c = sorted(l for l in L if l.strip().startswith("self.connect(("))
+    return [l for l in L if not l.strip().startswith("self.connect((")] + c
+sys.exit(0 if norm(sys.argv[1]) == norm(sys.argv[2]) else 1)
+EOF
+    expect "committed $f == freshly generated (connection order ignored; else rerun the build script + grcc)" 0 $?; done
+$E/python $H/test_v45_link.py > $OUT/s4_link_unit.log 2>&1; expect "host link: $(tail -1 $OUT/s4_link_unit.log)" 0 $?
+$E/python $H/test_v45_link.py --smoke $G/chan16_v45_validate.py > $OUT/s4_smoke.log 2>&1; expect "flowgraph headless: $(tail -1 $OUT/s4_smoke.log)" 0 $?
+$E/python $H/test_v45_link.py --qt $G/chan16_v45_validate.py > $OUT/s4_qt.log 2>&1; expect "status labels stay visible (Qt offscreen, 1366/1920 px): $(tail -1 $OUT/s4_qt.log)" 0 $?
+
 say "== RESULT: $([ $bad -eq 0 ] && echo 'ALL EXPECTATIONS MET' || echo 'FAILURES -- see above')"
 rm -rf $OUT/work
 exit $bad

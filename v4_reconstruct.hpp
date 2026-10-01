@@ -216,10 +216,13 @@ private:
 
 // ---------------------------------------------------------------- control commands (:5560)
 // ping | status | thr <ant> <dB> | bw <ant> <Hz> | start <ant|all> | stop <ant|all> | reset <ant|all>
+// Any command may end with "until=<unix ms>": the sender's deadline. A command read after it (the
+// host was stalled, e.g. Ctrl-Z, while the sender gave up) is refused instead of run late.
 struct Cmd {
     enum Type { PING, STATUS, THR, BW, START, STOP, RESET, BAD } t = BAD;
     int ant = -1;                 // -1 = all
     double val = 0;
+    long long until_ms = 0;       // 0 = no deadline
     std::string err;
 };
 static const double THR_DB_MIN = 6.0, THR_DB_MAX = 24.0;     // RTL clamp / 8.8 maximum
@@ -252,7 +255,13 @@ inline Cmd parse_cmd(const std::string& line) {
         if (!get_ant(true)) return bad(w + ": antenna must be 0..3 or all");
         c.t = (w == "start") ? Cmd::START : (w == "stop") ? Cmd::STOP : Cmd::RESET;
     } else return bad("unknown command '" + w + "'");
-    if (is >> extra) return bad("unexpected '" + extra + "'");
+    if (is >> extra) {
+        if (extra.compare(0, 6, "until=") != 0) return bad("unexpected '" + extra + "'");
+        const std::string v = extra.substr(6); char* e = nullptr;
+        c.until_ms = std::strtoll(v.c_str(), &e, 10);
+        if (v.empty() || !e || *e || c.until_ms <= 0) return bad("until= needs unix milliseconds");
+        if (is >> extra) return bad("unexpected '" + extra + "'");
+    }
     return c;
 }
 
