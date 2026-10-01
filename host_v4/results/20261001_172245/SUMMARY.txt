@@ -1,0 +1,102 @@
+host v4 offline tests, 2026-10-01 17:22:45, tree 71069d3
+md5 v4_reconstruct.hpp 4ffa82f4  rx_channelize_multi.cpp 3cc650e5
+== 0  packet checker selftest (rx_v45_capture --selftest)
+  PASS  selftest v45_simbuild/chan_multi/same/out0.txt
+  PASS  selftest v45_simbuild/chan_multi/same/out1.txt
+  PASS  selftest v45_simbuild/chan_multi/same/out2.txt
+  PASS  selftest v45_simbuild/chan_multi/same/out3.txt
+  PASS  selftest v45_simbuild/chan_multi/diff/out0.txt
+  PASS  selftest v45_simbuild/chan_multi/diff/out1.txt
+  PASS  selftest v45_simbuild/chan_multi/diff/out2.txt
+  PASS  selftest v45_simbuild/chan_multi/diff/out3.txt
+  PASS  selftest v45_simbuild/lockstep/run_bp0/gd_out.txt
+  PASS  selftest v45_simbuild/lockstep/run_bp1/gd_out.txt
+  PASS  selftest v45_simbuild/lockstep/run_bp2/gd_out.txt
+  PASS  selftest v45_simbuild/lockstep/run_bp3/gd_out.txt
+  PASS  selftest v45_simbuild/lockstep/run_bp4/gd_out.txt
+  PASS  selftest negative control neg_marker must FAIL
+  PASS  selftest negative control neg_droppkt must FAIL
+  PASS  selftest negative control neg_short must FAIL
+== 1  unit tests
+  PASS  build test_v4_reconstruct (-Wall -Wextra -Werror)
+  PASS  unit: UNIT TESTS: 158 checks, 0 failed -> PASS
+  PASS  unit under ASan/UBSan: UNIT TESTS: 158 checks, 0 failed -> PASS
+== 2  bit-exact replay vs the ungated records (chk_host_v4.py)
+  PASS  replay v45_simbuild/chan_multi/same/out0.txt  -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out1.txt  -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out2.txt  -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out3.txt  -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out0.txt  -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out1.txt  -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out2.txt  -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out3.txt  -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp0/gd_out.txt --lenient-short -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp1/gd_out.txt --lenient-short -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp2/gd_out.txt --lenient-short -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp3/gd_out.txt --lenient-short -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp4/gd_out.txt --lenient-short -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out0.txt --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out1.txt --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out2.txt --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out3.txt --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out0.txt --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out1.txt --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out2.txt --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out3.txt --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp0/gd_out.txt --lenient-short --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp1/gd_out.txt --lenient-short --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp2/gd_out.txt --lenient-short --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp3/gd_out.txt --lenient-short --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp4/gd_out.txt --lenient-short --paced 1 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out0.txt --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out1.txt --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out2.txt --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out3.txt --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out0.txt --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out1.txt --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out2.txt --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out3.txt --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp0/gd_out.txt --lenient-short --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp1/gd_out.txt --lenient-short --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp2/gd_out.txt --lenient-short --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp3/gd_out.txt --lenient-short --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp4/gd_out.txt --lenient-short --paced 2 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out0.txt --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out1.txt --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out2.txt --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/same/out3.txt --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out0.txt --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out1.txt --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out2.txt --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/chan_multi/diff/out3.txt --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp0/gd_out.txt --lenient-short --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp1/gd_out.txt --lenient-short --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp2/gd_out.txt --lenient-short --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp3/gd_out.txt --lenient-short --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+  PASS  replay v45_simbuild/lockstep/run_bp4/gd_out.txt --lenient-short --paced 3 --lag-ms 4 --lat-max-ms 2.5 --recv-ms 0.5 -> VERDICT: PASS (5/5)
+   negative controls (must FAIL)
+  PASS  replay v45_simbuild/chan_multi/same/out0.txt --paced 1 --lag-ms 4 --lat-max-ms 8 --recv-ms 0.5 -> VERDICT: FAIL (2/5)
+  PASS  replay v45_simbuild/lockstep/run_bp1/gd_out.txt --lenient-short --paced 1 --lag-ms 4 --lat-max-ms 8 --recv-ms 0.5 -> VERDICT: FAIL (2/5)
+  PASS  replay v45_simbuild/lockstep/run_bp1/gd_out.txt  -> VERDICT: FAIL (4/5)
+  PASS  replay negative control: one packet's W1 off by one must FAIL
+== 3  host build + argument validation (rejected command lines only: exit 2, no device open)
+  PASS  build rx_channelize_multi_v4
+  PASS  rejected: --v4 --inst 0,1 --ant 0,2 -> --v4: channelizer instance must equal the antenna (inst = ant always);
+  PASS  rejected: --v4 --fcap 40 -> --v4: --fcap must be 1..22 (SR 138 is 5 bits: 32 would read as 0)
+  PASS  rejected: --v4 --fcap 0 -> --v4: --fcap must be 1..22 (SR 138 is 5 bits: 32 would read as 0)
+  PASS  rejected: --v4 --thresh-db 3 -> --v4: --thresh-db must be 6..24 dB
+  PASS  rejected: --v4 --thresh-db 30 -> --v4: --thresh-db must be 6..24 dB
+  PASS  rejected: --v4 --bypass -> --v4: --bypass streams the DDC, not the gated channelizer; use one or 
+  PASS  rejected: --v4 --rate 50e3 -> --v4: --rate must be 100e3..5e6 S/s
+  PASS  rejected: --v4 --rate 5e6 --ant 0,2,1 -> --v4: --rate x antennas exceeds 11.9 MS/s (1 GbE with every channel ac
+  PASS  rejected: --v4 --win-half 5000 -> --v4: --win-half must be 1..4095 ticks (818 = 1.0 s)
+  PASS  rejected: --v4 --lag-ms 5 -> --v4: --lag-ms must be 20..2000
+  PASS  rejected: --v4 --meta-port 5556 -> --v4: --meta-port, --ctl-port and the data ports (--zmq-base + k) must
+  PASS  rejected: --v4 --meta-port 5560 -> --v4: --meta-port, --ctl-port and the data ports (--zmq-base + k) must
+  PASS  rejected: --v4 --ant 0,0 -> --ant lists 0 twice -- each antenna may be used once
+  PASS  rejected: --v4 --ant 0,5 -> --ant 5 is out of range -- valid antennas are 0..3
+  PASS  rejected: --v4 --fcap -> --fcap needs a value
+  PASS  rejected: --fcap 8 -> --fcap applies only to the v4.5 gated image: add --v4
+  PASS  rejected: --thresh-db 12 --ant 0,2 -> --thresh-db applies only to the v4.5 gated image: add --v4
+  PASS  rejected: --ant 0,2 --inst 0 -> --ant lists 2 antenna(s) but --inst lists 1 instance(s).
+== RESULT: ALL EXPECTATIONS MET

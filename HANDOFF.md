@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-09-30 02:15 (v4.5 BUILD 2 = build 1 + exception E5: TIMING MET, image verified, NOT flashed; flash is HemP's decision), by Claude Code.
+Last updated: 2026-10-01 (host v4 = rx_channelize_multi --v4 written + offline-verified, NOT run on hardware; build 2 image still NOT flashed, flash is HemP's decision), by Claude Code.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -37,6 +37,25 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 `check_device_free.sh`, ONE flash, ONE power cycle. Then: en=0 regression (both streams 400,109 rec/s).
 **Report (read first): `reports/v45b2_20260930/report.html`.** Build record:
 `optimization_scripts/v4_gating/v45_work_20260926/build2_20260929/build_record/SUMMARY.txt`.
+
+### 2026-10-01 -- host v4 (GNU Radio on the gated image), offline-verified, NOT run on hardware
+- **`rx_channelize_multi.cpp --v4`** (HemP: edit this file; backup `.bak_pre_v4_20261001_164835`, md5 6a2c72b0).
+  Rebuilds the gated packets into the EXACT v3 stream (16 ch interleaved fc32, silent channels 0, unsent frames =
+  zero frames) on the same ZMQ ports (--ant 0,2 -> 5555/5556), so the certified GRCs run unchanged. inst = ant
+  (RB 136 checked; each mode refuses the other image). Start = stop, drain, soft reset, start (stale earlier-epoch
+  packets dropped). Silence pacing from RB 134 only on recv timeout, lag 100 ms. Metadata PUB :5561 (text lines
+  P/S/E), control REP :5560 (thr / bw live / start / stop / reset-refused-while-streaming / status). Binary
+  `rx_channelize_multi_v4` (v3 mode unchanged; `rx_channelize_multi_v3` untouched).
+- Logic in `v4_reconstruct.hpp` (pure C++). Evidence `host_v4/run_host_v4_tests.sh` -> `host_v4/results/20261001_172245/`
+  (94 PASS, all expectations met): checker selftest 13/13 + 3 negatives; 158 unit checks (+ASan/UBSan); bit-exact
+  replay 13/13 vs the ungated records, paced replay 39/39 identical, negatives FAIL as required; invalid CLI rejected
+  before device open. 2 adversarial reviews (plan, code), all should-fix folded in. Cross-model skipped (HemP).
+- CONSTRAINTS (HemP approved): 2 offline rows added; en=0 row -> "HW stream rate, v4.5" (**E6**); no-RF row 2945-only (**E7**).
+- ⚠️ One slip: a valid CLI case ran into `uhd::device3::make` during argument tests (exit 134, then aborted; no stream,
+  device free afterwards). Fixed the cause in the runner (only rejected command lines) and main() now prints exceptions.
+- **Not yet proven (hardware only):** sc16 word mapping on real packets, odd-length CHDR packets, live `bw` change while
+  streaming, STOP propagation through the gated block, control/metadata threads. **NEXT:** stage 3 = validation GRC
+  (spectra + live mask panel + sliders) -> HemP's flash decision -> first light (rx_v45_capture) -> host v4 HW rows.
 
 ### 2026-09-29/30 -- build 2 (HemP chose option 1: E5, 4 channelizers kept)
 - **Change = one parameter in stock Ettus RTL** (CONSTRAINTS exception **E5**): `x300_pcie_int.v:366`
@@ -163,7 +182,7 @@ at any fcap** (even 22). v3 was immune because nothing inside it ever paused.
    SR 138 >= 32 (5-bit register: 32 -> 0 -> F=1, harmless now but wasteful).
 4. ~~Report addendum for v4.5~~ -> DONE: reports/v45_20260928/ (v4_gating_20260926 kept for v4.4).
 5. C21 (every input gap alters one frame, v3 core) -- PARKED by HemP 2026-09-28; root cause open.
-6. Host v4 (strip headers, zero-fill back to the 16-channel format) -- needed before GNU Radio works on v4.5.
+6. ~~Host v4~~ -> written + offline-verified 2026-10-01 (`rx_channelize_multi --v4`); hardware proof pending. Validation GRC (stage 3) next.
 
 ---
 
