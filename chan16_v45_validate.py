@@ -29,7 +29,6 @@ from gnuradio import qtgui
 from gnuradio.filter import firdes
 import sip
 from gnuradio import blocks
-from gnuradio import filter
 from gnuradio import gr
 from gnuradio.fft import window
 import sys
@@ -39,8 +38,6 @@ from gnuradio.eng_arg import eng_float, intx
 from gnuradio import zeromq
 from gnuradio.qtgui import Range, RangeWidget
 from PyQt5 import QtCore
-import chan16_v45_validate_v45_a as v45_a  # embedded python block
-import chan16_v45_validate_v45_b as v45_b  # embedded python block
 import time
 import threading
 
@@ -50,7 +47,7 @@ from gnuradio import qtgui
 
 class chan16_v45_validate(gr.top_block, Qt.QWidget):
 
-    def __init__(self, data_a='tcp://127.0.0.1:5555', data_b='tcp://127.0.0.1:5556', meta='tcp://127.0.0.1:5561', ctl='tcp://127.0.0.1:5560', ant_a=0, ant_b=2, lo=446105006):
+    def __init__(self, ant_a=0, ant_b=2, ctl='tcp://127.0.0.1:5560', data_a='tcp://127.0.0.1:5555', data_b='tcp://127.0.0.1:5556', lo=446105006, meta='tcp://127.0.0.1:5561'):
         gr.top_block.__init__(self, "v4.5 gated channelizer -- validation (2 antennas). Start/Stop/bandwidth also affect a running DMR decoder", catch_exceptions=True)
         Qt.QWidget.__init__(self)
         self.setWindowTitle("v4.5 gated channelizer -- validation (2 antennas). Start/Stop/bandwidth also affect a running DMR decoder")
@@ -84,13 +81,13 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         ##################################################
         # Parameters
         ##################################################
-        self.data_a = data_a
-        self.data_b = data_b
-        self.meta = meta
-        self.ctl = ctl
         self.ant_a = ant_a
         self.ant_b = ant_b
+        self.ctl = ctl
+        self.data_a = data_a
+        self.data_b = data_b
         self.lo = lo
+        self.meta = meta
 
         ##################################################
         # Variables
@@ -133,6 +130,22 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         ##################################################
         # Blocks
         ##################################################
+        self._sel_b_range = Range(0, 15, 1, 0, 150)
+        self._sel_b_win = RangeWidget(self._sel_b_range, self.set_sel_b, "B (2nd --ant) channel to inspect", "counter_slider", int, QtCore.Qt.Horizontal)
+        self.top_grid_layout.addWidget(self._sel_b_win, 11, 1, 1, 1)
+        for r in range(11, 12):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(1, 2):
+            self.top_grid_layout.setColumnStretch(c, 1)
+        self._sel_a_range = Range(0, 15, 1, 0, 150)
+        self._sel_a_win = RangeWidget(self._sel_a_range, self.set_sel_a, "A (1st --ant) channel to inspect", "counter_slider", int, QtCore.Qt.Horizontal)
+        self.top_grid_layout.addWidget(self._sel_a_win, 11, 0, 1, 1)
+        for r in range(11, 12):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(0, 1):
+            self.top_grid_layout.setColumnStretch(c, 1)
+        self.zmq_b = zeromq.sub_source(gr.sizeof_gr_complex, 1, data_b, 100, False, 64, '')
+        self.zmq_a = zeromq.sub_source(gr.sizeof_gr_complex, 1, data_a, 100, False, 64, '')
         self._thr_b_range = Range(6.0, 24.0, 0.5, 9.0, 150)
         self._thr_b_win = RangeWidget(self._thr_b_range, self.set_thr_b, "B (2nd --ant) threshold [dB over floor]", "counter_slider", float, QtCore.Qt.Horizontal)
         self.top_grid_layout.addWidget(self._thr_b_win, 9, 1, 1, 1)
@@ -187,104 +200,6 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
             self.top_grid_layout.setRowStretch(r, 1)
         for c in range(0, 1):
             self.top_grid_layout.setColumnStretch(c, 1)
-        _reset_b_push_button = Qt.QPushButton('B (2nd --ant) Reset (only while stopped)')
-        _reset_b_push_button = Qt.QPushButton('B (2nd --ant) Reset (only while stopped)')
-        self._reset_b_choices = {'Pressed': 1, 'Released': 0}
-        _reset_b_push_button.pressed.connect(lambda: self.set_reset_b(self._reset_b_choices['Pressed']))
-        _reset_b_push_button.released.connect(lambda: self.set_reset_b(self._reset_b_choices['Released']))
-        self.top_grid_layout.addWidget(_reset_b_push_button, 14, 1, 1, 1)
-        for r in range(14, 15):
-            self.top_grid_layout.setRowStretch(r, 1)
-        for c in range(1, 2):
-            self.top_grid_layout.setColumnStretch(c, 1)
-        _reset_a_push_button = Qt.QPushButton('A (1st --ant) Reset (only while stopped)')
-        _reset_a_push_button = Qt.QPushButton('A (1st --ant) Reset (only while stopped)')
-        self._reset_a_choices = {'Pressed': 1, 'Released': 0}
-        _reset_a_push_button.pressed.connect(lambda: self.set_reset_a(self._reset_a_choices['Pressed']))
-        _reset_a_push_button.released.connect(lambda: self.set_reset_a(self._reset_a_choices['Released']))
-        self.top_grid_layout.addWidget(_reset_a_push_button, 14, 0, 1, 1)
-        for r in range(14, 15):
-            self.top_grid_layout.setRowStretch(r, 1)
-        for c in range(0, 1):
-            self.top_grid_layout.setColumnStretch(c, 1)
-        _resend_b_push_button = Qt.QPushButton('B (2nd --ant) Resend threshold + bandwidth')
-        _resend_b_push_button = Qt.QPushButton('B (2nd --ant) Resend threshold + bandwidth')
-        self._resend_b_choices = {'Pressed': 1, 'Released': 0}
-        _resend_b_push_button.pressed.connect(lambda: self.set_resend_b(self._resend_b_choices['Pressed']))
-        _resend_b_push_button.released.connect(lambda: self.set_resend_b(self._resend_b_choices['Released']))
-        self.top_grid_layout.addWidget(_resend_b_push_button, 15, 1, 1, 1)
-        for r in range(15, 16):
-            self.top_grid_layout.setRowStretch(r, 1)
-        for c in range(1, 2):
-            self.top_grid_layout.setColumnStretch(c, 1)
-        _resend_a_push_button = Qt.QPushButton('A (1st --ant) Resend threshold + bandwidth')
-        _resend_a_push_button = Qt.QPushButton('A (1st --ant) Resend threshold + bandwidth')
-        self._resend_a_choices = {'Pressed': 1, 'Released': 0}
-        _resend_a_push_button.pressed.connect(lambda: self.set_resend_a(self._resend_a_choices['Pressed']))
-        _resend_a_push_button.released.connect(lambda: self.set_resend_a(self._resend_a_choices['Released']))
-        self.top_grid_layout.addWidget(_resend_a_push_button, 15, 0, 1, 1)
-        for r in range(15, 16):
-            self.top_grid_layout.setRowStretch(r, 1)
-        for c in range(0, 1):
-            self.top_grid_layout.setColumnStretch(c, 1)
-        # Create the options list
-        self._bw_b_options = [100000.0, 200000.0, 400000.0, 1000000.0, 2000000.0]
-        # Create the labels list
-        self._bw_b_labels = ['100 kS/s', '200 kS/s (PMR446, decoder)', '400 kS/s', '1 MS/s', '2 MS/s']
-        # Create the combo box
-        self._bw_b_tool_bar = Qt.QToolBar(self)
-        self._bw_b_tool_bar.addWidget(Qt.QLabel("B (2nd --ant) bandwidth (DDC rate) [S/s]" + ": "))
-        self._bw_b_combo_box = Qt.QComboBox()
-        self._bw_b_tool_bar.addWidget(self._bw_b_combo_box)
-        for _label in self._bw_b_labels: self._bw_b_combo_box.addItem(_label)
-        self._bw_b_callback = lambda i: Qt.QMetaObject.invokeMethod(self._bw_b_combo_box, "setCurrentIndex", Qt.Q_ARG("int", self._bw_b_options.index(i)))
-        self._bw_b_callback(self.bw_b)
-        self._bw_b_combo_box.currentIndexChanged.connect(
-            lambda i: self.set_bw_b(self._bw_b_options[i]))
-        # Create the radio buttons
-        self.top_grid_layout.addWidget(self._bw_b_tool_bar, 10, 1, 1, 1)
-        for r in range(10, 11):
-            self.top_grid_layout.setRowStretch(r, 1)
-        for c in range(1, 2):
-            self.top_grid_layout.setColumnStretch(c, 1)
-        # Create the options list
-        self._bw_a_options = [100000.0, 200000.0, 400000.0, 1000000.0, 2000000.0]
-        # Create the labels list
-        self._bw_a_labels = ['100 kS/s', '200 kS/s (PMR446, decoder)', '400 kS/s', '1 MS/s', '2 MS/s']
-        # Create the combo box
-        self._bw_a_tool_bar = Qt.QToolBar(self)
-        self._bw_a_tool_bar.addWidget(Qt.QLabel("A (1st --ant) bandwidth (DDC rate) [S/s]" + ": "))
-        self._bw_a_combo_box = Qt.QComboBox()
-        self._bw_a_tool_bar.addWidget(self._bw_a_combo_box)
-        for _label in self._bw_a_labels: self._bw_a_combo_box.addItem(_label)
-        self._bw_a_callback = lambda i: Qt.QMetaObject.invokeMethod(self._bw_a_combo_box, "setCurrentIndex", Qt.Q_ARG("int", self._bw_a_options.index(i)))
-        self._bw_a_callback(self.bw_a)
-        self._bw_a_combo_box.currentIndexChanged.connect(
-            lambda i: self.set_bw_a(self._bw_a_options[i]))
-        # Create the radio buttons
-        self.top_grid_layout.addWidget(self._bw_a_tool_bar, 10, 0, 1, 1)
-        for r in range(10, 11):
-            self.top_grid_layout.setRowStretch(r, 1)
-        for c in range(0, 1):
-            self.top_grid_layout.setColumnStretch(c, 1)
-        self.v45_b = v45_b.blk(meta_addr=meta, ctl_addr=ctl, data_addr=data_b, ant=ant_b, lo=lo, thr=thr_b, bw=bw_b, btn_start=start_b, btn_stop=stop_b, btn_reset=reset_b, btn_resend=resend_b, timeout_s=20.0)
-        self.v45_a = v45_a.blk(meta_addr=meta, ctl_addr=ctl, data_addr=data_a, ant=ant_a, lo=lo, thr=thr_a, bw=bw_a, btn_start=start_a, btn_stop=stop_a, btn_reset=reset_a, btn_resend=resend_a, timeout_s=20.0)
-        self._sel_b_range = Range(0, 15, 1, 0, 150)
-        self._sel_b_win = RangeWidget(self._sel_b_range, self.set_sel_b, "B (2nd --ant) channel to inspect", "counter_slider", int, QtCore.Qt.Horizontal)
-        self.top_grid_layout.addWidget(self._sel_b_win, 11, 1, 1, 1)
-        for r in range(11, 12):
-            self.top_grid_layout.setRowStretch(r, 1)
-        for c in range(1, 2):
-            self.top_grid_layout.setColumnStretch(c, 1)
-        self._sel_a_range = Range(0, 15, 1, 0, 150)
-        self._sel_a_win = RangeWidget(self._sel_a_range, self.set_sel_a, "A (1st --ant) channel to inspect", "counter_slider", int, QtCore.Qt.Horizontal)
-        self.top_grid_layout.addWidget(self._sel_a_win, 11, 0, 1, 1)
-        for r in range(11, 12):
-            self.top_grid_layout.setRowStretch(r, 1)
-        for c in range(0, 1):
-            self.top_grid_layout.setColumnStretch(c, 1)
-        self.zmq_b = zeromq.sub_source(gr.sizeof_gr_complex, 1, data_b, 100, False, 64, '')
-        self.zmq_a = zeromq.sub_source(gr.sizeof_gr_complex, 1, data_a, 100, False, 64, '')
         def _st_b_probe():
           while True:
 
@@ -361,6 +276,140 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
             self.top_grid_layout.setRowStretch(r, 1)
         for c in range(1, 2):
             self.top_grid_layout.setColumnStretch(c, 1)
+        self.spec_a_0_1 = qtgui.freq_sink_c(
+            1024, #size
+            window.WIN_BLACKMAN_hARRIS, #wintype
+            fc_a, #fc
+            ch_rate_a, #bw
+            'A (1st --ant) img', #name
+            8,
+            None # parent
+        )
+        self.spec_a_0_1.set_update_time(0.25)
+        self.spec_a_0_1.set_y_axis(-140, 10)
+        self.spec_a_0_1.set_y_label('Relative Gain', 'dB')
+        self.spec_a_0_1.set_trigger_mode(qtgui.TRIG_MODE_FREE, 0.0, 0, "")
+        self.spec_a_0_1.enable_autoscale(False)
+        self.spec_a_0_1.enable_grid(True)
+        self.spec_a_0_1.set_fft_average(0.2)
+        self.spec_a_0_1.enable_axis_labels(True)
+        self.spec_a_0_1.enable_control_panel(False)
+        self.spec_a_0_1.set_fft_window_normalized(False)
+
+
+
+        labels = ['', '', '', '', '',
+            '', '', '', '', '']
+        widths = [1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1]
+        colors = ["blue", "red", "green", "black", "cyan",
+            "magenta", "yellow", "dark red", "dark green", "dark blue"]
+        alphas = [1.0, 1.0, 1.0, 1.0, 1.0,
+            1.0, 1.0, 1.0, 1.0, 1.0]
+
+        for i in range(8):
+            if len(labels[i]) == 0:
+                self.spec_a_0_1.set_line_label(i, "Data {0}".format(i))
+            else:
+                self.spec_a_0_1.set_line_label(i, labels[i])
+            self.spec_a_0_1.set_line_width(i, widths[i])
+            self.spec_a_0_1.set_line_color(i, colors[i])
+            self.spec_a_0_1.set_line_alpha(i, alphas[i])
+
+        self._spec_a_0_1_win = sip.wrapinstance(self.spec_a_0_1.qwidget(), Qt.QWidget)
+        self.top_layout.addWidget(self._spec_a_0_1_win)
+        self.spec_a_0_0 = qtgui.freq_sink_c(
+            1024, #size
+            window.WIN_BLACKMAN_hARRIS, #wintype
+            fc_a, #fc
+            ch_rate_a, #bw
+            'B (2st --ant) ', #name
+            8,
+            None # parent
+        )
+        self.spec_a_0_0.set_update_time(0.25)
+        self.spec_a_0_0.set_y_axis(-140, 10)
+        self.spec_a_0_0.set_y_label('Relative Gain', 'dB')
+        self.spec_a_0_0.set_trigger_mode(qtgui.TRIG_MODE_FREE, 0.0, 0, "")
+        self.spec_a_0_0.enable_autoscale(False)
+        self.spec_a_0_0.enable_grid(True)
+        self.spec_a_0_0.set_fft_average(0.2)
+        self.spec_a_0_0.enable_axis_labels(True)
+        self.spec_a_0_0.enable_control_panel(False)
+        self.spec_a_0_0.set_fft_window_normalized(False)
+
+
+
+        labels = ['', '', '', '', '',
+            '', '', '', '', '']
+        widths = [1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1]
+        colors = ["blue", "red", "green", "black", "cyan",
+            "magenta", "yellow", "dark red", "dark green", "dark blue"]
+        alphas = [1.0, 1.0, 1.0, 1.0, 1.0,
+            1.0, 1.0, 1.0, 1.0, 1.0]
+
+        for i in range(8):
+            if len(labels[i]) == 0:
+                self.spec_a_0_0.set_line_label(i, "Data {0}".format(i))
+            else:
+                self.spec_a_0_0.set_line_label(i, labels[i])
+            self.spec_a_0_0.set_line_width(i, widths[i])
+            self.spec_a_0_0.set_line_color(i, colors[i])
+            self.spec_a_0_0.set_line_alpha(i, alphas[i])
+
+        self._spec_a_0_0_win = sip.wrapinstance(self.spec_a_0_0.qwidget(), Qt.QWidget)
+        self.top_grid_layout.addWidget(self._spec_a_0_0_win, 22, 0, 2, 1)
+        for r in range(22, 24):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(0, 1):
+            self.top_grid_layout.setColumnStretch(c, 1)
+        self.spec_a_0 = qtgui.freq_sink_c(
+            1024, #size
+            window.WIN_BLACKMAN_hARRIS, #wintype
+            fc_a, #fc
+            ch_rate_a, #bw
+            'A (1st --ant) ', #name
+            8,
+            None # parent
+        )
+        self.spec_a_0.set_update_time(0.25)
+        self.spec_a_0.set_y_axis(-140, 10)
+        self.spec_a_0.set_y_label('Relative Gain', 'dB')
+        self.spec_a_0.set_trigger_mode(qtgui.TRIG_MODE_FREE, 0.0, 0, "")
+        self.spec_a_0.enable_autoscale(False)
+        self.spec_a_0.enable_grid(True)
+        self.spec_a_0.set_fft_average(0.2)
+        self.spec_a_0.enable_axis_labels(True)
+        self.spec_a_0.enable_control_panel(False)
+        self.spec_a_0.set_fft_window_normalized(False)
+
+
+
+        labels = ['', '', '', '', '',
+            '', '', '', '', '']
+        widths = [1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1]
+        colors = ["blue", "red", "green", "black", "cyan",
+            "magenta", "yellow", "dark red", "dark green", "dark blue"]
+        alphas = [1.0, 1.0, 1.0, 1.0, 1.0,
+            1.0, 1.0, 1.0, 1.0, 1.0]
+
+        for i in range(8):
+            if len(labels[i]) == 0:
+                self.spec_a_0.set_line_label(i, "Data {0}".format(i))
+            else:
+                self.spec_a_0.set_line_label(i, labels[i])
+            self.spec_a_0.set_line_width(i, widths[i])
+            self.spec_a_0.set_line_color(i, colors[i])
+            self.spec_a_0.set_line_alpha(i, alphas[i])
+
+        self._spec_a_0_win = sip.wrapinstance(self.spec_a_0.qwidget(), Qt.QWidget)
+        self.top_grid_layout.addWidget(self._spec_a_0_win, 20, 0, 2, 1)
+        for r in range(20, 22):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(0, 1):
+            self.top_grid_layout.setColumnStretch(c, 1)
         self.spec_a = qtgui.freq_sink_c(
             1024, #size
             window.WIN_BLACKMAN_hARRIS, #wintype
@@ -407,94 +456,156 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
             self.top_grid_layout.setRowStretch(r, 1)
         for c in range(0, 1):
             self.top_grid_layout.setColumnStretch(c, 1)
-        self.s2v_b = blocks.stream_to_vector(gr.sizeof_gr_complex*1, 16)
-        self.s2v_a = blocks.stream_to_vector(gr.sizeof_gr_complex*1, 16)
-        self.pow_b = qtgui.vector_sink_f(
-            16,
-            0,
-            1,
-            'channel',
-            'power',
-            'B (2nd --ant) per-channel power (gated: silent channels sit at -130)',
-            1, # Number of inputs
-            None # parent
-        )
-        self.pow_b.set_update_time(0.10)
-        self.pow_b.set_y_axis(-130, 0)
-        self.pow_b.enable_autoscale(False)
-        self.pow_b.enable_grid(True)
-        self.pow_b.set_x_axis_units('')
-        self.pow_b.set_y_axis_units('dBFS')
-        self.pow_b.set_ref_level(0)
-
-        labels = ['B (2nd --ant)', '', '', '', '',
-            '', '', '', '', '']
-        widths = [2, 1, 1, 1, 1,
-            1, 1, 1, 1, 1]
-        colors = ["blue", "red", "green", "black", "cyan",
-            "magenta", "yellow", "dark red", "dark green", "dark blue"]
-        alphas = [1.0, 1.0, 1.0, 1.0, 1.0,
-            1.0, 1.0, 1.0, 1.0, 1.0]
-
-        for i in range(1):
-            if len(labels[i]) == 0:
-                self.pow_b.set_line_label(i, "Data {0}".format(i))
-            else:
-                self.pow_b.set_line_label(i, labels[i])
-            self.pow_b.set_line_width(i, widths[i])
-            self.pow_b.set_line_color(i, colors[i])
-            self.pow_b.set_line_alpha(i, alphas[i])
-
-        self._pow_b_win = sip.wrapinstance(self.pow_b.qwidget(), Qt.QWidget)
-        self.top_grid_layout.addWidget(self._pow_b_win, 6, 1, 1, 1)
-        for r in range(6, 7):
+        _reset_b_push_button = Qt.QPushButton('B (2nd --ant) Reset (only while stopped)')
+        _reset_b_push_button = Qt.QPushButton('B (2nd --ant) Reset (only while stopped)')
+        self._reset_b_choices = {'Pressed': 1, 'Released': 0}
+        _reset_b_push_button.pressed.connect(lambda: self.set_reset_b(self._reset_b_choices['Pressed']))
+        _reset_b_push_button.released.connect(lambda: self.set_reset_b(self._reset_b_choices['Released']))
+        self.top_grid_layout.addWidget(_reset_b_push_button, 14, 1, 1, 1)
+        for r in range(14, 15):
             self.top_grid_layout.setRowStretch(r, 1)
         for c in range(1, 2):
             self.top_grid_layout.setColumnStretch(c, 1)
-        self.pow_a = qtgui.vector_sink_f(
-            16,
-            0,
-            1,
-            'channel',
-            'power',
-            'A (1st --ant) per-channel power (gated: silent channels sit at -130)',
-            1, # Number of inputs
-            None # parent
-        )
-        self.pow_a.set_update_time(0.10)
-        self.pow_a.set_y_axis(-130, 0)
-        self.pow_a.enable_autoscale(False)
-        self.pow_a.enable_grid(True)
-        self.pow_a.set_x_axis_units('')
-        self.pow_a.set_y_axis_units('dBFS')
-        self.pow_a.set_ref_level(0)
-
-        labels = ['A (1st --ant)', '', '', '', '',
-            '', '', '', '', '']
-        widths = [2, 1, 1, 1, 1,
-            1, 1, 1, 1, 1]
-        colors = ["blue", "red", "green", "black", "cyan",
-            "magenta", "yellow", "dark red", "dark green", "dark blue"]
-        alphas = [1.0, 1.0, 1.0, 1.0, 1.0,
-            1.0, 1.0, 1.0, 1.0, 1.0]
-
-        for i in range(1):
-            if len(labels[i]) == 0:
-                self.pow_a.set_line_label(i, "Data {0}".format(i))
-            else:
-                self.pow_a.set_line_label(i, labels[i])
-            self.pow_a.set_line_width(i, widths[i])
-            self.pow_a.set_line_color(i, colors[i])
-            self.pow_a.set_line_alpha(i, alphas[i])
-
-        self._pow_a_win = sip.wrapinstance(self.pow_a.qwidget(), Qt.QWidget)
-        self.top_grid_layout.addWidget(self._pow_a_win, 6, 0, 1, 1)
-        for r in range(6, 7):
+        _reset_a_push_button = Qt.QPushButton('A (1st --ant) Reset (only while stopped)')
+        _reset_a_push_button = Qt.QPushButton('A (1st --ant) Reset (only while stopped)')
+        self._reset_a_choices = {'Pressed': 1, 'Released': 0}
+        _reset_a_push_button.pressed.connect(lambda: self.set_reset_a(self._reset_a_choices['Pressed']))
+        _reset_a_push_button.released.connect(lambda: self.set_reset_a(self._reset_a_choices['Released']))
+        self.top_grid_layout.addWidget(_reset_a_push_button, 14, 0, 1, 1)
+        for r in range(14, 15):
             self.top_grid_layout.setRowStretch(r, 1)
         for c in range(0, 1):
             self.top_grid_layout.setColumnStretch(c, 1)
-        self.msq_b = blocks.complex_to_mag_squared(16)
-        self.msq_a = blocks.complex_to_mag_squared(16)
+        _resend_b_push_button = Qt.QPushButton('B (2nd --ant) Resend threshold + bandwidth')
+        _resend_b_push_button = Qt.QPushButton('B (2nd --ant) Resend threshold + bandwidth')
+        self._resend_b_choices = {'Pressed': 1, 'Released': 0}
+        _resend_b_push_button.pressed.connect(lambda: self.set_resend_b(self._resend_b_choices['Pressed']))
+        _resend_b_push_button.released.connect(lambda: self.set_resend_b(self._resend_b_choices['Released']))
+        self.top_grid_layout.addWidget(_resend_b_push_button, 15, 1, 1, 1)
+        for r in range(15, 16):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(1, 2):
+            self.top_grid_layout.setColumnStretch(c, 1)
+        _resend_a_push_button = Qt.QPushButton('A (1st --ant) Resend threshold + bandwidth')
+        _resend_a_push_button = Qt.QPushButton('A (1st --ant) Resend threshold + bandwidth')
+        self._resend_a_choices = {'Pressed': 1, 'Released': 0}
+        _resend_a_push_button.pressed.connect(lambda: self.set_resend_a(self._resend_a_choices['Pressed']))
+        _resend_a_push_button.released.connect(lambda: self.set_resend_a(self._resend_a_choices['Released']))
+        self.top_grid_layout.addWidget(_resend_a_push_button, 15, 0, 1, 1)
+        for r in range(15, 16):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(0, 1):
+            self.top_grid_layout.setColumnStretch(c, 1)
+        self.qtgui_time_sink_x_0_0 = qtgui.time_sink_c(
+            1024, #size
+            ch_rate_a, #samp_rate
+            "ant 1", #name
+            5, #number of inputs
+            None # parent
+        )
+        self.qtgui_time_sink_x_0_0.set_update_time(0.10)
+        self.qtgui_time_sink_x_0_0.set_y_axis(-1, 1)
+
+        self.qtgui_time_sink_x_0_0.set_y_label('Amplitude', "")
+
+        self.qtgui_time_sink_x_0_0.enable_tags(True)
+        self.qtgui_time_sink_x_0_0.set_trigger_mode(qtgui.TRIG_MODE_FREE, qtgui.TRIG_SLOPE_POS, 0.0, 0, 0, "")
+        self.qtgui_time_sink_x_0_0.enable_autoscale(False)
+        self.qtgui_time_sink_x_0_0.enable_grid(False)
+        self.qtgui_time_sink_x_0_0.enable_axis_labels(True)
+        self.qtgui_time_sink_x_0_0.enable_control_panel(False)
+        self.qtgui_time_sink_x_0_0.enable_stem_plot(False)
+
+
+        labels = ['Signal 1', 'Signal 2', 'Signal 3', 'Signal 4', 'Signal 5',
+            'Signal 6', 'Signal 7', 'Signal 8', 'Signal 9', 'Signal 10']
+        widths = [1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1]
+        colors = ['blue', 'red', 'green', 'black', 'cyan',
+            'magenta', 'yellow', 'dark red', 'dark green', 'dark blue']
+        alphas = [1.0, 1.0, 1.0, 1.0, 1.0,
+            1.0, 1.0, 1.0, 1.0, 1.0]
+        styles = [1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1]
+        markers = [-1, -1, -1, -1, -1,
+            -1, -1, -1, -1, -1]
+
+
+        for i in range(10):
+            if len(labels[i]) == 0:
+                if (i % 2 == 0):
+                    self.qtgui_time_sink_x_0_0.set_line_label(i, "Re{{Data {0}}}".format(i/2))
+                else:
+                    self.qtgui_time_sink_x_0_0.set_line_label(i, "Im{{Data {0}}}".format(i/2))
+            else:
+                self.qtgui_time_sink_x_0_0.set_line_label(i, labels[i])
+            self.qtgui_time_sink_x_0_0.set_line_width(i, widths[i])
+            self.qtgui_time_sink_x_0_0.set_line_color(i, colors[i])
+            self.qtgui_time_sink_x_0_0.set_line_style(i, styles[i])
+            self.qtgui_time_sink_x_0_0.set_line_marker(i, markers[i])
+            self.qtgui_time_sink_x_0_0.set_line_alpha(i, alphas[i])
+
+        self._qtgui_time_sink_x_0_0_win = sip.wrapinstance(self.qtgui_time_sink_x_0_0.qwidget(), Qt.QWidget)
+        self.top_grid_layout.addWidget(self._qtgui_time_sink_x_0_0_win, 22, 1, 2, 1)
+        for r in range(22, 24):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(1, 2):
+            self.top_grid_layout.setColumnStretch(c, 1)
+        self.qtgui_time_sink_x_0 = qtgui.time_sink_c(
+            1024, #size
+            ch_rate_a, #samp_rate
+            "ant 1", #name
+            5, #number of inputs
+            None # parent
+        )
+        self.qtgui_time_sink_x_0.set_update_time(0.10)
+        self.qtgui_time_sink_x_0.set_y_axis(-1, 1)
+
+        self.qtgui_time_sink_x_0.set_y_label('Amplitude', "")
+
+        self.qtgui_time_sink_x_0.enable_tags(True)
+        self.qtgui_time_sink_x_0.set_trigger_mode(qtgui.TRIG_MODE_FREE, qtgui.TRIG_SLOPE_POS, 0.0, 0, 0, "")
+        self.qtgui_time_sink_x_0.enable_autoscale(False)
+        self.qtgui_time_sink_x_0.enable_grid(False)
+        self.qtgui_time_sink_x_0.enable_axis_labels(True)
+        self.qtgui_time_sink_x_0.enable_control_panel(False)
+        self.qtgui_time_sink_x_0.enable_stem_plot(False)
+
+
+        labels = ['Signal 1', 'Signal 2', 'Signal 3', 'Signal 4', 'Signal 5',
+            'Signal 6', 'Signal 7', 'Signal 8', 'Signal 9', 'Signal 10']
+        widths = [1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1]
+        colors = ['blue', 'red', 'green', 'black', 'cyan',
+            'magenta', 'yellow', 'dark red', 'dark green', 'dark blue']
+        alphas = [1.0, 1.0, 1.0, 1.0, 1.0,
+            1.0, 1.0, 1.0, 1.0, 1.0]
+        styles = [1, 1, 1, 1, 1,
+            1, 1, 1, 1, 1]
+        markers = [-1, -1, -1, -1, -1,
+            -1, -1, -1, -1, -1]
+
+
+        for i in range(10):
+            if len(labels[i]) == 0:
+                if (i % 2 == 0):
+                    self.qtgui_time_sink_x_0.set_line_label(i, "Re{{Data {0}}}".format(i/2))
+                else:
+                    self.qtgui_time_sink_x_0.set_line_label(i, "Im{{Data {0}}}".format(i/2))
+            else:
+                self.qtgui_time_sink_x_0.set_line_label(i, labels[i])
+            self.qtgui_time_sink_x_0.set_line_width(i, widths[i])
+            self.qtgui_time_sink_x_0.set_line_color(i, colors[i])
+            self.qtgui_time_sink_x_0.set_line_style(i, styles[i])
+            self.qtgui_time_sink_x_0.set_line_marker(i, markers[i])
+            self.qtgui_time_sink_x_0.set_line_alpha(i, alphas[i])
+
+        self._qtgui_time_sink_x_0_win = sip.wrapinstance(self.qtgui_time_sink_x_0.qwidget(), Qt.QWidget)
+        self.top_grid_layout.addWidget(self._qtgui_time_sink_x_0_win, 20, 1, 2, 1)
+        for r in range(20, 22):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(1, 2):
+            self.top_grid_layout.setColumnStretch(c, 1)
         self._lbl_ev_b_tool_bar = Qt.QToolBar(self)
 
         if None:
@@ -585,12 +696,6 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
             self.top_grid_layout.setRowStretch(r, 1)
         for c in range(0, 2):
             self.top_grid_layout.setColumnStretch(c, 1)
-        self.keep_b = blocks.keep_one_in_n(gr.sizeof_float*16, keep_n_b)
-        self.keep_a = blocks.keep_one_in_n(gr.sizeof_float*16, keep_n_a)
-        self.iir_b = filter.single_pole_iir_filter_ff(0.002, 16)
-        self.iir_a = filter.single_pole_iir_filter_ff(0.002, 16)
-        self.floor_b = blocks.add_const_vff([1e-13] * 16)
-        self.floor_a = blocks.add_const_vff([1e-13] * 16)
         def _ev_b_probe():
           while True:
 
@@ -623,12 +728,50 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         _ev_a_thread.start()
         self.deint_b = blocks.deinterleave(gr.sizeof_gr_complex*1, 1)
         self.deint_a = blocks.deinterleave(gr.sizeof_gr_complex*1, 1)
-        self.db_b = blocks.nlog10_ff(10, 16, 0)
-        self.db_a = blocks.nlog10_ff(10, 16, 0)
         self.chsel_b = blocks.selector(gr.sizeof_gr_complex*1,sel_b,0)
         self.chsel_b.set_enabled(True)
         self.chsel_a = blocks.selector(gr.sizeof_gr_complex*1,sel_a,0)
         self.chsel_a.set_enabled(True)
+        # Create the options list
+        self._bw_b_options = [100000.0, 200000.0, 400000.0, 1000000.0, 2000000.0]
+        # Create the labels list
+        self._bw_b_labels = ['100 kS/s', '200 kS/s (PMR446, decoder)', '400 kS/s', '1 MS/s', '2 MS/s']
+        # Create the combo box
+        self._bw_b_tool_bar = Qt.QToolBar(self)
+        self._bw_b_tool_bar.addWidget(Qt.QLabel("B (2nd --ant) bandwidth (DDC rate) [S/s]" + ": "))
+        self._bw_b_combo_box = Qt.QComboBox()
+        self._bw_b_tool_bar.addWidget(self._bw_b_combo_box)
+        for _label in self._bw_b_labels: self._bw_b_combo_box.addItem(_label)
+        self._bw_b_callback = lambda i: Qt.QMetaObject.invokeMethod(self._bw_b_combo_box, "setCurrentIndex", Qt.Q_ARG("int", self._bw_b_options.index(i)))
+        self._bw_b_callback(self.bw_b)
+        self._bw_b_combo_box.currentIndexChanged.connect(
+            lambda i: self.set_bw_b(self._bw_b_options[i]))
+        # Create the radio buttons
+        self.top_grid_layout.addWidget(self._bw_b_tool_bar, 10, 1, 1, 1)
+        for r in range(10, 11):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(1, 2):
+            self.top_grid_layout.setColumnStretch(c, 1)
+        # Create the options list
+        self._bw_a_options = [100000.0, 200000.0, 400000.0, 1000000.0, 2000000.0]
+        # Create the labels list
+        self._bw_a_labels = ['100 kS/s', '200 kS/s (PMR446, decoder)', '400 kS/s', '1 MS/s', '2 MS/s']
+        # Create the combo box
+        self._bw_a_tool_bar = Qt.QToolBar(self)
+        self._bw_a_tool_bar.addWidget(Qt.QLabel("A (1st --ant) bandwidth (DDC rate) [S/s]" + ": "))
+        self._bw_a_combo_box = Qt.QComboBox()
+        self._bw_a_tool_bar.addWidget(self._bw_a_combo_box)
+        for _label in self._bw_a_labels: self._bw_a_combo_box.addItem(_label)
+        self._bw_a_callback = lambda i: Qt.QMetaObject.invokeMethod(self._bw_a_combo_box, "setCurrentIndex", Qt.Q_ARG("int", self._bw_a_options.index(i)))
+        self._bw_a_callback(self.bw_a)
+        self._bw_a_combo_box.currentIndexChanged.connect(
+            lambda i: self.set_bw_a(self._bw_a_options[i]))
+        # Create the radio buttons
+        self.top_grid_layout.addWidget(self._bw_a_tool_bar, 10, 0, 1, 1)
+        for r in range(10, 11):
+            self.top_grid_layout.setRowStretch(r, 1)
+        for c in range(0, 1):
+            self.top_grid_layout.setColumnStretch(c, 1)
         def _al_b_probe():
           while True:
 
@@ -666,56 +809,74 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         ##################################################
         self.connect((self.chsel_a, 0), (self.spec_a, 0))
         self.connect((self.chsel_b, 0), (self.spec_b, 0))
-        self.connect((self.db_a, 0), (self.pow_a, 0))
-        self.connect((self.db_a, 0), (self.v45_a, 0))
-        self.connect((self.db_b, 0), (self.pow_b, 0))
-        self.connect((self.db_b, 0), (self.v45_b, 0))
-        self.connect((self.deint_a, 13), (self.chsel_a, 13))
+        self.connect((self.deint_a, 6), (self.chsel_a, 6))
+        self.connect((self.deint_a, 9), (self.chsel_a, 9))
         self.connect((self.deint_a, 0), (self.chsel_a, 0))
-        self.connect((self.deint_a, 4), (self.chsel_a, 4))
         self.connect((self.deint_a, 8), (self.chsel_a, 8))
         self.connect((self.deint_a, 10), (self.chsel_a, 10))
-        self.connect((self.deint_a, 6), (self.chsel_a, 6))
-        self.connect((self.deint_a, 1), (self.chsel_a, 1))
-        self.connect((self.deint_a, 15), (self.chsel_a, 15))
-        self.connect((self.deint_a, 9), (self.chsel_a, 9))
-        self.connect((self.deint_a, 12), (self.chsel_a, 12))
+        self.connect((self.deint_a, 13), (self.chsel_a, 13))
+        self.connect((self.deint_a, 3), (self.chsel_a, 3))
         self.connect((self.deint_a, 5), (self.chsel_a, 5))
+        self.connect((self.deint_a, 15), (self.chsel_a, 15))
+        self.connect((self.deint_a, 4), (self.chsel_a, 4))
         self.connect((self.deint_a, 11), (self.chsel_a, 11))
+        self.connect((self.deint_a, 12), (self.chsel_a, 12))
         self.connect((self.deint_a, 2), (self.chsel_a, 2))
+        self.connect((self.deint_a, 1), (self.chsel_a, 1))
         self.connect((self.deint_a, 14), (self.chsel_a, 14))
         self.connect((self.deint_a, 7), (self.chsel_a, 7))
-        self.connect((self.deint_a, 3), (self.chsel_a, 3))
+        self.connect((self.deint_a, 3), (self.qtgui_time_sink_x_0, 3))
+        self.connect((self.deint_a, 0), (self.qtgui_time_sink_x_0, 0))
+        self.connect((self.deint_a, 1), (self.qtgui_time_sink_x_0, 1))
+        self.connect((self.deint_a, 2), (self.qtgui_time_sink_x_0, 2))
+        self.connect((self.deint_a, 4), (self.qtgui_time_sink_x_0, 4))
+        self.connect((self.deint_a, 3), (self.spec_a_0, 3))
+        self.connect((self.deint_a, 5), (self.spec_a_0, 5))
+        self.connect((self.deint_a, 4), (self.spec_a_0, 4))
+        self.connect((self.deint_a, 7), (self.spec_a_0, 7))
+        self.connect((self.deint_a, 0), (self.spec_a_0, 0))
+        self.connect((self.deint_a, 6), (self.spec_a_0, 6))
+        self.connect((self.deint_a, 2), (self.spec_a_0, 2))
+        self.connect((self.deint_a, 1), (self.spec_a_0, 1))
+        self.connect((self.deint_a, 11), (self.spec_a_0_1, 3))
+        self.connect((self.deint_a, 9), (self.spec_a_0_1, 1))
+        self.connect((self.deint_a, 8), (self.spec_a_0_1, 0))
+        self.connect((self.deint_a, 14), (self.spec_a_0_1, 6))
+        self.connect((self.deint_a, 15), (self.spec_a_0_1, 7))
+        self.connect((self.deint_a, 13), (self.spec_a_0_1, 5))
+        self.connect((self.deint_a, 12), (self.spec_a_0_1, 4))
+        self.connect((self.deint_a, 10), (self.spec_a_0_1, 2))
+        self.connect((self.deint_b, 10), (self.chsel_b, 10))
         self.connect((self.deint_b, 14), (self.chsel_b, 14))
-        self.connect((self.deint_b, 9), (self.chsel_b, 9))
+        self.connect((self.deint_b, 15), (self.chsel_b, 15))
+        self.connect((self.deint_b, 4), (self.chsel_b, 4))
         self.connect((self.deint_b, 6), (self.chsel_b, 6))
         self.connect((self.deint_b, 1), (self.chsel_b, 1))
-        self.connect((self.deint_b, 4), (self.chsel_b, 4))
+        self.connect((self.deint_b, 9), (self.chsel_b, 9))
+        self.connect((self.deint_b, 5), (self.chsel_b, 5))
+        self.connect((self.deint_b, 0), (self.chsel_b, 0))
+        self.connect((self.deint_b, 3), (self.chsel_b, 3))
+        self.connect((self.deint_b, 13), (self.chsel_b, 13))
         self.connect((self.deint_b, 11), (self.chsel_b, 11))
         self.connect((self.deint_b, 8), (self.chsel_b, 8))
-        self.connect((self.deint_b, 13), (self.chsel_b, 13))
-        self.connect((self.deint_b, 10), (self.chsel_b, 10))
-        self.connect((self.deint_b, 0), (self.chsel_b, 0))
-        self.connect((self.deint_b, 7), (self.chsel_b, 7))
-        self.connect((self.deint_b, 15), (self.chsel_b, 15))
-        self.connect((self.deint_b, 12), (self.chsel_b, 12))
-        self.connect((self.deint_b, 3), (self.chsel_b, 3))
-        self.connect((self.deint_b, 5), (self.chsel_b, 5))
         self.connect((self.deint_b, 2), (self.chsel_b, 2))
-        self.connect((self.floor_a, 0), (self.db_a, 0))
-        self.connect((self.floor_b, 0), (self.db_b, 0))
-        self.connect((self.iir_a, 0), (self.keep_a, 0))
-        self.connect((self.iir_b, 0), (self.keep_b, 0))
-        self.connect((self.keep_a, 0), (self.floor_a, 0))
-        self.connect((self.keep_b, 0), (self.floor_b, 0))
-        self.connect((self.msq_a, 0), (self.iir_a, 0))
-        self.connect((self.msq_b, 0), (self.iir_b, 0))
-        self.connect((self.s2v_a, 0), (self.msq_a, 0))
-        self.connect((self.s2v_b, 0), (self.msq_b, 0))
+        self.connect((self.deint_b, 7), (self.chsel_b, 7))
+        self.connect((self.deint_b, 12), (self.chsel_b, 12))
+        self.connect((self.deint_b, 3), (self.qtgui_time_sink_x_0_0, 3))
+        self.connect((self.deint_b, 1), (self.qtgui_time_sink_x_0_0, 1))
+        self.connect((self.deint_b, 4), (self.qtgui_time_sink_x_0_0, 4))
+        self.connect((self.deint_b, 2), (self.qtgui_time_sink_x_0_0, 2))
+        self.connect((self.deint_b, 0), (self.qtgui_time_sink_x_0_0, 0))
+        self.connect((self.deint_b, 2), (self.spec_a_0_0, 2))
+        self.connect((self.deint_b, 5), (self.spec_a_0_0, 5))
+        self.connect((self.deint_b, 7), (self.spec_a_0_0, 7))
+        self.connect((self.deint_b, 6), (self.spec_a_0_0, 6))
+        self.connect((self.deint_b, 4), (self.spec_a_0_0, 4))
+        self.connect((self.deint_b, 0), (self.spec_a_0_0, 0))
+        self.connect((self.deint_b, 1), (self.spec_a_0_0, 1))
+        self.connect((self.deint_b, 3), (self.spec_a_0_0, 3))
         self.connect((self.zmq_a, 0), (self.deint_a, 0))
-        self.connect((self.zmq_a, 0), (self.s2v_a, 0))
         self.connect((self.zmq_b, 0), (self.deint_b, 0))
-        self.connect((self.zmq_b, 0), (self.s2v_b, 0))
 
 
     def closeEvent(self, event):
@@ -725,30 +886,6 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         self.wait()
 
         event.accept()
-
-    def get_data_a(self):
-        return self.data_a
-
-    def set_data_a(self, data_a):
-        self.data_a = data_a
-
-    def get_data_b(self):
-        return self.data_b
-
-    def set_data_b(self, data_b):
-        self.data_b = data_b
-
-    def get_meta(self):
-        return self.meta
-
-    def set_meta(self, meta):
-        self.meta = meta
-
-    def get_ctl(self):
-        return self.ctl
-
-    def set_ctl(self, ctl):
-        self.ctl = ctl
 
     def get_ant_a(self):
         return self.ant_a
@@ -762,6 +899,24 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
     def set_ant_b(self, ant_b):
         self.ant_b = ant_b
 
+    def get_ctl(self):
+        return self.ctl
+
+    def set_ctl(self, ctl):
+        self.ctl = ctl
+
+    def get_data_a(self):
+        return self.data_a
+
+    def set_data_a(self, data_a):
+        self.data_a = data_a
+
+    def get_data_b(self):
+        return self.data_b
+
+    def set_data_b(self, data_b):
+        self.data_b = data_b
+
     def get_lo(self):
         return self.lo
 
@@ -770,16 +925,21 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         self.set_fc_a(self.lo + (self.sel_a if self.sel_a < 8 else self.sel_a - 16) * self.spacing_a)
         self.set_fc_b(self.lo + (self.sel_b if self.sel_b < 8 else self.sel_b - 16) * self.spacing_b)
 
+    def get_meta(self):
+        return self.meta
+
+    def set_meta(self, meta):
+        self.meta = meta
+
     def get_bw_b(self):
         return self.bw_b
 
     def set_bw_b(self, bw_b):
         self.bw_b = bw_b
         self._bw_b_callback(self.bw_b)
-        self.set_spacing_b(self.bw_b / 16.0)
         self.set_ch_rate_b(2.0 * self.bw_b / 16.0)
         self.set_keep_n_b(max(1, int(self.bw_b / 8.0 / 10.0)))
-        self.v45_b.bw = self.bw_b
+        self.set_spacing_b(self.bw_b / 16.0)
 
     def get_bw_a(self):
         return self.bw_a
@@ -787,10 +947,9 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
     def set_bw_a(self, bw_a):
         self.bw_a = bw_a
         self._bw_a_callback(self.bw_a)
-        self.set_spacing_a(self.bw_a / 16.0)
         self.set_ch_rate_a(2.0 * self.bw_a / 16.0)
         self.set_keep_n_a(max(1, int(self.bw_a / 8.0 / 10.0)))
-        self.v45_a.bw = self.bw_a
+        self.set_spacing_a(self.bw_a / 16.0)
 
     def get_st_b(self):
         return self.st_b
@@ -869,70 +1028,60 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
 
     def set_thr_b(self, thr_b):
         self.thr_b = thr_b
-        self.v45_b.thr = self.thr_b
 
     def get_thr_a(self):
         return self.thr_a
 
     def set_thr_a(self, thr_a):
         self.thr_a = thr_a
-        self.v45_a.thr = self.thr_a
 
     def get_stop_b(self):
         return self.stop_b
 
     def set_stop_b(self, stop_b):
         self.stop_b = stop_b
-        self.v45_b.btn_stop = self.stop_b
 
     def get_stop_a(self):
         return self.stop_a
 
     def set_stop_a(self, stop_a):
         self.stop_a = stop_a
-        self.v45_a.btn_stop = self.stop_a
 
     def get_start_b(self):
         return self.start_b
 
     def set_start_b(self, start_b):
         self.start_b = start_b
-        self.v45_b.btn_start = self.start_b
 
     def get_start_a(self):
         return self.start_a
 
     def set_start_a(self, start_a):
         self.start_a = start_a
-        self.v45_a.btn_start = self.start_a
 
     def get_reset_b(self):
         return self.reset_b
 
     def set_reset_b(self, reset_b):
         self.reset_b = reset_b
-        self.v45_b.btn_reset = self.reset_b
 
     def get_reset_a(self):
         return self.reset_a
 
     def set_reset_a(self, reset_a):
         self.reset_a = reset_a
-        self.v45_a.btn_reset = self.reset_a
 
     def get_resend_b(self):
         return self.resend_b
 
     def set_resend_b(self, resend_b):
         self.resend_b = resend_b
-        self.v45_b.btn_resend = self.resend_b
 
     def get_resend_a(self):
         return self.resend_a
 
     def set_resend_a(self, resend_a):
         self.resend_a = resend_a
-        self.v45_a.btn_resend = self.resend_a
 
     def get_lbl_ev_b(self):
         return self.lbl_ev_b
@@ -981,14 +1130,12 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
 
     def set_keep_n_b(self, keep_n_b):
         self.keep_n_b = keep_n_b
-        self.keep_b.set_n(self.keep_n_b)
 
     def get_keep_n_a(self):
         return self.keep_n_a
 
     def set_keep_n_a(self, keep_n_a):
         self.keep_n_a = keep_n_a
-        self.keep_a.set_n(self.keep_n_a)
 
     def get_fc_b(self):
         return self.fc_b
@@ -1003,6 +1150,9 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
     def set_fc_a(self, fc_a):
         self.fc_a = fc_a
         self.spec_a.set_frequency_range(self.fc_a, self.ch_rate_a)
+        self.spec_a_0.set_frequency_range(self.fc_a, self.ch_rate_a)
+        self.spec_a_0_0.set_frequency_range(self.fc_a, self.ch_rate_a)
+        self.spec_a_0_1.set_frequency_range(self.fc_a, self.ch_rate_a)
 
     def get_ch_rate_b(self):
         return self.ch_rate_b
@@ -1016,7 +1166,12 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
 
     def set_ch_rate_a(self, ch_rate_a):
         self.ch_rate_a = ch_rate_a
+        self.qtgui_time_sink_x_0.set_samp_rate(self.ch_rate_a)
+        self.qtgui_time_sink_x_0_0.set_samp_rate(self.ch_rate_a)
         self.spec_a.set_frequency_range(self.fc_a, self.ch_rate_a)
+        self.spec_a_0.set_frequency_range(self.fc_a, self.ch_rate_a)
+        self.spec_a_0_0.set_frequency_range(self.fc_a, self.ch_rate_a)
+        self.spec_a_0_1.set_frequency_range(self.fc_a, self.ch_rate_a)
 
 
 
@@ -1024,26 +1179,26 @@ def argument_parser():
     description = 'Per-channel power, selected-channel spectrum, host status and live controls'
     parser = ArgumentParser(description=description)
     parser.add_argument(
-        "--data-a", dest="data_a", type=str, default='tcp://127.0.0.1:5555',
-        help="Set data stream, first --ant [default=%(default)r]")
-    parser.add_argument(
-        "--data-b", dest="data_b", type=str, default='tcp://127.0.0.1:5556',
-        help="Set data stream, second --ant [default=%(default)r]")
-    parser.add_argument(
-        "--meta", dest="meta", type=str, default='tcp://127.0.0.1:5561',
-        help="Set host metadata [default=%(default)r]")
-    parser.add_argument(
-        "--ctl", dest="ctl", type=str, default='tcp://127.0.0.1:5560',
-        help="Set host control [default=%(default)r]")
-    parser.add_argument(
         "--ant-a", dest="ant_a", type=intx, default=0,
         help="Set antenna of the first --ant [default=%(default)r]")
     parser.add_argument(
         "--ant-b", dest="ant_b", type=intx, default=2,
         help="Set antenna of the second --ant [default=%(default)r]")
     parser.add_argument(
+        "--ctl", dest="ctl", type=str, default='tcp://127.0.0.1:5560',
+        help="Set host control [default=%(default)r]")
+    parser.add_argument(
+        "--data-a", dest="data_a", type=str, default='tcp://127.0.0.1:5555',
+        help="Set data stream, first --ant [default=%(default)r]")
+    parser.add_argument(
+        "--data-b", dest="data_b", type=str, default='tcp://127.0.0.1:5556',
+        help="Set data stream, second --ant [default=%(default)r]")
+    parser.add_argument(
         "--lo", dest="lo", type=intx, default=446105006,
         help="Set RX LO in Hz for the frequency axis (the host publishes its achieved LO) [default=%(default)r]")
+    parser.add_argument(
+        "--meta", dest="meta", type=str, default='tcp://127.0.0.1:5561',
+        help="Set host metadata [default=%(default)r]")
     return parser
 
 
@@ -1056,7 +1211,7 @@ def main(top_block_cls=chan16_v45_validate, options=None):
         Qt.QApplication.setGraphicsSystem(style)
     qapp = Qt.QApplication(sys.argv)
 
-    tb = top_block_cls(data_a=options.data_a, data_b=options.data_b, meta=options.meta, ctl=options.ctl, ant_a=options.ant_a, ant_b=options.ant_b, lo=options.lo)
+    tb = top_block_cls(ant_a=options.ant_a, ant_b=options.ant_b, ctl=options.ctl, data_a=options.data_a, data_b=options.data_b, lo=options.lo, meta=options.meta)
 
     tb.start()
 

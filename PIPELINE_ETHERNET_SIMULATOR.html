@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4-Antenna SDR FPGA Pipeline & Ethernet Serialization Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0e17;
+      --bg-card: rgba(18, 24, 38, 0.85);
+      --bg-card-hover: rgba(26, 35, 56, 0.95);
+      --border-color: rgba(64, 93, 140, 0.3);
+      --border-glow: rgba(0, 229, 255, 0.4);
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.15);
+      --emerald: #00e676;
+      --emerald-dim: rgba(0, 230, 118, 0.15);
+      --amber: #ffab00;
+      --amber-dim: rgba(255, 171, 0, 0.15);
+      --purple: #b388ff;
+      --purple-dim: rgba(179, 136, 255, 0.15);
+      --rose: #ff5252;
+      --text-main: #f0f4fc;
+      --text-muted: #8ca0ba;
+      --font-ui: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'Fira Code', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(0, 229, 255, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(179, 136, 255, 0.06) 0%, transparent 40%),
+        linear-gradient(to bottom, #070a10, #0a0e17);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    header {
+      max-width: 1400px;
+      margin: 0 auto 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .title-area h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 30%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .title-area p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+    }
+
+    /* Controls Bar */
+    .controls-card {
+      max-width: 1400px;
+      margin: 0 auto 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .antenna-switches {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ant-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .ant-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+    }
+
+    .ant-btn.active {
+      background: var(--cyan-dim);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+    }
+
+    .ant-btn.active.ant2 {
+      background: var(--purple-dim);
+      border-color: var(--purple);
+      color: var(--purple);
+      box-shadow: 0 0 12px rgba(179, 136, 255, 0.25);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #555;
+    }
+
+    .ant-btn.active .status-dot { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+    .ant-btn.active.ant2 .status-dot { background: var(--purple); box-shadow: 0 0 6px var(--purple); }
+
+    .sim-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-action {
+      background: #1e293b;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-action:hover {
+      background: #334155;
+      border-color: var(--cyan);
+    }
+
+    .btn-primary {
+      background: var(--cyan);
+      color: #050a12;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      background: #38bdf8;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.4);
+    }
+
+    /* Simulation Layout Grid */
+    .sim-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    /* Main Pipeline Visual Canvas */
+    .pipeline-board {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+      position: relative;
+      overflow-x: auto;
+    }
+
+    .stage-section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stage-section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-color);
+    }
+
+    /* 4-Lane Parallel Layout */
+    .parallel-lanes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .lane-card {
+      background: rgba(10, 15, 26, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 16px;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .lane-card.active-lane {
+      border-color: rgba(0, 229, 255, 0.5);
+      background: rgba(14, 25, 45, 0.8);
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.1);
+    }
+
+    .lane-card.active-lane.lane2 {
+      border-color: rgba(179, 136, 255, 0.5);
+      background: rgba(26, 20, 48, 0.8);
+      box-shadow: 0 0 20px rgba(179, 136, 255, 0.1);
+    }
+
+    .lane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .lane-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .block-box {
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .block-name {
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .block-status {
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .gate-box {
+      border: 1px solid var(--border-color);
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    .gate-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      margin-bottom: 6px;
+    }
+
+    .gate-valve {
+      height: 6px;
+      background: #334155;
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gate-valve-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--cyan);
+      transition: width 0.3s ease;
+    }
+
+    .active-lane .gate-valve-fill { width: 100%; box-shadow: 0 0 8px var(--cyan); }
+    .active-lane.lane2 .gate-valve-fill { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
+
+    /* Crossbar Arbiter & Serialization Stage */
+    .crossbar-stage {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.6) 0%, rgba(30, 41, 59, 0.6) 100%);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 32px;
+      position: relative;
+    }
+
+    .crossbar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .arbiter-wheel {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 10px 18px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .arbiter-slot {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 14px;
+      color: #64748b;
+    }
+
+    .arbiter-slot.serving {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      font-weight: 700;
+    }
+
+    .arbiter-slot.serving.ant2 {
+      background: var(--purple-dim);
+      color: var(--purple);
+      border-color: var(--purple);
+    }
+
+    /* The Physical Ethernet Wire (Animation Canvas) */
+    .ethernet-stage {
+      background: #050811;
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 10px;
+      padding: 20px;
+      position: relative;
+    }
+
+    .cable-track {
+      height: 70px;
+      background: #090d16;
+      border: 2px dashed rgba(64, 93, 140, 0.4);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .cable-label {
+      position: absolute;
+      left: 14px;
+      top: 8px;
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      z-index: 2;
+    }
+
+    .packet-train {
+      position: absolute;
+      display: flex;
+      gap: 16px;
+      left: 0;
+      animation: cableScroll 6s linear infinite;
+    }
+
+    @keyframes cableScroll {
+      0% { transform: translateX(1100px); }
+      100% { transform: translateX(-800px); }
+    }
+
+    .pkt-item {
+      display: flex;
+      border-radius: 6px;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      white-space: nowrap;
+    }
+
+    .pkt-hdr {
+      background: #1e293b;
+      padding: 8px 10px;
+      color: #94a3b8;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .pkt-a5 {
+      background: #0369a1;
+      padding: 8px 12px;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .pkt-payload {
+      background: #0f766e;
+      padding: 8px 14px;
+      color: #a7f3d0;
+    }
+
+    .pkt-item.ant2 .pkt-a5 { background: #6b21a8; }
+    .pkt-item.ant2 .pkt-payload { background: #581c87; color: #e9d5ff; }
+
+    /* Host Reconstruction Stage */
+    .host-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .host-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .host-box-title {
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      padding: 3px 0;
+      border-bottom: 1px dotted rgba(255, 255, 255, 0.05);
+    }
+
+    .telemetry-val {
+      color: var(--cyan);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-area">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+        <span class="badge">FPGA RFNoC v4.5</span>
+        <span class="badge" style="background:var(--emerald-dim); color:var(--emerald); border-color:rgba(0,230,118,0.3);">100% Timing Closed</span>
+      </div>
+      <h1>4-Antenna Parallel DSP to Serial Ethernet Simulator</h1>
+      <p>Visualizing how 4 parallel antenna channels serialize, arbitrate in the crossbar, and travel down a single copper wire</p>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted);">Physical Link Speed</div>
+      <div style="font-family:var(--font-mono); font-size:1.1rem; color:var(--emerald); font-weight:700;">1000 Mb/s (enp0s25)</div>
+    </div>
+  </header>
+
+  <!-- Interactive Controls -->
+  <div class="controls-card">
+    <div>
+      <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:8px; font-weight:700;">
+        Toggle RF Activity on Antennas (Push-To-Talk)
+      </div>
+      <div class="antenna-switches">
+        <button class="ant-btn active" id="btnAnt0" onclick="toggleAnt(0)">
+          <span class="status-dot"></span> Antenna 0 (Ch 2 Active)
+        </button>
+        <button class="ant-btn" id="btnAnt1" onclick="toggleAnt(1)">
+          <span class="status-dot"></span> Antenna 1 (Silent)
+        </button>
+        <button class="ant-btn active ant2" id="btnAnt2" onclick="toggleAnt(2)">
+          <span class="status-dot"></span> Antenna 2 (Ch 12 Active)
+        </button>
+        <button class="ant-btn" id="btnAnt3" onclick="toggleAnt(3)">
+          <span class="status-dot"></span> Antenna 3 (Silent)
+        </button>
+      </div>
+    </div>
+
+    <div class="sim-actions">
+      <button class="btn-action" onclick="setPreset('simultaneous')">Simultaneous Burst</button>
+      <button class="btn-action" onclick="setPreset('silence')">All Silent</button>
+      <button class="btn-action btn-primary" id="btnPause" onclick="toggleAnimation()">Pause Simulation</button>
+    </div>
+  </div>
+
+  <!-- Main Pipeline Visualization -->
+  <div class="sim-container">
+
+    <div class="pipeline-board">
+
+      <!-- STAGE 1 & 2: 100% PARALLEL HARDWARE -->
+      <div class="stage-section-title">
+        <span>Stage 1 to 4: 100% Parallel Hardware Pipeline (ce_clk @ 214 MHz)</span>
+      </div>
+
+      <div class="parallel-lanes">
+        <!-- Lane 0 -->
+        <div class="lane-card active-lane" id="lane0">
+          <div class="lane-header">
+            <span class="lane-title" style="color:var(--cyan);">Antenna 0</span>
+            <span class="badge" id="badge0">BURSTING</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">DDC 0</span>
+            <span class="block-status" style="color:var(--emerald);">CORDIC Active</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">PFB 0 & FFT</span>
+            <span class="block-status">16 Ch Filter</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">u_det 0</span>
+            <span class="block-status" style="color:var(--cyan);" id="det0">Mask: 0x0004</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">Downselect</span>
+            <span class="block-status" style="color:var(--amber);">TDM 0..15</span>
+          </div>
+          <div class="gate-box">
+            <div class="gate-header">
+              <span>u_gate 0 (A5 Packetizer)</span>
+              <span id="gateStatus0" style="color:var(--cyan); font-weight:700;">TRANSMITTING</span>
+            </div>
+            <div class="gate-valve">
+              <div class="gate-valve-fill" id="valve0"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lane 1 -->
+        <div class="lane-card" id="lane1">
+          <div class="lane-header">
+            <span class="lane-title">Antenna 1</span>
+            <span class="badge" style="background:#1e293b; color:#64748b; border-color:#334155;" id="badge1">IDLE</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">DDC 1</span>
+            <span class="block-status" style="color:#64748b;">Idle Noise</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">PFB 1 & FFT</span>
+            <span class="block-status" style="color:#64748b;">16 Ch Filter</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">u_det 1</span>
+            <span class="block-status" style="color:#64748b;" id="det1">Mask: 0x0000</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">Downselect</span>
+            <span class="block-status" style="color:#64748b;">TDM Dropped</span>
+          </div>
+          <div class="gate-box">
+            <div class="gate-header">
+              <span>u_gate 1 (A5 Packetizer)</span>
+              <span id="gateStatus1" style="color:#64748b;">SILENCE SQUELCH</span>
+            </div>
+            <div class="gate-valve">
+              <div class="gate-valve-fill" id="valve1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lane 2 -->
+        <div class="lane-card active-lane lane2" id="lane2">
+          <div class="lane-header">
+            <span class="lane-title" style="color:var(--purple);">Antenna 2</span>
+            <span class="badge" style="background:var(--purple-dim); color:var(--purple); border-color:var(--purple);" id="badge2">BURSTING</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">DDC 2</span>
+            <span class="block-status" style="color:var(--emerald);">CORDIC Active</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">PFB 2 & FFT</span>
+            <span class="block-status">16 Ch Filter</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">u_det 2</span>
+            <span class="block-status" style="color:var(--purple);" id="det2">Mask: 0x1000</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">Downselect</span>
+            <span class="block-status" style="color:var(--amber);">TDM 0..15</span>
+          </div>
+          <div class="gate-box">
+            <div class="gate-header">
+              <span>u_gate 2 (A5 Packetizer)</span>
+              <span id="gateStatus2" style="color:var(--purple); font-weight:700;">TRANSMITTING</span>
+            </div>
+            <div class="gate-valve">
+              <div class="gate-valve-fill" id="valve2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lane 3 -->
+        <div class="lane-card" id="lane3">
+          <div class="lane-header">
+            <span class="lane-title">Antenna 3</span>
+            <span class="badge" style="background:#1e293b; color:#64748b; border-color:#334155;" id="badge3">IDLE</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">DDC 3</span>
+            <span class="block-status" style="color:#64748b;">Idle Noise</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">PFB 3 & FFT</span>
+            <span class="block-status" style="color:#64748b;">16 Ch Filter</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">u_det 3</span>
+            <span class="block-status" style="color:#64748b;" id="det3">Mask: 0x0000</span>
+          </div>
+          <div class="block-box">
+            <span class="block-name">Downselect</span>
+            <span class="block-status" style="color:#64748b;">TDM Dropped</span>
+          </div>
+          <div class="gate-box">
+            <div class="gate-header">
+              <span>u_gate 3 (A5 Packetizer)</span>
+              <span id="gateStatus3" style="color:#64748b;">SILENCE SQUELCH</span>
+            </div>
+            <div class="gate-valve">
+              <div class="gate-valve-fill" id="valve3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE 5: RFNOC CROSSBAR ARBITER -->
+      <div class="stage-section-title">
+        <span>Stage 5: RFNoC Crossbar Round-Robin Packet Arbiter (bus_clk @ 187.5 MHz)</span>
+      </div>
+
+      <div class="crossbar-stage">
+        <div class="crossbar-header">
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">Crossbar Router Port Arbitrator</div>
+            <div style="font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono);">
+              Merges 4 parallel packet queues into 1 single sequential stream. Packets are atomic (never interleave mid-packet).
+            </div>
+          </div>
+          <div class="arbiter-wheel">
+            <span style="font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono);">CURRENT GRANT:</span>
+            <div class="arbiter-slot serving" id="arbiterSlot">Antenna 0 (Serving)</div>
+            <div class="arbiter-slot" id="arbiterQueued">Antenna 2 (Queued: +11.6 µs)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE 6: THE PHYSICAL ETHERNET WIRE -->
+      <div class="stage-section-title">
+        <span>Stage 6: The Physical Cat6 Ethernet Wire (100% Serial, Time Sequential)</span>
+      </div>
+
+      <div class="ethernet-stage">
+        <div class="cable-track" id="cableTrack">
+          <div class="cable-label">Cat6 Twisted Pair Copper (enp0s25) &mdash; 1 Gb/s Serial Bitstream</div>
+          <div class="packet-train" id="pktTrain">
+            <!-- Packet 1: Antenna 0 -->
+            <div class="pkt-item" id="pktAnt0">
+              <div class="pkt-hdr">UDP/IP</div>
+              <div class="pkt-hdr">CHDR</div>
+              <div class="pkt-a5">A5 [Ant:0 Mask:0x0004 Frame:440]</div>
+              <div class="pkt-payload">Ch 2 IQ Payload (22 Frames &times; 1 Ch)</div>
+            </div>
+            <!-- Packet 2: Antenna 2 -->
+            <div class="pkt-item ant2" id="pktAnt2">
+              <div class="pkt-hdr">UDP/IP</div>
+              <div class="pkt-hdr">CHDR</div>
+              <div class="pkt-a5">A5 [Ant:2 Mask:0x1000 Frame:440]</div>
+              <div class="pkt-payload">Ch 12 IQ Payload (22 Frames &times; 1 Ch)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE 7: HOST-SIDE RE-ALIGNMENT -->
+      <div class="stage-section-title" style="margin-top:28px;">
+        <span>Stage 7: Host PC De-Packetization & Time Re-Alignment (rx_channelize_multi_v3)</span>
+      </div>
+
+      <div class="host-stage">
+        <div class="host-box">
+          <div class="host-box-title">
+            <span>Radio 0 Queue (Antenna 0)</span>
+            <span style="color:var(--cyan);">MATCHED</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Identified Antenna:</span>
+            <span class="telemetry-val">0 (from W0 nibble)</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Synchronized Frame:</span>
+            <span class="telemetry-val">Frame 440 (W1)</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Active Channel:</span>
+            <span class="telemetry-val">Channel 2 (PMR446)</span>
+          </div>
+        </div>
+
+        <div class="host-box">
+          <div class="host-box-title">
+            <span>Radio 1 Queue (Antenna 2)</span>
+            <span style="color:var(--purple);">MATCHED</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Identified Antenna:</span>
+            <span class="telemetry-val" style="color:var(--purple);">2 (from W0 nibble)</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Synchronized Frame:</span>
+            <span class="telemetry-val" style="color:var(--purple);">Frame 440 (W1)</span>
+          </div>
+          <div class="telemetry-row">
+            <span>Active Channel:</span>
+            <span class="telemetry-val" style="color:var(--purple);">Channel 12 (DMR)</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    let antActive = [true, false, true, false];
+    let isPaused = false;
+    let arbiterState = 0;
+
+    function toggleAnt(id) {
+      antActive[id] = !antActive[id];
+      updateUI();
+    }
+
+    function setPreset(type) {
+      if (type === 'simultaneous') {
+        antActive = [true, false, true, false];
+      } else if (type === 'silence') {
+        antActive = [false, false, false, false];
+      }
+      updateUI();
+    }
+
+    function toggleAnimation() {
+      isPaused = !isPaused;
+      const train = document.getElementById('pktTrain');
+      const btn = document.getElementById('btnPause');
+      if (isPaused) {
+        train.style.animationPlayState = 'paused';
+        btn.innerText = 'Resume Simulation';
+        btn.classList.remove('btn-primary');
+      } else {
+        train.style.animationPlayState = 'running';
+        btn.innerText = 'Pause Simulation';
+        btn.classList.add('btn-primary');
+      }
+    }
+
+    function updateUI() {
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById('btnAnt' + i);
+        const lane = document.getElementById('lane' + i);
+        const badge = document.getElementById('badge' + i);
+        const valve = document.getElementById('valve' + i);
+        const gateStatus = document.getElementById('gateStatus' + i);
+        const det = document.getElementById('det' + i);
+
+        if (antActive[i]) {
+          btn.classList.add('active');
+          lane.classList.add('active-lane');
+          badge.innerText = 'BURSTING';
+          badge.style.background = (i === 2) ? 'var(--purple-dim)' : 'var(--cyan-dim)';
+          badge.style.color = (i === 2) ? 'var(--purple)' : 'var(--cyan)';
+          badge.style.borderColor = (i === 2) ? 'var(--purple)' : 'var(--cyan)';
+          gateStatus.innerText = 'TRANSMITTING';
+          gateStatus.style.color = (i === 2) ? 'var(--purple)' : 'var(--cyan)';
+          valve.style.width = '100%';
+          det.innerText = (i === 0) ? 'Mask: 0x0004' : (i === 2) ? 'Mask: 0x1000' : 'Mask: 0x0020';
+          det.style.color = (i === 2) ? 'var(--purple)' : 'var(--cyan)';
+        } else {
+          btn.classList.remove('active');
+          lane.classList.remove('active-lane');
+          badge.innerText = 'IDLE';
+          badge.style.background = '#1e293b';
+          badge.style.color = '#64748b';
+          badge.style.borderColor = '#334155';
+          gateStatus.innerText = 'SILENCE SQUELCH';
+          gateStatus.style.color = '#64748b';
+          valve.style.width = '0%';
+          det.innerText = 'Mask: 0x0000';
+          det.style.color = '#64748b';
+        }
+      }
+
+      // Update Cable Packets
+      const pkt0 = document.getElementById('pktAnt0');
+      const pkt2 = document.getElementById('pktAnt2');
+      pkt0.style.display = antActive[0] ? 'flex' : 'none';
+      pkt2.style.display = antActive[2] ? 'flex' : 'none';
+
+      // Update Arbiter Display
+      const slot = document.getElementById('arbiterSlot');
+      const queued = document.getElementById('arbiterQueued');
+      if (antActive[0] && antActive[2]) {
+        slot.innerText = 'Antenna 0 (Serving)';
+        slot.className = 'arbiter-slot serving';
+        queued.style.display = 'block';
+        queued.innerText = 'Antenna 2 (Queued: +11.6 µs)';
+      } else if (antActive[0]) {
+        slot.innerText = 'Antenna 0 (Serving)';
+        slot.className = 'arbiter-slot serving';
+        queued.style.display = 'none';
+      } else if (antActive[2]) {
+        slot.innerText = 'Antenna 2 (Serving)';
+        slot.className = 'arbiter-slot serving ant2';
+        queued.style.display = 'none';
+      } else {
+        slot.innerText = 'Crossbar Idle (0 Mb/s)';
+        slot.className = 'arbiter-slot';
+        queued.style.display = 'none';
+      }
+    }
+
+    // Toggle Arbiter between Ant 0 and Ant 2 every 3 seconds if both active
+    setInterval(() => {
+      if (!isPaused && antActive[0] && antActive[2]) {
+        arbiterState = 1 - arbiterState;
+        const slot = document.getElementById('arbiterSlot');
+        const queued = document.getElementById('arbiterQueued');
+        if (arbiterState === 0) {
+          slot.innerText = 'Antenna 0 (Serving)';
+          slot.className = 'arbiter-slot serving';
+          queued.innerText = 'Antenna 2 (Queued: +11.6 µs)';
+        } else {
+          slot.innerText = 'Antenna 2 (Serving)';
+          slot.className = 'arbiter-slot serving ant2';
+          queued.innerText = 'Antenna 0 (Queued: +11.6 µs)';
+        }
+      }
+    }, 3000);
+
+    updateUI();
+  </script>
+</body>
+</html>

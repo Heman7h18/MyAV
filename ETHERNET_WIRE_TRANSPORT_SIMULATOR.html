@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inside Ethernet: SDR Multi-Antenna Serial vs Parallel Transport Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070a11;
+      --bg-card: rgba(16, 23, 38, 0.85);
+      --bg-card-sub: rgba(11, 17, 30, 0.95);
+      --border-color: rgba(64, 93, 140, 0.25);
+      --border-glow: rgba(0, 229, 255, 0.4);
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.15);
+      --emerald: #00e676;
+      --emerald-dim: rgba(0, 230, 118, 0.15);
+      --amber: #ffab00;
+      --amber-dim: rgba(255, 171, 0, 0.15);
+      --purple: #b388ff;
+      --purple-dim: rgba(179, 136, 255, 0.15);
+      --rose: #ff5252;
+      --rose-dim: rgba(255, 82, 82, 0.2);
+      --text-main: #f0f4fc;
+      --text-muted: #8ca0ba;
+      --font-ui: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'Fira Code', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 10% 10%, rgba(0, 229, 255, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 90% 90%, rgba(179, 136, 255, 0.05) 0%, transparent 40%),
+        linear-gradient(to bottom, #05070d, #090e18);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    header {
+      max-width: 1440px;
+      margin: 0 auto 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .title-area h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 40%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .title-area p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-pause {
+      background: #1e293b;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-pause:hover {
+      background: var(--cyan-dim);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+    }
+
+    .btn-pause.paused {
+      background: var(--amber);
+      color: #070a11;
+      border-color: var(--amber);
+      box-shadow: 0 0 14px rgba(255, 171, 0, 0.4);
+    }
+
+    .link-mode-toggle {
+      display: flex;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      border-radius: 30px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .toggle-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-btn.active {
+      background: var(--cyan);
+      color: #050a12;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+    }
+
+    .toggle-btn.active.mode-10g {
+      background: var(--purple);
+      color: #050a12;
+      box-shadow: 0 0 12px rgba(179, 136, 255, 0.4);
+    }
+
+    /* Top Grid Dashboard */
+    .dashboard-grid {
+      max-width: 1440px;
+      margin: 0 auto 24px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+    }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Main Workspace */
+    .main-workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 24px;
+    }
+
+    /* Left Control Column */
+    .control-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .ant-config-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .ant-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .ant-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .custom-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .custom-switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider-track {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #334155;
+      border-radius: 24px;
+      transition: 0.3s;
+    }
+
+    .slider-track:before {
+      position: absolute;
+      content: "";
+      height: 18px; width: 18px;
+      left: 3px; bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+
+    input:checked + .slider-track { background-color: var(--cyan); }
+    input:checked + .slider-track:before { transform: translateX(20px); }
+
+    .ant-box-2 input:checked + .slider-track { background-color: var(--purple); }
+    .ant-box-1 input:checked + .slider-track { background-color: var(--emerald); }
+    .ant-box-3 input:checked + .slider-track { background-color: var(--amber); }
+
+    .control-row {
+      margin-top: 10px;
+    }
+
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-bottom: 6px;
+    }
+
+    .range-input {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    /* Subchannel Selector Matrix */
+    .ch-matrix-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin: 12px 0 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ch-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+    }
+
+    .ch-btn {
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      color: #64748b;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 5px 0;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .ch-btn:hover { background: #1e293b; color: white; }
+
+    .ch-btn.active.ch-ant0 { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+    .ch-btn.active.ch-ant1 { background: var(--emerald-dim); border-color: var(--emerald); color: var(--emerald); font-weight: 700; }
+    .ch-btn.active.ch-ant2 { background: var(--purple-dim); border-color: var(--purple); color: var(--purple); font-weight: 700; }
+    .ch-btn.active.ch-ant3 { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); font-weight: 700; }
+
+    /* Right Simulation Column */
+    .sim-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* SECTION 1: PHYSICAL PIPE DIAMETER CHAMBER (PARALLEL VS SERIAL THROUGHPUT) */
+    .pipe-chamber-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .hydraulic-visual-box {
+      background: #040711;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 280px 80px 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* 4 Parallel Pipes */
+    .parallel-pipes-cluster {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pipe-lane {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pipe-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .pipe-tube {
+      height: 24px;
+      background: #0d1527;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .pipe-fluid {
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease, height 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #050a12;
+    }
+
+    .pipe-fluid.f-ant0 { background: linear-gradient(90deg, #0369a1, var(--cyan)); box-shadow: 0 0 10px rgba(0, 229, 255, 0.4); }
+    .pipe-fluid.f-ant1 { background: linear-gradient(90deg, #047857, var(--emerald)); box-shadow: 0 0 10px rgba(0, 230, 118, 0.4); }
+    .pipe-fluid.f-ant2 { background: linear-gradient(90deg, #6d28d9, var(--purple)); box-shadow: 0 0 10px rgba(179, 136, 255, 0.4); }
+    .pipe-fluid.f-ant3 { background: linear-gradient(90deg, #b45309, var(--amber)); box-shadow: 0 0 10px rgba(255, 171, 0, 0.4); }
+
+    /* Funnel / Crossbar Merge Symbol */
+    .funnel-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .funnel-arrow {
+      font-size: 2rem;
+      color: var(--cyan);
+      margin: 4px 0;
+      animation: funnelPulse 1.5s infinite;
+    }
+
+    @keyframes funnelPulse {
+      0% { transform: scale(0.9); opacity: 0.6; }
+      50% { transform: scale(1.1); opacity: 1; filter: drop-shadow(0 0 8px var(--cyan)); }
+      100% { transform: scale(0.9); opacity: 0.6; }
+    }
+
+    /* Outflow Drain Pipe (The Ethernet Link) */
+    .outflow-pipe-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .outflow-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+
+    .outflow-chassis {
+      height: 120px;
+      background: #080e1b;
+      border: 2px solid #1e293b;
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px;
+      transition: all 0.4s ease;
+    }
+
+    .outflow-chassis.mode-10g {
+      border-color: var(--purple);
+      box-shadow: 0 0 25px rgba(179, 136, 255, 0.2);
+    }
+
+    .chassis-flow-bar {
+      height: 40px;
+      background: #111a2e;
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .chassis-fill {
+      height: 100%;
+      width: 25%;
+      background: var(--emerald);
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    .flow-rate-text {
+      position: absolute;
+      left: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: white;
+      z-index: 5;
+    }
+
+    /* SECTION 2: CHRONOLOGICAL TIME SLICE OCCUPANCY */
+    .axis-visual-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .axis-comparison-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      background: #040711;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .axis-panel-title {
+      font-size: 0.82rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .fpga-parallel-box {
+      border-right: 1px dashed rgba(255, 255, 255, 0.15);
+      padding-right: 16px;
+    }
+
+    /* FPGA Parallel Domain: Rich Lane Cards with BRAM FIFO Gauges */
+    .parallel-lane-card {
+      background: #0d1526;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-left: 4px solid #334155;
+      transition: all 0.25s ease;
+    }
+
+    .parallel-lane-card.active-ant0 { border-left-color: var(--cyan); background: rgba(0, 229, 255, 0.06); }
+    .parallel-lane-card.active-ant1 { border-left-color: var(--emerald); background: rgba(0, 230, 118, 0.06); }
+    .parallel-lane-card.active-ant2 { border-left-color: var(--purple); background: rgba(179, 136, 255, 0.06); }
+    .parallel-lane-card.active-ant3 { border-left-color: var(--amber); background: rgba(255, 171, 0, 0.06); }
+
+    .lane-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      margin-bottom: 6px;
+    }
+
+    .lane-rate-badge {
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .bram-gauge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .bram-gauge-track {
+      flex: 1;
+      height: 7px;
+      background: #060a14;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      position: relative;
+    }
+
+    .bram-gauge-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald);
+      border-radius: 4px;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    /* SECTION: SILICON BUS WIDTH VISUALIZER (1G vs 10G) */
+    .silicon-bus-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .silicon-bus-chassis {
+      background: #040711;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 160px 1fr 140px 130px;
+      align-items: center;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .fabric-block, .serdes-block, .phy-out-block {
+      background: #0d1526;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      font-family: var(--font-mono);
+    }
+
+    .fabric-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .fabric-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .bus-wires-area {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #070c18;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 12px;
+      position: relative;
+    }
+
+    .bus-wires-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    .bus-grid-wires {
+      display: grid;
+      gap: 2px;
+      transition: all 0.3s ease;
+    }
+
+    .bus-grid-8 {
+      grid-template-columns: repeat(8, 1fr);
+    }
+
+    .bus-grid-64 {
+      grid-template-columns: repeat(32, 1fr);
+    }
+
+    .wire-strand {
+      height: 18px;
+      background: #1e293b;
+      border-radius: 2px;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .wire-strand.active {
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(0, 229, 255, 0.7);
+      animation: busPulse 0.8s infinite alternate ease-in-out;
+    }
+
+    .wire-strand.active.strand-10g {
+      background: var(--purple);
+      box-shadow: 0 0 8px rgba(179, 136, 255, 0.7);
+      animation: busPulse10G 0.4s infinite alternate ease-in-out;
+    }
+
+    @keyframes busPulse {
+      0% { opacity: 0.6; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes busPulse10G {
+      0% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    /* BIG VS SMALL MATRIX */
+    .big-small-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      margin-top: 12px;
+    }
+
+    .matrix-table th {
+      background: #0f172a;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 600;
+    }
+
+    .matrix-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    .badge-big {
+      background: rgba(255, 82, 82, 0.15);
+      color: #ff8a80;
+      border: 1px solid #ff5252;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.7rem;
+      display: inline-block;
+    }
+
+    .badge-small {
+      background: rgba(0, 230, 118, 0.15);
+      color: #69f0ae;
+      border: 1px solid #00e676;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.7rem;
+      display: inline-block;
+    }
+
+    .badge-wider {
+      background: rgba(179, 136, 255, 0.15);
+      color: #b388ff;
+      border: 1px solid #b388ff;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.7rem;
+      display: inline-block;
+    }
+
+    .badge-serial {
+      background: rgba(0, 229, 255, 0.15);
+      color: #00e5ff;
+      border: 1px solid #00e5ff;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.7rem;
+      display: inline-block;
+    }
+
+    /* SECTION: 1-SECOND TIME-BUDGET (WHY SERIAL BANDWIDTHS ADD UP) */
+    .time-budget-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .time-budget-chassis {
+      background: #040711;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 14px;
+    }
+
+    .budget-meta-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      margin-bottom: 12px;
+    }
+
+    .budget-track {
+      height: 38px;
+      background: #0b1120;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .budget-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: white;
+      transition: width 0.3s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 4px;
+    }
+
+    .seg-ant0 { background: #0284c7; border-right: 1px solid rgba(0,0,0,0.3); }
+    .seg-ant1 { background: #059669; border-right: 1px solid rgba(0,0,0,0.3); }
+    .seg-ant2 { background: #7c3aed; border-right: 1px solid rgba(0,0,0,0.3); }
+    .seg-ant3 { background: #d97706; border-right: 1px solid rgba(0,0,0,0.3); }
+    .seg-idle { background: #1e293b; color: #64748b; font-weight: 500; }
+    .seg-overflow {
+      background: repeating-linear-gradient(
+        45deg,
+        #b91c1c,
+        #b91c1c 10px,
+        #dc2626 10px,
+        #dc2626 20px
+      );
+      color: white;
+      font-weight: 800;
+      animation: alertFlash 1s infinite alternate;
+    }
+
+    @keyframes alertFlash {
+      0% { opacity: 0.85; }
+      100% { opacity: 1; filter: drop-shadow(0 0 10px #ef4444); }
+    }
+
+    .budget-scale-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      padding: 0 4px;
+    }
+
+    .doubt-explainer-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-top: 16px;
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+
+    .doubt-user-quote {
+      color: var(--amber);
+      font-style: italic;
+      margin-bottom: 10px;
+      padding-left: 12px;
+      border-left: 3px solid var(--amber);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .doubt-grid-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .doubt-step-card {
+      background: #090e1a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 12px;
+    }
+
+    .doubt-step-num {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .doubt-step-title {
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .doubt-step-desc {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .ethernet-serial-box {
+      padding-left: 4px;
+    }
+
+    .time-slot-stream {
+      display: flex;
+      height: 48px;
+      background: #090d18;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .time-slot {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: white;
+      border-right: 1px solid rgba(0, 0, 0, 0.4);
+      transition: width 0.3s ease;
+    }
+
+    .time-slot.slot-ant0 { background: #0284c7; }
+    .time-slot.slot-ant1 { background: #059669; }
+    .time-slot.slot-ant2 { background: #7c3aed; }
+    .time-slot.slot-ant3 { background: #d97706; }
+    .time-slot.slot-idle { background: #1e293b; color: #64748b; font-weight: 400; }
+
+    .time-scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      padding: 0 4px;
+    }
+
+    /* Physical Wire Visual Canvas */
+    .wire-visual-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .physical-cable-chamber {
+      background: #03060c;
+      border: 2px solid #1e293b;
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cable-exterior {
+      height: 90px;
+      background: repeating-linear-gradient(
+        90deg,
+        #080d1a,
+        #080d1a 30px,
+        #0b1224 30px,
+        #0b1224 60px
+      );
+      border: 2px dashed rgba(0, 229, 255, 0.25);
+      border-radius: 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .cable-label-overlay {
+      position: absolute;
+      top: 6px;
+      left: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .wire-speed-indicator {
+      position: absolute;
+      right: 12px;
+      top: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--cyan);
+      font-weight: 600;
+      z-index: 10;
+    }
+
+    .cable-stream {
+      display: flex;
+      gap: 14px;
+      position: absolute;
+      left: 0;
+      white-space: nowrap;
+      animation: wireStream 5s linear infinite;
+    }
+
+    @keyframes wireStream {
+      0% { transform: translateX(1000px); }
+      100% { transform: translateX(-900px); }
+    }
+
+    .wire-pkt {
+      display: inline-flex;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .wire-pkt:hover { transform: scale(1.05); border-color: white; }
+    .wire-pkt-net { background: #1e293b; padding: 8px 10px; color: #94a3b8; }
+    .wire-pkt-hdr { padding: 8px 12px; font-weight: 700; color: white; }
+    .wire-pkt-body { padding: 8px 14px; font-weight: 500; }
+
+    .pkt-ant0 .wire-pkt-hdr { background: #0284c7; }
+    .pkt-ant0 .wire-pkt-body { background: #0369a1; color: #bae6fd; }
+
+    .pkt-ant1 .wire-pkt-hdr { background: #059669; }
+    .pkt-ant1 .wire-pkt-body { background: #047857; color: #a7f3d0; }
+
+    .pkt-ant2 .wire-pkt-hdr { background: #7c3aed; }
+    .pkt-ant2 .wire-pkt-body { background: #6d28d9; color: #ddd6fe; }
+
+    .pkt-ant3 .wire-pkt-hdr { background: #d97706; }
+    .pkt-ant3 .wire-pkt-body { background: #b45309; color: #fde68a; }
+
+    .overflow-warning {
+      display: none;
+      background: var(--rose-dim);
+      border: 1px solid var(--rose);
+      color: #ff8a80;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.8; }
+      100% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-area">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+        <span style="background:var(--cyan-dim); color:var(--cyan); border:1px solid rgba(0,229,255,0.3); font-size:0.75rem; font-family:var(--font-mono); padding:3px 8px; border-radius:4px; font-weight:700;">USRP X310 / 2942</span>
+        <span style="background:rgba(255,255,255,0.08); color:var(--text-muted); font-size:0.75rem; font-family:var(--font-mono); padding:3px 8px; border-radius:4px;">Physical Parallel vs. Serial Wire Visualizer</span>
+      </div>
+      <h1>Inside Ethernet: Serial vs. Parallel Transport Simulator</h1>
+      <p>Watch parallel FPGA streams expand in size as sample rate increases, and observe how 10GbE expands the serial wire diameter</p>
+    </div>
+
+    <!-- Controls: Pause Button & 1G/10G Switch -->
+    <div class="top-actions">
+      <button class="btn-pause" id="btnPause" onclick="togglePause()">
+        <span id="pauseIcon">&#10074;&#10074;</span>
+        <span id="pauseText">Pause Animation</span>
+      </button>
+
+      <div class="link-mode-toggle">
+        <button class="toggle-btn active" id="btn1G" onclick="setLinkMode('1G')">1 Gigabit (1GbE)</button>
+        <button class="toggle-btn" id="btn10G" onclick="setLinkMode('10G')">10 Gigabit (10GbE)</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Mathematical Telemetry -->
+  <div class="dashboard-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Inflow Rate (FPGA Parallel)</div>
+      <div class="stat-val" id="statInflow">25.6 MB/s</div>
+      <div class="stat-sub" id="statInflowBits">204.8 Mb/s payload</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Ethernet Wire Capacity (Outflow)</div>
+      <div class="stat-val" id="statWireCap">100.0 MB/s</div>
+      <div class="stat-sub" id="statWireSpeed">1,000 Mb/s Link Limit</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Packet Serialization Time</div>
+      <div class="stat-val" id="statSerTime" style="color:var(--cyan);">11.8 &mu;s</div>
+      <div class="stat-sub">Time per 1,478-byte packet on wire</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Wire Health & Status</div>
+      <div class="stat-val" id="statHealth" style="color:var(--emerald);">PASS (0 ovf)</div>
+      <div class="stat-sub" id="statHeadroom">74.4 MB/s Headroom</div>
+    </div>
+  </div>
+
+  <div class="main-workspace">
+
+    <!-- LEFT COLUMN: Antenna & Channel Configuration -->
+    <div class="control-column">
+
+      <!-- Antenna 0 Config -->
+      <div class="ant-config-box">
+        <div class="ant-header">
+          <span class="ant-title" style="color:var(--cyan);">
+            <span style="width:10px; height:10px; border-radius:50%; background:var(--cyan);"></span>
+            Antenna 0 (DDC 0)
+          </span>
+          <label class="custom-switch">
+            <input type="checkbox" id="antEn0" checked onchange="updateSim()">
+            <span class="slider-track"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label><span>Channel Bandwidth (Rate):</span> <span id="rateLabel0">200 kS/s</span></label>
+          <input type="range" class="range-input" id="rateSlider0" min="100" max="2000" step="100" value="200" oninput="updateSim()">
+        </div>
+        <div class="ch-matrix-label">
+          <span>Active Subchannels (0..15):</span>
+          <span id="activeCount0" style="color:var(--cyan);">2 Active</span>
+        </div>
+        <div class="ch-grid" id="grid0"></div>
+      </div>
+
+      <!-- Antenna 1 Config -->
+      <div class="ant-config-box ant-box-1">
+        <div class="ant-header">
+          <span class="ant-title" style="color:var(--emerald);">
+            <span style="width:10px; height:10px; border-radius:50%; background:var(--emerald);"></span>
+            Antenna 1 (DDC 1)
+          </span>
+          <label class="custom-switch">
+            <input type="checkbox" id="antEn1" onchange="updateSim()">
+            <span class="slider-track"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label><span>Channel Bandwidth (Rate):</span> <span id="rateLabel1">200 kS/s</span></label>
+          <input type="range" class="range-input" id="rateSlider1" min="100" max="2000" step="100" value="200" oninput="updateSim()">
+        </div>
+        <div class="ch-matrix-label">
+          <span>Active Subchannels (0..15):</span>
+          <span id="activeCount1" style="color:var(--emerald);">0 Active</span>
+        </div>
+        <div class="ch-grid" id="grid1"></div>
+      </div>
+
+      <!-- Antenna 2 Config -->
+      <div class="ant-config-box ant-box-2">
+        <div class="ant-header">
+          <span class="ant-title" style="color:var(--purple);">
+            <span style="width:10px; height:10px; border-radius:50%; background:var(--purple);"></span>
+            Antenna 2 (DDC 2)
+          </span>
+          <label class="custom-switch">
+            <input type="checkbox" id="antEn2" checked onchange="updateSim()">
+            <span class="slider-track"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label><span>Channel Bandwidth (Rate):</span> <span id="rateLabel2">200 kS/s</span></label>
+          <input type="range" class="range-input" id="rateSlider2" min="100" max="2000" step="100" value="200" oninput="updateSim()">
+        </div>
+        <div class="ch-matrix-label">
+          <span>Active Subchannels (0..15):</span>
+          <span id="activeCount2" style="color:var(--purple);">1 Active</span>
+        </div>
+        <div class="ch-grid" id="grid2"></div>
+      </div>
+
+      <!-- Antenna 3 Config -->
+      <div class="ant-config-box ant-box-3">
+        <div class="ant-header">
+          <span class="ant-title" style="color:var(--amber);">
+            <span style="width:10px; height:10px; border-radius:50%; background:var(--amber);"></span>
+            Antenna 3 (DDC 3)
+          </span>
+          <label class="custom-switch">
+            <input type="checkbox" id="antEn3" onchange="updateSim()">
+            <span class="slider-track"></span>
+          </label>
+        </div>
+        <div class="control-row">
+          <label><span>Channel Bandwidth (Rate):</span> <span id="rateLabel3">200 kS/s</span></label>
+          <input type="range" class="range-input" id="rateSlider3" min="100" max="2000" step="100" value="200" oninput="updateSim()">
+        </div>
+        <div class="ch-matrix-label">
+          <span>Active Subchannels (0..15):</span>
+          <span id="activeCount3" style="color:var(--amber);">0 Active</span>
+        </div>
+        <div class="ch-grid" id="grid3"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN: Wire Animation & Serialization View -->
+    <div class="sim-column">
+
+      <!-- VISUAL PIPE CHAMBER: PARALLEL PIPES VS SERIAL DRAIN -->
+      <div class="pipe-chamber-card">
+        <div class="card-title">
+          <span>Physical Bandwidth Pipe Chamber: Parallel Inflow vs. Serial Drain</span>
+          <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--cyan);" id="drainRatioLabel">Drain: 100 MB/s (1GbE)</span>
+        </div>
+        <div class="card-desc">
+          Watch the 4 parallel antenna pipes physically expand as you increase rate or subchannels. If total parallel inflow exceeds the outflow pipe diameter, backpressure and overflow occur!
+        </div>
+
+        <div class="hydraulic-visual-box">
+          <!-- 4 Parallel Inflow Pipes -->
+          <div class="parallel-pipes-cluster">
+            <div style="font-size:0.75rem; font-family:var(--font-mono); font-weight:700; color:var(--text-muted); margin-bottom:4px;">
+              4 PARALLEL INFLOW PIPES
+            </div>
+
+            <!-- Pipe 0 -->
+            <div class="pipe-lane">
+              <div class="pipe-meta">
+                <span>Antenna 0 (DDC 0)</span>
+                <span id="pFlow0">0.0 MB/s</span>
+              </div>
+              <div class="pipe-tube" id="tube0">
+                <div class="pipe-fluid f-ant0" id="fluid0"></div>
+              </div>
+            </div>
+
+            <!-- Pipe 1 -->
+            <div class="pipe-lane">
+              <div class="pipe-meta">
+                <span>Antenna 1 (DDC 1)</span>
+                <span id="pFlow1">0.0 MB/s</span>
+              </div>
+              <div class="pipe-tube" id="tube1">
+                <div class="pipe-fluid f-ant1" id="fluid1"></div>
+              </div>
+            </div>
+
+            <!-- Pipe 2 -->
+            <div class="pipe-lane">
+              <div class="pipe-meta">
+                <span>Antenna 2 (DDC 2)</span>
+                <span id="pFlow2">0.0 MB/s</span>
+              </div>
+              <div class="pipe-tube" id="tube2">
+                <div class="pipe-fluid f-ant2" id="fluid2"></div>
+              </div>
+            </div>
+
+            <!-- Pipe 3 -->
+            <div class="pipe-lane">
+              <div class="pipe-meta">
+                <span>Antenna 3 (DDC 3)</span>
+                <span id="pFlow3">0.0 MB/s</span>
+              </div>
+              <div class="pipe-tube" id="tube3">
+                <div class="pipe-fluid f-ant3" id="fluid3"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Crossbar Funnel / Merge Zone -->
+          <div class="funnel-zone">
+            <span>RFNoC Crossbar</span>
+            <div class="funnel-arrow">&#10148;</div>
+            <span style="font-size:0.65rem;">Merge Arbiter</span>
+          </div>
+
+          <!-- The Outflow Drain Pipe (Ethernet Wire) -->
+          <div class="outflow-pipe-container">
+            <div class="outflow-label-row">
+              <span style="font-weight:700; color:var(--text-main);" id="outflowPipeTitle">SERIAL ETHERNET DRAIN PIPE (1GbE)</span>
+              <span id="outflowPercent" style="font-weight:700; color:var(--emerald);">25.6% Full</span>
+            </div>
+
+            <div class="outflow-chassis" id="outflowChassis">
+              <div class="chassis-flow-bar">
+                <div class="flow-rate-text" id="flowText">Flow: 25.6 MB/s / 100.0 MB/s</div>
+                <div class="chassis-fill" id="chassisFill"></div>
+              </div>
+              <div style="font-size:0.68rem; font-family:var(--font-mono); color:var(--text-muted); margin-top:8px;" id="chassisSubtext">
+                Notice: When set to 1GbE, pipe diameter is 100 MB/s. Switching to 10GbE expands the pipe by 10&times; (1,000 MB/s)!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-warning" id="overflowAlert">
+          <strong>OVERFLOW COLLISION!</strong> Total parallel inflow rate exceeds the serial Ethernet drain pipe! Packets are colliding in the FPGA BRAM FIFOs and dropping (`O` symbols in terminal). 
+          <em>Solution: Click "10 Gigabit (10GbE)" above to expand the drain pipe 10&times; wider, or lower sample rate/active channels!</em>
+        </div>
+      </div>
+
+      <!-- VISUAL AXIS COMPARISON: CHRONOLOGICAL TIME SLICES -->
+      <div class="axis-visual-card">
+        <div class="card-title">
+          <span>Chronological Time Slices: Parallel Inflow vs. Serial Wire Time</span>
+          <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--cyan);">Simultaneous vs Sequential</span>
+        </div>
+        <div class="card-desc">
+          Compare the two domains: In the FPGA, active antennas generate samples simultaneously in the same time slice. On Ethernet, packets occupy exclusive sequential time slots on the wire.
+        </div>
+
+        <div class="axis-comparison-grid">
+          <!-- Left: FPGA Parallel Domain -->
+          <div class="fpga-parallel-box">
+            <div class="axis-panel-title">
+              <span>FPGA Domain: 4 Parallel Antennas at time T</span>
+              <span style="color:var(--emerald); font-size:0.75rem;">Simultaneous Inflow</span>
+            </div>
+
+            <!-- Antenna 0 Lane Card -->
+            <div class="parallel-lane-card" id="laneAnt0">
+              <div class="lane-header-row">
+                <span style="color:var(--cyan); font-weight:700;">Antenna 0 (DDC 0)</span>
+                <span class="lane-rate-badge" id="laneRate0" style="color:var(--cyan);">0.0 MB/s</span>
+              </div>
+              <div class="bram-gauge-row">
+                <span>BRAM Backlog:</span>
+                <div class="bram-gauge-track">
+                  <div class="bram-gauge-fill" id="bramFill0"></div>
+                </div>
+                <span id="bramLabel0">0% (Safe)</span>
+              </div>
+            </div>
+
+            <!-- Antenna 1 Lane Card -->
+            <div class="parallel-lane-card" id="laneAnt1">
+              <div class="lane-header-row">
+                <span style="color:var(--emerald); font-weight:700;">Antenna 1 (DDC 1)</span>
+                <span class="lane-rate-badge" id="laneRate1" style="color:var(--emerald);">0.0 MB/s</span>
+              </div>
+              <div class="bram-gauge-row">
+                <span>BRAM Backlog:</span>
+                <div class="bram-gauge-track">
+                  <div class="bram-gauge-fill" id="bramFill1"></div>
+                </div>
+                <span id="bramLabel1">0% (Safe)</span>
+              </div>
+            </div>
+
+            <!-- Antenna 2 Lane Card -->
+            <div class="parallel-lane-card" id="laneAnt2">
+              <div class="lane-header-row">
+                <span style="color:var(--purple); font-weight:700;">Antenna 2 (DDC 2)</span>
+                <span class="lane-rate-badge" id="laneRate2" style="color:var(--purple);">0.0 MB/s</span>
+              </div>
+              <div class="bram-gauge-row">
+                <span>BRAM Backlog:</span>
+                <div class="bram-gauge-track">
+                  <div class="bram-gauge-fill" id="bramFill2"></div>
+                </div>
+                <span id="bramLabel2">0% (Safe)</span>
+              </div>
+            </div>
+
+            <!-- Antenna 3 Lane Card -->
+            <div class="parallel-lane-card" id="laneAnt3">
+              <div class="lane-header-row">
+                <span style="color:var(--amber); font-weight:700;">Antenna 3 (DDC 3)</span>
+                <span class="lane-rate-badge" id="laneRate3" style="color:var(--amber);">0.0 MB/s</span>
+              </div>
+              <div class="bram-gauge-row">
+                <span>BRAM Backlog:</span>
+                <div class="bram-gauge-track">
+                  <div class="bram-gauge-fill" id="bramFill3"></div>
+                </div>
+                <span id="bramLabel3">0% (Safe)</span>
+              </div>
+            </div>
+
+            <div style="font-size:0.7rem; color:var(--text-muted); margin-top:8px; font-family:var(--font-mono); line-height:1.4;">
+              Notice: When bandwidth increases on 1GbE, parallel BRAM buffers swell to 100% and overflow. Switching to 10GbE drains them 10&times; faster, keeping queues small and safe!
+            </div>
+          </div>
+
+          <!-- Right: Ethernet Serial Time-Division Axis -->
+          <div class="ethernet-serial-box">
+            <div class="axis-panel-title">
+              <span>Ethernet Wire: Serial Time Slots</span>
+              <span style="color:var(--cyan); font-size:0.75rem;" id="slotTimeLabel">11.8 &mu;s/slot</span>
+            </div>
+            
+            <div class="time-axis-container">
+              <div class="time-slot-stream" id="slotStream">
+                <!-- Dynamically populated time slots -->
+              </div>
+              <div class="time-scale-labels" id="timeLabels">
+                <span>0.0 &mu;s</span>
+                <span>12 &mu;s</span>
+                <span>24 &mu;s</span>
+                <span>36 &mu;s</span>
+                <span>48 &mu;s</span>
+              </div>
+            </div>
+
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:12px; font-family:var(--font-mono); line-height:1.4;">
+              Notice how the wire serializes the simultaneous antenna bursts. Antenna 2 must wait for Antenna 0's slot to complete before its slot can begin!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION: THE 1-SECOND TIME-BUDGET: WHY SERIAL BANDWIDTHS ADD UP -->
+      <div class="time-budget-card">
+        <div class="card-title">
+          <span>The 1-Second Time Budget Law: Why Serial Bandwidths ADD UP (1.0 MB + 0.5 MB = 1.5 MB/s)</span>
+          <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--cyan);" id="budgetTotalTimeLabel">Time Used: 256 ms / 1,000 ms</span>
+        </div>
+        <div class="card-desc">
+          <strong>Your Exact Question:</strong> <em>"If Antenna 1 is 1 MB and Antenna 2 is 0.5 MB, and they travel one after the other on the wire, why does total bandwidth increase to 1.5 MB/s?"</em><br>
+          <strong>The Real-Time Clock Law:</strong> Both antennas run continuously in real time. In <strong>1 second of wall-clock time</strong>, Antenna 1 produces 1 MB and Antenna 2 produces 0.5 MB. To keep up with reality, the serial cable must finish transmitting <strong>both</strong> packets before that 1 second expires!
+        </div>
+
+        <div class="time-budget-chassis">
+          <div class="budget-meta-header">
+            <span style="font-weight:700; color:var(--text-main);">1.0 SECOND WALL-CLOCK TRANSMISSION BUDGET (1,000 ms)</span>
+            <span id="budgetStatusBadge" style="color:var(--emerald); font-weight:700;">PASS (Real-Time Sustainable)</span>
+          </div>
+
+          <!-- Multi-colored 1000ms Timeline Track -->
+          <div class="budget-track" id="budgetTrack">
+            <!-- Dynamically populated segments -->
+          </div>
+
+          <div class="budget-scale-ticks">
+            <span>0 ms</span>
+            <span>250 ms</span>
+            <span>500 ms</span>
+            <span>750 ms</span>
+            <span>1,000 ms (Wall-Clock Deadline)</span>
+          </div>
+
+          <!-- Deep Explainer Box with 3 Steps -->
+          <div class="doubt-explainer-box">
+            <div class="doubt-user-quote">
+              "my doubt is if antenna 1 is occupying 1mb & ant 2 is .5mb & this goes one after other ie 1st 1mb goes then .5 mb goes ryt..? still y total bandwidth increases, i didnt get tht part"
+            </div>
+
+            <div class="doubt-grid-steps">
+              <div class="doubt-step-card">
+                <div class="doubt-step-num">Step 1: The 1-Second Generation</div>
+                <div class="doubt-step-title">Simultaneous Production</div>
+                <div class="doubt-step-desc">
+                  Antenna 1 and Antenna 2 run continuously in physical time. In 1 second, Antenna 1 creates 1.0 MB of IQ samples, and Antenna 2 creates 0.5 MB. Total data generated in that 1 second = <strong>1.5 Megabytes</strong>.
+                </div>
+              </div>
+
+              <div class="doubt-step-card">
+                <div class="doubt-step-num">Step 2: Sequential Serialization</div>
+                <div class="doubt-step-title">Wire Duty Cycle Time</div>
+                <div class="doubt-step-desc">
+                  On the wire, they go one after the other. If the wire speed is only <strong>1.0 MB/s</strong>, transmitting Antenna 1's 1.0 MB eats <strong>1.0 full second (1,000 ms)</strong>. Antenna 2 gets <strong>0 ms of wire time</strong>!
+                </div>
+              </div>
+
+              <div class="doubt-step-card">
+                <div class="doubt-step-num">Step 3: Why They Must Add Up</div>
+                <div class="doubt-step-title">The Real-Time Deadline</div>
+                <div class="doubt-step-desc">
+                  Because Antenna 2 was starved for 1 second, its 0.5 MB is stuck in the FPGA FIFO. Next second, another 0.5 MB arrives (now 1.0 MB backlog). To transmit both in 1 second without infinite backlog, the wire MUST drain <strong>1.0 + 0.5 = 1.5 MB every second</strong>!
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: SILICON PARALLEL HIGHWAY VISUALIZER (8-BIT GMII vs 64-BIT XGMII) -->
+      <div class="silicon-bus-card">
+        <div class="card-title">
+          <span>FPGA Silicon Parallelism: 1G (8-Bit GMII) vs 10G (64-Bit XGMII) Internal Bus</span>
+          <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--cyan);" id="siliconBusTag">8-Bit Parallel @ 125 MHz</span>
+        </div>
+        <div class="card-desc">
+          Does parallel get big or small inside the FPGA? <strong>10GbE physically expands the internal FPGA data bus 8&times; wider in parallel!</strong> Before data reaches the serial cable, it travels across 64 parallel copper traces inside the Kintex-7 FPGA silicon.
+        </div>
+
+        <div class="silicon-bus-chassis">
+          <!-- Fabric Block -->
+          <div class="fabric-block">
+            <div class="fabric-title">RFNoC Crossbar</div>
+            <div class="fabric-sub">4-Antenna AXI-S<br>200 MHz ce_clk</div>
+          </div>
+
+          <!-- Bus Wires Area -->
+          <div class="bus-wires-area">
+            <div class="bus-wires-label">
+              <span id="busNameLabel">GMII Parallel Bus: 8 Bits (1 Byte / cycle)</span>
+              <span id="busSpeedLabel">125 MHz &times; 8b = 1.0 Gbps</span>
+            </div>
+            <div class="bus-grid-wires bus-grid-8" id="busWiresGrid">
+              <!-- Dynamically generated wires -->
+            </div>
+          </div>
+
+          <!-- SerDes Block -->
+          <div class="serdes-block">
+            <div class="fabric-title" id="serdesTitle">8:1 SerDes</div>
+            <div class="fabric-sub" id="serdesSub">8b/10b PCS/PMA<br>MGT Serializer</div>
+          </div>
+
+          <!-- PHY Out Block -->
+          <div class="phy-out-block">
+            <div class="fabric-title" style="color:var(--cyan);" id="phyOutSpeed">1.25 Gb/s</div>
+            <div class="fabric-sub">1 Serial Bitstream<br>to RJ45 / SFP+</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: WHAT GETS BIG VS WHAT GETS SMALL MATRIX -->
+      <div class="big-small-card">
+        <div class="card-title">
+          <span>Bandwidth & 10G Dynamics: What Gets Big and What Gets Small?</span>
+          <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--emerald);">Architectural Truth Matrix</span>
+        </div>
+        <div class="card-desc">
+          A definitive physical summary of the parallel FPGA domain versus the serial Ethernet cable domain:
+        </div>
+
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>System Dimension</th>
+              <th>When RF Bandwidth Increases (e.g. 200k &rarr; 2M)</th>
+              <th>When 1G &rarr; 10G Switch Occurs</th>
+              <th>Physical / Hardware Explanation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Parallel Inflow (MB/s)</strong></td>
+              <td><span class="badge-big">&uarr; GETS BIGGER</span></td>
+              <td><span>No Change (Set by ADC/DDC)</span></td>
+              <td>ADC and DDCs produce more samples/sec across all 4 parallel antennas.</td>
+            </tr>
+            <tr>
+              <td><strong>Internal FPGA Bus Width</strong></td>
+              <td><span>No Change</span></td>
+              <td><span class="badge-wider">&uarr; 8&times; WIDER (8b &rarr; 64b)</span></td>
+              <td>10GbE uses 64 parallel traces inside FPGA at 156.25 MHz vs 8 traces at 125 MHz.</td>
+            </tr>
+            <tr>
+              <td><strong>Parallel BRAM Queue Backlog</strong></td>
+              <td><span class="badge-big">&uarr; SWELLS TO 100% (OVF)</span></td>
+              <td><span class="badge-small">&darr; COLLAPSES TO ~5% (EMPTY)</span></td>
+              <td>10GbE drains the parallel BRAM buffers 10&times; faster, preventing dangerous queues.</td>
+            </tr>
+            <tr>
+              <td><strong>Packet Serialization Time</strong></td>
+              <td><span>No Change</span></td>
+              <td><span class="badge-small">&darr; 10&times; SMALLER (11.8 &rarr; 1.18 &mu;s)</span></td>
+              <td>Wire transmission time per packet shrinks by 90%, freeing the crossbar immediately.</td>
+            </tr>
+            <tr>
+              <td><strong>Physical Cable Media</strong></td>
+              <td><span>Always Serial</span></td>
+              <td><span class="badge-serial">STAYS 100% SERIAL</span></td>
+              <td>Bits still travel single-file, one-by-one; each bit duration shrinks from 1 ns &rarr; 0.1 ns.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Physical Wire Animation -->
+      <div class="wire-visual-card">
+        <div class="card-title">
+          <span>Inside the Physical Copper Cable</span>
+          <span style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted);" id="animStatus">Stream: Running</span>
+        </div>
+        <div class="card-desc">
+          Packets physically traveling through the twisted-pair cable. Click any packet to inspect its A5 header and payload.
+        </div>
+
+        <div class="physical-cable-chamber">
+          <div class="cable-exterior">
+            <div class="cable-label-overlay">Cat6 RJ45 Twisted Pair (1000BASE-T / 10GBASE-T)</div>
+            <div class="wire-speed-indicator" id="wireIndicator">1 Gb/s (11.8 &mu;s/pkt)</div>
+            <div class="cable-stream" id="wireStream">
+              <!-- Dynamically populated packet train -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    let linkSpeed = 1000; // 1000 Mb/s or 10000 Mb/s
+    let isPaused = false;
+    let antennas = [
+      { enabled: true, rate: 200, channels: [2, 7] },
+      { enabled: false, rate: 200, channels: [5] },
+      { enabled: true, rate: 200, channels: [12] },
+      { enabled: false, rate: 200, channels: [0] }
+    ];
+
+    function togglePause() {
+      isPaused = !isPaused;
+      const stream = document.getElementById('wireStream');
+      const btn = document.getElementById('btnPause');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const pauseText = document.getElementById('pauseText');
+      const animStatus = document.getElementById('animStatus');
+
+      if (isPaused) {
+        stream.style.animationPlayState = 'paused';
+        btn.classList.add('paused');
+        pauseIcon.innerHTML = '&#9658;';
+        pauseText.innerText = 'Resume Animation';
+        animStatus.innerText = 'Stream: PAUSED (Freeze Frame)';
+        animStatus.style.color = 'var(--amber)';
+      } else {
+        stream.style.animationPlayState = 'running';
+        btn.classList.remove('paused');
+        pauseIcon.innerHTML = '&#10074;&#10074;';
+        pauseText.innerText = 'Pause Animation';
+        animStatus.innerText = 'Stream: Running';
+        animStatus.style.color = 'var(--text-muted)';
+      }
+    }
+
+    function initGrids() {
+      for (let a = 0; a < 4; a++) {
+        const grid = document.getElementById('grid' + a);
+        grid.innerHTML = '';
+        for (let ch = 0; ch < 16; ch++) {
+          const btn = document.createElement('button');
+          btn.className = 'ch-btn ch-ant' + a;
+          btn.innerText = ch;
+          if (antennas[a].channels.includes(ch)) {
+            btn.classList.add('active');
+          }
+          btn.onclick = () => toggleChannel(a, ch);
+          grid.appendChild(btn);
+        }
+      }
+    }
+
+    function toggleChannel(ant, ch) {
+      const idx = antennas[ant].channels.indexOf(ch);
+      if (idx > -1) {
+        antennas[ant].channels.splice(idx, 1);
+      } else {
+        antennas[ant].channels.push(ch);
+      }
+      initGrids();
+      updateSim();
+    }
+
+    function setLinkMode(mode) {
+      linkSpeed = (mode === '1G') ? 1000 : 10000;
+      document.getElementById('btn1G').classList.toggle('active', mode === '1G');
+      document.getElementById('btn10G').classList.toggle('active', mode === '10G');
+      document.getElementById('btn10G').classList.toggle('mode-10g', mode === '10G');
+      updateSim();
+    }
+
+    function updateSim() {
+      let totalInflowMB = 0;
+      let activeAntList = [];
+      let maxPipeScale = 100.0; // scale reference
+      let perAntMB = [0, 0, 0, 0];
+
+      for (let a = 0; a < 4; a++) {
+        const en = document.getElementById('antEn' + a).checked;
+        antennas[a].enabled = en;
+        antennas[a].rate = parseInt(document.getElementById('rateSlider' + a).value);
+        document.getElementById('rateLabel' + a).innerText = antennas[a].rate + ' kS/s';
+        document.getElementById('activeCount' + a).innerText = antennas[a].channels.length + ' Active';
+
+        let antMB = 0;
+        if (en && antennas[a].channels.length > 0) {
+          // 4 bytes per sample (16-bit I + 16-bit Q)
+          antMB = (antennas[a].channels.length * antennas[a].rate * 1000 * 4) / 1000000;
+          totalInflowMB += antMB;
+          activeAntList.push(a);
+        }
+        perAntMB[a] = antMB;
+
+        // Update Inflow Pipes (Width / Height)
+        document.getElementById('pFlow' + a).innerText = antMB.toFixed(1) + ' MB/s (' + antennas[a].channels.length + ' ch)';
+        const fluid = document.getElementById('fluid' + a);
+        const tube = document.getElementById('tube' + a);
+        let pipePercent = Math.min((antMB / maxPipeScale) * 100, 100);
+        fluid.style.width = pipePercent + '%';
+
+        // Tube height expands as subchannels increase!
+        let baseHeight = 20 + Math.min(antennas[a].channels.length * 2, 24);
+        tube.style.height = (en && antennas[a].channels.length > 0) ? baseHeight + 'px' : '20px';
+      }
+
+      // Calculations
+      let wireCapMB = (linkSpeed === 1000) ? 100.0 : 1000.0;
+      let utilPercent = (totalInflowMB / wireCapMB) * 100;
+      let serTimeUs = (1478 * 8) / (linkSpeed); // in microseconds
+
+      // Update FPGA Parallel Lane Cards & BRAM FIFO Gauges
+      for (let a = 0; a < 4; a++) {
+        const en = antennas[a].enabled;
+        const antMB = perAntMB[a];
+        const laneCard = document.getElementById('laneAnt' + a);
+        const laneRate = document.getElementById('laneRate' + a);
+        const bramFill = document.getElementById('bramFill' + a);
+        const bramLabel = document.getElementById('bramLabel' + a);
+
+        laneCard.className = 'parallel-lane-card';
+        if (en && antennas[a].channels.length > 0) {
+          laneCard.classList.add('active-ant' + a);
+          laneRate.innerText = antMB.toFixed(1) + ' MB/s (' + antennas[a].channels.length + ' ch)';
+
+          let bPercent = 0;
+          if (utilPercent > 100) {
+            bPercent = 100;
+            bramFill.style.background = 'var(--rose)';
+            bramFill.style.width = '100%';
+            bramLabel.innerText = '100% (CRITICAL OVERFLOW!)';
+            bramLabel.style.color = 'var(--rose)';
+          } else {
+            if (linkSpeed === 1000) {
+              // 1G mode: slow drain (11.8 us) causes BRAM queues to swell as bandwidth rises
+              bPercent = Math.min(Math.round(utilPercent * 0.75 + (activeAntList.length - 1) * 7), 96);
+              bramFill.style.background = (bPercent > 70) ? 'var(--amber)' : 'var(--emerald)';
+              bramLabel.style.color = (bPercent > 70) ? 'var(--amber)' : 'var(--emerald)';
+              bramLabel.innerText = bPercent + '% (Backlogged)';
+            } else {
+              // 10G mode: ultra-fast drain (1.18 us) keeps parallel BRAM queues tiny!
+              bPercent = Math.max(Math.min(Math.round((utilPercent / 10) * 0.75 + (activeAntList.length - 1) * 2), 22), 4);
+              bramFill.style.background = 'var(--emerald)';
+              bramLabel.style.color = 'var(--emerald)';
+              bramLabel.innerText = bPercent + '% (Tiny / Fast Drain)';
+            }
+            bramFill.style.width = bPercent + '%';
+          }
+        } else {
+          laneRate.innerText = '0.0 MB/s (Silent)';
+          bramFill.style.width = '0%';
+          bramLabel.innerText = '0% (Idle)';
+          bramLabel.style.color = 'var(--text-muted)';
+        }
+      }
+
+      // Update Silicon Bus Visualizer (8-bit vs 64-bit)
+      const busTag = document.getElementById('siliconBusTag');
+      const busName = document.getElementById('busNameLabel');
+      const busSpeed = document.getElementById('busSpeedLabel');
+      const serdesTitle = document.getElementById('serdesTitle');
+      const serdesSub = document.getElementById('serdesSub');
+      const phyOut = document.getElementById('phyOutSpeed');
+      const wiresGrid = document.getElementById('busWiresGrid');
+
+      wiresGrid.innerHTML = '';
+      if (linkSpeed === 1000) {
+        busTag.innerText = '8-Bit Parallel @ 125 MHz';
+        busTag.style.color = 'var(--cyan)';
+        busName.innerText = 'GMII Parallel Bus: 8 Bits (1 Byte / cycle)';
+        busName.style.color = 'var(--cyan)';
+        busSpeed.innerText = '125 MHz \u00D7 8b = 1.0 Gbps';
+        serdesTitle.innerText = '8:1 SerDes';
+        serdesSub.innerHTML = '8b/10b PCS/PMA<br>MGT Serializer';
+        phyOut.innerText = '1.25 Gb/s';
+        phyOut.style.color = 'var(--cyan)';
+        wiresGrid.className = 'bus-grid-wires bus-grid-8';
+        for (let i = 0; i < 8; i++) {
+          let strand = document.createElement('div');
+          strand.className = (activeAntList.length > 0) ? 'wire-strand active' : 'wire-strand';
+          wiresGrid.appendChild(strand);
+        }
+      } else {
+        busTag.innerText = '64-Bit Parallel @ 156.25 MHz (8\u00D7 Wider!)';
+        busTag.style.color = 'var(--purple)';
+        busName.innerText = 'XGMII Parallel Bus: 64 Bits (8 Bytes / cycle) [8\u00D7 WIDER!]';
+        busName.style.color = 'var(--purple)';
+        busSpeed.innerText = '156.25 MHz \u00D7 64b = 10.0 Gbps';
+        serdesTitle.innerText = '64:1 SerDes';
+        serdesSub.innerHTML = '64b/66b PCS/PMA<br>GTX SerDes';
+        phyOut.innerText = '10.3125 Gb/s';
+        phyOut.style.color = 'var(--purple)';
+        wiresGrid.className = 'bus-grid-wires bus-grid-64';
+        for (let i = 0; i < 64; i++) {
+          let strand = document.createElement('div');
+          strand.className = (activeAntList.length > 0) ? 'wire-strand active strand-10g' : 'wire-strand';
+          wiresGrid.appendChild(strand);
+        }
+      }
+
+      // Telemetry update
+      document.getElementById('statInflow').innerText = totalInflowMB.toFixed(1) + ' MB/s';
+      document.getElementById('statInflowBits').innerText = (totalInflowMB * 8).toFixed(1) + ' Mb/s payload';
+      document.getElementById('statWireCap').innerText = wireCapMB.toFixed(1) + ' MB/s';
+      document.getElementById('statWireSpeed').innerText = linkSpeed.toLocaleString() + ' Mb/s Link Limit';
+      document.getElementById('statSerTime').innerText = serTimeUs.toFixed(2) + ' \u03BCs';
+      document.getElementById('wireIndicator').innerText = (linkSpeed === 1000 ? '1 Gb/s' : '10 Gb/s') + ' (' + serTimeUs.toFixed(2) + ' \u03BCs/pkt)';
+      document.getElementById('slotTimeLabel').innerText = serTimeUs.toFixed(2) + ' \u03BCs / packet slot';
+      document.getElementById('drainRatioLabel').innerText = 'Drain Pipe: ' + wireCapMB.toFixed(0) + ' MB/s (' + (linkSpeed===1000 ? '1GbE' : '10GbE') + ')';
+
+      // Update Outflow Chassis (Pipe Diameter & Fill)
+      const outflowChassis = document.getElementById('outflowChassis');
+      const outflowTitle = document.getElementById('outflowPipeTitle');
+      const outflowPercent = document.getElementById('outflowPercent');
+      const chassisFill = document.getElementById('chassisFill');
+      const flowText = document.getElementById('flowText');
+      const alertBox = document.getElementById('overflowAlert');
+      const statHealth = document.getElementById('statHealth');
+
+      if (linkSpeed === 10000) {
+        outflowChassis.classList.add('mode-10g');
+        outflowTitle.innerText = 'SERIAL ETHERNET DRAIN PIPE: 10GbE (WIDE PIPE)';
+        outflowTitle.style.color = 'var(--purple)';
+      } else {
+        outflowChassis.classList.remove('mode-10g');
+        outflowTitle.innerText = 'SERIAL ETHERNET DRAIN PIPE: 1GbE (NARROW PIPE)';
+        outflowTitle.style.color = 'var(--text-main)';
+      }
+
+      let clampedUtil = Math.min(utilPercent, 100);
+      chassisFill.style.width = clampedUtil + '%';
+      outflowPercent.innerText = utilPercent.toFixed(1) + '% Full';
+      flowText.innerText = 'Flow: ' + totalInflowMB.toFixed(1) + ' MB/s / ' + wireCapMB.toFixed(0) + ' MB/s';
+
+      if (utilPercent > 100) {
+        chassisFill.style.background = 'var(--rose)';
+        outflowPercent.style.color = 'var(--rose)';
+        alertBox.style.display = 'block';
+        statHealth.innerText = 'OVERFLOW!';
+        statHealth.style.color = 'var(--rose)';
+      } else {
+        chassisFill.style.background = (utilPercent > 75) ? 'var(--amber)' : 'var(--emerald)';
+        outflowPercent.style.color = (utilPercent > 75) ? 'var(--amber)' : 'var(--emerald)';
+        alertBox.style.display = 'none';
+        statHealth.innerText = 'PASS (0 ovf)';
+        statHealth.style.color = 'var(--emerald)';
+      }
+
+      document.getElementById('statHeadroom').innerText = Math.max(0, wireCapMB - totalInflowMB).toFixed(1) + ' MB/s Headroom';
+
+      // Update 1-Second Real-Time Clock Budget Track
+      const budgetTrack = document.getElementById('budgetTrack');
+      const budgetTimeLabel = document.getElementById('budgetTotalTimeLabel');
+      const budgetStatusBadge = document.getElementById('budgetStatusBadge');
+      budgetTrack.innerHTML = '';
+
+      let totalWireTimeMs = 0;
+      let antTimesMs = [0, 0, 0, 0];
+      for (let a = 0; a < 4; a++) {
+        if (antennas[a].enabled && antennas[a].channels.length > 0) {
+          // Time needed per 1000ms window = (antMB / wireCapMB) * 1000ms
+          antTimesMs[a] = (perAntMB[a] / wireCapMB) * 1000;
+          totalWireTimeMs += antTimesMs[a];
+        }
+      }
+
+      budgetTimeLabel.innerText = `Time Used: ${totalWireTimeMs.toFixed(1)} ms / 1,000 ms`;
+
+      if (totalWireTimeMs > 1000) {
+        let deficitMs = totalWireTimeMs - 1000;
+        budgetStatusBadge.innerText = `TIME DEFICIT: +${deficitMs.toFixed(1)} ms OVERFLOW!`;
+        budgetStatusBadge.style.color = 'var(--rose)';
+
+        // Scale segments so they fit within 100% of bar with overflow zone
+        let scale = 100 / totalWireTimeMs;
+        for (let a = 0; a < 4; a++) {
+          if (antTimesMs[a] > 0) {
+            let seg = document.createElement('div');
+            seg.className = `budget-seg seg-ant${a}`;
+            seg.style.width = (antTimesMs[a] * scale) + '%';
+            seg.innerText = `Ant ${a}: ${antTimesMs[a].toFixed(0)}ms`;
+            budgetTrack.appendChild(seg);
+          }
+        }
+        let ovfSeg = document.createElement('div');
+        ovfSeg.className = 'budget-seg seg-overflow';
+        ovfSeg.style.width = (deficitMs * scale) + '%';
+        ovfSeg.innerText = `+${deficitMs.toFixed(0)}ms DEFICIT!`;
+        budgetTrack.appendChild(ovfSeg);
+      } else {
+        let idleMs = 1000 - totalWireTimeMs;
+        budgetStatusBadge.innerText = `PASS: 100% Real-Time (${idleMs.toFixed(1)} ms Free Headroom)`;
+        budgetStatusBadge.style.color = 'var(--emerald)';
+
+        for (let a = 0; a < 4; a++) {
+          if (antTimesMs[a] > 0) {
+            let seg = document.createElement('div');
+            seg.className = `budget-seg seg-ant${a}`;
+            seg.style.width = ((antTimesMs[a] / 1000) * 100) + '%';
+            seg.innerText = `Ant ${a}: ${antTimesMs[a].toFixed(0)}ms`;
+            budgetTrack.appendChild(seg);
+          }
+        }
+        if (idleMs > 0) {
+          let idleSeg = document.createElement('div');
+          idleSeg.className = 'budget-seg seg-idle';
+          idleSeg.style.width = ((idleMs / 1000) * 100) + '%';
+          idleSeg.innerText = (idleMs > 60) ? `Idle Wire Headroom: ${idleMs.toFixed(0)}ms` : `${idleMs.toFixed(0)}ms`;
+          budgetTrack.appendChild(idleSeg);
+        }
+      }
+
+      // Update Time Scale Labels
+      const tLabels = document.getElementById('timeLabels');
+      if (linkSpeed === 1000) {
+        tLabels.innerHTML = '<span>0.0 &mu;s</span><span>11.8 &mu;s</span><span>23.6 &mu;s</span><span>35.4 &mu;s</span><span>47.2 &mu;s</span>';
+      } else {
+        tLabels.innerHTML = '<span>0.0 &mu;s</span><span>1.18 &mu;s</span><span>2.36 &mu;s</span><span>3.54 &mu;s</span><span>4.72 &mu;s</span>';
+      }
+
+      // Update Serial Time Slots Axis
+      const slotStream = document.getElementById('slotStream');
+      slotStream.innerHTML = '';
+      if (activeAntList.length === 0) {
+        slotStream.innerHTML = '<div class="time-slot slot-idle" style="width:100%;">[ SILENCE: WIRE 100% EMPTY ]</div>';
+      } else {
+        let numSlots = 4;
+        let slotWidth = (100 / numSlots) + '%';
+        for (let i = 0; i < numSlots; i++) {
+          let ant = activeAntList[i % activeAntList.length];
+          let div = document.createElement('div');
+          div.className = 'time-slot slot-ant' + ant;
+          div.style.width = slotWidth;
+          div.innerHTML = `<span>Ant ${ant}</span><span style="font-size:0.6rem; opacity:0.8;">Slot ${i+1}</span>`;
+          slotStream.appendChild(div);
+        }
+      }
+
+      // Update Cable Packet Train Animation
+      const stream = document.getElementById('wireStream');
+      stream.innerHTML = '';
+      if (activeAntList.length === 0) {
+        stream.innerHTML = '<div style="color:#64748b; font-family:var(--font-mono); font-size:0.8rem; padding:20px 40px;">[ SILENCE ON WIRE: 0 PACKETS/SEC ]</div>';
+        stream.style.animation = 'none';
+      } else {
+        stream.style.animation = (linkSpeed === 1000) ? 'wireStream 5s linear infinite' : 'wireStream 1.5s linear infinite';
+        if (isPaused) stream.style.animationPlayState = 'paused';
+        for (let cycle = 0; cycle < 3; cycle++) {
+          for (let ant of activeAntList) {
+            let pkt = document.createElement('div');
+            pkt.className = 'wire-pkt pkt-ant' + ant;
+            let chNames = antennas[ant].channels.join(',');
+            pkt.innerHTML = `
+              <div class="wire-pkt-net">UDP</div>
+              <div class="wire-pkt-hdr">A5 [Ant ${ant}]</div>
+              <div class="wire-pkt-body">Ch ${chNames} (${antennas[ant].channels.length}ch)</div>
+            `;
+            stream.appendChild(pkt);
+          }
+        }
+      }
+    }
+
+    initGrids();
+    updateSim();
+  </script>
+</body>
+</html>
