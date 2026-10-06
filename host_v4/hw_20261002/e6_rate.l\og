@@ -1,0 +1,61 @@
+
+=== rx_channelize_multi: 2 instance(s), v4.5 gated image (--v4) ===
+  device args: type=x300,addr=192.168.10.2
+  [0] 0/pfbchannelizer_0  NUM_TAPS=512 FFT_MAX=16 OK (1:16 gated core)
+       INST_ID 0 OK, avg_len 0, RB_OVERFLOW 0
+       SR 137 THRESH_T <- 2033 (9.00 dB), SR 138 FCAP <- 22, SR 140 WIN_HALF <- 818 ticks
+       STATUS epoch 2 seq 0 flags 00 det_mask 0000
+       ant0  0/Radio_0:0  LO 446.105006 MHz gain 0.0 -> 0/DDC_0 ch0 (DEDICATED port)
+            ddc: in 200.000 MS/s -> out 0.200000 MS/s  decim 1000
+            -> 0/pfbchannelizer_0
+       zmq PUB tcp://127.0.0.1:5555
+  [1] 0/pfbchannelizer_2  NUM_TAPS=512 FFT_MAX=16 OK (1:16 gated core)
+       INST_ID 2 OK, avg_len 0, RB_OVERFLOW 0
+       SR 137 THRESH_T <- 2033 (9.00 dB), SR 138 FCAP <- 22, SR 140 WIN_HALF <- 818 ticks
+       STATUS epoch 2 seq 0 flags 00 det_mask 0000
+       ant2  0/Radio_1:0  LO 446.105006 MHz gain 0.0 -> 0/DDC_2 ch0 (DEDICATED port)
+            ddc: in 200.000 MS/s -> out 0.200000 MS/s  decim 1000
+            -> 0/pfbchannelizer_2
+       zmq PUB tcp://127.0.0.1:5556
+  metadata PUB tcp://127.0.0.1:5561   control REP tcp://127.0.0.1:5560
+
+  live -- expect 16 x rate/8 rec/s per antenna (400000 at 200000 S/s), zero-filled in silence
+  [ant0] reset: epoch 2 -> 3, FRAME_COUNT 0
+  [ant2] reset: epoch 2 -> 3, FRAME_COUNT 0
+  [ant0] OK started (OK reset: epoch 2 -> 3, FRAME_COUNT 0)
+  [ant2] OK started (OK reset: epoch 2 -> 3, FRAME_COUNT 0)
+  t=  1s | ant0 run       0 rec/s fc     -1/s pkt     0 mask 0000 late 0 err 0 ovf 0/0 zerr 0 | ant2 run       0 rec/s fc     -1/s pkt     0 mask 0000 late 0 err 0 ovf 0/0 zerr 0
+  [ant0] word mapping: real() = bits [31:16] (A5 marker, ant, mode/ver checked)
+  [ant2] word mapping: real() = bits [31:16] (A5 marker, ant, mode/ver checked)
+  t=  2s | ant0 run  448368 rec/s fc  25025/s pkt   931 mask 007c late 0 err 0 ovf 0/0 zerr 0 | ant2 run  448368 rec/s fc  25025/s pkt   931 mask 0078 late 0 err 0 ovf 0/0 zerr 0
+  t=  3s | ant0 run  400224 rec/s fc  25025/s pkt  1137 mask 03fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25025/s pkt  1137 mask 03fc late 0 err 0 ovf 0/0 zerr 0
+  t=  4s | ant0 run  400576 rec/s fc  25025/s pkt  1138 mask 03fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400576 rec/s fc  25025/s pkt  1138 mask 03fc late 0 err 0 ovf 0/0 zerr 0
+  t=  5s | ant0 run  400224 rec/s fc  25025/s pkt  1137 mask 03fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25025/s pkt  1137 mask 03fd late 0 err 0 ovf 0/0 zerr 0
+  t=  6s | ant0 run  400576 rec/s fc  25025/s pkt  1138 mask 03fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400576 rec/s fc  25025/s pkt  1138 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t=  7s | ant0 run  400224 rec/s fc  25025/s pkt  1137 mask 03fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400928 rec/s fc  25071/s pkt  1137 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t=  8s | ant0 run  401280 rec/s fc  25025/s pkt  1138 mask 03fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400576 rec/s fc  25025/s pkt  1140 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t=  9s | ant0 run  400224 rec/s fc  25071/s pkt  1139 mask 03fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25025/s pkt  1137 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 10s | ant0 run  400576 rec/s fc  25025/s pkt  1138 mask 03fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400576 rec/s fc  25025/s pkt  1138 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 11s | ant0 run  400224 rec/s fc  25025/s pkt  1137 mask 03fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25025/s pkt  1137 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 12s | ant0 run  400576 rec/s fc  25025/s pkt  1138 mask 07fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400576 rec/s fc  25025/s pkt  1138 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 13s | ant0 run  400224 rec/s fc  25025/s pkt  1137 mask 07fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400928 rec/s fc  25025/s pkt  1137 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 14s | ant0 run  400928 rec/s fc  25025/s pkt  1138 mask 07fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400576 rec/s fc  25070/s pkt  1139 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 15s | ant0 run  400576 rec/s fc  25070/s pkt  1139 mask 07fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25025/s pkt  1138 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 16s | ant0 run  400576 rec/s fc  25025/s pkt  1138 mask 07fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400576 rec/s fc  25025/s pkt  1138 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 17s | ant0 run  400224 rec/s fc  25025/s pkt  1137 mask 07fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25025/s pkt  1137 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 18s | ant0 run  400576 rec/s fc  25025/s pkt  1138 mask 07fc late 0 err 0 ovf 0/0 zerr 0 | ant2 run  401280 rec/s fc  25025/s pkt  1138 mask 07fd late 0 err 0 ovf 0/0 zerr 0
+  t= 19s | ant0 run  353936 rec/s fc  25071/s pkt   539 mask 0000 late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25071/s pkt  1139 mask 0001 late 0 err 0 ovf 0/0 zerr 0
+  t= 20s | ant0 run  401856 rec/s fc  25025/s pkt     0 mask 0000 late 0 err 0 ovf 0/0 zerr 0 | ant2 run  359952 rec/s fc  25025/s pkt    88 mask 0000 late 0 err 0 ovf 0/0 zerr 0
+  t= 21s | ant0 run  401856 rec/s fc  25025/s pkt     0 mask 0000 late 0 err 0 ovf 0/0 zerr 0 | ant2 run  393856 rec/s fc  25070/s pkt     0 mask 0000 late 0 err 0 ovf 0/0 zerr 0
+  t= 22s | ant0 run  445232 rec/s fc  25070/s pkt   393 mask 000e late 0 err 0 ovf 0/0 zerr 0 | ant2 run  448080 rec/s fc  25025/s pkt   393 mask 000e late 0 err 0 ovf 0/0 zerr 0
+  t= 23s | ant0 run  400576 rec/s fc  25025/s pkt  1138 mask 403f late 0 err 0 ovf 0/0 zerr 0 | ant2 run  401280 rec/s fc  25025/s pkt  1138 mask 004f late 0 err 0 ovf 0/0 zerr 0
+  t= 24s | ant0 run  400928 rec/s fc  25050/s pkt  1137 mask 403f late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400576 rec/s fc  25071/s pkt  1140 mask 004f late 0 err 0 ovf 0/0 zerr 0
+  t= 25s | ant0 run  400576 rec/s fc  25046/s pkt  1138 mask 403f late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25025/s pkt  1137 mask 004f late 0 err 0 ovf 0/0 zerr 0
+  t= 26s | ant0 run  400224 rec/s fc  25025/s pkt  1139 mask 403f late 0 err 0 ovf 0/0 zerr 0 | ant2 run  401280 rec/s fc  25070/s pkt  1138 mask 004f late 0 err 0 ovf 0/0 zerr 0
+  t= 27s | ant0 run  401280 rec/s fc  25070/s pkt  1140 mask 403f late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25025/s pkt  1139 mask 006f late 0 err 0 ovf 0/0 zerr 0
+  t= 28s | ant0 run  353248 rec/s fc  25025/s pkt   907 mask 0000 late 0 err 0 ovf 0/0 zerr 0 | ant2 run  356224 rec/s fc  25025/s pkt   498 mask 0000 late 0 err 0 ovf 0/0 zerr 0
+  t= 29s | ant0 run  447536 rec/s fc  25025/s pkt   919 mask f007 late 0 err 0 ovf 0/0 zerr 0 | ant2 run  445264 rec/s fc  25025/s pkt   919 mask a007 late 0 err 0 ovf 0/0 zerr 0
+  t= 30s | ant0 run  401280 rec/s fc  25071/s pkt  1137 mask f007 late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400576 rec/s fc  25071/s pkt  1140 mask a007 late 0 err 0 ovf 0/0 zerr 0
+  t= 31s | ant0 run  400224 rec/s fc  25025/s pkt  1140 mask f007 late 0 err 0 ovf 0/0 zerr 0 | ant2 run  400224 rec/s fc  25025/s pkt  1137 mask a827 late 0 err 0 ovf 0/0 zerr 0
+  t= 32s | ant0 run  400576 rec/s fc  25025/s pkt  1138 mask f007 late 0 err 0 ovf 0/0 zerr 0 | ant2 run  401280 rec/s fc  25070/s pkt  1139 mask a827 late 0 err 0 ovf 0/0 zerr 0
+  t= 33s | ant0 run  359664 rec/s fc  25070/s pkt  1020 mask 0000 late 0 err 0 ovf 0/0 zerr 0 | ant2 run  359760 rec/s fc  25025/s pkt  1019 mask 0000 late 0 err 0 ovf 0/0 zerr 0

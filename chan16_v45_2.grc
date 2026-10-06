@@ -131,7 +131,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [480.0, 470.0]
+    coordinate: [368, 476.0]
     rotation: 0
     state: enabled
 - name: ch_rate_a
@@ -399,7 +399,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [700.0, 560.0]
+    coordinate: [720, 724.0]
     rotation: 0
     state: enabled
 - name: sel_a
@@ -443,7 +443,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [480.0, 560.0]
+    coordinate: [520, 676.0]
     rotation: 0
     state: enabled
 - name: spacing_a
@@ -533,7 +533,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [700.0, 380.0]
+    coordinate: [656, 524.0]
     rotation: 0
     state: enabled
 - name: stop_a
@@ -567,7 +567,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [700.0, 470.0]
+    coordinate: [928, 676.0]
     rotation: 0
     state: enabled
 - name: thr_a
@@ -609,7 +609,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [480.0, 380.0]
+    coordinate: [344, 652.0]
     rotation: 0
     state: enabled
 - name: ant_a
@@ -1152,7 +1152,7 @@ blocks:
     alpha7: '1.0'
     alpha8: '1.0'
     alpha9: '1.0'
-    autoscale: 'False'
+    autoscale: 'True'
     axislabels: 'True'
     color1: blue
     color10: dark blue
@@ -1167,7 +1167,7 @@ blocks:
     comment: ''
     ctrlpanel: 'False'
     entags: 'True'
-    grid: 'False'
+    grid: 'True'
     gui_hint: 20,1,2,1
     label1: Signal 1
     label10: Signal 10
@@ -1233,7 +1233,7 @@ blocks:
     bus_structure: null
     coordinate: [1368, 1136.0]
     rotation: 0
-    state: true
+    state: enabled
 - name: qtgui_time_sink_x_0_0
   id: qtgui_time_sink_x
   parameters:
@@ -1249,7 +1249,7 @@ blocks:
     alpha7: '1.0'
     alpha8: '1.0'
     alpha9: '1.0'
-    autoscale: 'False'
+    autoscale: 'True'
     axislabels: 'True'
     color1: blue
     color10: dark blue
@@ -1264,7 +1264,7 @@ blocks:
     comment: ''
     ctrlpanel: 'False'
     entags: 'True'
-    grid: 'False'
+    grid: 'True'
     gui_hint: 22,1,2,1
     label1: Signal 1
     label10: Signal 10
@@ -1287,7 +1287,7 @@ blocks:
     marker7: '-1'
     marker8: '-1'
     marker9: '-1'
-    name: '"ant 1"'
+    name: '"ant 2"'
     nconnections: '5'
     size: '1024'
     srate: ch_rate_a
@@ -1328,9 +1328,131 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [1272, 2104.0]
+    coordinate: [1272, 2096.0]
     rotation: 0
-    state: true
+    state: enabled
+- name: qtgui_waterfall_sink_x_0
+  id: qtgui_waterfall_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    axislabels: 'True'
+    bw: ch_rate_a
+    color1: '1'
+    color10: '0'
+    color2: '2'
+    color3: '3'
+    color4: '5'
+    color5: '0'
+    color6: '0'
+    color7: '0'
+    color8: '0'
+    color9: '0'
+    comment: ''
+    fc: fc_a
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'False'
+    gui_hint: 20,3,2,1
+    int_max: '10'
+    int_min: '-140'
+    label1: ch0
+    label10: ''
+    label2: ch1
+    label3: ch2
+    label4: ch3
+    label5: ch4
+    label6: ch5
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"A (1st --ant) "'
+    nconnections: '8'
+    showports: 'False'
+    type: complex
+    update_time: '0.10'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [80, 1304.0]
+    rotation: 0
+    state: disabled
+- name: qtgui_waterfall_sink_x_0_0
+  id: qtgui_waterfall_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    axislabels: 'True'
+    bw: ch_rate_b
+    color1: '1'
+    color10: '0'
+    color2: '2'
+    color3: '3'
+    color4: '5'
+    color5: '6'
+    color6: '0'
+    color7: '0'
+    color8: '0'
+    color9: '0'
+    comment: ''
+    fc: fc_b
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'False'
+    gui_hint: 22,3,2,1
+    int_max: '10'
+    int_min: '-140'
+    label1: ch0
+    label10: ''
+    label2: ch1
+    label3: ch2
+    label4: ch3
+    label5: ch4
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: 'B (2st --ant) '
+    nconnections: '8'
+    showports: 'False'
+    type: complex
+    update_time: '0.10'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [64, 2176.0]
+    rotation: 0
+    state: disabled
 - name: s2v_a
   id: blocks_stream_to_vector
   parameters:
@@ -1549,7 +1671,7 @@ blocks:
     autoscale: 'False'
     average: '0.2'
     axislabels: 'True'
-    bw: ch_rate_a
+    bw: ch_rate_b
     color1: '"blue"'
     color10: '"dark blue"'
     color2: '"red"'
@@ -1563,7 +1685,7 @@ blocks:
     comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to
       about -380 dB'
     ctrlpanel: 'False'
-    fc: fc_a
+    fc: fc_b
     fftsize: '1024'
     freqhalf: 'True'
     grid: 'True'
@@ -1610,7 +1732,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [904, 2096.0]
+    coordinate: [912, 2088.0]
     rotation: 0
     state: enabled
 - name: spec_a_0_1
@@ -2342,7 +2464,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [2168, 1636.0]
+    coordinate: [2184, 1588.0]
     rotation: 0
     state: disabled
 - name: zmq_a
@@ -2399,9 +2521,11 @@ connections:
 - [db_b, '0', v45_b, '0']
 - [deint_a, '0', chsel_a, '0']
 - [deint_a, '0', qtgui_time_sink_x_0, '0']
+- [deint_a, '0', qtgui_waterfall_sink_x_0, '0']
 - [deint_a, '0', spec_a_0, '0']
 - [deint_a, '1', chsel_a, '1']
 - [deint_a, '1', qtgui_time_sink_x_0, '1']
+- [deint_a, '1', qtgui_waterfall_sink_x_0, '1']
 - [deint_a, '1', spec_a_0, '1']
 - [deint_a, '10', chsel_a, '10']
 - [deint_a, '10', spec_a_0_1, '2']
@@ -2417,18 +2541,24 @@ connections:
 - [deint_a, '15', spec_a_0_1, '7']
 - [deint_a, '2', chsel_a, '2']
 - [deint_a, '2', qtgui_time_sink_x_0, '2']
+- [deint_a, '2', qtgui_waterfall_sink_x_0, '2']
 - [deint_a, '2', spec_a_0, '2']
 - [deint_a, '3', chsel_a, '3']
 - [deint_a, '3', qtgui_time_sink_x_0, '3']
+- [deint_a, '3', qtgui_waterfall_sink_x_0, '3']
 - [deint_a, '3', spec_a_0, '3']
 - [deint_a, '4', chsel_a, '4']
 - [deint_a, '4', qtgui_time_sink_x_0, '4']
+- [deint_a, '4', qtgui_waterfall_sink_x_0, '4']
 - [deint_a, '4', spec_a_0, '4']
 - [deint_a, '5', chsel_a, '5']
+- [deint_a, '5', qtgui_waterfall_sink_x_0, '5']
 - [deint_a, '5', spec_a_0, '5']
 - [deint_a, '6', chsel_a, '6']
+- [deint_a, '6', qtgui_waterfall_sink_x_0, '6']
 - [deint_a, '6', spec_a_0, '6']
 - [deint_a, '7', chsel_a, '7']
+- [deint_a, '7', qtgui_waterfall_sink_x_0, '7']
 - [deint_a, '7', spec_a_0, '7']
 - [deint_a, '8', chsel_a, '8']
 - [deint_a, '8', spec_a_0_1, '0']
@@ -2436,9 +2566,11 @@ connections:
 - [deint_a, '9', spec_a_0_1, '1']
 - [deint_b, '0', chsel_b, '0']
 - [deint_b, '0', qtgui_time_sink_x_0_0, '0']
+- [deint_b, '0', qtgui_waterfall_sink_x_0_0, '0']
 - [deint_b, '0', spec_a_0_0, '0']
 - [deint_b, '1', chsel_b, '1']
 - [deint_b, '1', qtgui_time_sink_x_0_0, '1']
+- [deint_b, '1', qtgui_waterfall_sink_x_0_0, '1']
 - [deint_b, '1', spec_a_0_0, '1']
 - [deint_b, '10', chsel_b, '10']
 - [deint_b, '11', chsel_b, '11']
@@ -2448,18 +2580,24 @@ connections:
 - [deint_b, '15', chsel_b, '15']
 - [deint_b, '2', chsel_b, '2']
 - [deint_b, '2', qtgui_time_sink_x_0_0, '2']
+- [deint_b, '2', qtgui_waterfall_sink_x_0_0, '2']
 - [deint_b, '2', spec_a_0_0, '2']
 - [deint_b, '3', chsel_b, '3']
 - [deint_b, '3', qtgui_time_sink_x_0_0, '3']
+- [deint_b, '3', qtgui_waterfall_sink_x_0_0, '3']
 - [deint_b, '3', spec_a_0_0, '3']
 - [deint_b, '4', chsel_b, '4']
 - [deint_b, '4', qtgui_time_sink_x_0_0, '4']
+- [deint_b, '4', qtgui_waterfall_sink_x_0_0, '4']
 - [deint_b, '4', spec_a_0_0, '4']
 - [deint_b, '5', chsel_b, '5']
+- [deint_b, '5', qtgui_waterfall_sink_x_0_0, '5']
 - [deint_b, '5', spec_a_0_0, '5']
 - [deint_b, '6', chsel_b, '6']
+- [deint_b, '6', qtgui_waterfall_sink_x_0_0, '6']
 - [deint_b, '6', spec_a_0_0, '6']
 - [deint_b, '7', chsel_b, '7']
+- [deint_b, '7', qtgui_waterfall_sink_x_0_0, '7']
 - [deint_b, '7', spec_a_0_0, '7']
 - [deint_b, '8', chsel_b, '8']
 - [deint_b, '9', chsel_b, '9']

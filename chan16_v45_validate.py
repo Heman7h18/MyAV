@@ -321,8 +321,8 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         self.spec_a_0_0 = qtgui.freq_sink_c(
             1024, #size
             window.WIN_BLACKMAN_hARRIS, #wintype
-            fc_a, #fc
-            ch_rate_a, #bw
+            fc_b, #fc
+            ch_rate_b, #bw
             'B (2st --ant) ', #name
             8,
             None # parent
@@ -499,7 +499,7 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         self.qtgui_time_sink_x_0_0 = qtgui.time_sink_c(
             1024, #size
             ch_rate_a, #samp_rate
-            "ant 1", #name
+            "ant 2", #name
             5, #number of inputs
             None # parent
         )
@@ -510,8 +510,8 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
 
         self.qtgui_time_sink_x_0_0.enable_tags(True)
         self.qtgui_time_sink_x_0_0.set_trigger_mode(qtgui.TRIG_MODE_FREE, qtgui.TRIG_SLOPE_POS, 0.0, 0, 0, "")
-        self.qtgui_time_sink_x_0_0.enable_autoscale(False)
-        self.qtgui_time_sink_x_0_0.enable_grid(False)
+        self.qtgui_time_sink_x_0_0.enable_autoscale(True)
+        self.qtgui_time_sink_x_0_0.enable_grid(True)
         self.qtgui_time_sink_x_0_0.enable_axis_labels(True)
         self.qtgui_time_sink_x_0_0.enable_control_panel(False)
         self.qtgui_time_sink_x_0_0.enable_stem_plot(False)
@@ -565,8 +565,8 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
 
         self.qtgui_time_sink_x_0.enable_tags(True)
         self.qtgui_time_sink_x_0.set_trigger_mode(qtgui.TRIG_MODE_FREE, qtgui.TRIG_SLOPE_POS, 0.0, 0, 0, "")
-        self.qtgui_time_sink_x_0.enable_autoscale(False)
-        self.qtgui_time_sink_x_0.enable_grid(False)
+        self.qtgui_time_sink_x_0.enable_autoscale(True)
+        self.qtgui_time_sink_x_0.enable_grid(True)
         self.qtgui_time_sink_x_0.enable_axis_labels(True)
         self.qtgui_time_sink_x_0.enable_control_panel(False)
         self.qtgui_time_sink_x_0.enable_stem_plot(False)
@@ -809,72 +809,72 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         ##################################################
         self.connect((self.chsel_a, 0), (self.spec_a, 0))
         self.connect((self.chsel_b, 0), (self.spec_b, 0))
-        self.connect((self.deint_a, 6), (self.chsel_a, 6))
-        self.connect((self.deint_a, 9), (self.chsel_a, 9))
-        self.connect((self.deint_a, 0), (self.chsel_a, 0))
-        self.connect((self.deint_a, 8), (self.chsel_a, 8))
-        self.connect((self.deint_a, 10), (self.chsel_a, 10))
-        self.connect((self.deint_a, 13), (self.chsel_a, 13))
-        self.connect((self.deint_a, 3), (self.chsel_a, 3))
-        self.connect((self.deint_a, 5), (self.chsel_a, 5))
-        self.connect((self.deint_a, 15), (self.chsel_a, 15))
-        self.connect((self.deint_a, 4), (self.chsel_a, 4))
-        self.connect((self.deint_a, 11), (self.chsel_a, 11))
-        self.connect((self.deint_a, 12), (self.chsel_a, 12))
         self.connect((self.deint_a, 2), (self.chsel_a, 2))
+        self.connect((self.deint_a, 10), (self.chsel_a, 10))
         self.connect((self.deint_a, 1), (self.chsel_a, 1))
+        self.connect((self.deint_a, 12), (self.chsel_a, 12))
+        self.connect((self.deint_a, 9), (self.chsel_a, 9))
         self.connect((self.deint_a, 14), (self.chsel_a, 14))
+        self.connect((self.deint_a, 6), (self.chsel_a, 6))
         self.connect((self.deint_a, 7), (self.chsel_a, 7))
+        self.connect((self.deint_a, 8), (self.chsel_a, 8))
+        self.connect((self.deint_a, 4), (self.chsel_a, 4))
+        self.connect((self.deint_a, 0), (self.chsel_a, 0))
+        self.connect((self.deint_a, 13), (self.chsel_a, 13))
+        self.connect((self.deint_a, 15), (self.chsel_a, 15))
+        self.connect((self.deint_a, 3), (self.chsel_a, 3))
+        self.connect((self.deint_a, 11), (self.chsel_a, 11))
+        self.connect((self.deint_a, 5), (self.chsel_a, 5))
         self.connect((self.deint_a, 3), (self.qtgui_time_sink_x_0, 3))
-        self.connect((self.deint_a, 0), (self.qtgui_time_sink_x_0, 0))
         self.connect((self.deint_a, 1), (self.qtgui_time_sink_x_0, 1))
-        self.connect((self.deint_a, 2), (self.qtgui_time_sink_x_0, 2))
         self.connect((self.deint_a, 4), (self.qtgui_time_sink_x_0, 4))
-        self.connect((self.deint_a, 3), (self.spec_a_0, 3))
-        self.connect((self.deint_a, 5), (self.spec_a_0, 5))
+        self.connect((self.deint_a, 0), (self.qtgui_time_sink_x_0, 0))
+        self.connect((self.deint_a, 2), (self.qtgui_time_sink_x_0, 2))
         self.connect((self.deint_a, 4), (self.spec_a_0, 4))
+        self.connect((self.deint_a, 1), (self.spec_a_0, 1))
         self.connect((self.deint_a, 7), (self.spec_a_0, 7))
-        self.connect((self.deint_a, 0), (self.spec_a_0, 0))
         self.connect((self.deint_a, 6), (self.spec_a_0, 6))
         self.connect((self.deint_a, 2), (self.spec_a_0, 2))
-        self.connect((self.deint_a, 1), (self.spec_a_0, 1))
-        self.connect((self.deint_a, 11), (self.spec_a_0_1, 3))
-        self.connect((self.deint_a, 9), (self.spec_a_0_1, 1))
-        self.connect((self.deint_a, 8), (self.spec_a_0_1, 0))
-        self.connect((self.deint_a, 14), (self.spec_a_0_1, 6))
-        self.connect((self.deint_a, 15), (self.spec_a_0_1, 7))
-        self.connect((self.deint_a, 13), (self.spec_a_0_1, 5))
+        self.connect((self.deint_a, 0), (self.spec_a_0, 0))
+        self.connect((self.deint_a, 3), (self.spec_a_0, 3))
+        self.connect((self.deint_a, 5), (self.spec_a_0, 5))
         self.connect((self.deint_a, 12), (self.spec_a_0_1, 4))
         self.connect((self.deint_a, 10), (self.spec_a_0_1, 2))
-        self.connect((self.deint_b, 10), (self.chsel_b, 10))
-        self.connect((self.deint_b, 14), (self.chsel_b, 14))
-        self.connect((self.deint_b, 15), (self.chsel_b, 15))
-        self.connect((self.deint_b, 4), (self.chsel_b, 4))
-        self.connect((self.deint_b, 6), (self.chsel_b, 6))
-        self.connect((self.deint_b, 1), (self.chsel_b, 1))
-        self.connect((self.deint_b, 9), (self.chsel_b, 9))
-        self.connect((self.deint_b, 5), (self.chsel_b, 5))
-        self.connect((self.deint_b, 0), (self.chsel_b, 0))
-        self.connect((self.deint_b, 3), (self.chsel_b, 3))
-        self.connect((self.deint_b, 13), (self.chsel_b, 13))
-        self.connect((self.deint_b, 11), (self.chsel_b, 11))
-        self.connect((self.deint_b, 8), (self.chsel_b, 8))
+        self.connect((self.deint_a, 9), (self.spec_a_0_1, 1))
+        self.connect((self.deint_a, 15), (self.spec_a_0_1, 7))
+        self.connect((self.deint_a, 14), (self.spec_a_0_1, 6))
+        self.connect((self.deint_a, 11), (self.spec_a_0_1, 3))
+        self.connect((self.deint_a, 8), (self.spec_a_0_1, 0))
+        self.connect((self.deint_a, 13), (self.spec_a_0_1, 5))
         self.connect((self.deint_b, 2), (self.chsel_b, 2))
-        self.connect((self.deint_b, 7), (self.chsel_b, 7))
+        self.connect((self.deint_b, 8), (self.chsel_b, 8))
         self.connect((self.deint_b, 12), (self.chsel_b, 12))
-        self.connect((self.deint_b, 3), (self.qtgui_time_sink_x_0_0, 3))
-        self.connect((self.deint_b, 1), (self.qtgui_time_sink_x_0_0, 1))
-        self.connect((self.deint_b, 4), (self.qtgui_time_sink_x_0_0, 4))
+        self.connect((self.deint_b, 7), (self.chsel_b, 7))
+        self.connect((self.deint_b, 6), (self.chsel_b, 6))
+        self.connect((self.deint_b, 15), (self.chsel_b, 15))
+        self.connect((self.deint_b, 0), (self.chsel_b, 0))
+        self.connect((self.deint_b, 5), (self.chsel_b, 5))
+        self.connect((self.deint_b, 4), (self.chsel_b, 4))
+        self.connect((self.deint_b, 9), (self.chsel_b, 9))
+        self.connect((self.deint_b, 11), (self.chsel_b, 11))
+        self.connect((self.deint_b, 3), (self.chsel_b, 3))
+        self.connect((self.deint_b, 14), (self.chsel_b, 14))
+        self.connect((self.deint_b, 1), (self.chsel_b, 1))
+        self.connect((self.deint_b, 10), (self.chsel_b, 10))
+        self.connect((self.deint_b, 13), (self.chsel_b, 13))
         self.connect((self.deint_b, 2), (self.qtgui_time_sink_x_0_0, 2))
+        self.connect((self.deint_b, 3), (self.qtgui_time_sink_x_0_0, 3))
         self.connect((self.deint_b, 0), (self.qtgui_time_sink_x_0_0, 0))
+        self.connect((self.deint_b, 4), (self.qtgui_time_sink_x_0_0, 4))
+        self.connect((self.deint_b, 1), (self.qtgui_time_sink_x_0_0, 1))
+        self.connect((self.deint_b, 4), (self.spec_a_0_0, 4))
         self.connect((self.deint_b, 2), (self.spec_a_0_0, 2))
+        self.connect((self.deint_b, 1), (self.spec_a_0_0, 1))
+        self.connect((self.deint_b, 0), (self.spec_a_0_0, 0))
         self.connect((self.deint_b, 5), (self.spec_a_0_0, 5))
         self.connect((self.deint_b, 7), (self.spec_a_0_0, 7))
-        self.connect((self.deint_b, 6), (self.spec_a_0_0, 6))
-        self.connect((self.deint_b, 4), (self.spec_a_0_0, 4))
-        self.connect((self.deint_b, 0), (self.spec_a_0_0, 0))
-        self.connect((self.deint_b, 1), (self.spec_a_0_0, 1))
         self.connect((self.deint_b, 3), (self.spec_a_0_0, 3))
+        self.connect((self.deint_b, 6), (self.spec_a_0_0, 6))
         self.connect((self.zmq_a, 0), (self.deint_a, 0))
         self.connect((self.zmq_b, 0), (self.deint_b, 0))
 
@@ -1142,6 +1142,7 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
 
     def set_fc_b(self, fc_b):
         self.fc_b = fc_b
+        self.spec_a_0_0.set_frequency_range(self.fc_b, self.ch_rate_b)
         self.spec_b.set_frequency_range(self.fc_b, self.ch_rate_b)
 
     def get_fc_a(self):
@@ -1151,7 +1152,6 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         self.fc_a = fc_a
         self.spec_a.set_frequency_range(self.fc_a, self.ch_rate_a)
         self.spec_a_0.set_frequency_range(self.fc_a, self.ch_rate_a)
-        self.spec_a_0_0.set_frequency_range(self.fc_a, self.ch_rate_a)
         self.spec_a_0_1.set_frequency_range(self.fc_a, self.ch_rate_a)
 
     def get_ch_rate_b(self):
@@ -1159,6 +1159,7 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
 
     def set_ch_rate_b(self, ch_rate_b):
         self.ch_rate_b = ch_rate_b
+        self.spec_a_0_0.set_frequency_range(self.fc_b, self.ch_rate_b)
         self.spec_b.set_frequency_range(self.fc_b, self.ch_rate_b)
 
     def get_ch_rate_a(self):
@@ -1170,7 +1171,6 @@ class chan16_v45_validate(gr.top_block, Qt.QWidget):
         self.qtgui_time_sink_x_0_0.set_samp_rate(self.ch_rate_a)
         self.spec_a.set_frequency_range(self.fc_a, self.ch_rate_a)
         self.spec_a_0.set_frequency_range(self.fc_a, self.ch_rate_a)
-        self.spec_a_0_0.set_frequency_range(self.fc_a, self.ch_rate_a)
         self.spec_a_0_1.set_frequency_range(self.fc_a, self.ch_rate_a)
 
 
