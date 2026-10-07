@@ -1,0 +1,66 @@
+fp_uart sims 2026-10-07 14:04:21, QUICK=0
+  md5 69769dfb  fp_uart_tx.v
+  md5 9d299aa2  lv8153_model.v
+  md5 ff5463c0  tb_fp_uart_tx.v
+  md5 cbec565f  exp_lv8153.vh
+  md5 b810235a  tb_fp_gpio_system.v
+  md5 231c067e  run_fp_uart_sims.sh
+  md5 c36f091c  setting_reg.v
+  md5 f933436a  gpio_atr.v
+  md5 141acab6  gpio_atr_io.v
+== unit testbench, real design
+  PASS  real: TB VERDICT: PASS as required (262s)  
+[266675628000]   S1: checked (frames 512, errors so far 0)
+[341674708000]   S2: checked (frames 584, errors so far 0)
+[375008188000]   S3: checked (frames 592, errors so far 0)
+[382508348000]   S4: checked (frames 598, errors so far 0)
+[386675428000]   S5: checked (frames 606, errors so far 0)
+[422093498000]   S6 drained (flag still set): checked (frames 674, errors so far 0)
+[424177103000]   S7 flush: checked (frames 676, errors so far 0)
+[426260683000]   S7 after: checked (frames 678, errors so far 0)
+[429385718000]   S8 nothing sent: checked (frames 678, errors so far 0)
+[432458973000]   S9: checked (frames 682, errors so far 0)
+[434543913000]   S10 foreign strobes: checked (frames 684, errors so far 0)
+[435585883000]   S10 after: checked (frames 686, errors so far 0)
+[437669553000]   S11 raw: checked (frames 690, errors so far 0)
+[438711623000]   S11 after: checked (frames 692, errors so far 0)
+[438715993000]   S12: checked (frames 696, errors so far 0)
+[444445953000]   S13: checked (frames 700, errors so far 0)
+[447570903000]   final (after a long idle tail): checked (frames 700, errors so far 0)
+frames on the line 700 (expected 700), bit-window errors 0
+chip 0: latched 260 values, Y = 7e
+chip 1: latched 14 values, Y = 00
+chip 2: latched 3 values, Y = 00
+chip 3: latched 4 values, Y = 00
+chip 4: latched 13 values, Y = 24
+chip 5: latched 34 values, Y = 00
+chip 6: latched 14 values, Y = 00
+chip 7: latched 4 values, Y = 00
+== system testbench (stock gpio_atr + gpio_atr_io + pulldowns)
+[5098000]   T1 after radio reset: pins[1:0]=00 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[10103000]   T2 after DDR = 0 (pulldown): pins[1:0]=00 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[20653000]   T3 after bring-up: pins[1:0]=11 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[2208123000]   T4 0x5A: pins[1:0]=11 Y=5a latched=1 frames=2 ferr=0 rate_err=0
+[4395593000]   T5 0xC3 while streaming (ATR disabled): pins[1:0]=11 Y=c3 latched=2 frames=4 ferr=0 rate_err=0
+[4400598000]   T6 hazard: ATR enabled + streaming: pins[1:0]=01 Y=00 latched=2 frames=4 ferr=0 rate_err=0
+[6598618000]   T7 recovered: pins[1:0]=11 Y=3c latched=3 frames=6 ferr=0 rate_err=0
+[7020383000]   T8 radio reset mid-frame: pins[1:0]=00 Y=00 latched=3 frames=6 ferr=0 rate_err=0
+[9218403000]   T9 recovered: pins[1:0]=11 Y=7e latched=4 frames=8 ferr=0 rate_err=0
+[9223408000]   T10 DDR = 0 mid-operation: pins[1:0]=00 Y=00 latched=4 frames=8 ferr=0 rate_err=0
+[13608903000]   T11 recovered, two values: pins[1:0]=11 Y=18 latched=6 frames=12 ferr=0 rate_err=0
+  PASS  system: SYSTEM VERDICT: PASS
+== mutants: each MUST fail, for its own reason (QUICK=1, stop at first error)
+  PASS  mut1: TB VERDICT: FAIL as required (10s)  [521028000] ERROR: frame 0 is 85, expected a1
+  PASS  mut2: TB VERDICT: FAIL as required (10s)  [521028000] ERROR: frame 0 is 51, expected a1
+  PASS  mut3: TB VERDICT: FAIL as required (22s)  [26042908000] ERROR: frame 48 is 19, expected 13
+  PASS  mut4: TB VERDICT: FAIL as required (10s)  [52268000] ERROR: line changed inside bit 1 of frame 0 (clock 1 of 10417)
+  PASS  mut5: TB VERDICT: FAIL as required (22s)  [25001343000] ERROR: S1 spacing: frame 2 starts 104171 clocks after frame 1, expected 104170
+  PASS  mut6: TB VERDICT: FAIL as required (10s)  [521028000] ERROR: stop bit is not 1
+  PASS  mut7: TB VERDICT: FAIL as required (99s)  [181461053000] ERROR: S7 flush: chip 0 latched 24 values, expected 25
+  PASS  mut8: TB VERDICT: FAIL as required (10s)  [1562728000] ERROR: frame 2 is a1, expected f1
+  FAIL  mut9: failed for the WRONG reason (wanted 'S6 push on pop'): [179377398000] ERROR: S6 drained (flag still set): chip 5 latched 33 values, expected 34
+  FAIL  mut10: got 'no verdict', required TB VERDICT: FAIL (9s) 
+  FAIL  mut11: got 'no verdict', required TB VERDICT: FAIL (10s) 
+== information only: the real design with lv8153 assumption A5 OFF (RESET keeps the pairing)
+  INFO  A5 off: TB VERDICT: FAIL (MUTANT=0 MODEL_A5=0, 8 errors)  first error: [202771553000] ERROR: S13: chip 0 latched 27 values, expected 28
+== RESULT: FAILURES -- see above

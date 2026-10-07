@@ -1,0 +1,29 @@
+
+****** xsim v2018.3 (64-bit)
+  **** SW Build 2405991 on Thu Dec  6 23:36:41 MST 2018
+  **** IP Build 2404404 on Fri Dec  7 01:43:56 MST 2018
+    ** Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+
+source xsim.dir/snap_sys/xsim_script.tcl
+# xsim {snap_sys} -autoloadwcfg -runall
+Vivado Simulator 2018.3
+Time resolution is 1 ps
+run -all
+tb_fp_gpio_system: fp_uart_tx -> stock gpio_atr/gpio_atr_io -> pins (pulldown) -> LV8153 model
+[5098000]   T1 after radio reset: pins[1:0]=00 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[10103000]   T2 after DDR = 0 (pulldown): pins[1:0]=00 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[20653000]   T3 after bring-up: pins[1:0]=11 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[2208123000]   T4 0x5A: pins[1:0]=11 Y=5a latched=1 frames=2 ferr=0 rate_err=0
+[4395593000]   T5 0xC3 while streaming (ATR disabled): pins[1:0]=11 Y=c3 latched=2 frames=4 ferr=0 rate_err=0
+[4400598000]   T6 hazard: ATR enabled + streaming: pins[1:0]=01 Y=00 latched=2 frames=4 ferr=0 rate_err=0
+[6598618000]   T7 recovered: pins[1:0]=11 Y=3c latched=3 frames=6 ferr=0 rate_err=0
+[7020383000]   T8 radio reset mid-frame: pins[1:0]=00 Y=00 latched=3 frames=6 ferr=0 rate_err=0
+[9218403000]   T9 recovered: pins[1:0]=11 Y=7e latched=4 frames=8 ferr=0 rate_err=0
+[9223408000]   T10 DDR = 0 mid-operation: pins[1:0]=00 Y=00 latched=4 frames=8 ferr=0 rate_err=0
+[13608903000]   T11 recovered, two values: pins[1:0]=11 Y=18 latched=6 frames=12 ferr=0 rate_err=0
+--------------------------------------------------------------------
+SYSTEM VERDICT: PASS
+$finish called at time : 13608902500 ps : File "/home/avgarde/MyAV/fp_uart/tb/tb_fp_gpio_system.v" Line 163
+run: Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:46 . Memory (MB): peak = 1299.172 ; gain = 0.000 ; free physical = 6453 ; free virtual = 13361
+exit
+INFO: [Common 17-206] Exiting xsim at Wed Oct  7 14:36:58 2026...

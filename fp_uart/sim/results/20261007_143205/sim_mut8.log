@@ -1,0 +1,18 @@
+
+****** xsim v2018.3 (64-bit)
+  **** SW Build 2405991 on Thu Dec  6 23:36:41 MST 2018
+  **** IP Build 2404404 on Fri Dec  7 01:43:56 MST 2018
+    ** Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+
+source xsim.dir/snap_mut8/xsim_script.tcl
+# xsim {snap_mut8} -autoloadwcfg -runall
+Vivado Simulator 2018.3
+Time resolution is 1 ps
+run -all
+tb_fp_uart_tx: MUTANT=8 QUICK=1 MODEL_A5=1
+S1: 19200 baud, address 0, 24 values, back to back
+[1562728000] ERROR: frame 2 is a1, expected f1
+TB VERDICT: FAIL (stopped at first error)
+$finish called at time : 1562727500 ps : File "/home/avgarde/MyAV/fp_uart/tb/tb_fp_uart_tx.v" Line 65
+exit
+INFO: [Common 17-206] Exiting xsim at Wed Oct  7 14:40:52 2026...

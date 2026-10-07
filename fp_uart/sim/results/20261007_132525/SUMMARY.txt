@@ -1,0 +1,67 @@
+fp_uart sims 2026-10-07 13:25:25, QUICK=1, md5 fp_uart_tx.v 6ae434e3 lv8153_model.v 215c258e
+stock: setting_reg c36f091c gpio_atr f933436a gpio_atr_io 141acab6
+== unit testbench, real design
+  FAIL  real: got 'TB VERDICT: FAIL', required TB VERDICT: PASS (94s)
+[23959523000] ERROR: S1: 46 frames on the line, expected 48
+[23959523000]   S1: checked (frames 46, errors so far 3)
+[98437523000] ERROR: S2: 118 frames on the line, expected 120
+[98437523000]   S2: checked (frames 118, errors so far 6)
+[128645723000] ERROR: S3: 126 frames on the line, expected 128
+[128645723000]   S3: checked (frames 126, errors so far 9)
+[139062273000] ERROR: S4: 132 frames on the line, expected 134
+[139062273000]   S4: checked (frames 132, errors so far 13)
+[143958203000] ERROR: S5: 140 frames on the line, expected 142
+[143958203000]   S5: checked (frames 140, errors so far 17)
+[177292603000] ERROR: S6: 204 frames on the line, expected 208
+[177292603000]   S6: checked (frames 204, errors so far 21)
+[177813738000] ERROR: S7 flush: 205 frames on the line, expected 210
+[177813738000]   S7 flush: checked (frames 205, errors so far 26)
+[178855103000] ERROR: S7 after: 206 frames on the line, expected 212
+[178855103000]   S7 after: checked (frames 206, errors so far 31)
+[181980078000] ERROR: S8: 208 frames on the line, expected 212
+[181980078000]   S8: checked (frames 208, errors so far 39)
+[182397023000] ERROR: S9: 208 frames on the line, expected 214
+[182397023000]   S9: checked (frames 208, errors so far 46)
+[184585823000] ERROR: S10 foreign strobes: 212 frames on the line, expected 216
+[184585823000]   S10 foreign strobes: checked (frames 212, errors so far 55)
+[184586088000] ERROR: S10 after: 212 frames on the line, expected 218
+[184586088000]   S10 after: checked (frames 212, errors so far 62)
+[187190338000] ERROR: S11 raw: 217 frames on the line, expected 222
+[187190338000]   S11 raw: checked (frames 217, errors so far 72)
+[187711188000] ERROR: S11 after: 218 frames on the line, expected 224
+[187711188000]   S11 after: checked (frames 218, errors so far 79)
+[188232838000] ERROR: S12: 220 frames on the line, expected 225
+[188232838000]   S12: checked (frames 220, errors so far 86)
+[191879493000] ERROR: S13: 223 frames on the line, expected 229
+[191879493000]   S13: checked (frames 223, errors so far 97)
+frames on the line 223 (expected 229), bit-window errors 0
+chip 0: latched 28 values, Y = 7e
+chip 1: latched 13 values, Y = 00
+chip 2: latched 3 values, Y = 00
+chip 3: latched 4 values, Y = 00
+chip 4: latched 13 values, Y = 00
+chip 5: latched 33 values, Y = 00
+chip 6: latched 14 values, Y = 00
+chip 7: latched 4 values, Y = 00
+== system testbench (stock gpio_atr + gpio_atr_io + pulldowns)
+[5098000]   T1 after radio reset: pins[1:0]=00 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[10103000]   T2 after DDR = 0 (pulldown): pins[1:0]=00 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[20653000]   T3 after bring-up: pins[1:0]=11 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[2208123000]   T4 0x5A: pins[1:0]=11 Y=5a latched=1 frames=2 ferr=0 rate_err=0
+[4395593000]   T5 0xC3 while streaming (ATR disabled): pins[1:0]=11 Y=c3 latched=2 frames=4 ferr=0 rate_err=0
+[4400598000]   T6 hazard: ATR enabled + streaming: pins[1:0]=01 Y=00 latched=2 frames=4 ferr=0 rate_err=0
+[6598618000]   T7 recovered: pins[1:0]=11 Y=3c latched=3 frames=6 ferr=0 rate_err=0
+[7020383000]   T8 radio reset mid-frame: pins[1:0]=00 Y=00 latched=3 frames=6 ferr=0 rate_err=0
+[9218403000]   T9 recovered: pins[1:0]=11 Y=7e latched=4 frames=8 ferr=0 rate_err=0
+[9223408000]   T10 DDR = 0 mid-operation: pins[1:0]=00 Y=00 latched=4 frames=8 ferr=0 rate_err=0
+[13608903000]   T11 recovered, two values: pins[1:0]=11 Y=18 latched=6 frames=12 ferr=0 rate_err=0
+  PASS  system: SYSTEM VERDICT: PASS
+== mutants: each MUST fail (QUICK=1, stop at first error)
+  PASS  mut1: TB VERDICT: FAIL as required (10s)  [521023000] ERROR: frame 0 is 85, expected a1
+  PASS  mut2: TB VERDICT: FAIL as required (10s)  [521023000] ERROR: frame 0 is 51, expected a1
+  PASS  mut3: TB VERDICT: FAIL as required (23s)  [23959523000] ERROR: S1: chip 0 latched 23 values, expected 24
+  PASS  mut4: TB VERDICT: FAIL as required (10s)  [52263000] ERROR: line changed inside bit 1 of frame 0 (clock 1 of 10417)
+  PASS  mut5: TB VERDICT: FAIL as required (20s)  [23959638000] ERROR: S1 spacing: frame 2 starts 104171 clocks after frame 1, expected 104170
+  PASS  mut6: TB VERDICT: FAIL as required (10s)  [521023000] ERROR: stop bit is not 1
+  PASS  mut7: TB VERDICT: FAIL as required (21s)  [23959523000] ERROR: S1: chip 0 latched 23 values, expected 24
+== RESULT: FAILURES -- see above

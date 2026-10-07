@@ -1,0 +1,29 @@
+
+****** xsim v2018.3 (64-bit)
+  **** SW Build 2405991 on Thu Dec  6 23:36:41 MST 2018
+  **** IP Build 2404404 on Fri Dec  7 01:43:56 MST 2018
+    ** Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+
+source xsim.dir/snap_mut9/xsim_script.tcl
+# xsim {snap_mut9} -autoloadwcfg -runall
+Vivado Simulator 2018.3
+Time resolution is 1 ps
+run -all
+tb_fp_uart_tx: MUTANT=9 QUICK=1 MODEL_A5=1
+S1: 19200 baud, address 0, 24 values, back to back
+[25001228000]   S1: checked (frames 48, errors so far 0)
+S2: 9600 baud, addresses 1, 4, 6 (walking ones, 00, FF, 55, AA)
+[100000308000]   S2: checked (frames 120, errors so far 0)
+S3: 2400 baud, address 7
+[133333788000]   S3: checked (frames 128, errors so far 0)
+S4: gap_bits = 2, 9600 baud, address 2
+[140833948000]   S4: checked (frames 134, errors so far 0)
+S5: four PAIR strobes on consecutive cycles
+[145001028000]   S5: checked (frames 142, errors so far 0)
+S6: queue boundary (33 fit, the 34th overflows; the flag is sticky; CLEAR clears it)
+[146042758000] ERROR: S6 push on pop: accepted, no overflow: status flags ovf=1 rej=0 en=1 rsvd=00, expected ovf=0 rej=0 en=1 rsvd=0
+TB VERDICT: FAIL (stopped at first error)
+$finish called at time : 146042757500 ps : File "/home/avgarde/MyAV/fp_uart/tb/tb_fp_uart_tx.v" Line 65
+run: Time (s): cpu = 00:00:00.01 ; elapsed = 00:01:05 . Memory (MB): peak = 1299.176 ; gain = 0.000 ; free physical = 6453 ; free virtual = 13361
+exit
+INFO: [Common 17-206] Exiting xsim at Wed Oct  7 14:42:11 2026...

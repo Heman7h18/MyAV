@@ -1,0 +1,51 @@
+fp_uart sims 2026-10-07 13:31:46, QUICK=1, md5 fp_uart_tx.v 68607c51 lv8153_model.v 215c258e
+stock: setting_reg c36f091c gpio_atr f933436a gpio_atr_io 141acab6
+== unit testbench, real design
+  PASS  real: TB VERDICT: PASS as required (93s)  
+[25001223000]   S1: checked (frames 48, errors so far 0)
+[100000298000]   S2: checked (frames 120, errors so far 0)
+[133333773000]   S3: checked (frames 128, errors so far 0)
+[140833928000]   S4: checked (frames 134, errors so far 0)
+[145001003000]   S5: checked (frames 142, errors so far 0)
+[179377368000]   S6: checked (frames 208, errors so far 0)
+[181460958000]   S7 flush: checked (frames 210, errors so far 0)
+[183544533000]   S7 after: checked (frames 212, errors so far 0)
+[186669508000]   S8: checked (frames 212, errors so far 0)
+[188232293000]   S9: checked (frames 214, errors so far 0)
+[190317218000]   S10 foreign strobes: checked (frames 216, errors so far 0)
+[191359183000]   S10 after: checked (frames 218, errors so far 0)
+[193442848000]   S11 raw: checked (frames 222, errors so far 0)
+[194484913000]   S11 after: checked (frames 224, errors so far 0)
+[194485988000]   S12: checked (frames 225, errors so far 0)
+[200215943000]   S13: checked (frames 229, errors so far 0)
+frames on the line 229 (expected 229), bit-window errors 0
+chip 0: latched 28 values, Y = 7e
+chip 1: latched 13 values, Y = 00
+chip 2: latched 3 values, Y = 00
+chip 3: latched 4 values, Y = 00
+chip 4: latched 13 values, Y = 24
+chip 5: latched 33 values, Y = 00
+chip 6: latched 14 values, Y = 00
+chip 7: latched 4 values, Y = 00
+== system testbench (stock gpio_atr + gpio_atr_io + pulldowns)
+[5098000]   T1 after radio reset: pins[1:0]=00 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[10103000]   T2 after DDR = 0 (pulldown): pins[1:0]=00 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[20653000]   T3 after bring-up: pins[1:0]=11 Y=00 latched=0 frames=0 ferr=0 rate_err=0
+[2208123000]   T4 0x5A: pins[1:0]=11 Y=5a latched=1 frames=2 ferr=0 rate_err=0
+[4395593000]   T5 0xC3 while streaming (ATR disabled): pins[1:0]=11 Y=c3 latched=2 frames=4 ferr=0 rate_err=0
+[4400598000]   T6 hazard: ATR enabled + streaming: pins[1:0]=01 Y=00 latched=2 frames=4 ferr=0 rate_err=0
+[6598618000]   T7 recovered: pins[1:0]=11 Y=3c latched=3 frames=6 ferr=0 rate_err=0
+[7020383000]   T8 radio reset mid-frame: pins[1:0]=00 Y=00 latched=3 frames=6 ferr=0 rate_err=0
+[9218403000]   T9 recovered: pins[1:0]=11 Y=7e latched=4 frames=8 ferr=0 rate_err=0
+[9223408000]   T10 DDR = 0 mid-operation: pins[1:0]=00 Y=00 latched=4 frames=8 ferr=0 rate_err=0
+[13608903000]   T11 recovered, two values: pins[1:0]=11 Y=18 latched=6 frames=12 ferr=0 rate_err=0
+  PASS  system: SYSTEM VERDICT: PASS
+== mutants: each MUST fail (QUICK=1, stop at first error)
+  PASS  mut1: TB VERDICT: FAIL as required (10s)  [521023000] ERROR: frame 0 is 85, expected a1
+  PASS  mut2: TB VERDICT: FAIL as required (10s)  [521023000] ERROR: frame 0 is 51, expected a1
+  PASS  mut3: TB VERDICT: FAIL as required (20s)  [26042898000] ERROR: frame 48 is 19, expected 13
+  PASS  mut4: TB VERDICT: FAIL as required (9s)  [52263000] ERROR: line changed inside bit 1 of frame 0 (clock 1 of 10417)
+  PASS  mut5: TB VERDICT: FAIL as required (20s)  [25001338000] ERROR: S1 spacing: frame 2 starts 104171 clocks after frame 1, expected 104170
+  PASS  mut6: TB VERDICT: FAIL as required (10s)  [521023000] ERROR: stop bit is not 1
+  PASS  mut7: TB VERDICT: FAIL as required (83s)  [180419308000] ERROR: S7 flush: chip 0 latched 24 values, expected 25
+== RESULT: ALL EXPECTATIONS MET
