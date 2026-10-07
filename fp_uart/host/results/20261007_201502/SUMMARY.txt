@@ -1,0 +1,54 @@
+antsw offline tests, 2026-10-07 20:15:02, tree 0fdcfec
+  md5 adcd939d  antsw.hpp
+  md5 086df7b8  antsw_host.cpp
+  md5 e710016b  antsw_client.py
+  md5 0c16df71  fp_uart_tx.v
+  md5 5b54a205  fp_uart_x300.v
+  md5 34c2fa81  tb_fp_uart_x300.v
+  md5 2f0b588e  lv8153_model.v
+== A  build + unit tests
+  PASS  build antsw_host
+  PASS  unit: test_antsw: 91 checks, 0 failed -> PASS
+  PASS  unit under ASan/UBSan: test_antsw: 91 checks, 0 failed -> PASS
+== B  command line (only lines rejected BEFORE any device open) + port clash
+  PASS  rejected: --pin 12 -> --pin must be 0..11 (front-panel Data[n] = DB-15 pin n+2)
+  PASS  rejected: --pin -1 -> --pin must be 0..11 (front-panel Data[n] = DB-15 pin n+2)
+  PASS  rejected: --baud 115200 -> --baud must be 2000..24000 (SN74LV8153 range)
+  PASS  rejected: --baud 1999 -> --baud must be 2000..24000 (SN74LV8153 range)
+  PASS  rejected: --chip-addr 8 -> --chip-addr must be 0..7
+  PASS  rejected: --ctl-port 5570 --meta-port 5570 -> bad ports
+  PASS  rejected: --ctl-port 80 -> bad ports
+  PASS  rejected: --frobnicate -> unknown option --frobnicate
+  PASS  rejected: --pin -> --pin needs a value
+  PASS  second host on a busy port -> exit 4
+== C  protocol / events / deadlines / literal trace / state + resend
+  PASS  protocol: PASS
+  PASS  resend: PASS
+  PASS  rawsend: PASS
+  PASS  reset: PASS
+  PASS  --pin 1: pin register 0x11, DB-15 pin 3
+== D  GNU Radio 3.8 flowgraph
+  PASS  generate + grcc 3.8 compile
+  PASS  committed antenna_select.grc == freshly generated
+  PASS  committed antenna_select.py == freshly generated
+  PASS  committed antsw.py == freshly generated
+  PASS  grc: PASS
+  PASS  editor: PASS
+   harness self-check (must FAIL): a python test that crashes is not a PASS
+  PASS  crashing test mode reports exit 3
+== E  xsim: host traces through fp_uart_x300 + stock db_control + pins + LV8153 model
+  PASS  compile (stock db_control, gpio_atr, gpio_atr_io, setting_reg, simple_spi_core)
+  PASS  proto: X300 VERDICT: PASS as required (7 selections; )
+  PASS  resend: X300 VERDICT: PASS as required (1 selections; )
+  PASS  grc: X300 VERDICT: PASS as required (6 selections; )
+  FAIL  pin1: got 'X300 VERDICT: FAIL', required PASS
+  PASS  reset: X300 VERDICT: PASS as required (4 selections; )
+  PASS  raw: X300 VERDICT: PASS as required (1 selections; )
+   negative controls (must FAIL)
+  PASS  neg_pair_byte_changed: X300 VERDICT: FAIL as required (7 selections; [3095373000] ERROR: X #1: chip Y = 08 (latched 1 new values), expected 04)
+  PASS  neg_wrong_pin: X300 VERDICT: FAIL as required (4 selections; [1010198000] ERROR: a pin other than 3 moved: 000000000010)
+  PASS  neg_pin_not_owned: X300 VERDICT: FAIL as required (7 selections; [3095373000] ERROR: X #1: chip Y = 00 (latched 0 new values), expected 04)
+  PASS  neg_uart_not_enabled: X300 VERDICT: FAIL as required (7 selections; [1011203000] ERROR: X #1: chip Y = 00 (latched 0 new values), expected 04)
+  PASS  neg_no_reenable_after_reset: X300 VERDICT: FAIL as required (4 selections; [5182203000] ERROR: X #3: chip Y = 02 (latched 0 new values), expected 04)
+  PASS  neg_wrong_expectation: X300 VERDICT: FAIL as required (7 selections; [7265733000] ERROR: X #3: chip Y = 80 (latched 1 new values), expected 40)
+== RESULT: FAILURES -- see above

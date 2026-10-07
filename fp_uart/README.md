@@ -1,104 +1,143 @@
-# fp_uart — X310 front-panel GPIO UART for the SN74LV8153 (simulation phase)
+# fp_uart — live antenna selection: GNU Radio → X310 front-panel UART → SN74LV8153
 
-Local work (HemP / Avgardesystems), never published. **Nothing here is in any FPGA image.**
-Integration into the X310 build, a build, and a flash are separate decisions for HemP.
+Local work (HemP / Avgardesystems), never published.
 
-## What it does
-`rtl/fp_uart_tx.v` is a small UART transmitter on `radio_clk` that will drive one front-panel
-GPIO pin of the X310 / NI USRP-2942 (later 2945). Its LV8153 mode turns one register write
-`{address, byte}` into the two frames the TI SN74LV8153 needs, as **one** queue entry with **one**
-bit timing, so a pair can never be split — not by a flush, not by any CTRL write (a split pair would
-shift every later output by a nibble). Out-of-context on xc7k410t at 200 MHz: 133 LUT, 167 FF,
-12 LUTRAM, no BRAM/DSP, **WNS +1.201 ns** (`ooc/results_20261007_143024`, internal paths only).
+**Status (2026-10-07):** RTL, host program and GNU Radio 3.8 GUI written and verified offline
+(simulation only, see *Evidence*). An X310 image with the UART (`ddc duc` + fp_uart, **no
+channelizer**) is built from this tree — see *Image*. **Nothing is flashed**: flashing replaces the
+v4.5 channelizer image and is HemP's decision. No hardware test has been run.
 
-## Run the simulations (Vivado 2018.3 xsim)
-```bash
-bash fp_uart/sim/run_fp_uart_sims.sh          # full: all 256 values
-bash fp_uart/sim/run_fp_uart_sims.sh quick    # 24 values in scenario 1
+## The chain
 ```
-`fp_uart/sim/results/<stamp>/SUMMARY.txt` (with the md5 of every file used). Exit 0 means:
-- unit testbench (`tb/tb_fp_uart_tx.v`): real design PASS — 8 LV8153 models (addresses 0-7) on
-  one line, exact bit-window monitor, literal expected-byte table (`tb/exp_lv8153.vh`), status
-  checked at every step, scenarios S1-S13 (see the file);
-- system testbench (`tb/tb_fp_gpio_system.v`): the UART behind the **stock** Ettus `gpio_atr` +
-  `gpio_atr_io` (configured exactly like `db_control.v:76`) with pin pulldowns: PASS;
-- 11 mutants (deliberately broken copies, `MUTANT=1..11`): **each must FAIL, for its own reason**;
-- information only: the real design with model assumptions A5 + A8 off (see below) — the
-  scenarios that rest on them then fail (first S11: RAW bytes sent while the chips were held in
-  RESET leave the pairing shifted; then S13), which shows exactly which tests rest on A5/A8.
-GUI: `vivado -mode batch -source fp_uart/create_fp_uart_project.tcl`, then open
-`fp_uart/project/fp_uart.xpr` (simulation top: the system testbench).
+antenna_select.py (GNU Radio 3.8, rfnoc3)    or    antsw_cli.py ant 3
+        | ZMQ REQ/REP tcp://127.0.0.1:5570  "ant 3 until=<ms>"  ->  "OK ant=3 byte=04 frames=..."
+        | ZMQ PUB     tcp://127.0.0.1:5571  "W sel ..." / "W err ..."  (events, for any listener)
+antsw_host (C++, UHD 3.15, owns the USRP)
+        | radio 0 port 0 settings bus: 248 CTRL, 250 PAIR, 251 CLEAR, 252 PIN; readback 24, 25
+fp_uart_x300 in x300_core.v (radio_clk) -> owns ONE front-panel pin, default Data[3]
+        | DB-15 pin 5, LVCMOS33, 9600 baud, two frames per output byte
+SN74LV8153 D (chip pin 5) -> Y0..Y7 = antenna 1..8
+```
+Antenna map (HemP 2026-10-07): antenna n = output Y(n-1), one line high; `none` = all low.
 
-## Registers (proposed base 248 in radio 0's db_fe settings space — free, see below)
+| select | byte | frames on the wire (chip address 0) |
+|---|---|---|
+| ant 1 .. ant 4 | 01, 02, 04, 08 | `11 01`, `21 01`, `41 01`, `81 01` |
+| ant 5 .. ant 8 | 10, 20, 40, 80 | `01 11`, `01 21`, `01 41`, `01 81` |
+| none | 00 | `01 01` |
+
+Frame byte = `(nibble << 4) | (address << 1) | 1`, low nibble first — the same bytes that worked
+from CuteCom on the bench.
+
+## Wiring (HemP 2026-10-07: data only, no RESET line, no feedback for now)
+| X310 front panel DB-15 | FP GPIO | SN74LV8153 pin | notes |
+|---|---|---|---|
+| pin 5 | Data[3] | 5 D | driven high (UART idle) by the FPGA once radio_clk runs; 0 V before that (see *Open*) |
+| pin 14 or 15 | 0 V | 10, 11 | join the bench supply's 0 V here |
+| pin 1 (+3.3 V) | — | **do not use** | ESD clamp reference only, not a supply (Ettus manual) |
+| — | — | 7 RESET | tie to VCC1 (no RESET line for now) |
+
+As on the bench: VCC1 (1) = 3.3 V, OUTSEL (6) = VCC1, OE (8) = GND, A0-A2 (2-4) = your address
+(`--chip-addr`, default 0), VCC2 (20) 3-13.2 V. Ettus: max **5 mA per pin**; the D input draws
+microamps. DB-15 numbering: pin 1 +3.3 V, pins 2-13 = Data[0]-Data[11], pins 14-15 = 0 V.
+Another pin: `antsw_host --pin N` uses Data[N] = DB-15 pin N+2. The image's default is 3; a pin
+chosen at run time stays owned (and high) through radio resets — UHD resets the radio at every
+device open — and only an FPGA load returns to Data[3]. A non-default pin is low from power-up
+until the first `antsw_host` start, so wire the chip to Data[3] unless there is a reason not to.
+Data[3] becomes a permanently driven output in this image (stock: an input with pulldown):
+nothing else may drive DB-15 pin 5.
+
+## Run (only after the fp_uart image is on the device — HemP's decision)
+```bash
+./fp_uart/host/antsw_host                       # terminal 1, no conda activate needed (rpath to rfnoc3)
+conda activate rfnoc3                           # terminal 2
+python3 fp_uart/grc/antenna_select.py           # GUI: radio buttons none / ant 1..8 + status lines
+python3 fp_uart/host/antsw_cli.py ant 3         # or one command from a shell
+```
+`antsw_host` options: `--addr 192.168.10.2 --pin 3 --baud 9600 --chip-addr 0 --ctl-port 5570
+--meta-port 5571 --state ~/.antsw_state --no-resend`. Exit 2 bad arguments, 3 image without fp_uart
+(readback 24 is not "FPUA") or device problem, 4 ZMQ port in use. It is a UHD process: it cannot
+run next to `rx_channelize_multi` (one owner of the device; that is the later integration).
+Commands: `ping`, `status`, `ant <1..8|none>`, `out <hex>` (raw byte, bench only), each with an
+optional `until=<unix ms>` deadline (the GUI and CLI send one; a command read late is refused).
+Each reply comes after the FPGA reports both frames sent (frames counter +2, not busy, queue 0).
+What the chip latched is NOT read back (no feedback line yet).
+The last selection is saved in the state file and sent again at every start (the chip's outputs
+are unknown after an FPGA load or a power cycle). If the host finds the UART disabled or flagged
+(radio reset) it runs the bring-up again before sending.
+
+## Registers (radio 0 port 0, db_fe space; all free in stock)
 | addr | name | bits |
 |---|---|---|
-| 248 | CTRL | [31] enable, [27:24] gap_bits, [19:0] clks_per_bit (min 16). enable=0 flushes the queue; the entry on the wire completes with its own timing |
-| 249 | RAW | [7:0] one UART byte. **Unsafe while an LV8153 listens** (the chip may take any byte as a frame) |
-| 250 | PAIR | [10:8] LV8153 address A2..A0, [7:0] output byte -> frames `{lo nibble, A, 1}`, `{hi nibble, A, 1}` |
+| 248 | CTRL | [31] enable, [27:24] gap_bits, [19:0] clks_per_bit (min 16). enable=0 flushes the queue |
+| 249 | RAW | [7:0] one UART byte (unsafe while an LV8153 listens) |
+| 250 | PAIR | [10:8] chip address, [7:0] output byte -> the two frames, one queue entry |
 | 251 | CLEAR | any write clears the sticky flags |
-| status | — | [31] overflow, [30] rejected, [29] busy, [28] enable, [27:22] 0, [21:16] queue entries (0-32), [15:0] frames sent (counted at the end of each frame, after its gap) |
+| 252 | PIN | [4] own enable, [3:0] pin 0..11 (12..15 = none). Reset value 0x13 = own Data[3] |
+| RB 24 | status | {"FPUA" 0x46505541, [31] overflow, [30] rejected, [29] busy, [28] enable, [21:16] queue, [15:0] frames} |
+| RB 25 | pin | {"FPUA", 27'd0, own enable, pin} |
 
-`clks_per_bit = round(radio_clk / baud)`: at 200 MHz, 9600 → 20833, 19200 → 10417, 2400 → 83333.
-radio_clk equals the master clock rate (200 or 184.32 MHz): compute it from the real rate.
-Timing and gap are latched when an entry starts; a CTRL write decoded on that very clock applies
-from the next entry. The settings inputs are registered: status shows a write 2 clocks later.
-The queue holds 32 entries (+1 on the wire). There is no readback yet, so the host must pace by
-time: after a burst of up to 32 pairs, wait 32 × 2.08 ms (at 9600) before the next burst.
+`clks_per_bit = round(radio_clk / baud)`, radio_clk = the master clock rate (200 or 184.32 MHz;
+the host reads it): 9600 at 200 MHz -> 20833. Host bring-up: CTRL 0, CTRL enable+cpb, CLEAR,
+PIN 0x10|pin, check RB 25, check RB 24 enable bit. Nothing else; no stock GPIO register is written.
 
-## Wiring (proposed)
-| X310 FP GPIO | SN74LV8153 pin | how it is driven |
-|---|---|---|
-| GPIO 0 | 5 D | the UART (fabric control) |
-| GPIO 1 | 7 RESET | software GPIO (IDLE register) |
-| GND | 10, 11 | — |
+**Pin ownership** (`rtl/fp_uart_x300.v`): `gpio_out = (stock_out & ~own) | (txd & own)`,
+`gpio_ddr = stock_ddr | own`, applied after the stock `fp_gpio_atr`. UHD's init writes zeros to the
+stock FP GPIO registers (all pins inputs); that cannot touch the owned pin. The other 11 pins
+behave exactly as stock. The pin register is not cleared by radio_rst. A pin move takes effect
+2 clocks after the write, even mid-frame, so the writer waits for busy 0 / queue 0 first
+(`antsw_host` does). Readback 20 (stock FP GPIO readback) shows the stock value, not the line,
+for the owned pin.
 
-Plus, as on the bench: VCC1 (pin 1) = **3.3 V** (the X310 pins are LVCMOS33; at VCC1 = 5 V the
-chip may need up to 3.5 V for a 1), OUTSEL (6) = VCC1, OE (8) = GND, A0-A2 (2-4) = your address,
-VCC2 (20) 3-13.2 V. **The DB15 connector pin numbers for GPIO 0/1 and GND must be checked in the
-Ettus X310 manual before wiring** — not verified here.
+## Evidence (offline; Vivado 2018.3 xsim, GNU Radio 3.8.5 in rfnoc3)
+```bash
+bash fp_uart/sim/run_fp_uart_sims.sh            # UART + chip model: unit (all 256 values), system, 11 mutants
+bash fp_uart/host/run_antsw_tests.sh            # host + GUI + the X310 integration replayed in xsim
+```
+- `run_fp_uart_sims.sh`: 8 LV8153 models on one line, literal expected-byte table, scenarios
+  S1-S13; system TB behind the stock `gpio_atr` + `gpio_atr_io`; 11 deliberately broken copies must
+  each FAIL for their own reason. OOC xc7k410t at 200 MHz: 133 LUT, 167 FF, WNS +1.201 ns.
+- `run_antsw_tests.sh` (results in `host/results/<stamp>/SUMMARY.txt`): unit tests (also ASan/
+  UBSan), rejected command lines, ZMQ protocol, state file + resend, emulated radio reset, the real
+  GR 3.8 flowgraph (Qt offscreen) driving the host, GRC-editor safety (nothing is sent until the
+  GUI runs), and **every host register trace replayed through `fp_uart_x300` + the stock
+  `db_control` (after UHD-style zero writes to the FP GPIO registers) + pins + LV8153 model**: the
+  chip shows what the host expected after every selection. Negative controls must FAIL.
+GUI waveforms of the UART: `vivado -mode batch -source fp_uart/create_fp_uart_project.tcl`, open
+`fp_uart/project/fp_uart.xpr`, then `source fp_uart/show_waves.tcl`.
 
-## Host bring-up sequence (simulated in `tb_fp_gpio_system.v`)
-After FPGA load, after any radio reset, and after anything that rewrites the FP GPIO DDR (UHD
-init may), both pins are LOW: the chip's RESET is held low.
-1. CTRL: enable, clks_per_bit (UART idle-high, not yet on the pin)
-2. FP ATR_DISABLE (189) = 0b11 — **required**: without it, while the radio streams the ATR
-   switches pin 1 to the RX register value (0) and resets the chip (test T6 shows it)
-3. FP IDLE (184) = 0b01 (pin 0 high, pin 1 low)
-4. FP DDR (188) = 0b11
-5. FP FABRIC_CTRL (190) = 0b01 (pin 0 now from the UART)
-6. FP IDLE (184) = 0b11 (release the chip's RESET)
-7. send the current output value again (the chip's outputs were cleared by its RESET)
+## Open (HemP: "discuss later")
+- **Before radio_clk runs, D is not driven.** During FPGA configuration the pin floats (the board
+  pulls PUDC_B high: no internal pulls); after configuration the stock PULLDOWN (`x300.xdc:520`)
+  holds it at 0 V until the IOB registers are clocked, and radio_clk (LMK04816 -> MMCM) may only
+  start at the first UHD device open (`x300.v:388`). So after an FPGA load D sits low until
+  `antsw_host` (or any UHD program) opens the device. If the chip was powered with D high (e.g.
+  the X310 is reflashed or power-cycled while the chip stays on), that falling edge is a start bit
+  with a very long ST0; whether the chip discards it (model assumption A3) or counts half a pair
+  is a bench question. A counted half pair shifts every later pair by a nibble, and the resend at
+  start does not re-align it. Options: an external pull-up on D strong enough to beat the
+  internal pulldown (about 2.2 kΩ to the chip's 3.3 V; 10 kΩ is not enough: Kintex-7 pulldown up
+  to ~330 µA, DS182 — check), or a PULLUP instead of PULLDOWN on FrontPanelGpio[3] in the XDC
+  (stock constraint, needs a build) plus a weak external pull-up for the configuration window,
+  or a RESET line, or a feedback line.
+- `--pin N` other than 3: the configuration-window problem above, plus low until the first host
+  start after power-up.
+- No feedback: a selection is confirmed up to the FPGA pin, not at the chip.
+- Model assumptions to check on the bench (`tb/lv8153_model.v`): **A1** frames pair by count (a
+  frame for another address still counts), **A2** a frame with a 0 stop bit is discarded, **A3** a
+  bit time outside 2-24 kbps is discarded, **A5** RESET clears the pairing (doubtful: the datasheet
+  p.4 wires RESET only to the output register), **A6** any idle time inside a pair is accepted.
+  CuteCom (9600, Hex, A0-A2 = GND): A6 = send `51`, wait 5 s, `51` -> Y = 0x55; A1 = `F1 F1`, then
+  `13`, then `01 01` -> Y = 0x00 means foreign frames are ignored, unchanged 0xFF means they count.
 
-**Caveat:** that this sequence also *re-aligns the chip's frame pairing* rests on model assumptions
-A5 + A8 (RESET clears the pairing and stops the receiver). The datasheet's logic diagram (p.4)
-wires RESET only to the output register, so A5 is doubtful. Steps 1-6 are certainly needed; whether
-they are sufficient after a cut frame is decided by bench test 1 below.
-
-## Model assumptions (`tb/lv8153_model.v`) and how to check them on the bench
-Facts from SCLS555: frame format, ST0→ST1 timing, nibble order, address match, Y changes at the
-D7 centre, RESET → Y = L, 2-24 kbps. Assumptions: **A1** frames pair by count (a frame for another
-address still counts), **A2** a frame with a 0 stop bit is discarded, **A3** a bit time outside
-2-24 kbps is discarded, **A4** SOUT pulses on every accepted pair, **A5** RESET clears the pairing
-(doubtful), **A6** any idle time between the two frames of a pair is accepted, **A7** the two frames
-may use different rates (no longer used: the design keeps one rate per pair), **A8** the receiver
-is stopped while RESET is low. No timeout is modelled.
-Bench tests with the CP2102 + CuteCom (9600, Hex mode, A0-A2 = GND, push-pull):
-1. **A5:** send `F1 F1` (all high), then the lone byte `11`, then pulse RESET low/high, then `21 01`.
-   Y = 0x02 (only Y1) → A5 holds. Y = 0x21 (Y0 and Y5) → RESET does NOT clear the pairing.
-2. **A6 / no timeout:** send `51`, wait 5 s, send `51` (two separate sends). Y = 0x55 → a long gap
-   inside a pair is accepted.
-3. **A1:** send `F1 F1`, then the lone byte `13` (a frame for address 1), then `01 01`.
-   Y = 0x00 → foreign frames are ignored. Y unchanged (0xFF) → they count (`01` was paired with
-   `13` and dropped for the address mismatch). Then send `01` once more: Y = 0x00 → that mismatch
-   completed the pair (what the model assumes); Y still 0xFF → it did not. Pulse RESET afterwards.
-
-## Integration (NOT done — needs HemP's decision, a CONSTRAINTS exception, a build)
-- Instantiate for radio 0 only (x300_db_fe_core is generated 4 times, `x300_core.v:740`); connect
-  `txd` to `fp_gpio_fab[0]` (today unconnected, `x300_core.v:749`), tie [31:1] to 0. The UART must
-  share `radio_rst` with `gpio_atr` (as simulated).
-- Free db_fe addresses: 161-167, 171-175, 182-183, 191, 199-223, 229-231, 238-255.
-- A status readback needs a mux next to `db_control` (unknown RB returns 0BADC0DE) keeping
-  `rb_stb = spi_readback_stb_hold`.
-- Stock Ettus files would be edited (x300_core / x300_db_fe_core): needs a new exception (E5 was
-  one parameter). A change there forces full re-synthesis (build 2 was incremental).
-- **The Xilinx licence expires 2026-10-18.** After that no 410T build is possible.
+## Image and the later merge with the channelizers
+- Built by `uhd_image_builder.py ddc duc -d x310 -t X310_RFNOC_HG` on `fpga-uhd-3.15` with
+  exceptions E5 and E8 (CONSTRAINTS.md). fp_uart sits in `x300_core.v`, outside the RFNoC block
+  list, so any image built from this tree carries it — including a future one with the four
+  channelizers. Merging the host side: `host/antsw.hpp` is pure C++ (no UHD, no ZMQ) so
+  `rx_channelize_multi` can include it and accept `ant` on its own control port.
+- For the merge: readback is `user_reg_read64` = a write then a read on radio port 0, not atomic;
+  serialise it with any other port-0 readback in the same process, and keep no command time set
+  on port 0 (the radio's settings bus is timed: a pending command time delays the UART writes).
+- **The Xilinx licence expires 2026-10-18.** A combined image (v4.5 channelizers + fp_uart) has to
+  be built before then or not at all on this machine.

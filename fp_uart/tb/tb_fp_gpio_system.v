@@ -5,12 +5,17 @@
 //   setting_reg; plus PULLDOWN on every pin (x300.xdc:520).
 // The recovery steps (T8-T11) are valid ONLY IF lv8153 model assumption A5 holds (RESET clears
 // the chip's frame pairing) -- to be confirmed on the real chip.
-// Wiring under test (proposed): UART txd -> fp_gpio_fab[0] (pin 0 = LV8153 D),
-//   pin 1 = LV8153 RESET (software GPIO). The point: show in waveforms what the chip sees after
+// Wiring under test (HemP 2026-10-07): UART txd -> fp_gpio_fab[TX_BIT = 1] = FP GPIO Data[1] =
+//   DB-15 pin 3 -> LV8153 D; FP GPIO Data[RST_BIT = 3] = DB-15 pin 5 -> LV8153 RESET (software
+//   GPIO); DB-15 pins 14/15 = 0 V (Ettus X3x0 manual). The point: show in waveforms what the chip sees after
 //   FPGA/radio reset, after a UHD-style DDR write, and while the radio streams (ATR), and prove
 //   the documented host bring-up sequence recovers every time.
 `timescale 1ns/1ps
-module tb_fp_gpio_system;
+module tb_fp_gpio_system #(
+    parameter TX_BIT  = 1,                    // FP GPIO Data[1], DB-15 pin 3
+    parameter RST_BIT = 3                     // FP GPIO Data[3], DB-15 pin 5
+);
+localparam [31:0] M_TX = 32'd1 << TX_BIT, M_RST = 32'd1 << RST_BIT, M_BOTH = M_TX | M_RST;
 
 localparam [7:0] SR_FP = 8'd184;              // db_control SR_FP_GPIO = SR_BASE 160 + 24
 localparam [7:0] FP_IDLE = SR_FP + 0, FP_RX = SR_FP + 1, FP_DDR = SR_FP + 4,
@@ -39,7 +44,7 @@ gpio_atr #(.BASE(SR_FP), .WIDTH(32), .FAB_CTRL_EN(1), .DEFAULT_DDR(32'hFFFF_FFFF
     .set_stb(set_stb), .set_addr(set_addr), .set_data(set_data),
     .rx(run_rx), .tx(run_tx),
     .gpio_in(fp_in), .gpio_out(fp_out), .gpio_ddr(fp_ddr),
-    .gpio_out_fab({31'd0, txd}), .gpio_sw_rb());
+    .gpio_out_fab({31'd0, txd} << TX_BIT), .gpio_sw_rb());
 
 gpio_atr_io #(.WIDTH(12)) fp_io (
     .clk(clk), .gpio_ddr(fp_ddr[11:0]), .gpio_out(fp_out[11:0]), .gpio_in(fp_in[11:0]), .gpio_pins(pins));
@@ -51,10 +56,15 @@ generate for (gi = 0; gi < 12; gi = gi + 1) begin : g_pd
 end endgenerate
 
 wire [7:0] y;
-lv8153_model #(.ADDR(3'd0)) chip (.d(pins[0]), .resetn(pins[1]), .y(y), .sout());
+lv8153_model #(.ADDR(3'd0)) chip (.d(pins[TX_BIT]), .resetn(pins[RST_BIT]), .y(y), .sout());
+wire [1:0] pr = {pins[RST_BIT], pins[TX_BIT]};   // {chip RESET, chip D} as checked below
 
 // ------------------------------------------------------------------ helpers
 integer errors = 0;
+// the other 10 pins must stay low (pulled down / never driven) through the whole run
+always @(pins) if (radio_rst === 1'b0 && (pins & ~M_BOTH[11:0]) !== 12'd0) begin
+    $display("[%0t] ERROR: a pin other than %0d/%0d moved: %b", $time, TX_BIT, RST_BIT, pins); errors = errors + 1;
+end
 reg [7:0] exph [0:255];
 integer   exph_n = 0;
 reg [7:0] yexp = 8'h00;
@@ -65,8 +75,8 @@ task sr; input [7:0] ad; input [31:0] dt; begin
 end endtask
 
 task check; input [8*48-1:0] tag; input [1:0] pin_exp; integer j; begin
-    if (pins[1:0] !== pin_exp) begin
-        $display("[%0t] ERROR: %0s: pins[1:0] = %b, expected %b", $time, tag, pins[1:0], pin_exp); errors = errors + 1;
+    if (pr !== pin_exp) begin
+        $display("[%0t] ERROR: %0s: {RESET,D} = %b, expected %b", $time, tag, pr, pin_exp); errors = errors + 1;
     end
     if (y !== yexp) begin
         $display("[%0t] ERROR: %0s: Y = %02h, expected %02h", $time, tag, y, yexp); errors = errors + 1;
@@ -78,19 +88,19 @@ task check; input [8*48-1:0] tag; input [1:0] pin_exp; integer j; begin
         if (chip.hist[j] !== exph[j]) begin
             $display("[%0t] ERROR: %0s: value #%0d is %02h, expected %02h", $time, tag, j, chip.hist[j], exph[j]); errors = errors + 1;
         end
-    $display("[%0t]   %0s: pins[1:0]=%b Y=%02h latched=%0d frames=%0d ferr=%0d rate_err=%0d", $time, tag,
-             pins[1:0], y, chip.n_lat, chip.n_frames, chip.n_ferr, chip.n_rate);
+    $display("[%0t]   %0s: {RESET,D}=%b Y=%02h latched=%0d frames=%0d ferr=%0d rate_err=%0d", $time, tag,
+             pr, y, chip.n_lat, chip.n_frames, chip.n_ferr, chip.n_rate);
 end endtask
 
 // The documented host bring-up sequence (every time the radio was reset or UHD touched the GPIO).
 task bringup; begin
     sr(U_CTRL, {1'b1, 11'd0, CPB[19:0]});    // 1 UART on, 9600 (line idle-high, not yet on the pin)
-    sr(FP_ATR_DIS, 32'h3);                    // 2 pins 0,1 ignore the radio's RX/TX state (ATR)
-    sr(FP_IDLE, 32'h1);                       // 3 pin 0 high, pin 1 (chip RESET) low
-    sr(FP_DDR, 32'h3);                        // 4 pins 0,1 outputs
-    sr(FP_FAB, 32'h1);                        // 5 pin 0 driven by the UART (idle high)
+    sr(FP_ATR_DIS, M_BOTH);                   // 2 the two pins ignore the radio's RX/TX state (ATR)
+    sr(FP_IDLE, M_TX);                        // 3 D pin high, RESET pin low
+    sr(FP_DDR, M_BOTH);                       // 4 both pins outputs
+    sr(FP_FAB, M_TX);                         // 5 D pin driven by the UART (idle high)
     repeat (100) @(posedge clk);
-    sr(FP_IDLE, 32'h3);                       // 6 release the chip's RESET
+    sr(FP_IDLE, M_BOTH);                      // 6 release the chip's RESET
     repeat (2000) @(posedge clk);
 end endtask
 
@@ -102,7 +112,7 @@ end endtask
 task wait_pair; begin repeat (21 * CPB) @(posedge clk); end endtask
 
 initial begin
-    $display("tb_fp_gpio_system: fp_uart_tx -> stock gpio_atr/gpio_atr_io -> pins (pulldown) -> LV8153 model");
+    $display("tb_fp_gpio_system: fp_uart_tx -> stock gpio_atr/gpio_atr_io -> pins (pulldown) -> LV8153 model, D = FP GPIO %0d, RESET = FP GPIO %0d", TX_BIT, RST_BIT);
     repeat (20) @(posedge clk);
     radio_rst = 1'b0;
     repeat (1000) @(posedge clk);

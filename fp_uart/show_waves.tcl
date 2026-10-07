@@ -31,9 +31,9 @@ add_wave -radix bin $T/fp_gpio_atr/ddr_reg
 add_wave -radix bin $T/fp_gpio_atr/atr_disable
 add_wave -radix bin $T/fp_gpio_atr/fabric_ctrl
 
-add_wave_divider "FRONT-PANEL PINS (pin0 = LV8153 D, pin1 = LV8153 RESET)"
-add_wave {{/tb_fp_gpio_system/pins[0]}}
+add_wave_divider "FRONT-PANEL PINS (Data[1] = DB-15 pin 3 = LV8153 D, Data[3] = DB-15 pin 5 = LV8153 RESET)"
 add_wave {{/tb_fp_gpio_system/pins[1]}}
+add_wave {{/tb_fp_gpio_system/pins[3]}}
 
 add_wave_divider "SN74LV8153 model"
 add_wave -radix hex $T/chip/y

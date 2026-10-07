@@ -22,10 +22,22 @@ index 6890cab..163fbd2 100644
 +OOT_DIR = $(BASE_DIR)/../../../theseus-cores-master/theseus-cores-master/fpga-rfnoc/m2_channelizer
 +include $(OOT_DIR)/Makefile.inc
 diff --git a/usrp3/top/x300/Makefile.x300.inc b/usrp3/top/x300/Makefile.x300.inc
-index e1f5122..117179e 100644
+index e1f5122..81c13fb 100644
 --- a/usrp3/top/x300/Makefile.x300.inc
 +++ b/usrp3/top/x300/Makefile.x300.inc
-@@ -91,7 +91,7 @@ $(ZPU_CORE_SRCS) $(WISHBONE_SRCS) \
+@@ -83,7 +83,10 @@ else
+ DRAM_SRCS =
+ endif
+ 
+-DESIGN_SRCS = $(abspath $(TOP_SRCS)) $(FIFO_SRCS) \
++# fp_uart (HemP / Avgardesystems, local, 2026-10-07): front-panel GPIO UART for the SN74LV8153
++FP_UART_SRCS = /home/avgarde/MyAV/fp_uart/rtl/fp_uart_tx.v /home/avgarde/MyAV/fp_uart/rtl/fp_uart_x300.v
++
++DESIGN_SRCS = $(abspath $(TOP_SRCS)) $(FP_UART_SRCS) $(FIFO_SRCS) \
+ $(CONTROL_LIB_SRCS) $(SDR_LIB_SRCS) $(SERDES_SRCS) \
+ $(SIMPLE_GEMAC_SRCS) $(TIMING_SRCS) $(COREGEN_DSP_SRCS) \
+ $(VRT_SRCS) $(UDP_SRCS) $(COREGEN_SRCS) $(EXTRAM_SRCS) \
+@@ -91,7 +94,7 @@ $(ZPU_CORE_SRCS) $(WISHBONE_SRCS) \
  $(SFP_SERDES_SRCS) $(IOPORT2_SRCS) $(COREGEN_CHIPSCOPE_SRCS) \
  $(PACKET_PROC_SRCS) $(VITA_SRCS) $(DSP_SRCS) $(DRAM_SRCS) \
  $(AXI_SRCS) $(RADIO_SRCS) $(CAP_GEN_GENERIC_SRCS) $(IP_XCI_SRCS) $(BD_SRCS) \
@@ -197,6 +209,54 @@ index 176dad4..c7834d6 100644
 +  .o_tdata(ce_i_tdata[7]), .o_tlast(ce_i_tlast[7]), .o_tvalid(ce_i_tvalid[7]), .o_tready(ce_i_tready[7]),
 +  .debug(ce_debug[7])
 +);
+diff --git a/usrp3/top/x300/x300_core.v b/usrp3/top/x300/x300_core.v
+index 9bbd518..0695b2b 100644
+--- a/usrp3/top/x300/x300_core.v
++++ b/usrp3/top/x300/x300_core.v
+@@ -666,6 +666,23 @@ module x300_core #(
+    wire [7:0]  db_fe_rb_addr[0:3];
+    wire [64:0] db_fe_rb_data[0:3];
+ 
++   // ---- fp_uart (HemP / Avgardesystems, local, 2026-10-07): UART for the SN74LV8153 antenna
++   // switch on the front-panel GPIO. Radio 0 channel 0 settings bus: UART registers 248..251, pin
++   // register 252 (default: own Data[3] = DB-15 pin 5); readback 24 = {"FPUA", status}, 25 = pin.
++   // The owned pin is forced to an output driven by the UART AFTER the stock fp_gpio_atr, so UHD's
++   // GPIO writes cannot touch it (once radio_clk runs; see fp_uart_x300.v); the other 11 pins pass
++   // through unchanged. Source: /home/avgarde/MyAV/fp_uart/rtl/. The wrapper is simulated next to
++   // the stock db_control in fp_uart/tb/tb_fp_uart_x300.v; THIS wiring is checked in the routed
++   // netlist by fp_uart/build/post_build_antsw.sh.
++   wire [31:0] fp_uart_gpio_out, fp_uart_gpio_ddr;
++   wire [63:0] db_fe_rb_data0_fpuart;
++   fp_uart_x300 #(.SR_BASE(8'd248), .SR_PIN(8'd252), .RB_ADDR(8'd24), .DEFAULT_PIN(4'd3), .DEFAULT_OWN(1)) fp_uart_x300_i (
++      .clk(radio_clk), .rst(radio_rst),
++      .set_stb(db_fe_set_stb[0]), .set_addr(db_fe_set_addr[0]), .set_data(db_fe_set_data[0]),
++      .rb_addr(db_fe_rb_addr[0]), .rb_data_in(db_fe_rb_data[0][63:0]), .rb_data_out(db_fe_rb_data0_fpuart),
++      .gpio_out_in(fp_gpio_r_out[0]), .gpio_ddr_in(fp_gpio_r_ddr[0]),
++      .gpio_out(fp_uart_gpio_out), .gpio_ddr(fp_uart_gpio_ddr));
++
+    wire [NUM_RADIO_CORES-1:0] sync_out;
+ 
+    //------------------------------------
+@@ -695,7 +712,7 @@ module x300_core #(
+       .db_fe_set_data({db_fe_set_data[1],db_fe_set_data[0]}),
+       .db_fe_rb_stb({db_fe_rb_stb[1],db_fe_rb_stb[0]}),
+       .db_fe_rb_addr({db_fe_rb_addr[1],db_fe_rb_addr[0]}),
+-      .db_fe_rb_data({db_fe_rb_data[1],db_fe_rb_data[0]}),
++      .db_fe_rb_data({db_fe_rb_data[1],db_fe_rb_data[0][64],db_fe_rb_data0_fpuart}),   // fp_uart: same 130-bit layout as stock
+       //Debug
+       .debug()
+    );
+@@ -780,8 +797,8 @@ module x300_core #(
+    //Front-panel board GPIO
+    assign {fp_gpio_r_in[1], fp_gpio_r_in[0]} = {32'b0, fp_gpio_in};
+    assign {fp_gpio_r_in[3], fp_gpio_r_in[2]} = {32'b0, 32'b0};
+-   assign fp_gpio_out = fp_gpio_r_out[0];  //fp_gpio_r_out[1,2,3] unused
+-   assign fp_gpio_ddr = fp_gpio_r_ddr[0];  //fp_gpio_ddr[1,2,3] unused
++   assign fp_gpio_out = fp_uart_gpio_out;  //fp_uart: fp_gpio_r_out[0] + the UART's own pin; [1,2,3] unused
++   assign fp_gpio_ddr = fp_uart_gpio_ddr;  //fp_uart: fp_gpio_r_ddr[0] | the UART's own pin; [1,2,3] unused
+ 
+    //SPI
+    assign {sen0, sclk0, mosi0} = {sen[0], sclk[0], mosi[0]};   //*[1] unused
 diff --git a/usrp3/top/x300/x300_pcie_int.v b/usrp3/top/x300/x300_pcie_int.v
 index 1768cbe..ccaee11 100644
 --- a/usrp3/top/x300/x300_pcie_int.v
