@@ -24,7 +24,7 @@ int main()
     // address in bits 1..3 (README address table: all-high byte F1/F3/F5/.../FF)
     const uint8_t allhi[8] = {0xF1, 0xF3, 0xF5, 0xF7, 0xF9, 0xFB, 0xFD, 0xFF};
     for (int a = 0; a < 8; ++a) CHECK(frame1(a, 0xFF) == allhi[a] && frame2(a, 0xFF) == allhi[a], "address %d", a);
-    // ---- antenna map (HemP 2026-10-07): Y0 = ant 1 ... Y7 = ant 8, none = 0
+    // ---- antenna map (HemP): Y0 = ant 1, Y1 = ant 2, ... Y7 = ant 8, none = 0
     const uint8_t amap[9] = {0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80};
     for (int a = 0; a <= 8; ++a) CHECK(ant_byte(a) == amap[a], "ant_byte(%d) = %02x", a, ant_byte(a));
     CHECK(ant_byte(9) == 0 && ant_byte(-1) == 0, "out-of-range antennas map to none");
@@ -36,26 +36,23 @@ int main()
           clks_per_bit(200e6, 19200) == 10417 && clks_per_bit(200e6, 2400) == 83333, "clks_per_bit");
     CHECK(clks_per_bit(1e3, 9600) == 16, "clks_per_bit floor 16");
     CHECK(queue(0x00150000u) == 0x15 && queue(0xFFFFFFFFu) == 0x3F, "queue field");
-    CHECK(pin_word(3) == 0x13 && pin_word(1) == 0x11 && pin_word(11) == 0x1B, "pin_word");
     CHECK(parse_cmd("ant 3 until=99999999999999999999999").t == Cmd::BAD, "until= overflow is rejected");
+    CHECK(DATA_PIN == 1, "data on Data[1] = DB-15 pin 3");
     // ---- parser
-    struct { const char* in; Cmd::Type t; int ant; int val; } ok[] = {
-        {"ping", Cmd::PING, 0, 0}, {"status", Cmd::STATUS, 0, 0}, {"ant 1", Cmd::ANT, 1, 0},
-        {"ant 8", Cmd::ANT, 8, 0}, {"ant none", Cmd::ANT, 0, 0}, {"ant 0", Cmd::ANT, 0, 0},
-        {"out a5", Cmd::OUT, 0, 0xA5}, {"out 0", Cmd::OUT, 0, 0}, {"out FF", Cmd::OUT, 0, 0xFF},
-        {"ant 3 until=1790000000000", Cmd::ANT, 3, 0}};
+    struct { const char* in; Cmd::Type t; int ant; } ok[] = {
+        {"ping", Cmd::PING, 0}, {"status", Cmd::STATUS, 0}, {"ant 1", Cmd::ANT, 1},
+        {"ant 8", Cmd::ANT, 8}, {"ant none", Cmd::ANT, 0}, {"ant 0", Cmd::ANT, 0},
+        {"ant 3 until=1790000000000", Cmd::ANT, 3}};
     for (auto& t : ok) {
         const Cmd c = parse_cmd(t.in);
-        CHECK(c.t == t.t && c.ant == t.ant && c.val == t.val, "parse '%s' -> type %d ant %d val %d err '%s'",
-              t.in, int(c.t), c.ant, c.val, c.err.c_str());
+        CHECK(c.t == t.t && c.ant == t.ant, "parse '%s' -> type %d ant %d err '%s'", t.in, int(c.t), c.ant, c.err.c_str());
     }
     CHECK(parse_cmd("ant 3 until=1790000000000").until_ms == 1790000000000LL, "until value");
-    const char* bad[] = {"", "ant", "ant 9", "ant 10", "ant -1", "ant x", "ant 3x", "out", "out 1ff", "out zz",
-                         "out -1", "foo", "ant 3 extra", "ant 3 until=", "ant 3 until=0", "ant 3 until=12x",
+    const char* bad[] = {"", "ant", "ant 9", "ant 10", "ant -1", "ant x", "ant 3x", "out a5", "pin 3", "reset",
+                         "foo", "ant 3 extra", "ant 3 until=", "ant 3 until=0", "ant 3 until=12x",
                          "ant 3 until=5 more", "ping until=-4", "thr 0 9", "bw 0 200e3"};
     for (auto b : bad) CHECK(parse_cmd(b).t == Cmd::BAD, "'%s' must be rejected", b);
     CHECK(parse_cmd("ant until=1790000000000").err.find("missing") != std::string::npos, "ant + deadline only: 'missing'");
-    CHECK(parse_cmd("out until=1790000000000").err.find("missing") != std::string::npos, "out + deadline only: 'missing'");
     std::printf("test_antsw: %d checks, %d failed -> %s\n", checks, fails, fails ? "FAIL" : "PASS");
     return fails ? 1 : 0;
 }

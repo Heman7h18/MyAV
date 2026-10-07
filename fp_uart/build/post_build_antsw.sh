@@ -2,8 +2,8 @@
 # post_build_antsw.sh -- after build_antsw_image.sh: verify, archive, restore. Never flashes.
 #  1 timing report fresh + "All user specified timing constraints are met"
 #  2 fp_uart_x300_i present in the post-route utilisation, and the ROUTED NETLIST wiring
-#    (check_netlist.tcl: txd -> pin 3 IOB -> FrontPanelGpio[3], own -> ddr, INIT = pin 3 owned,
-#    status -> radio 0 readback only)
+#    (check_netlist.tcl: txd -> Data[1] IOB -> FrontPanelGpio[1] = DB-15 pin 3, Data[1] a fixed
+#    output, status -> radio 0 readback only)
 #  3 build/usrp_x310_fpga_RFNOC_HG.bin fresh, raw bitstream (ffffffff, not the .bit header), size
 #  4 archive: bitstream_archive/usrp_x310_antsw_fpuart_<date>.bin (+ .md5) and the reports
 #  5 restore Makefile.OOT.inc + rfnoc_ce_auto_inst_x310.v (rewritten by the builder) from
@@ -49,7 +49,7 @@ fi
 for f in Makefile.OOT.inc rfnoc_ce_auto_inst_x310.v; do
     cp -p $X/$f $LOG/$f.as_built
     cp -p $BK/$f $X/$f
-    [ "$(md5sum < $X/$f | cut -c1-32)" = "$(grep " $f\$" $BK/MD5SUMS | cut -c1-32)" ]; ok "restored $f (v4.5 channelizer build state)" $?
+    [ "$(md5sum < $X/$f | cut -c1-32)" = "$(grep " $f\$" $BK/MD5SUMS | cut -c1-32)" ]; ok "restored $f (the channelizer block list; E5 + E8 -- fp_uart on Data[1] -- stay in the tree)" $?
 done
 say "== RESULT: $([ $bad -eq 0 ] && echo 'IMAGE VERIFIED -- NOT FLASHED (HemP decides)' || echo 'FAILED -- do not flash')"
 exit $bad

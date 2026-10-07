@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-07 (fp_uart: LV8153 over X310 FP GPIO, simulation only; v4.5 image validated on HW 2026-10-02 rate test PASS), by Claude Code.
+Last updated: 2026-10-08 (antenna switch made MINIMAL per HemP: serial data on DB-15 pin 3 only, no reset paths; offline-verified; image build next, NOT flashed; v4.5 image validated on HW 2026-10-02 rate test PASS), by Claude Code.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -38,22 +38,27 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 **Report (read first): `reports/v45b2_20260930/report.html`.** Build record:
 `optimization_scripts/v4_gating/v45_work_20260926/build2_20260929/build_record/SUMMARY.txt`.
 
-### 2026-10-07 -- NEW side track: SN74LV8153 serial-to-parallel driven from the X310 front-panel GPIO (SIMULATION ONLY)
-- Bench first (2026-10-06): CP2102 + CuteCom 9600 8N1 drives the LV8153 correctly; byte pair =
-  `(lo<<4)|(A<<1)|1`, `(hi<<4)|(A<<1)|1`. Fault found on the board: OUTSEL (pin 6) unconnected.
-- `fp_uart/` (outside the FPGA build tree): `rtl/fp_uart_tx.v` UART on radio_clk with an LV8153 PAIR
-  register (one queue entry = both frames, one bit timing: a pair can never be split). Plan: txd ->
-  `fp_gpio_fab[0]` of radio 0's stock fp_gpio_atr (FAB_CTRL_EN=1, today unconnected `x300_core.v:749`),
-  chip RESET on FP GPIO 1. **Not integrated, not built.**
-- Evidence `fp_uart/sim/results/20261007_143205/`: unit TB (8 chip models on one line, exact monitor,
-  literal expected table, 256 values) PASS; system TB with STOCK gpio_atr/gpio_atr_io + pulldowns PASS;
-  11 mutants all FAIL for their own reason. OOC xc7k410t @200 MHz WNS +1.201 ns, 133 LUT / 167 FF.
-  3 doubt cycles (cross-model skipped): pair-split on flush and on CTRL=0 (both fixed), RESET-on-GPIO
-  bring-up, ATR hazard (pins follow RX register while streaming -> ATR_DISABLE required).
-- OPEN: (a) model assumption A5 (chip RESET clears its frame pairing) is doubtful from the datasheet's
-  p.4 diagram -> 3 CuteCom bench tests in `fp_uart/README.md`; (b) DB15 pin numbers unverified;
-  (c) integration edits stock Ettus RTL -> needs a CONSTRAINTS exception + a full (not incremental)
-  build; **licence expires 2026-10-18**. Vivado GUI project `fp_uart/project/fp_uart.xpr`.
+### 2026-10-08 -- antenna switch, MINIMAL: GNU Radio 3.8 -> X310 front-panel DB-15 pin 3 -> SN74LV8153 (offline-verified; image NOT flashed)
+- **HemP's spec (2026-10-08, after I over-built it):** ONE front-panel line, **DB-15 pin 3 = Data[1]**, carries the
+  serial data; pin 1 = +3.3 V clamp (no load), pin 2 and all others stock, pins 14/15 GND; LV8153 RESET soldered high.
+  **No reset paths, no run-time pin choice, nothing else on the GPIO.** Live antenna choice from GNU Radio stays.
+  Map **Y0 = ant 1, Y1 = ant 2 ... Y7 = ant 8** (byte = 1 << (n-1)), none = 0x00.
+- **My mistakes, now removed:** I drove Data[3] (DB-15 pin 5) after misreading "pin 3 (d1)", and added a pin register
+  (SR 252 / RB 25 / `--pin`), radio-reset recovery, a state file + resend, a raw `out` command and an events port.
+- **Chain:** `fp_uart/grc/antenna_select.py` -> ZMQ REQ :5570 -> `fp_uart/host/antsw_host` (UHD 3.15, owns the USRP;
+  writes only CTRL 248, PAIR 250, CLEAR 251; reads RB 24) -> `fp_uart_x300` (TX_PIN 1) in `x300_core.v` -> chip.
+  README `fp_uart/README.md`. CONSTRAINTS **E8** + antenna-switch rows rewritten 2026-10-08.
+- **Evidence:** `fp_uart/host/run_antsw_tests.sh` -> `host/results/20261008_000513/` (see its SUMMARY); UART core suite
+  `fp_uart/sim/results/20261007_143205` (core unchanged). Fresh-context review of the minimal design: no RTL blocker;
+  should-fix items (stronger routed-netlist check, host enable check, clearer GUI status "antenna 3 -> Y2 high") folded in.
+- **Power cut 2026-10-07 ~22:20** killed the first image build in implementation (no output). Builder-rewritten
+  `Makefile.OOT.inc` / `rfnoc_ce_auto_inst_x310.v` restored from `ettus_pre_fpuart_backup_20261007/` (md5 OK); dead
+  build dir kept as `build-X310_RFNOC_HG.antsw_powercut_20261007_INVALID`. git intact (fsck clean).
+- **Build:** `bash fp_uart/build/build_antsw_image.sh` (ddc duc + fp_uart, no channelizer), then
+  `bash fp_uart/build/post_build_antsw.sh` (timing, routed-netlist wiring check `check_netlist.tcl`, archive the .bin,
+  restore the two builder-rewritten files; E8 itself stays in the tree).
+- **NEXT:** image -> HemP's flash decision (replaces v4.5!) -> bench: `antsw_host` + GUI, every `ant n` = exactly Y(n-1).
+  Known, HemP "later": the pad is undriven until radio_clk runs after an FPGA load.
 
 ### 2026-10-01 evening -- stage 3: validation GRC `chan16_v45_validate` (HemP on autopilot), offline-verified
 - **Open:** terminal 1 (no env needed, the binary is linked to rfnoc3): `./rx_channelize_multi_v4 --v4 --ant 0,2 --secs 0`;

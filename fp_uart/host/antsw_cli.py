@@ -3,7 +3,7 @@
 #   python3 fp_uart/host/antsw_cli.py ant 3        (antenna 3 = Y2)
 #   python3 fp_uart/host/antsw_cli.py ant none
 #   python3 fp_uart/host/antsw_cli.py status
-#   python3 fp_uart/host/antsw_cli.py --addr tcp://127.0.0.1:5570 out a5
+#   python3 fp_uart/host/antsw_cli.py --addr tcp://127.0.0.1:5570 ant 8
 # Local work, never published.
 import sys
 import time
@@ -16,7 +16,7 @@ def main(argv):
     if len(argv) >= 2 and argv[0] == "--addr":
         addr, argv = argv[1], argv[2:]
     if not argv:
-        print(__doc__ or "usage: antsw_cli.py [--addr ADDR] ping|status|ant <1..8|none>|out <hex>")
+        print(__doc__ or "usage: antsw_cli.py [--addr ADDR] ping|status|ant <1..8|none>")
         return 2
     s = zmq.Context.instance().socket(zmq.REQ)
     for o, v in ((zmq.LINGER, 0), (zmq.RCVTIMEO, 3000), (zmq.SNDTIMEO, 3000), (zmq.IMMEDIATE, 1)):

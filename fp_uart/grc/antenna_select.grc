@@ -155,8 +155,14 @@ blocks:
                   elif rep.startswith("OK "):
                       f = dict(kv.split("=", 1) for kv in rep[3:].split() if "=" in kv)
                       a = f.get("ant", "?")
-                      self._status = "antenna %s (Y=%s) | DB-15 pin %s | %s baud | frames %s%s" % (
-                          a, f.get("byte", "?"), f.get("db15", "?"), f.get("baud", "?"), f.get("frames", "?"),
+                      if a.isdigit():                  # antenna n = chip output Y(n-1)
+                          sel = "antenna %s -> Y%d high (byte %s)" % (a, int(a) - 1, f.get("byte", "?"))
+                      elif a == "none":
+                          sel = "none -> all outputs low (byte 00)"
+                      else:
+                          sel = "antenna unknown (nothing sent since antsw_host started)"
+                      self._status = "%s | DB-15 pin %s | %s baud | frames %s%s" % (
+                          sel, f.get("db15", "?"), f.get("baud", "?"), f.get("frames", "?"),
                           "" if f.get("flags", "--") == "--" else " | UART FLAGS " + f.get("flags"))
                   else:
                       self._status = rep
