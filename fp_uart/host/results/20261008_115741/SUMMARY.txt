@@ -1,0 +1,51 @@
+antsw offline tests, 2026-10-08 11:57:41, tree 9e03551
+  md5 fff7626f  antsw.hpp
+  md5 c38d456a  antsw_host.cpp
+  md5 ebd059f4  antsw_client.py
+  md5 0c16df71  fp_uart_tx.v
+  md5 93448850  fp_uart_x300.v
+  md5 b5ccba81  tb_fp_uart_x300.v
+  md5 ff659d55  fp_uart_x300_mut.v
+  md5 2f0b588e  lv8153_model.v
+  md5 9f9333ff  x300_core.v
+== A  build + unit tests
+  PASS  build antsw_host
+  PASS  unit: test_antsw: 884 checks, 0 failed -> PASS
+  PASS  unit under ASan/UBSan: test_antsw: 884 checks, 0 failed -> PASS
+== B  command line (only lines rejected BEFORE any device open) + port clash
+  PASS  rejected: --baud 115200 -> --baud must be 2000..24000 (SN74LV8153 range)
+  PASS  rejected: --baud 1999 -> --baud must be 2000..24000 (SN74LV8153 range)
+  PASS  rejected: --chip-addr 8 -> --chip-addr must be 0..7
+  PASS  rejected: --ctl-port 80 -> --ctl-port must be 1024..65535
+  PASS  rejected: --frobnicate -> unknown option --frobnicate
+  PASS  rejected: --baud -> --baud needs a value
+  PASS  rejected: --pin 3 -> unknown option --pin
+  PASS  rejected: --state /tmp/x -> unknown option --state
+  PASS  rejected: --no-resend -> unknown option --no-resend
+  PASS  rejected: --meta-port 5571 -> unknown option --meta-port
+  PASS  rejected: --sim-reset-after 2 -> unknown option --sim-reset-after
+  PASS  second host on a busy port -> exit 4
+== C  protocol / deadlines / literal trace / one data pin everywhere
+  PASS  protocol: PASS
+  PASS  data pin Data[1] = DB-15 pin 3 in x300_core.v, the TB and the host; no pin register left
+== D  GNU Radio 3.8 flowgraph
+  PASS  generate + grcc 3.8 compile
+  PASS  committed antenna_select.grc == freshly generated
+  PASS  committed antenna_select.py == freshly generated
+  PASS  committed antsw.py == freshly generated
+  PASS  grc: PASS
+  PASS  editor: PASS
+   harness self-check (must FAIL): a python test that crashes is not a PASS
+  PASS  crashing test mode reports exit 3
+== E  xsim: host traces through fp_uart_x300 + stock db_control + pins + LV8153 model
+  PASS  compile (stock db_control, gpio_atr, gpio_atr_io, setting_reg, simple_spi_core)
+  PASS  proto: X300 VERDICT: PASS as required (35 selections; )
+  PASS  grc: X300 VERDICT: PASS as required (65 selections; )
+   negative controls (must FAIL)
+  PASS  neg_pair_byte_changed: X300 VERDICT: FAIL as required (35 selections; [3098148000] ERROR: X #1: chip Y = 08 (latched 1 new values), expected 04)
+  PASS  neg_chip_on_wrong_pin: X300 VERDICT: FAIL as required (35 selections; [98000] ERROR: a pin other than 3 went high: 000000000010)
+  PASS  neg_uart_not_enabled: X300 VERDICT: FAIL as required (35 selections; [1013978000] ERROR: X #1: chip Y = 00 (latched 0 new values), expected 04)
+  PASS  neg_wrong_expectation: X300 VERDICT: FAIL as required (35 selections; [7268508000] ERROR: X #3: chip Y = 80 (latched 1 new values), expected 40)
+  PASS  neg_rtl_all_pins_outputs: X300 VERDICT: FAIL as required (35 selections; [10153000] ERROR: pin path differs from stock+UART: out 00000fff (stock 00000fff)
+  PASS  neg_rtl_stock_outputs_lost: X300 VERDICT: FAIL as required (35 selections; [10118000] ERROR: pin path differs from stock+UART: out 00000002 (stock 00000fff)
+== RESULT: ALL EXPECTATIONS MET
