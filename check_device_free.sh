@@ -22,8 +22,8 @@ done
 # them bound long after its UHD claim has expired, which is why a new run can
 # open the device and then fail at zmq_bind.
 # 5550-5559 data (v3 and v4), 5560 v4 control (REP), 5561 v4 metadata (PUB),
-# 5570 antsw_host control (REP), 5571 antsw_host events (PUB).
-ZRE=":(555[0-9]|556[01]|557[01])\b"
+# 5570 antsw_host control (REP).
+ZRE=":(555[0-9]|556[01]|5570)\b"
 ZP=$(ss -tanp 2>/dev/null | grep -Eo "$ZRE" | sort -u | tr '\n' ' ')
 if [ -n "$ZP" ]; then
     echo "  PORTS IN USE:$ZP"

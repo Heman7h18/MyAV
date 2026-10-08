@@ -1,0 +1,49 @@
+fp_uart sims 2026-10-08 01:11:57, QUICK=1
+  md5 0c16df71  fp_uart_tx.v
+  md5 2f0b588e  lv8153_model.v
+  md5 d5cce45b  tb_fp_uart_tx.v
+  md5 cbec565f  exp_lv8153.vh
+  md5 5387c3e8  run_fp_uart_sims.sh
+== unit testbench, real design
+  PASS  real: TB VERDICT: PASS as required (142s)  
+[25001228000]   S1: checked (frames 48, errors so far 0)
+[100000308000]   S2: checked (frames 120, errors so far 0)
+[133333788000]   S3: checked (frames 128, errors so far 0)
+[140833948000]   S4: checked (frames 134, errors so far 0)
+[145001028000]   S5: checked (frames 142, errors so far 0)
+[180419098000]   S6 drained (flag must still be set): checked (frames 210, errors so far 0)
+[182502703000]   S7 flush: checked (frames 212, errors so far 0)
+[184586283000]   S7 after: checked (frames 214, errors so far 0)
+[186669853000]   S7b: checked (frames 216, errors so far 0)
+[188753433000]   S7c: checked (frames 218, errors so far 0)
+[191878468000]   S8 nothing sent: checked (frames 218, errors so far 0)
+[195316268000]   S9: checked (frames 222, errors so far 0)
+[197401208000]   S10 foreign strobes: checked (frames 224, errors so far 0)
+[198443178000]   S10 after: checked (frames 226, errors so far 0)
+[200526848000]   S11 raw: checked (frames 230, errors so far 0)
+[201568918000]   S11 after: checked (frames 232, errors so far 0)
+[201573288000]   S12: checked (frames 236, errors so far 0)
+[207303308000]   S13: checked (frames 240, errors so far 0)
+[210428258000]   final (after a long idle tail): checked (frames 240, errors so far 0)
+frames on the line 240 (expected 240), bit-window errors 0
+chip 0: latched 30 values, Y = 7e
+chip 1: latched 14 values, Y = 00
+chip 2: latched 3 values, Y = 00
+chip 3: latched 4 values, Y = 00
+chip 4: latched 13 values, Y = 24
+chip 5: latched 34 values, Y = 00
+chip 6: latched 14 values, Y = 00
+chip 7: latched 4 values, Y = 00
+== mutants: each MUST fail, for its own reason (QUICK=1, stop at first error)
+  PASS  mut1: TB VERDICT: FAIL as required (9s)  [521028000] ERROR: frame 0 is 85, expected a1
+  PASS  mut2: TB VERDICT: FAIL as required (9s)  [521028000] ERROR: frame 0 is 51, expected a1
+  PASS  mut3: TB VERDICT: FAIL as required (20s)  [26042908000] ERROR: frame 48 is 19, expected 13
+  PASS  mut4: TB VERDICT: FAIL as required (9s)  [52268000] ERROR: line changed inside bit 1 of frame 0 (clock 1 of 10417)
+  PASS  mut5: TB VERDICT: FAIL as required (20s)  [25001343000] ERROR: S1 spacing: frame 2 starts 104171 clocks after frame 1, expected 104170
+  PASS  mut6: TB VERDICT: FAIL as required (10s)  [521028000] ERROR: stop bit is not 1
+  PASS  mut7: TB VERDICT: FAIL as required (91s)  [181461053000] ERROR: S7 flush: chip 0 latched 24 values, expected 25
+  PASS  mut8: TB VERDICT: FAIL as required (11s)  [1562728000] ERROR: frame 2 is a1, expected f1
+  PASS  mut9: TB VERDICT: FAIL as required (68s)  [146042758000] ERROR: S6 push on pop: accepted, no overflow: status flags ovf=1 rej=0 en=1 rsvd=00, expected ovf=0 rej=0
+  PASS  mut10: TB VERDICT: FAIL as required (84s)  [187711788000] ERROR: S7c: chip 0 latched 27 values, expected 28
+  PASS  mut11: TB VERDICT: FAIL as required (102s)  [185628033000] ERROR: line changed inside bit 0 of frame 215 (clock 16 of 20833)
+== RESULT: ALL EXPECTATIONS MET

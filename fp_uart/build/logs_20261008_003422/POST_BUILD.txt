@@ -1,0 +1,39 @@
+post-build 2026-10-08 09:46:27, launch 2026-10-08 00:34:22, builder exit 0 at 2026-10-08 01:47:37
+  PASS  timing report exists and is newer than the launch
+  PASS  All user specified timing constraints are met
+            -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
+              0.016        0.000                      0               436397        0.003        0.000                      0               435900        0.001        0.000                       0                163483  
+  PASS  fp_uart_x300_i in the post-route utilisation
+        |     fp_uart_x300_i                                                                                                        |                                                                       fp_uart_x300 |        134 |        122 |      12 |    0 |    167 |      0 |      0 |            0 |
+        |       u_uart                                                                                                              |                                                                         fp_uart_tx |        134 |        122 |      12 |    0 |    167 |      0 |      0 |            0 |
+        PASS  UART txd register present: x300_core/fp_uart_x300_i/u_uart/txd_reg
+        PASS  UART frames counter bit 0 present: x300_core/fp_uart_x300_i/u_uart/frames_sent_reg[0]
+        PASS  front-panel IOB output register, Data[1]: fp_gpio_atr_inst/gpio_out_iob_reg[1]
+              (1 endpoints from fp_gpio_atr_inst/gpio_out_iob_reg[1]: {FrontPanelGpio[1]})
+        PASS  fp_gpio_atr_inst/gpio_out_iob_reg[1] -> port FrontPanelGpio[1] (DB-15 pin 3)
+              (sources of fp_gpio_atr_inst/gpio_out_iob_reg[1]/D: x300_core/fp_uart_x300_i/u_uart/txd_reg/C)
+        PASS  Data[1] output is the UART's txd and nothing else
+              (Data[1] pad: OUT (T = 0 through ))
+        PASS  Data[1] (DB-15 pin 3) is a constant output
+        PASS  Data[0] (DB-15 pin 2) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[2] (DB-15 pin 4) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[3] (DB-15 pin 5) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[4] (DB-15 pin 6) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[5] (DB-15 pin 7) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[6] (DB-15 pin 8) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[7] (DB-15 pin 9) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[8] (DB-15 pin 10) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[9] (DB-15 pin 11) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[10] (DB-15 pin 12) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[11] (DB-15 pin 13) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  UART status reaches radio 0's readback (1 endpoints, e.g. x300_core/noc_block_radio_core_i0/noc_shell/genblk1[0].rb_data_int_reg[0]/D)
+        PASS  UART status does not reach radio 1 (0 endpoints)
+      NETLIST PASS
+  PASS  routed-netlist wiring check
+  PASS  fresh /home/avgarde/MyAV/fpga-uhd-3.15/usrp3/top/x300/build/usrp_x310_fpga_RFNOC_HG.bin
+  PASS  raw bitstream (starts ffffffff, not the .bit header)
+  PASS  size 15,877,916 bytes (as every X310 .bin so far)
+  archived /home/avgarde/MyAV/bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin  md5 280d7a051bfa1dc2641b4bf2d85e61e0
+  PASS  restored Makefile.OOT.inc (the channelizer block list; E5 + E8 -- fp_uart on Data[1] -- stay in the tree)
+  PASS  restored rfnoc_ce_auto_inst_x310.v (the channelizer block list; E5 + E8 -- fp_uart on Data[1] -- stay in the tree)
+== RESULT: IMAGE VERIFIED -- NOT FLASHED (HemP decides)

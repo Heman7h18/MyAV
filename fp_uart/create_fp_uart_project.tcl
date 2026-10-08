@@ -20,7 +20,6 @@ add_files -fileset sim_1 -norecurse [list \
 set_property top tb_fp_uart_x300 [get_filesets sim_1]
 set_property top_lib xil_defaultlib [get_filesets sim_1]
 set_property generic "TRACE=\"$here/tb/demo_trace.txt\" TX_BIT=1" [get_filesets sim_1]
-set_property -name {xsim.elaborate.xelab.more_options} -value {--relax} -objects [get_filesets sim_1]
 set_property -name {xsim.simulate.runtime} -value {all} -objects [get_filesets sim_1]
 set_property -name {xsim.simulate.log_all_signals} -value {false} -objects [get_filesets sim_1]
 update_compile_order -fileset sources_1

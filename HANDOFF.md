@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-08 (antenna switch made MINIMAL per HemP: serial data on DB-15 pin 3 only, no reset paths; offline-verified; image build next, NOT flashed; v4.5 image validated on HW 2026-10-02 rate test PASS), by Claude Code.
+Last updated: 2026-10-08 ~10:00 IST (antenna switch MINIMAL: image BUILT 01:47, post_build 09:46 = IMAGE VERIFIED, routed-netlist check PASS, archived; NOT flashed; v4.5 on the device, HW rate test PASS 2026-10-02), by Claude Code ("fork 2"; "fork" merged its knowledge here at ~05:15).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -18,11 +18,11 @@ current state without asking Claude Code to paste the file.
 ⚠️ **The page is a SNAPSHOT, not a live mirror of the file.** Editing `HANDOFF.md`
 does not update it. After a real checkpoint, regenerate and republish:
 ```bash
-python3 /tmp/claude-1000/-home-avgarde-MyAV/*/scratchpad/mk_handoff.py
-# then, in Claude Code: republish scratchpad/pfb-handoff.html -> same URL
+python3 /home/avgarde/MyAV/mk_handoff.py      # writes /home/avgarde/MyAV/pfb-handoff.html
+# then, in Claude Code: read the artifact URL above, republish pfb-handoff.html with url=<that URL>
 ```
 The generator is a standalone markdown->HTML converter; it reads `HANDOFF.md`
-and touches nothing else. Keep the same file path on republish or the URL changes.
+and touches nothing else. From a new session always pass the URL, or a NEW page is created.
 
 ---
 
@@ -30,35 +30,66 @@ and touches nothing else. Keep the same file path on republish or the URL change
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
 
-## STATUS: **v4.5 BUILD 2 (E5) -- TIMING MET, IMAGE VERIFIED, READY TO FLASH ON HemP's DECISION. Nothing flashed.**
+## STATUS: **v4.5 (E5) IS ON THE DEVICE -- HW rate test PASS 2026-10-02 (`host_v4/hw_20261002/e6_rate.log`, V4 VERDICT: PASS). Antenna-switch image (ddc duc + fp_uart, NO channelizer) BUILT 2026-10-08 01:47, timing met, VERIFIED by `post_build_antsw.sh` (routed-netlist check PASS), archived `bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin` (md5 `280d7a051bfa1dc2641b4bf2d85e61e0`); NOT flashed -- flashing it REPLACES v4.5 (HemP decides).**
 
-**Flash this (the .bin, never the .bit):** `bitstream_archive/usrp_x310_4x16_v45_gated_E5_20260930.bin`,
+⚠️ `fpga-uhd-3.15/usrp3/top/x300/build/usrp_x310_fpga_RFNOC_HG.bin` is NOW the antenna-switch image (md5 `280d7a05...`).
+Older sections below that say "FLASH THIS FILE build/..." are history. Flash only from `bitstream_archive/`, by md5.
+
+**v4.5 image (on the device; re-flash only to go back to it; the .bin, never the .bit):** `bitstream_archive/usrp_x310_4x16_v45_gated_E5_20260930.bin`,
 15,877,916 bytes, md5 `fb808fd52f2b9d06bba267ad99679305`. Before flashing: `ethtool enp0s25` = 1000 Mb/s,
 `check_device_free.sh`, ONE flash, ONE power cycle. Then: en=0 regression (both streams 400,109 rec/s).
 **Report (read first): `reports/v45b2_20260930/report.html`.** Build record:
 `optimization_scripts/v4_gating/v45_work_20260926/build2_20260929/build_record/SUMMARY.txt`.
 
-### 2026-10-08 -- antenna switch, MINIMAL: GNU Radio 3.8 -> X310 front-panel DB-15 pin 3 -> SN74LV8153 (offline-verified; image NOT flashed)
-- **HemP's spec (2026-10-08, after I over-built it):** ONE front-panel line, **DB-15 pin 3 = Data[1]**, carries the
+### 2026-10-08 -- antenna switch, MINIMAL: GNU Radio 3.8 -> X310 front-panel DB-15 pin 3 -> SN74LV8153 (offline-verified; image VERIFIED + archived; NOT flashed)
+- **HemP's spec (his messages 2026-10-07 23:46-23:56 IST, after I over-built it):** ONE front-panel line, **DB-15 pin 3 = Data[1]**, carries the
   serial data; pin 1 = +3.3 V clamp (no load), pin 2 and all others stock, pins 14/15 GND; LV8153 RESET soldered high.
   **No reset paths, no run-time pin choice, nothing else on the GPIO.** Live antenna choice from GNU Radio stays.
-  Map **Y0 = ant 1, Y1 = ant 2 ... Y7 = ant 8** (byte = 1 << (n-1)), none = 0x00.
+  Map **Y0 = ant 1, Y1 = ant 2 ... Y7 = ant 8** (byte = 1 << (n-1)), none = 0x00. The map itself never changed
+  (`antsw.hpp:44` since b5ddde6); the old GUI text "antenna 3 (Y=04)" printed the BYTE and read like Y4 -- now
+  "antenna 3 -> Y2 high (byte 04)". HemP's `USRP_AUX_IO_COMMUNICATION_GUIDE.md` is superseded on two points (his file,
+  not edited): its pin table says pin 2 = TXD / pin 3 = RESET_N, and it numbers antennas 0-7 (its "Antenna 0" = "ant 1").
+  Wire from `fp_uart/README.md`.
 - **My mistakes, now removed:** I drove Data[3] (DB-15 pin 5) after misreading "pin 3 (d1)", and added a pin register
   (SR 252 / RB 25 / `--pin`), radio-reset recovery, a state file + resend, a raw `out` command and an events port.
 - **Chain:** `fp_uart/grc/antenna_select.py` -> ZMQ REQ :5570 -> `fp_uart/host/antsw_host` (UHD 3.15, owns the USRP;
   writes only CTRL 248, PAIR 250, CLEAR 251; reads RB 24) -> `fp_uart_x300` (TX_PIN 1) in `x300_core.v` -> chip.
   README `fp_uart/README.md`. CONSTRAINTS **E8** + antenna-switch rows rewritten 2026-10-08.
-- **Evidence:** `fp_uart/host/run_antsw_tests.sh` -> `host/results/20261008_000513/` (see its SUMMARY); UART core suite
-  `fp_uart/sim/results/20261007_143205` (core unchanged). Fresh-context review of the minimal design: no RTL blocker;
-  should-fix items (stronger routed-netlist check, host enable check, clearer GUI status "antenna 3 -> Y2 high") folded in.
-- **Power cut 2026-10-07 ~22:20** killed the first image build in implementation (no output). Builder-rewritten
-  `Makefile.OOT.inc` / `rfnoc_ce_auto_inst_x310.v` restored from `ettus_pre_fpuart_backup_20261007/` (md5 OK); dead
-  build dir kept as `build-X310_RFNOC_HG.antsw_powercut_20261007_INVALID`. git intact (fsck clean).
-- **Build:** `bash fp_uart/build/build_antsw_image.sh` (ddc duc + fp_uart, no channelizer), then
-  `bash fp_uart/build/post_build_antsw.sh` (timing, routed-netlist wiring check `check_netlist.tcl`, archive the .bin,
-  restore the two builder-rewritten files; E8 itself stays in the tree).
-- **NEXT:** image -> HemP's flash decision (replaces v4.5!) -> bench: `antsw_host` + GUI, every `ant n` = exactly Y(n-1).
-  Known, HemP "later": the pad is undriven until radio_clk runs after an FPGA load.
+- **Evidence (current sources):** `fp_uart/host/run_antsw_tests.sh` -> `host/results/20261008_003458/` ALL EXPECTATIONS
+  MET (33 PASS, after the review fixes; `20261008_000513` = before them). UART core: `fp_uart/sim/results/20261008_011157`
+  (quick) + `20261007_143205` (full; core/TB/model md5s unchanged). Review of the minimal design: no RTL blocker; fixed:
+  stronger netlist check, host enable re-check, GUI label. Accepted by Claude, NOT yet put to HemP: SR 249 RAW stays
+  writable (one stray write shifts the chip's frame pairing); commands without `until=` never expire. Minor open:
+  after `ERR timeout` the pair may still go out (status can show the old antenna); the GUI starts with "none" checked.
+- **Power cut 2026-10-07 ~22:17:** mains loss, no clean shutdown, preceded by thermal throttling (`intel_powerclamp`);
+  battery useless (~0.27 Wh, bogus values). It killed the first build right after synthesis
+  (`fp_uart/build/logs_20261007_215853_powercut_INVALID`, dead dir `build-X310_RFNOC_HG.antsw_powercut_20261007_INVALID`).
+  Read-only audit 04:50: git fsck clean (both repos), every tracked file intact, v4.5 .bin md5 OK. Keep AC + cooling for builds.
+- **Build:** launched 00:34:22 by fork 2 on the committed sources; builder exit 0 at 01:47:37, "All user specified timing
+  constraints are met": WNS +0.016 (DAC fixture), WHS +0.003, bus_clk +0.261, ce_clk +0.154, radio_clk +0.180;
+  `fp_uart_x300_i` in the utilisation. `build/usrp_x310_fpga_RFNOC_HG.bin` md5 `280d7a051bfa1dc2641b4bf2d85e61e0`.
+  **post_build 2026-10-08 09:46: IMAGE VERIFIED -- NOT FLASHED.** Routed-netlist check (`fp_uart/build/check_netlist.tcl`,
+  log `fp_uart/build/logs_20261008_003422/`): Data[1] output register fed by the UART's `txd_reg` and nothing else,
+  -> port `FrontPanelGpio[1]` (DB-15 pin 3), pad a constant output (T tied 0); Data[0], Data[2..11] output +
+  direction only from radio 0's stock `fp_gpio_atr`; UART status reaches radio 0's readback, not radio 1's.
+  Negative control: the same check on the v4.5 routed design FAILS on Data[1] (stock direction) and the missing UART.
+  Archived `bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin` (+ `.md5`, reports in
+  `bitstream_archive/antsw_build_outputs_20261008/`); `Makefile.OOT.inc` / `rfnoc_ce_auto_inst_x310.v` restored to the
+  channelizer block list (md5-checked). E5 + E8 stay in the tree: a channelizer image built from it carries fp_uart.
+- **Two sessions on this folder (HemP 2026-10-08: merge their knowledge; "fork 2" was opened by mistake):**
+  "PFB channelizer project (fork 2)" owns the code, tests, build, post_build and the commit; HemP told it at 00:54
+  "commit changes once the build passes & then shut down the laptop" (autopilot). It hit the usage limit at 01:22/01:47
+  before doing so. "(fork)" merged the knowledge into this file + memory and committed 910b9cc.
+- **Open (HemP):** (1) one antenna at a time (current; matches guide section 4.4) or any combination on at once ("which
+  antennas has to get active")? The RTL already takes any byte, so that is a host/GUI change, no rebuild. (2) Pad at
+  FPGA load: the stock PULLDOWN (`x300.xdc:520`) holds DB-15 pin 3 at 0 V until radio_clk runs (possibly the first UHD
+  open). With no RESET and no feedback, a counted half frame would shift every later selection by a nibble; fixes
+  (~2.2 k pull-up, or XDC PULLUP + rebuild) are "later". (3) Chip assumptions not bench-checked: A1 frames pair by
+  count, A6 any gap inside a pair is accepted (CuteCom tests in `git show b5ddde6:fp_uart/README.md`).
+- **NEXT:** HemP's flash decision (replaces v4.5! the .bin from `bitstream_archive/`, by md5; one flash, one power
+  cycle) -> bench: `antsw_host` + GUI, every `ant n` = exactly Y(n-1), also after reflashing with the chip powered.
+  Housekeeping done 2026-10-08: `check_device_free.sh` no longer probes the removed port 5571; post_build's per-clock
+  timing line fixed; `fp_uart/project/fp_uart.xpr` regenerated for the minimal design (`show_waves.tcl` shows pin 3).
 
 ### 2026-10-01 evening -- stage 3: validation GRC `chan16_v45_validate` (HemP on autopilot), offline-verified
 - **Open:** terminal 1 (no env needed, the binary is linked to rfnoc3): `./rx_channelize_multi_v4 --v4 --ant 0,2 --secs 0`;

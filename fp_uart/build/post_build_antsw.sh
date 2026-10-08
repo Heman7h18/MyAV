@@ -21,7 +21,7 @@ T=$B/post_route_timing_summary.rpt
 [ -f $T ] && [ $T -nt $LOG/launch.stamp ]; ok "timing report exists and is newer than the launch" $?
 grep -q "All user specified timing constraints are met" $T 2>/dev/null; ok "All user specified timing constraints are met" $?
 grep -A6 "Design Timing Summary" $T 2>/dev/null | tail -2 | sed 's/^/        /' | tee -a $LOG/POST_BUILD.txt
-awk '/Intra Clock Table/{f=1} f&&/^(radio_clk|bus_clk|ce_clk)[ ]/{print "        " $1, "WNS", $2, "WHS", $6} /Inter Clock Table/{f=0}' $T 2>/dev/null | tee -a $LOG/POST_BUILD.txt
+awk '/Intra Clock Table/{f=1} f&&/^ *(radio_clk|bus_clk|ce_clk) /{print "        " $1, "WNS", $2, "WHS", $6} /Inter Clock Table/{f=0}' $T 2>/dev/null | tee -a $LOG/POST_BUILD.txt
 U=$B/post_route_util_hier.rpt
 grep -q "fp_uart_x300_i" $U 2>/dev/null; ok "fp_uart_x300_i in the post-route utilisation" $?
 grep "fp_uart_x300_i\|u_uart " $U 2>/dev/null | head -3 | sed 's/^/        /' | tee -a $LOG/POST_BUILD.txt

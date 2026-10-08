@@ -209,8 +209,7 @@ __TOC__
     reverse order.</p>
     <div class="meta"><span>serial 326CEFE</span><span>2x SBX v5</span><span>last updated __DATE__</span></div>
     <div class="banner"><span class="tag">Status</span>
-      <p><strong>50% dual-stream bug solved.</strong> Four dedicated DDC blocks; both streams run at
-      400,109 rec/s with zero overflows.</p></div>
+      <p>__STATUS__</p></div>
   </header>
   <article>
 __BODY__
@@ -233,6 +232,10 @@ date = ''
 for l in lines[:12]:
     m = re.match(r'^Last updated:\s*([0-9\-]+)', l)
     if m: date = m.group(1); break
-out = SHELL.replace('__TOC__', TOC).replace('__BODY__', BODY).replace('__DATE__', date or '')
+status = ''
+for l in lines:
+    m = re.match(r'^## STATUS:\s*(.*)$', l)     # the banner is the file's own STATUS line
+    if m: status = inline(m.group(1).strip()); break
+out = SHELL.replace('__TOC__', TOC).replace('__BODY__', BODY).replace('__DATE__', date or '').replace('__STATUS__', status)
 io.open(OUT, 'w', encoding='utf-8').write(out)
 print('wrote', OUT, len(out), 'bytes;', len(toc), 'toc entries')

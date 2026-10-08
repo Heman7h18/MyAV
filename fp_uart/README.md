@@ -3,8 +3,10 @@
 Local work (HemP / Avgardesystems), never published.
 
 **Status (2026-10-08):** RTL, host program and GNU Radio 3.8 GUI verified offline (simulation). The
-X310 image (`ddc duc` + fp_uart, **no channelizer**) is built from this tree; **nothing is
-flashed** (flashing replaces the v4.5 channelizer image — HemP's decision). No hardware test yet.
+X310 image (`ddc duc` + fp_uart, **no channelizer**) is built and verified:
+`bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin` (md5 `280d7a051bfa1dc2641b4bf2d85e61e0`; timing met,
+routed-netlist check PASS). **Nothing is flashed** (flashing replaces the v4.5 channelizer image — HemP's
+decision). No hardware test yet.
 
 ## What it does
 You pick the antenna in GNU Radio. The FPGA sends the two SN74LV8153 frames as serial data on
