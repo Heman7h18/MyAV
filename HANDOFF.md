@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-08 ~12:25 IST (antenna-switch image ON THE DEVICE, flashed by HemP; bench PASS: ant 1 -> Y0, ant 2,3 -> Y1+Y2; MULTI-ANTENNA selection added to host + GUI and confirmed by HemP from the GUI), by Claude Code ("fork 2").
+Last updated: 2026-10-08 ~evening IST (antenna-switch image ON THE DEVICE; multi-antenna selection done + committed; local backup taken; INTEGRATION PLAN channelizer + antenna switch PROPOSED, 3 review cycles, awaiting HemP's decisions D1-D6), by Claude Code ("fork 2", autopilot; laptop powered off after).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -99,7 +99,22 @@ Older sections below that say "FLASH THIS FILE build/..." are history. Flash onl
   protocol, real Qt clicks incl. a random burst and the MISMATCH case, xsim replay of the protocol trace through the
   RTL + LV8153 model PASS (35 selections); GUI-trace replay + 6 negative controls were still running at commit time.
   Test harness: the GUI test now exits with `os._exit` (GR 3.8 probe threads aborted Python 3.11 at teardown once).
-- **NEXT:** pad state at FPGA load / power cycle with the chip powered (open item 2); later the channelizer merge.
+- **Backup (2026-10-08 17:24):** `backup_antsw_fpuart_20261008.tar.gz` in MyAV root (85 MB, md5 `6db2bd61...`, `.md5`
+  beside it; test-extracted: 1,327 files == manifest, git bundle clones to f0b6987, fsck clean). Holds fp_uart/,
+  the antsw image + build outputs, the 6 Ettus files + diff, docs, memory; NOT install_vivado_2018_3.sh. Same
+  disk as MyAV: copy it to USB for a second copy. NOT in it: the antsw routed checkpoint (plan step B0).
+- **Shared where:** only the private claude.ai handoff page (fc5d1f9c) carries this work; the other 6 artifacts
+  predate it; no git remote (pre-push hook refuses), nested repos' edits uncommitted/unpushed, no external tool.
+- **INTEGRATION PLAN (PROPOSED, not started): `CHANNELIZER_ANTSW_INTEGRATION_PLAN.md`.** Build 3 = v4.5 + fp_uart
+  from the current tree (no RTL edit; incremental vs build 2's routed checkpoint, automated synth stop),
+  `rx_channelize_multi --v4 --antsw` serves REP :5570 (antenna GUI unchanged), tests offline + HW rows W1-W3.
+  **HemP decides D1-D6 first** (plan section 1). Key finding: **the certified E6 run (10-02) does not meet its row
+  literally** -- per-second 394,576..406,960 vs "+/-0.1 % every second"; PASS was on verdict + mean (~400,208).
+  Cause: `tick()` quantisation + a sleep-based reporter. Recommended D2(b): measured-time rates, run-mean bar.
+  Also: the antsw routed checkpoint exists only in `top/x300/build-X310_RFNOC_HG/` -- archive before any build.
+  Bench evidence stated exactly: meter readings only for ant 1 and ant 2,3; CONSTRAINTS row "chip on the bench"
+  stays pending until HemP's manual validation measures every ant n + none.
+- **NEXT:** HemP: manual validation result + decisions D1-D6 -> then B0..B5 (licence ends 2026-10-18).
   Housekeeping done 2026-10-08: `check_device_free.sh` no longer probes the removed port 5571; post_build's per-clock
   timing line fixed; `fp_uart/project/fp_uart.xpr` regenerated for the minimal design (`show_waves.tcl` shows pin 3).
 
