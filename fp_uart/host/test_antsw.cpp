@@ -38,19 +38,40 @@ int main()
     CHECK(queue(0x00150000u) == 0x15 && queue(0xFFFFFFFFu) == 0x3F, "queue field");
     CHECK(parse_cmd("ant 3 until=99999999999999999999999").t == Cmd::BAD, "until= overflow is rejected");
     CHECK(DATA_PIN == 1, "data on Data[1] = DB-15 pin 3");
-    // ---- parser
-    struct { const char* in; Cmd::Type t; int ant; } ok[] = {
-        {"ping", Cmd::PING, 0}, {"status", Cmd::STATUS, 0}, {"ant 1", Cmd::ANT, 1},
-        {"ant 8", Cmd::ANT, 8}, {"ant none", Cmd::ANT, 0}, {"ant 0", Cmd::ANT, 0},
-        {"ant 3 until=1790000000000", Cmd::ANT, 3}};
+    // ---- parser: single antennas, lists, all / none
+    struct { const char* in; Cmd::Type t; int mask; } ok[] = {
+        {"ping", Cmd::PING, 0}, {"status", Cmd::STATUS, 0}, {"ant 1", Cmd::ANT, 0x01},
+        {"ant 8", Cmd::ANT, 0x80}, {"ant none", Cmd::ANT, 0}, {"ant 0", Cmd::ANT, 0},
+        {"ant 3 until=1790000000000", Cmd::ANT, 0x04}, {"ant 2,3", Cmd::ANT, 0x06}, {"ant 3,2", Cmd::ANT, 0x06},
+        {"ant 2 3", Cmd::ANT, 0x06}, {"ant 1,2 8", Cmd::ANT, 0x83}, {"ant 2,2,3", Cmd::ANT, 0x06},
+        {"ant all", Cmd::ANT, 0xFF}, {"ant 1,2,3,4,5,6,7,8", Cmd::ANT, 0xFF}, {"ant 1,4,6,7", Cmd::ANT, 0x69},
+        {"ant 8,1 until=1790000000000", Cmd::ANT, 0x81}, {"ant all until=1790000000000", Cmd::ANT, 0xFF}};
     for (auto& t : ok) {
         const Cmd c = parse_cmd(t.in);
-        CHECK(c.t == t.t && c.ant == t.ant, "parse '%s' -> type %d ant %d err '%s'", t.in, int(c.t), c.ant, c.err.c_str());
+        CHECK(c.t == t.t && c.mask == t.mask, "parse '%s' -> type %d mask %02x err '%s'", t.in, int(c.t), c.mask, c.err.c_str());
     }
     CHECK(parse_cmd("ant 3 until=1790000000000").until_ms == 1790000000000LL, "until value");
+    CHECK(parse_cmd("ant 2,3 until=1790000000000").until_ms == 1790000000000LL, "until value after a list");
+    // every one of the 256 combinations: as the host prints it, reversed, and space separated
+    for (int m = 0; m < 256; ++m) {
+        const std::string n = mask_name(uint8_t(m));
+        std::string rev, sp;
+        if (m == 0) rev = sp = "none";
+        else for (int a = ANT_MAX; a >= 1; --a)
+            if (m & ant_byte(a)) { rev += (rev.empty() ? "" : ","); rev += char('0' + a); sp = std::string(1, char('0' + a)) + (sp.empty() ? "" : " ") + sp; }
+        for (const std::string& f : {n, rev, sp}) {
+            const Cmd c = parse_cmd("ant " + f + " until=1790000000000");
+            CHECK(c.t == Cmd::ANT && c.mask == m, "all 256: 'ant %s' -> mask %02x (want %02x) err '%s'", f.c_str(), c.mask, m, c.err.c_str());
+        }
+    }
+    CHECK(mask_name(0x00) == "none" && mask_name(0x06) == "2,3" && mask_name(0xFF) == "1,2,3,4,5,6,7,8" &&
+          mask_name(0x81) == "1,8", "mask_name");
     const char* bad[] = {"", "ant", "ant 9", "ant 10", "ant -1", "ant x", "ant 3x", "out a5", "pin 3", "reset",
                          "foo", "ant 3 extra", "ant 3 until=", "ant 3 until=0", "ant 3 until=12x",
-                         "ant 3 until=5 more", "ping until=-4", "thr 0 9", "bw 0 200e3"};
+                         "ant 3 until=5 more", "ping until=-4", "thr 0 9", "bw 0 200e3",
+                         "ant 2,,3", "ant 2,", "ant ,2", "ant ,", "ant 2,9", "ant none,3", "ant 3 none", "ant all,1",
+                         "ant all none", "ant 0,1", "ant 23", "ant 2;3", "ant 2-3", "ant ALL", "ant 2,3 until=1 4",
+                         "ant until=5 3", "status 3", "ping 1"};
     for (auto b : bad) CHECK(parse_cmd(b).t == Cmd::BAD, "'%s' must be rejected", b);
     CHECK(parse_cmd("ant until=1790000000000").err.find("missing") != std::string::npos, "ant + deadline only: 'missing'");
     std::printf("test_antsw: %d checks, %d failed -> %s\n", checks, fails, fails ? "FAIL" : "PASS");

@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-08 ~10:00 IST (antenna switch MINIMAL: image BUILT 01:47, post_build 09:46 = IMAGE VERIFIED, routed-netlist check PASS, archived; NOT flashed; v4.5 on the device, HW rate test PASS 2026-10-02), by Claude Code ("fork 2"; "fork" merged its knowledge here at ~05:15).
+Last updated: 2026-10-08 ~12:25 IST (antenna-switch image ON THE DEVICE, flashed by HemP; bench PASS: ant 1 -> Y0, ant 2,3 -> Y1+Y2; MULTI-ANTENNA selection added to host + GUI and confirmed by HemP from the GUI), by Claude Code ("fork 2").
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,7 +30,7 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
 
-## STATUS: **v4.5 (E5) IS ON THE DEVICE -- HW rate test PASS 2026-10-02 (`host_v4/hw_20261002/e6_rate.log`, V4 VERDICT: PASS). Antenna-switch image (ddc duc + fp_uart, NO channelizer) BUILT 2026-10-08 01:47, timing met, VERIFIED by `post_build_antsw.sh` (routed-netlist check PASS), archived `bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin` (md5 `280d7a051bfa1dc2641b4bf2d85e61e0`); NOT flashed -- flashing it REPLACES v4.5 (HemP decides).**
+## STATUS: **ANTENNA-SWITCH IMAGE IS ON THE DEVICE (flashed by HemP 2026-10-08, between 10:02 and 10:47 IST): `bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin` (md5 `280d7a051bfa1dc2641b4bf2d85e61e0`; ddc duc + fp_uart, NO channelizer). Confirmed by `antsw_host` bring-up 11:0x: blocks Radio_0/1, DDC_0, DUC_0, readback 24 = FPUA, enable=1. v4.5 is NOT on the device -- to go back flash `bitstream_archive/usrp_x310_4x16_v45_gated_E5_20260930.bin` (md5 `fb808fd5...`, re-checked OK 2026-10-08). No pre-flash uhd_usrp_probe record was taken.**
 
 ⚠️ `fpga-uhd-3.15/usrp3/top/x300/build/usrp_x310_fpga_RFNOC_HG.bin` is NOW the antenna-switch image (md5 `280d7a05...`).
 Older sections below that say "FLASH THIS FILE build/..." are history. Flash only from `bitstream_archive/`, by md5.
@@ -80,14 +80,26 @@ Older sections below that say "FLASH THIS FILE build/..." are history. Flash onl
   "PFB channelizer project (fork 2)" owns the code, tests, build, post_build and the commit; HemP told it at 00:54
   "commit changes once the build passes & then shut down the laptop" (autopilot). It hit the usage limit at 01:22/01:47
   before doing so. "(fork)" merged the knowledge into this file + memory and committed 910b9cc.
-- **Open (HemP):** (1) one antenna at a time (current; matches guide section 4.4) or any combination on at once ("which
-  antennas has to get active")? The RTL already takes any byte, so that is a host/GUI change, no rebuild. (2) Pad at
+- **Open (HemP):** (1) ~~one antenna or any combination~~ -> DONE 2026-10-08: any combination (host + GUI). (2) Pad at
   FPGA load: the stock PULLDOWN (`x300.xdc:520`) holds DB-15 pin 3 at 0 V until radio_clk runs (possibly the first UHD
   open). With no RESET and no feedback, a counted half frame would shift every later selection by a nibble; fixes
   (~2.2 k pull-up, or XDC PULLUP + rebuild) are "later". (3) Chip assumptions not bench-checked: A1 frames pair by
   count, A6 any gap inside a pair is accepted (CuteCom tests in `git show b5ddde6:fp_uart/README.md`).
-- **NEXT:** HemP's flash decision (replaces v4.5! the .bin from `bitstream_archive/`, by md5; one flash, one power
-  cycle) -> bench: `antsw_host` + GUI, every `ant n` = exactly Y(n-1), also after reflashing with the chip powered.
+- **Bench, 2026-10-08 (HemP's multimeter on the LV8153):** wiring DB-15 pin 3 -> chip pin 5 (D), DB-15 pins 14/15 ->
+  common GND. First reading: chip VCC "OL" (meter mode / bench supply), then chip pin 5 at 37 mV because the wire was not
+  on DB-15 pin 3; after fixing: pin 3 idles at 3.3 V on the connector. **`ant 1` -> Y0 = 3.3 V. `ant 2,3` -> Y1 = Y2 =
+  3.3 V, Y0 = 0 V.** HemP then drove it from the GUI (3, 3+4, 3+4+5, +8, -8, ..., none, 1, 1+7): every command
+  `OK`, "GRC is working well". The FPGA image needed no change.
+- **Multi-antenna selection (HemP 2026-10-08: "sometimes 3 antennas or all 8 or none or 4"), host + GUI only:**
+  `ant` takes any set -- `ant 2,3`, `ant 7 1 4`, `ant all`, `ant none`; byte = OR of the bits, each command replaces
+  the whole byte; malformed lists refused, nothing changed. GUI: 8 check boxes "ant n (Y(n-1))", none ticked = none;
+  Host line "antennas 2,3 -> Y1,Y2 high (byte 06)" + MISMATCH warning when the host byte differs from the boxes.
+  Every click is sent (intermediate states go out, ~2 ms each); a fast burst collapses to the latest.
+  Evidence `fp_uart/host/results/20261008_115741/`: unit 884 checks (all 256 combinations x 3 spellings, +ASan/UBSan),
+  protocol, real Qt clicks incl. a random burst and the MISMATCH case, xsim replay of the protocol trace through the
+  RTL + LV8153 model PASS (35 selections); GUI-trace replay + 6 negative controls were still running at commit time.
+  Test harness: the GUI test now exits with `os._exit` (GR 3.8 probe threads aborted Python 3.11 at teardown once).
+- **NEXT:** pad state at FPGA load / power cycle with the chip powered (open item 2); later the channelizer merge.
   Housekeeping done 2026-10-08: `check_device_free.sh` no longer probes the removed port 5571; post_build's per-clock
   timing line fixed; `fp_uart/project/fp_uart.xpr` regenerated for the minimal design (`show_waves.tcl` shows pin 3).
 

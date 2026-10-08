@@ -6,15 +6,16 @@ Local work (HemP / Avgardesystems), never published.
 X310 image (`ddc duc` + fp_uart, **no channelizer**) is built and verified:
 `bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin` (md5 `280d7a051bfa1dc2641b4bf2d85e61e0`; timing met,
 routed-netlist check PASS). **Nothing is flashed** (flashing replaces the v4.5 channelizer image — HemP's
-decision). No hardware test yet.
+decision). **Flashed by HemP 2026-10-08; bench PASS** (ant 1 -> Y0, ant 2,3 -> Y1+Y2, GUI
+combinations), multimeter on the chip.
 
 ## What it does
-You pick the antenna in GNU Radio. The FPGA sends the two SN74LV8153 frames as serial data on
+You pick any combination of the 8 antennas in GNU Radio (check boxes; none ticked = none). The FPGA sends the two SN74LV8153 frames as serial data on
 **one** front-panel line, **DB-15 pin 3**. The chip turns them into its parallel outputs. Nothing
 else on the connector changes.
 ```
 antenna_select.py (GNU Radio 3.8, rfnoc3)  or  antsw_cli.py ant 3
-        | ZMQ REQ/REP tcp://127.0.0.1:5570   "ant 3"  ->  "OK ant=3 byte=04 frames=2"
+        | ZMQ REQ/REP tcp://127.0.0.1:5570   "ant 2,3"  ->  "OK ant=2,3 byte=06 frames=2"
 antsw_host (C++, UHD 3.15, owns the USRP)
         | radio 0 settings 248 CTRL, 250 PAIR, 251 CLEAR; readback 24 (status)
 fp_uart_x300 in x300_core.v: UART -> front-panel Data[1] = DB-15 pin 3 (9600 baud, idle high)
@@ -34,7 +35,8 @@ SN74LV8153 D (chip pin 5) -> Y0..Y7
 | ant 8 | Y7 (12) | 80 | `01 81` |
 | none | — (all low) | 00 | `01 01` |
 
-These are the same bytes that worked from CuteCom on the bench.
+These are the same bytes that worked from CuteCom on the bench. Combinations OR the bits: `ant 2,3` = 06
+(Y1 + Y2), `ant all` = FF, `ant 1,8` = 81. Each command replaces the whole byte.
 
 ## Wiring
 | X310 front panel DB-15 | SN74LV8153 |
@@ -52,11 +54,12 @@ input draws microamps).
 ```bash
 ./fp_uart/host/antsw_host                       # terminal 1 (no conda activate needed)
 conda activate rfnoc3                           # terminal 2
-python3 fp_uart/grc/antenna_select.py           # GUI: none / ant 1..8 + status line
-python3 fp_uart/host/antsw_cli.py ant 3         # or one command from a shell
+python3 fp_uart/grc/antenna_select.py           # GUI: 8 check boxes + status line
+python3 fp_uart/host/antsw_cli.py ant 2,3       # or one command from a shell
 ```
 `antsw_host` options: `--addr 192.168.10.2 --baud 9600 --chip-addr 0 --ctl-port 5570`. Commands:
-`ping`, `status`, `ant <1..8|none>`. Each `ant` reply comes after the FPGA reports both frames sent
+`ping`, `status`, `ant <selection>`: `none` (or 0), `all`, or antennas 1..8 as a comma and/or space
+separated list in any order (`2,3`, `7 1 4`); malformed lists are refused and change nothing. Each `ant` reply comes after the FPGA reports both frames sent
 (readback 24: frames counter +2, not busy). What the chip latched is not read back. Exit 2 bad
 arguments, 3 image without fp_uart (readback 24 is not "FPUA") or device problem, 4 port in use.
 `antsw_host` owns the USRP: it cannot run next to `rx_channelize_multi` (later integration).

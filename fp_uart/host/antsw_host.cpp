@@ -4,8 +4,9 @@
 // GNU Radio (or anything) says which antenna; this program owns the USRP and tells the FPGA UART,
 // which sends the two SN74LV8153 frames on the front-panel line Data[1] = DB-15 pin 3 (fixed in
 // the image). No GPIO register is written by this program.
-//   REQ/REP tcp://127.0.0.1:5570   ping | status | ant <1..8|none>   [until=<unix ms>]
-// Antenna map (HemP): Y0 = ant 1, Y1 = ant 2, ... Y7 = ant 8, "none" = all lines low.
+//   REQ/REP tcp://127.0.0.1:5570   ping | status | ant <1..8 list|all|none>   [until=<unix ms>]
+// Antenna map (HemP): Y0 = ant 1, Y1 = ant 2, ... Y7 = ant 8, "none" = all lines low; any combination
+// at once ("ant 2,3" -> byte 06 -> Y1 and Y2 high), each command replaces the whole byte.
 // Each "ant" reply comes after the FPGA reports both frames sent (readback 24: marker "FPUA",
 // frames counter +2, not busy, queue empty). What the chip latched is not read back.
 //
@@ -88,7 +89,7 @@ struct SimBackend : Backend {
 // ---------------------------------------------------------------- the switch
 struct Switch {
     Backend& be; int chip, baud;
-    uint32_t cpb = 0; int cur = -1; uint8_t cur_byte = 0;
+    uint32_t cpb = 0; bool known = false; uint8_t cur_byte = 0;   // known: something sent since start
     Switch(Backend& b, int c, int bd) : be(b), chip(c), baud(bd) {}
 
     uint32_t status() { return uint32_t(be.read(antsw::RB_STATUS)); }
@@ -110,7 +111,7 @@ struct Switch {
     }
 
     // send the byte to the chip and wait until both frames have left the FPGA
-    std::string send(uint8_t byte, int ant) {
+    std::string send(uint8_t byte) {
         const uint32_t st0 = status();
         if (!(st0 & antsw::ST_ENABLE) || (st0 & (antsw::ST_OVF | antsw::ST_REJ)))
             return "ERR UART not ready (status " + antsw::hex32(st0) + "); restart antsw_host";
@@ -129,8 +130,8 @@ struct Switch {
             std::this_thread::sleep_for(std::chrono::microseconds(500));
         }
         be.expect(byte);
-        cur = ant; cur_byte = byte;
-        char b[160]; std::snprintf(b, sizeof b, "ant=%s byte=%02x frames=%u", antsw::ant_name(ant).c_str(), byte, st & 0xFFFF);
+        known = true; cur_byte = byte;
+        char b[160]; std::snprintf(b, sizeof b, "ant=%s byte=%02x frames=%u", antsw::mask_name(byte).c_str(), byte, st & 0xFFFF);
         return std::string("OK ") + b;
     }
 };
@@ -151,14 +152,14 @@ static std::string exec(Switch& sw, const antsw::Cmd& c)
     if (c.t == Cmd::PING) return "OK pong";
     if (c.t == Cmd::STATUS) {
         const uint32_t st = sw.status();
-        char byte[4]; if (sw.cur < 0) std::snprintf(byte, sizeof byte, "--"); else std::snprintf(byte, sizeof byte, "%02x", sw.cur_byte);
+        char byte[4]; if (!sw.known) std::snprintf(byte, sizeof byte, "--"); else std::snprintf(byte, sizeof byte, "%02x", sw.cur_byte);
         char b[240]; std::snprintf(b, sizeof b, "OK ant=%s byte=%s db15=%d baud=%d cpb=%u frames=%u busy=%d queue=%u enable=%d flags=%s%s",
-            antsw::ant_name(sw.cur).c_str(), byte, antsw::DATA_PIN + 2, sw.baud, sw.cpb, st & 0xFFFF,
+            sw.known ? antsw::mask_name(sw.cur_byte).c_str() : "unknown", byte, antsw::DATA_PIN + 2, sw.baud, sw.cpb, st & 0xFFFF,
             (st & antsw::ST_BUSY) ? 1 : 0, antsw::queue(st), (st & antsw::ST_ENABLE) ? 1 : 0,
             (st & antsw::ST_OVF) ? "O" : "-", (st & antsw::ST_REJ) ? "R" : "-");
         return b;
     }
-    return sw.send(antsw::ant_byte(c.ant), c.ant);
+    return sw.send(c.mask);
 }
 
 int UHD_SAFE_MAIN(int argc, char* argv[])
@@ -231,6 +232,7 @@ int UHD_SAFE_MAIN(int argc, char* argv[])
         std::printf("  [%s] -> %s\n", buf, rep.c_str());
     }
     zmq_close(zc); zmq_ctx_term(zctx);
-    std::printf("antsw_host: stopped (last selection %s, byte %02x)\n", antsw::ant_name(sw.cur).c_str(), sw.cur_byte);
+    std::printf("antsw_host: stopped (last selection %s, byte %02x)\n",
+                sw.known ? antsw::mask_name(sw.cur_byte).c_str() : "unknown", sw.cur_byte);
     return 0;
 }

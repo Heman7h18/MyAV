@@ -8,7 +8,7 @@ options:
     gen_cmake: 'On'
     gen_linking: dynamic
     generate_options: qt_gui
-    description: 'Live antenna selection: SN74LV8153 via the X310 front-panel UART (antsw_host)'
+    description: 'Live antenna selection, any combination: SN74LV8153 via the X310 front-panel UART (antsw_host)'
     hier_block_src_path: '.:'
     id: antenna_select
     max_nouts: '0'
@@ -22,7 +22,7 @@ options:
     sizing_mode: fixed
     thread_safe_setters: ''
     title: Antenna select (start antsw_host first)
-    window_size: 900,320
+    window_size: 1100,320
   states:
     bus_sink: false
     bus_source: false
@@ -43,8 +43,10 @@ blocks:
       # Local work (HemP / Avgardesystems), never published. Python 3, pyzmq (conda env rfnoc3).
       # Embedded in antenna_select.grc as a Python Module.
       #
-      # In the flowgraph: variable  client = antsw.connect(host_addr)  (one client per process) and
-      # variable  sent = antsw.select(ant)  (re-evaluated by GRC on every chooser change). select()
+      # In the flowgraph: variable  client = antsw.connect(host_addr)  (one client per process), eight
+      # check boxes a1..a8 (1 = on), variable  mask = a1*1 + a2*2 + ... + a8*128, and variable
+      # sent = antsw.select(mask)  (re-evaluated by GRC on every check-box change). Any combination of
+      # the 8 antennas can be on at once; each command replaces the whole byte. select()
       # never blocks the GUI: the wish goes to a worker thread, which keeps only the LATEST one (a burst
       # of clicks sends one command), adds the deadline "until=<unix ms>" (a host stalled longer than
       # that refuses it instead of switching late; the deadline is HALF the reply timeout, so a command
@@ -59,11 +61,25 @@ blocks:
 
       import zmq
 
-      NAMES = ["none"] + ["ant %d" % n for n in range(1, 9)]
+      def mask_ants(mask):
+          """byte -> "2,3" (antenna numbers, ascending) or "none"; antenna n = bit n-1 = chip output Y(n-1)"""
+          a = [str(n) for n in range(1, 9) if mask >> (n - 1) & 1]
+          return ",".join(a) if a else "none"
 
 
-      def ant_name(ant):
-          return NAMES[ant] if 0 <= ant < len(NAMES) else "?"
+      def mask_name(mask):
+          return "none" if mask == 0 else "ant " + mask_ants(mask)
+
+
+      def describe(ants, byte):
+          """the host's "ant=" field + byte -> what the chip outputs should be"""
+          if ants == "none":
+              return "none -> all outputs low (byte 00)"
+          try:
+              ys = ",".join("Y%d" % (int(a) - 1) for a in ants.split(","))
+          except ValueError:
+              return "antennas unknown (nothing sent since antsw_host started)"
+          return "antennas %s -> %s high (byte %s)" % (ants, ys, byte)
 
 
       class Client(object):
@@ -72,6 +88,7 @@ blocks:
               self._lock = threading.Lock()
               self._ev = threading.Event()
               self._want = None
+              self._wanted = None
               self._armed = False
               self._status = "waiting for antsw_host at %s" % addr
               self._last = "no command sent yet"
@@ -85,12 +102,13 @@ blocks:
               threading.Thread(target=self._run, name="antsw_client", daemon=True).start()
 
           # ---- called from GRC (GUI thread): must return at once
-          def select(self, ant):
-              ant = int(ant)
+          def select(self, mask):
+              mask = int(mask) & 0xFF
               with self._lock:
-                  self._want = ant                 # sent by the worker once armed
+                  self._want = mask                # sent by the worker once armed
+                  self._wanted = mask              # what the check boxes ask for (for the MISMATCH check)
               self._ev.set()
-              return "sending %s ..." % ant_name(ant)
+              return "sending %s ..." % mask_name(mask)
 
           def status(self):                        # function probe: arms the client
               self._arm()
@@ -142,28 +160,27 @@ blocks:
                   want, self._want = self._want, None
                   self._ev.clear()
               if want is not None:
-                  rep = self._ask("ant %s" % ("none" if want == 0 else want))
+                  rep = self._ask("ant %s" % mask_ants(want))
                   with self._lock:
                       if rep is None:
-                          self._last = "%s: NO REPLY from antsw_host (result unknown, see Host)" % ant_name(want)
+                          self._last = "%s: NO REPLY from antsw_host (result unknown, see Host)" % mask_name(want)
                       else:
-                          self._last = "%s: %s" % (ant_name(want), rep)
+                          self._last = "%s: %s" % (mask_name(want), rep)
               rep = self._ask("status")
               with self._lock:
                   if rep is None:
                       self._status = "NO antsw_host at %s" % self.addr
                   elif rep.startswith("OK "):
                       f = dict(kv.split("=", 1) for kv in rep[3:].split() if "=" in kv)
-                      a = f.get("ant", "?")
-                      if a.isdigit():                  # antenna n = chip output Y(n-1)
-                          sel = "antenna %s -> Y%d high (byte %s)" % (a, int(a) - 1, f.get("byte", "?"))
-                      elif a == "none":
-                          sel = "none -> all outputs low (byte 00)"
-                      else:
-                          sel = "antenna unknown (nothing sent since antsw_host started)"
-                      self._status = "%s | DB-15 pin %s | %s baud | frames %s%s" % (
+                      byte = f.get("byte", "?")
+                      sel = describe(f.get("ant", "?"), byte)
+                      mis = ""
+                      if self._wanted is not None and self._want is None and byte != "%02x" % self._wanted:
+                          mis = " | MISMATCH: check boxes = byte %02x, host = byte %s (toggle a box to resend)" % (
+                              self._wanted, byte)
+                      self._status = "%s | DB-15 pin %s | %s baud | frames %s%s%s" % (
                           sel, f.get("db15", "?"), f.get("baud", "?"), f.get("frames", "?"),
-                          "" if f.get("flags", "--") == "--" else " | UART FLAGS " + f.get("flags"))
+                          "" if f.get("flags", "--") == "--" else " | UART FLAGS " + f.get("flags"), mis)
                   else:
                       self._status = rep
 
@@ -180,14 +197,14 @@ blocks:
           return _client
 
 
-      def select(ant):
+      def select(mask):
           global _first
           if _first:                               # GRC's own evaluation at start (before or after connect)
               _first = False
-              return "start: showing the host's antenna (nothing sent)"
+              return "start: showing the host's antennas (nothing sent)"
           if _client is None:
               return "no client (nothing sent)"
-          return _client.select(ant)
+          return _client.select(mask)
   states:
     bus_sink: false
     bus_source: false
@@ -230,29 +247,16 @@ blocks:
     - 120
     rotation: 0
     state: enabled
-- name: ant
-  id: variable_qtgui_chooser
+- name: a1
+  id: variable_qtgui_check_box
   parameters:
     comment: ''
-    gui_hint: 0,0,1,2
-    label: Antenna (LV8153 Y0 = ant 1 ... Y7 = ant 8)
-    label0: ''
-    label1: ''
-    label2: ''
-    label3: ''
-    label4: ''
-    labels: '[''none'', ''ant 1'', ''ant 2'', ''ant 3'', ''ant 4'', ''ant 5'', ''ant 6'', ''ant 7'', ''ant 8'']'
-    num_opts: '0'
-    option0: '0'
-    option1: '1'
-    option2: '2'
-    option3: '3'
-    option4: '4'
-    options: '[0, 1, 2, 3, 4, 5, 6, 7, 8]'
-    orient: Qt.QHBoxLayout
+    'false': '0'
+    gui_hint: 0,0,1,1
+    label: ant 1 (Y0)
+    'true': '1'
     type: int
     value: '0'
-    widget: radio_buttons
   states:
     bus_sink: false
     bus_source: false
@@ -262,11 +266,73 @@ blocks:
     - 16
     rotation: 0
     state: enabled
-- name: sent
-  id: variable
+- name: a2
+  id: variable_qtgui_check_box
   parameters:
-    comment: 'evaluated on every chooser change: hands the wish to the client'
-    value: antsw.select(ant)
+    comment: ''
+    'false': '0'
+    gui_hint: 0,1,1,1
+    label: ant 2 (Y1)
+    'true': '1'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 456
+    - 16
+    rotation: 0
+    state: enabled
+- name: a3
+  id: variable_qtgui_check_box
+  parameters:
+    comment: ''
+    'false': '0'
+    gui_hint: 0,2,1,1
+    label: ant 3 (Y2)
+    'true': '1'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 552
+    - 16
+    rotation: 0
+    state: enabled
+- name: a4
+  id: variable_qtgui_check_box
+  parameters:
+    comment: ''
+    'false': '0'
+    gui_hint: 0,3,1,1
+    label: ant 4 (Y3)
+    'true': '1'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 648
+    - 16
+    rotation: 0
+    state: enabled
+- name: a5
+  id: variable_qtgui_check_box
+  parameters:
+    comment: ''
+    'false': '0'
+    gui_hint: 0,4,1,1
+    label: ant 5 (Y4)
+    'true': '1'
+    type: int
+    value: '0'
   states:
     bus_sink: false
     bus_source: false
@@ -274,6 +340,91 @@ blocks:
     coordinate:
     - 360
     - 120
+    rotation: 0
+    state: enabled
+- name: a6
+  id: variable_qtgui_check_box
+  parameters:
+    comment: ''
+    'false': '0'
+    gui_hint: 0,5,1,1
+    label: ant 6 (Y5)
+    'true': '1'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 456
+    - 120
+    rotation: 0
+    state: enabled
+- name: a7
+  id: variable_qtgui_check_box
+  parameters:
+    comment: ''
+    'false': '0'
+    gui_hint: 0,6,1,1
+    label: ant 7 (Y6)
+    'true': '1'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 552
+    - 120
+    rotation: 0
+    state: enabled
+- name: a8
+  id: variable_qtgui_check_box
+  parameters:
+    comment: ''
+    'false': '0'
+    gui_hint: 0,7,1,1
+    label: ant 8 (Y7)
+    'true': '1'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 648
+    - 120
+    rotation: 0
+    state: enabled
+- name: mask
+  id: variable
+  parameters:
+    comment: 'LV8153 byte: antenna n = bit n-1 = Y(n-1); none checked = 00'
+    value: a1 * 1 + a2 * 2 + a3 * 4 + a4 * 8 + a5 * 16 + a6 * 32 + a7 * 64 + a8 * 128
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 360
+    - 224
+    rotation: 0
+    state: enabled
+- name: sent
+  id: variable
+  parameters:
+    comment: 'evaluated on every check-box change: hands the wish to the client'
+    value: antsw.select(mask)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 360
+    - 328
     rotation: 0
     state: enabled
 - name: host_status
@@ -290,7 +441,7 @@ blocks:
     bus_source: false
     bus_structure: null
     coordinate:
-    - 560
+    - 960
     - 16
     rotation: 0
     state: enabled
@@ -308,7 +459,7 @@ blocks:
     bus_source: false
     bus_structure: null
     coordinate:
-    - 560
+    - 960
     - 120
     rotation: 0
     state: enabled
@@ -317,7 +468,7 @@ blocks:
   parameters:
     comment: ''
     formatter: None
-    gui_hint: 1,0,1,2
+    gui_hint: 1,0,1,8
     label: Host
     type: string
     value: host_status
@@ -326,7 +477,7 @@ blocks:
     bus_source: false
     bus_structure: null
     coordinate:
-    - 760
+    - 1160
     - 16
     rotation: 0
     state: enabled
@@ -335,7 +486,7 @@ blocks:
   parameters:
     comment: ''
     formatter: None
-    gui_hint: 2,0,1,2
+    gui_hint: 2,0,1,8
     label: Last command
     type: string
     value: last_cmd
@@ -344,7 +495,7 @@ blocks:
     bus_source: false
     bus_structure: null
     coordinate:
-    - 760
+    - 1160
     - 120
     rotation: 0
     state: enabled
@@ -353,7 +504,7 @@ blocks:
   parameters:
     comment: ''
     formatter: None
-    gui_hint: 3,0,1,2
+    gui_hint: 3,0,1,8
     label: GUI
     type: string
     value: sent
@@ -362,7 +513,7 @@ blocks:
     bus_source: false
     bus_structure: null
     coordinate:
-    - 760
+    - 1160
     - 224
     rotation: 0
     state: enabled

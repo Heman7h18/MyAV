@@ -39,44 +39,65 @@ inline uint32_t pair_word(int chip, uint8_t byte) { return (uint32_t(chip & 7) <
 inline uint8_t frame1(int chip, uint8_t byte) { return uint8_t(((byte & 0x0F) << 4) | ((chip & 7) << 1) | 1); }
 inline uint8_t frame2(int chip, uint8_t byte) { return uint8_t((byte & 0xF0) | ((chip & 7) << 1) | 1); }
 
-// antenna map (HemP): Y0 = ant 1, Y1 = ant 2, ... Y7 = ant 8; 0 = none (all lines low)
+// antenna map (HemP): Y0 = ant 1, Y1 = ant 2, ... Y7 = ant 8; 0 = none (all lines low).
+// Any combination may be on at once: the byte is the OR of the chosen antennas' bits.
 static const int ANT_MAX = 8;
 inline uint8_t ant_byte(int ant) { return ant >= 1 && ant <= ANT_MAX ? uint8_t(1u << (ant - 1)) : uint8_t(0); }
-inline std::string ant_name(int ant) {
-    if (ant == 0) return "none";
-    if (ant >= 1 && ant <= ANT_MAX) return std::to_string(ant);
-    return "unknown";
+// "none" or the antennas in ascending order, e.g. byte 06 -> "2,3"
+inline std::string mask_name(uint8_t m) {
+    if (m == 0) return "none";
+    std::string s;
+    for (int a = 1; a <= ANT_MAX; ++a)
+        if (m & ant_byte(a)) { if (!s.empty()) s += ','; s += char('0' + a); }
+    return s;
 }
 
 // ---------------------------------------------------------------- control commands
-// ping | status | ant <1..8|none>   optional final "until=<unix ms>": the sender's deadline -- a
+// ping | status | ant <selection>   optional final "until=<unix ms>": the sender's deadline -- a
 // command read after it is refused instead of being run late.
+// selection: "none" (or 0), "all", or antennas 1..8 as a comma and/or space separated list in any
+// order ("2,3", "7 1 4", "1,2 8"); duplicates are harmless. The selection REPLACES the whole byte.
 struct Cmd {
     enum Type { PING, STATUS, ANT, BAD } t = BAD;
-    int ant = 0;
+    uint8_t mask = 0;
     long long until_ms = 0;
     std::string err;
 };
 
 inline Cmd parse_cmd(const std::string& line) {
-    Cmd c; std::istringstream is(line); std::string w, v, extra; is >> w;
+    Cmd c; std::istringstream is(line); std::string w, tok; is >> w;
     auto bad = [&](const std::string& e) { c.t = Cmd::BAD; c.err = e; return c; };
+    bool have_tok = false;                                   // tok holds a token read but not used yet
     if (w == "ping") c.t = Cmd::PING;
     else if (w == "status") c.t = Cmd::STATUS;
     else if (w == "ant") {
-        if (!(is >> v) || v.compare(0, 6, "until=") == 0) return bad("ant: antenna missing (1..8 or none)");
-        if (v == "none" || v == "0") c.ant = 0;
-        else if (v.size() == 1 && v[0] >= '1' && v[0] <= '0' + ANT_MAX) c.ant = v[0] - '0';
-        else return bad("ant: must be 1..8 or none, got '" + v + "'");
+        int items = 0; bool special = false;
+        while (is >> tok) {
+            if (tok.compare(0, 6, "until=") == 0) { have_tok = true; break; }
+            for (size_t p = 0;;) {
+                const size_t q = tok.find(',', p);
+                const std::string e = tok.substr(p, q == std::string::npos ? std::string::npos : q - p);
+                if (e.empty()) return bad("ant: empty item in '" + tok + "'");
+                if (e == "none" || e == "0") special = true;
+                else if (e == "all") { special = true; c.mask = 0xFF; }
+                else if (e.size() == 1 && e[0] >= '1' && e[0] <= '0' + ANT_MAX) c.mask |= ant_byte(e[0] - '0');
+                else return bad("ant: antennas are 1..8 (a list like 2,3,7), all or none; got '" + e + "'");
+                ++items;
+                if (q == std::string::npos) break;
+                p = q + 1;
+            }
+        }
+        if (items == 0) return bad("ant: antenna missing (1..8, a list like 2,3,7, all or none)");
+        if (special && items > 1) return bad("ant: none / all cannot be combined with other antennas");
         c.t = Cmd::ANT;
     } else return bad("unknown command '" + w + "'");
-    if (is >> extra) {
-        if (extra.compare(0, 6, "until=") != 0) return bad("unexpected '" + extra + "'");
-        const std::string u = extra.substr(6); char* e = nullptr;
+    if (have_tok || is >> tok) {
+        if (tok.compare(0, 6, "until=") != 0) return bad("unexpected '" + tok + "'");
+        const std::string u = tok.substr(6); char* e = nullptr;
         errno = 0;
         c.until_ms = std::strtoll(u.c_str(), &e, 10);
         if (u.empty() || !e || *e || errno == ERANGE || c.until_ms <= 0) return bad("until= needs unix milliseconds");
-        if (is >> extra) return bad("unexpected '" + extra + "'");
+        if (is >> tok) return bad("unexpected '" + tok + "'");
     }
     return c;
 }
