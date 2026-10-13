@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-08 ~evening IST (antenna-switch image ON THE DEVICE; multi-antenna selection done + committed; local backup taken; INTEGRATION PLAN channelizer + antenna switch PROPOSED, 3 review cycles, awaiting HemP's decisions D1-D6), by Claude Code ("fork 2", autopilot; laptop powered off after).
+Last updated: 2026-10-13 (HemP decided D1-D6 for the channelizer + antenna-switch integration; plan APPROVED, not started; build 3 waits for his "go"; licence ends 2026-10-18), by Claude Code ("fork 2").
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -114,7 +114,12 @@ Older sections below that say "FLASH THIS FILE build/..." are history. Flash onl
   Also: the antsw routed checkpoint exists only in `top/x300/build-X310_RFNOC_HG/` -- archive before any build.
   Bench evidence stated exactly: meter readings only for ant 1 and ant 2,3; CONSTRAINTS row "chip on the bench"
   stays pending until HemP's manual validation measures every ant n + none.
-- **NEXT:** HemP: manual validation result + decisions D1-D6 -> then B0..B5 (licence ends 2026-10-18).
+- **2026-10-13: HemP decided D1-D6** (plan file, section 1): plan approved; antenna switch stays OUTSIDE RFNoC
+  (reasons in plan section 2, reviewed); D2/D3 delegated -> new 60 s stream-rate bar with a stall check (exception E9,
+  plan section 6); D4 every new piece in NEW files (`rx_channelize_antsw.cpp`, `antsw_switch.hpp`,
+  `chan16_v45_antsw.grc`, `build3/`), old files byte-identical; D5 antenna port always on; D6 ONE GUI window
+  (antennas + threshold + bandwidth). Schedule: build 3 on 10-13/14, fallback 10-15, last decision 10-16.
+- **NEXT:** HemP's "go" for build 3 (mains + cooling, browsers closed) -> B0..B5; host + GUI written meanwhile.
   Housekeeping done 2026-10-08: `check_device_free.sh` no longer probes the removed port 5571; post_build's per-clock
   timing line fixed; `fp_uart/project/fp_uart.xpr` regenerated for the minimal design (`show_waves.tcl` shows pin 3).
 
