@@ -11,7 +11,7 @@ OUT=$BASE/backup_v5_$D.tar.gz
 [ -e $OUT ] && { echo "exists: $OUT"; exit 1; }
 W=$(mktemp -d /tmp/claude-1000/backup_v5_XXXX); trap 'rm -rf $W' EXIT
 cd $BASE
-git bundle create $W/MyAV_main.bundle main > /dev/null 2>&1
+git bundle create $W/MyAV_main.bundle HEAD main > /dev/null 2>&1
 A=bitstream_archive
 LIST=$W/list.txt
 {
@@ -32,7 +32,7 @@ md5sum $OUT > $OUT.md5
 tar -tzf $OUT > $BASE/backup_v5_$D.manifest.txt
 # test: extract, bundle clones and fscks, image md5 matches
 T=$W/test; mkdir -p $T; tar -xzf $OUT -C $T
-git clone -q $T/MyAV_main.bundle $T/clone && (cd $T/clone && git fsck --no-progress > /dev/null 2>&1) && echo "bundle clones + fsck OK: $(cd $T/clone && git log --oneline -1)"
+git clone -q -b main $T/MyAV_main.bundle $T/clone && (cd $T/clone && git fsck --no-progress > /dev/null 2>&1) && [ "$(cd $T/clone && git rev-parse HEAD)" = "$(git rev-parse HEAD)" ] && echo "bundle clones + fsck OK: $(cd $T/clone && git log --oneline -1)"
 (cd $T/$A && md5sum -c --quiet usrp_x310_4x16_v5_fpuart_20261014.bin.md5) && echo "image md5 OK"
 (cd $T/$A/v5_build_outputs_20261014/impl && md5sum -c --quiet --ignore-missing MD5.txt) && echo "impl outputs md5 OK"
 echo "backup: $OUT ($(du -h $OUT | cut -f1), $(wc -l < $BASE/backup_v5_$D.manifest.txt) entries) md5 $(cut -c1-32 $OUT.md5)"

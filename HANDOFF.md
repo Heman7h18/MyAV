@@ -58,6 +58,11 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 - **NOT done / not proven**: no hardware run (not flashed). Pending HW rows in CONSTRAINTS (v5 section): coherent start
   (|frame-counter offset| <= 3 frames, walkie into both antennas), stream rate, 100 antenna selections.
   The EW detector redesign (warm-up blindness, floor learning, false opens, common decision) is NOT in v5.
+- **Backup (2026-10-15 00:4x)**: `backup_v5_20261015.tar.gz` in MyAV root (474 MB, md5 `45a7178a...`, `.md5` + `.manifest.txt`
+  beside it; test-extracted: git bundle clones to 0ae3663 + fsck OK, image md5 OK, impl outputs md5 OK). Holds the bundle, the
+  v5 image + synthesis/routed checkpoints + reports, the antsw routed checkpoint, the Vivado project scripts, memory; NOT
+  install_vivado_2018_3.sh. Same disk as MyAV: copy it to USB. `manual_sim/x310_v5` verified 00:30: elaboration OK,
+  tb_fp_uart_x300 PASS (`VERIFY_RESULT.txt`).
 - **NEXT (HemP)**: flash decision for the v5 .bin (ethtool 1000 Mb/s, check_device_free.sh, ONE flash, ONE power cycle),
   then `./v5/host/rx_channelize_v5 --ant 0,2` + `python3 v5/grc/chan16_v5_operator.py` (sdr_env) and the HW rows.
   Then WP0 (raw-IQ capture of the false-open case) and the detector redesign design note.
