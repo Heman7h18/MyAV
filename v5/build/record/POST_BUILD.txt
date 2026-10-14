@@ -1,0 +1,52 @@
+post-build v5 2026-10-14 23:52:54  (impl out /home/avgarde/MyAV/v45_simbuild/impl_incr_v5/out)
+  PASS  verify_image_v5.py + check_netlist.tcl unchanged since launch
+  PASS  implementation exit 0 and x300.bin written (exit 0)
+      == image /home/avgarde/MyAV/v45_simbuild/impl_incr_v5/out
+         x300.bin md5 908b9c163c303ffa1c5cefc7ee8246e6   x300.bit md5 79fa4fedc65353c1c995ae4b6307dfd1
+        PASS  size == 15,877,916 bytes (same as the working v3 .bin)  15,877,916 (v3 15,877,916)
+        PASS  header: 32 x FF, bus-width pattern 000000BB 11220044, sync word AA995566 at byte 48  000000bb11220044ffffffffffffffffaa995566
+        PASS  device IDCODE == v3 image's  03656093 (v3 03656093)
+        PASS  .bin == configuration data of x300.bit (byte for byte after the .bit header)  .bit header 116 bytes, .bit 15,878,032
+        PASS  .bin differs from v3, build 1, build 2 and the antsw image (it is a new image)  md5 908b9c163c303ffa1c5cefc7ee8246e6
+        PASS  timing summary: "All user specified timing constraints are met."  
+        PASS  design WNS >= 0, WHS >= 0, WPWS >= 0, 0 failing endpoints (setup, hold, pulse width)  WNS 0.016 (885739 endpoints)  WHS 0.003 (885242)  WPWS 0.001 (325030)  failing 0/0/0
+        PASS  radio_clk (fp_uart), bus_clk and ce_clk rows present, setup and hold slack >= 0  bus_clk: WNS 0.054 WHS 0.045  ce_clk: WNS 0.048 WHS 0.050  ioport2_clk: WNS 1.042 WHS 0.053  radio_clk: WNS 0.078 WHS 0.052
+        PASS  route status: 0 nets with routing errors, every routable net fully routed  errors 0, routable 421169, fully routed 421169
+        PASS  DRC: 0 violations of severity Error  errors []; critical warnings []; 24 rule rows
+        PASS  reports written after the final checkpoint (not stale)  
+        IMAGE VERDICT: PASS -- flashable by the CONSTRAINTS rules (flash the .bin, not the .bit)
+  PASS  verify_image_v5.py (all checks)
+        PASS  UART txd register present: x300_core/fp_uart_x300_i/u_uart/txd_reg
+        PASS  UART frames counter bit 0 present: x300_core/fp_uart_x300_i/u_uart/frames_sent_reg[0]
+        PASS  front-panel IOB output register, Data[1]: fp_gpio_atr_inst/gpio_out_iob_reg[1]
+              (1 endpoints from fp_gpio_atr_inst/gpio_out_iob_reg[1]: {FrontPanelGpio[1]})
+        PASS  fp_gpio_atr_inst/gpio_out_iob_reg[1] -> port FrontPanelGpio[1] (DB-15 pin 3)
+              (sources of fp_gpio_atr_inst/gpio_out_iob_reg[1]/D: x300_core/fp_uart_x300_i/u_uart/txd_reg/C)
+        PASS  Data[1] output is the UART's txd and nothing else
+              (Data[1] pad: OUT (T = 0 through ))
+        PASS  Data[1] (DB-15 pin 3) is a constant output
+        PASS  Data[0] (DB-15 pin 2) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[2] (DB-15 pin 4) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[3] (DB-15 pin 5) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[4] (DB-15 pin 6) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[5] (DB-15 pin 7) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[6] (DB-15 pin 8) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[7] (DB-15 pin 9) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[8] (DB-15 pin 10) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[9] (DB-15 pin 11) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[10] (DB-15 pin 12) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[11] (DB-15 pin 13) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  UART status reaches radio 0's readback (1 endpoints, e.g. x300_core/noc_block_radio_core_i0/noc_shell/genblk1[0].rb_data_int_reg[0]/D)
+        PASS  UART status does not reach radio 1 (0 endpoints)
+      NETLIST PASS
+  PASS  routed-netlist wiring check (DB-15 pin 3 = UART)
+  PASS  post-route hierarchy: fp_uart_x300_i 1, u_det 4, u_gate 4 (want 1/4/4)
+      | Slice LUTs                 | 183016 |     0 |    254200 | 72.00 |
+      | Slice Registers            | 273971 |    58 |    508400 | 53.89 |
+      | Slice Registers                            | 273971 |     0 |    508400 | 53.89 |
+      | Block RAM Tile    |  578 |     0 |       795 | 72.70 |
+      | DSPs           |  739 |     0 |      1540 | 47.99 |
+  PASS  Makefile.OOT.inc == recorded channelizer block list
+  PASS  rfnoc_ce_auto_inst_x310.v == recorded channelizer block list
+  PASS  archived /home/avgarde/MyAV/bitstream_archive/usrp_x310_4x16_v5_fpuart_20261014.bin md5 908b9c163c303ffa1c5cefc7ee8246e6
+== RESULT: IMAGE VERIFIED -- NOT FLASHED (HemP decides): /home/avgarde/MyAV/bitstream_archive/usrp_x310_4x16_v5_fpuart_20261014.bin md5 908b9c163c303ffa1c5cefc7ee8246e6

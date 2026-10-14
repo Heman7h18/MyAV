@@ -39,6 +39,8 @@ webtalk*
 *.gen/
 # 490 MB copy of build-ip/xc7k410tffg900-2 inside the full-X310 GUI project
 /manual_sim/x310_v45b2/ip/
+/manual_sim/x310_v5/ip/
+/manual_sim/x310_v5/built_image/*.dcp
 # Vivado scratch launch dir (.mif, .ngc2edif logs, .str, .Xil, journals)
 /manual_sim/logs/
 # generated IP status snapshot inside the GUI projects
@@ -79,3 +81,11 @@ __pycache__/
 /bitstream_archive/*_build_outputs_*/
 build-X3*_RFNOC_*/
 /fp_uart/host/results/*/work/test_antsw*
+# v5 (2026-10-14): compiled host + test binaries, sanitizer work dirs, Vivado scratch of the v5 GUI project
+/v5/host/rx_channelize_v5
+/v5/host/test_v5_host
+/v5/host/results/*/work/
+/manual_sim/x310_v5/logs/.ngc2edfcache/
+/manual_sim/x310_v5/logs/*.mif
+/manual_sim/x310_v5/logs/*.coe
+/manual_sim/x310_v5/project/ip_status_at_create.txt

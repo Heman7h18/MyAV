@@ -1,0 +1,85 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date         : Wed Oct 14 19:25:17 2026
+| Host         : avgarde-HP-EliteBook-8570w running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_incremental_reuse -file /home/avgarde/MyAV/v45_simbuild/impl_incr_v5/out/incr_reuse_after_place.rpt
+| Design       : x300
+| Device       : xc7k410t
+| Design State : Fully Routed
+----------------------------------------------------------------------------------------------------------------------------
+
+Incremental Implementation Information
+
+Table of Contents
+-----------------
+1. Reuse Summary
+2. Reference Checkpoint Information
+3. Comparison with Reference Run
+4. Non Reuse Information
+
+1. Reuse Summary
+----------------
+
++-------+----------------------+--------------------+--------------------+---------+
+|  Type | Matched % (of Total) | Reuse % (of Total) | Fixed % (of Total) |  Total  |
++-------+----------------------+--------------------+--------------------+---------+
+| Cells |                99.89 |              99.01 |               0.18 |  523088 |
+| Nets  |                98.41 |              97.57 |               0.00 |  416197 |
+| Pins  |                    - |              98.38 |                  - | 2049337 |
+| Ports |               100.00 |             100.00 |             100.00 |     431 |
++-------+----------------------+--------------------+--------------------+---------+
+
+
+2. Reference Checkpoint Information
+-----------------------------------
+
++----------------+---------------------------------------------------------------------------------------+
+| DCP Location:  | /home/avgarde/MyAV/bitstream_archive/v45b2_build_outputs_20260929/impl/post_route.dcp |
++----------------+---------------------------------------------------------------------------------------+
+
+
++--------------------------------+----------------------------+
+|         DCP Information        |            Value           |
++--------------------------------+----------------------------+
+| Vivado Version                 |                    v2018.3 |
+| DCP State                      |                 POST_ROUTE |
+| Recorded WNS                   |                      0.016 |
+| Recorded WHS                   |                      0.003 |
+| Reference Speed File Version   | PRODUCTION 1.12 2017-02-17 |
+| Incremental Speed File Version | PRODUCTION 1.12 2017-02-17 |
++--------------------------------+----------------------------+
+* Recorded WNS/WHS timing numbers are estimated timing numbers. They may vary slightly from sign-off timing numbers.
+
+
+3. Comparison with Reference Run
+--------------------------------
+
++-----------------+---------------------------+---------------------------+---------------------------+
+|                 |          WNS(ns)          |  Runtime(elapsed)(hh:mm)  |    Runtime(cpu)(hh:mm)    |
++-----------------+-------------+-------------+-------------+-------------+-------------+-------------+
+|      Stage      |  Reference  | Incremental |  Reference  | Incremental |  Reference  | Incremental |
++-----------------+-------------+-------------+-------------+-------------+-------------+-------------+
+| synth_design    |             |             |       00:19 |       00:19 |       00:22 |       00:22 |
+| opt_design      |             |             |       00:02 |       00:02 |       00:03 |       00:03 |
+| read_checkpoint |             |             |       00:07 |       00:08 |       00:10 |       00:10 |
+| place_design    |      -0.107 |      -0.040 |       00:13 |       00:17 |       00:40 |       00:48 |
++-----------------+-------------+-------------+-------------+-------------+-------------+-------------+
+
+
+4. Non Reuse Information
+------------------------
+
++------------------------------------------------------+------+
+|                         Type                         |   %  |
++------------------------------------------------------+------+
+| Non-Reused Cells                                     | 0.98 |
+|   New                                                | 0.10 |
+|   Discarded illegal placement due to netlist changes | 0.01 |
+|   Discarded to improve timing                        | 0.88 |
+| Partially reused nets                                | 0.68 |
+| Non-Reused nets                                      | 1.74 |
+| Non-Reused Ports                                     | 0.00 |
++------------------------------------------------------+------+
+
+

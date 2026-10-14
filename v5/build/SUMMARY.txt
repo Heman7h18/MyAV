@@ -1,0 +1,53 @@
+v5 image (v4.5 channelizers x4 + fp_uart antenna switch, E5 + E8, no new RTL) -- 2026-10-14 18:28 -> 23:56.
+RESULT: TIMING MET, IMAGE VERIFIED, NETLIST PASS. NOT FLASHED (HemP decides).
+
+FLASHABLE FILE (flash the .bin, never the .bit):
+  bitstream_archive/usrp_x310_4x16_v5_fpuart_20261014.bin
+  15,877,916 bytes   md5 908b9c163c303ffa1c5cefc7ee8246e6   (x300.bit md5 79fa4fedc65353c1c995ae4b6307dfd1)
+  full outputs + MD5.txt: bitstream_archive/v5_build_outputs_20261014/{synth,impl}/
+  copy for the GUI project: manual_sim/x310_v5/built_image/
+Before flashing: ethtool enp0s25 = 1000 Mb/s, check_device_free.sh, ONE flash of the .bin, ONE power cycle.
+Going back: v4.5 only = bitstream_archive/usrp_x310_4x16_v45_gated_E5_20260930.bin (fb808fd5);
+            antenna switch only = bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin (280d7a05).
+
+SOURCES (build/SOURCES_MD5.txt, 57 files, md5sum -c OK at launch): build 2's record (theseus channelizer RTL,
+xfft IP, wrapper, E5) + the E8 files (x300_core.v, Makefile.x300.inc, fp_uart_tx.v 0c16df71, fp_uart_x300.v
+93448850 = the md5s of their passing simulation and test records). The builder read exactly build 2's 486 files
++ fp_uart_tx.v + fp_uart_x300.v (manual_sim/x310_v5/v5_sources.txt).
+
+FLOW (run_v5_build.sh, unattended, fresh-context review of the scripts before launch: 0 blockers, 6 should-fix
+folded in: memory bar, time limits, RUNNING marker, safe archiving order, orphan cleanup, flock)
+  B0 the antsw build dir archived to bitstream_archive/antsw_build_outputs_20261008/build-X310_RFNOC_HG/ (+MD5.txt,
+     verified 24 files) -- it held the only copy of the antsw routed checkpoint (a52d312f).
+  S1 Ettus synthesis (build_v4_gated.sh unchanged) 18:28 -> 18:54, stopped automatically after post_synth.dcp +
+     reports (opt_design had started). "Synthesis finished with 0 errors, 0 critical warnings and 786 warnings".
+     Hierarchy: fp_uart_x300_i 1, inst_ddc* 4, inst_channelizer* 4, u_det 4, u_gate 4.
+  S3 incremental implementation (impl_incr_v5.tcl) vs build 2's ROUTED checkpoint (01d856ca):
+       reuse: cells 99.89 %, placement 99.01 %
+       placed WNS -0.071   post-place phys -0.071   routed -1.262 (WHS +0.003)   post-route phys -0.168
+       closure (same steps as build 1, on the re-opened routed design): phys_opt AggressiveExplore /
+       AlternateReplication / AggressiveFanoutOpt / Explore -> -0.168; re-route of the 36 nets of the 94 failing
+       paths (AggressiveExplore) -> WNS +0.016, fully routed.  18:54 -> 23:52 (5 h; build 2 needed no closure).
+     No timing constraint touched, no pblock, no source change.
+  S4 post_build_v5.sh: all PASS (POST_BUILD.txt).
+
+TIMING (post_route_timing_summary.rpt) -- "All user specified timing constraints are met."
+  global WNS +0.016 (DAC output fixture, C11)  WHS +0.003  WPWS +0.001  0 failing of 885,739
+  clock       build 2   v5
+  bus_clk     +0.054    +0.054
+  ce_clk      +0.022    +0.048
+  radio_clk   +0.083    +0.078   (fp_uart lives here)
+  ioport2_clk +1.042    +1.042
+UTILISATION  LUT 183,016 (72.0 %)  FF 273,971 (53.9 %)  BRAM 578 (72.7 %, unchanged)  DSP 739 (48.0 %)
+  build 2 -> v5: +178 LUT, +176 FF (the UART).
+
+VERIFIER (verify_image_v5.py, 11/11): size 15,877,916; header + sync word; IDCODE 03656093 (XC7K410T); .bin == .bit
+  payload; new image (differs from v3, build 1, build 2, antsw); timing met incl. radio/bus/ce_clk >= 0; fully routed;
+  0 DRC errors; reports fresh. Negative control: the same verifier FAILS on build 2's impl dir (not a new image).
+ROUTED-NETLIST CHECK (fp_uart/build/check_netlist.tcl): UART txd -> Data[1] IOB register -> FrontPanelGpio[1]
+  (DB-15 pin 3), Data[1] a constant output, Data[0], Data[2..11] stock, UART status on radio 0's readback only: PASS.
+Builder files Makefile.OOT.inc + rfnoc_ce_auto_inst_x310.v == the recorded channelizer block list: PASS.
+
+NOT COVERED: hardware (not flashed). The four-channelizer simulations of build 2 and the fp_uart simulations apply
+unchanged (same RTL, md5); the combined image itself is checked by elaboration in the GUI project
+(manual_sim/x310_v5, verify_x310_v5.tcl) and on hardware after the flash (v5/README.md, CONSTRAINTS v5 rows).

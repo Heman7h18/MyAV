@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-13 (HemP decided D1-D6 for the channelizer + antenna-switch integration; plan APPROVED, not started; build 3 waits for his "go"; licence ends 2026-10-18), by Claude Code ("fork 2").
+Last updated: 2026-10-14 night (v5 image BUILT + VERIFIED, NOT flashed; v5 host + operator GUI + Vivado project written and offline-tested; HemP's "go" 2026-10-14 evening, full autopilot), by Claude Code. Licence: HemP says it will be extended.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,7 +30,39 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
 
-## STATUS: **ANTENNA-SWITCH IMAGE IS ON THE DEVICE (flashed by HemP 2026-10-08, between 10:02 and 10:47 IST): `bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin` (md5 `280d7a051bfa1dc2641b4bf2d85e61e0`; ddc duc + fp_uart, NO channelizer). Confirmed by `antsw_host` bring-up 11:0x: blocks Radio_0/1, DDC_0, DUC_0, readback 24 = FPUA, enable=1. v4.5 is NOT on the device -- to go back flash `bitstream_archive/usrp_x310_4x16_v45_gated_E5_20260930.bin` (md5 `fb808fd5...`, re-checked OK 2026-10-08). No pre-flash uhd_usrp_probe record was taken.**
+## STATUS 2026-10-14: **v5 IMAGE READY TO FLASH (HemP decides): `bitstream_archive/usrp_x310_4x16_v5_fpuart_20261014.bin` (md5 `908b9c163c303ffa1c5cefc7ee8246e6`) = 4 x DDC + 4 x gated 1:16 channelizer (v4.5) + antenna switch on DB-15 pin 3, in ONE image. Timing MET, verifier 11/11, NETLIST PASS. The device still runs the antenna-switch-only image (below).** Start here: `v5/README.md`, `v5/build/SUMMARY.txt`.
+
+### 2026-10-14 -- v5: build 3 + coherent start (HemP: "go steps 1-4", "this update should be version 5", full autopilot)
+- **Image** (`v5/build/`, unattended `run_v5_build.sh`, scripts reviewed before launch): synthesis 18:28-18:54 (0 errors,
+  fp_uart 1 / DDC 4 / channelizer 4 / det 4 / gate 4), incremental implementation vs build 2's routed checkpoint
+  18:54-23:52 -- needed build 1's closure steps (re-route of 36 nets) to go from -0.168 to **WNS +0.016 (DAC fixture),
+  WHS +0.003; bus_clk +0.054, ce_clk +0.048, radio_clk +0.078**. No constraint touched. LUT +178, FF +176, BRAM 578.
+  Outputs `bitstream_archive/v5_build_outputs_20261014/`; antsw routed checkpoint archived first (B0).
+- **Host `v5/host/rx_channelize_v5`** (new files only; rx_channelize_multi / antsw_host untouched): one process owns the
+  USRP, streams every chain (ports 5555+), control :5560, metadata :5561, antenna port :5570 (antsw protocol).
+  **Coherent restart** (`coherent.hpp`) on start / bw / LO / antenna change / overflow / stall: stop all -> (bw, LO with
+  lock wait + 7 ms, timed antenna switch at T0 confirmed by readback) -> SR 139 on every channelizer -> timed start of
+  every radio at ONE tick T -> late check through every radio (late -> stop all, retry with 2x margin). DDCs restart
+  clean (EOB clears them: `noc_block_ddc.v:267`, `axi_rate_change.v:100`, `ddc.v:205`). Output streams re-aligned so
+  gate frame 0 of every chain = the same output frame. Every restart measured: `R` lines + SUMMARY (command->T, slack,
+  halt, LO lock, switch, frame-counter offset between chains). Threshold + gain live.
+- **Operator GUI `v5/grc/chan16_v5_operator.grc`** (GR 3.10 sdr_env, one window): 5 status lines, LO / bandwidth / gain /
+  threshold / channel / START STOP RESYNC / antennas 1-8; tabs Activity (power bars + 10 s raster), Channel (spectrum,
+  waterfall, I/Q), A vs B (phase, coherence -- GUI-side, not frame-aligned).
+- **Vivado project `manual_sim/x310_v5/project/x310_v5.xpr`**: the whole v5 design (488 builder files), runs preset, sim
+  sets tb_chan_multi + tb_fp_uart_x300, `built_image/` (image, checkpoints, reports). Verify log `manual_sim/x310_v5/logs/`.
+- **Evidence**: `v5/host/results/20261014_204157/` ALL EXPECTATIONS MET (99 unit checks + ASan/UBSan, 30 CLI refusals,
+  `--check-args` never opens the device, port clash exit 4, GRC regenerated == committed, GUI 20/20). Host review:
+  1 blocker + 7 should-fix, all fixed but S4 (two chains on ONE radio = 2945: verify UHD overrun handling first)
+  -> `v5/host/REVIEW_20261014.md`. Cross-model skipped.
+- **NOT done / not proven**: no hardware run (not flashed). Pending HW rows in CONSTRAINTS (v5 section): coherent start
+  (|frame-counter offset| <= 3 frames, walkie into both antennas), stream rate, 100 antenna selections.
+  The EW detector redesign (warm-up blindness, floor learning, false opens, common decision) is NOT in v5.
+- **NEXT (HemP)**: flash decision for the v5 .bin (ethtool 1000 Mb/s, check_device_free.sh, ONE flash, ONE power cycle),
+  then `./v5/host/rx_channelize_v5 --ant 0,2` + `python3 v5/grc/chan16_v5_operator.py` (sdr_env) and the HW rows.
+  Then WP0 (raw-IQ capture of the false-open case) and the detector redesign design note.
+
+## STATUS (2026-10-08): **ANTENNA-SWITCH IMAGE IS ON THE DEVICE (flashed by HemP 2026-10-08, between 10:02 and 10:47 IST): `bitstream_archive/usrp_x310_antsw_fpuart_20261008.bin` (md5 `280d7a051bfa1dc2641b4bf2d85e61e0`; ddc duc + fp_uart, NO channelizer). Confirmed by `antsw_host` bring-up 11:0x: blocks Radio_0/1, DDC_0, DUC_0, readback 24 = FPUA, enable=1. v4.5 is NOT on the device -- to go back flash `bitstream_archive/usrp_x310_4x16_v45_gated_E5_20260930.bin` (md5 `fb808fd5...`, re-checked OK 2026-10-08). No pre-flash uhd_usrp_probe record was taken.**
 
 ⚠️ `fpga-uhd-3.15/usrp3/top/x300/build/usrp_x310_fpga_RFNOC_HG.bin` is NOW the antenna-switch image (md5 `280d7a05...`).
 Older sections below that say "FLASH THIS FILE build/..." are history. Flash only from `bitstream_archive/`, by md5.

@@ -1,0 +1,13 @@
+# verify_x310_v5.tcl on the created project, 2026-10-15 00:30 (after fix_relax.tcl: xelab refused a duplicate --relax)
+create.log:CREATE: in list VERILOG 433 VHDL 10 NETLIST 7 IP 30 BD 2 XDC 6
+create.log:CREATE: top x300, sim tops tb_chan_multi / tb_fp_uart_x300
+verify2.log:VERIFY: IPs 38, locked or upgradable: 0 
+verify2.log:VERIFY: ELABORATION OK: top x300
+verify2.log:VERIFY:   noc_block_ddc 4: x300_core/inst_ddc x300_core/inst_ddc2 x300_core/inst_ddc3 x300_core/inst_ddc4
+verify2.log:VERIFY:   noc_block_channelizer 4: x300_core/inst_channelizer x300_core/inst_channelizer2 x300_core/inst_channelizer3 x300_core/inst_channelizer4
+verify2.log:VERIFY:   chan_activity_det 4, chan_pkt_gate 4, E5 in_pipe_i cells 864
+verify2.log:VERIFY:   fp_uart_x300 1: x300_core/fp_uart_x300_i ; fp_uart_tx 1
+verify2.log:VERIFY: SIM tb_chan_multi compiled, elaborated and loaded at 0 fs
+verify2.log:VERIFY: SIM tb_fp_uart_x300 ran to 9358687500 ps
+verify2.log:VERIFY: SIM tb_fp_uart_x300 verdict: PASS
+verify2.log:VERIFY: DONE

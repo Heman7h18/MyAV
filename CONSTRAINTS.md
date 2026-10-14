@@ -1,6 +1,6 @@
 # Constraints
 
-Last reviewed: 2026-10-08 (HemP: antenna switch = ONE fixed output, DB-15 pin 3 = Data[1], serial data only, no reset paths, no run-time pin choice; E8 + rows rewritten to that) / 2026-10-07 (HemP approved by choosing "build an X310 image now": exception E8 + the antenna-switch rows) / 2026-10-01 evening (offline row extended to the validation GRC, stage 4: tightening only) / 2026-10-01 (HemP approved: host v4 offline rows, HW stream-rate row replacing en=0 = E6, no-RF row 2945-only = E7) / 2026-09-29 night (HemP approved exception E5 + its sim row for build 2) / 2026-09-29 (v4.5 build 1 timing FAIL recorded) / 2026-09-28 by HemP (burst experiment: C21 = every input gap; C21 parked, v4.5 build approved; tree is now a local git repo) / Claude Code (drafted). Previous: 2026-09-28 (v4.5 zero-stall gate; lockstep; C21 logged), 2026-09-26 (v4.4 H1-H6; E3; C20)
+Last reviewed: 2026-10-14 (v5 rows added under HemP's "go" for build 3 + coherent start -- new rules only, nothing loosened) / 2026-10-08 (HemP: antenna switch = ONE fixed output, DB-15 pin 3 = Data[1], serial data only, no reset paths, no run-time pin choice; E8 + rows rewritten to that) / 2026-10-07 (HemP approved by choosing "build an X310 image now": exception E8 + the antenna-switch rows) / 2026-10-01 evening (offline row extended to the validation GRC, stage 4: tightening only) / 2026-10-01 (HemP approved: host v4 offline rows, HW stream-rate row replacing en=0 = E6, no-RF row 2945-only = E7) / 2026-09-29 night (HemP approved exception E5 + its sim row for build 2) / 2026-09-29 (v4.5 build 1 timing FAIL recorded) / 2026-09-28 by HemP (burst experiment: C21 = every input gap; C21 parked, v4.5 build approved; tree is now a local git repo) / Claude Code (drafted). Previous: 2026-09-28 (v4.5 zero-stall gate; lockstep; C21 logged), 2026-09-26 (v4.4 H1-H6; E3; C20)
 
 The quality bar for this project, with numbers. Read this before writing or
 changing any RTL, host code, build or flash step. **Do not weaken this file to
@@ -69,6 +69,15 @@ part of the Tier 1 work; until it exists the row is an aspiration, not a gate.
 | Timing + wiring, antenna-switch image | the Timing row above applies unchanged (all constraints met, WNS/WHS >= 0, fresh reports and .bin newer than the launch), plus `fp_uart_x300_i` present in the post-route utilisation, plus the routed-netlist wiring check: UART txd -> Data[1] IOB register -> port `FrontPanelGpio[1]` (DB-15 pin 3), Data[1] a fixed output (nothing drives its direction; positive control: Data[0] still stock), UART status reaches radio 0's readback and not radio 1's. **2026-10-08 build: MET (WNS +0.016 DAC fixture, WHS +0.003; radio_clk +0.180, bus_clk +0.261, ce_clk +0.154) and NETLIST PASS; the same check FAILS on the v4.5 design (negative control)** | no flash on a failing or stale image | Vivado reports (**external**) + `fp_uart/build/post_build_antsw.sh` (`check_netlist.tcl`) | build |
 | Chip on the bench (pending) | with the image: every `ant n` gives exactly Y(n-1) high (Y0 = ant 1 ... Y7 = ant 8), `none` all low, measured on the chip pins | the bench decides | HemP bench (**external**) | HW |
 
+## Enforced with numbers -- v5 (4 channelizers + antenna switch in one image, coherent start) -- added 2026-10-14
+
+| Dimension | Rule | Why this number | Checked by | Runs at |
+|---|---|---|---|---|
+| Timing + wiring, v5 image | every row of "Timing + wiring, antenna-switch image" above, on the combined design, + radio_clk / bus_clk / ce_clk each >= 0, + post-route hierarchy fp_uart_x300_i 1 / u_det 4 / u_gate 4, + image differs from v3 / build 1 / build 2 / antsw. **2026-10-14: MET (WNS +0.016 DAC fixture, WHS +0.003; bus_clk +0.054, ce_clk +0.048, radio_clk +0.078), NETLIST PASS, verifier 11/11** (`v5/build/SUMMARY.txt`) | no flash on a failing or stale image | `v5/build/post_build_v5.sh` | build |
+| Host + GUI, offline | `v5/host/run_v5_host_tests.sh` all expectations met: build with no warning outside UHD headers; `test_v5_host` (parser; coherent restart vs a fake device incl. late start -> retry with 2x margin, never a partial group, LO lock wait, switch once + T >= T0 + 2.0833 ms + settle, failures -> no start; switch register trace CTRL 0 / CTRL on / CLEAR / PAIR, never 249) plain + ASan/UBSan; bad command lines exit 2 and valid ones exit 0 with `--check-args`, **no device ever opened**; port clash exit 4; GRC regenerated == committed; GUI test vs a fake host | the coherent sequence is the new logic; it is proven offline before any hardware | `v5/host/run_v5_host_tests.sh` | offline |
+| Coherent start on hardware (pending) | after every restart (start / bw / freq / ant / resync, 100 restarts mixed): R line ok=1, the read-back frame-counter offset between chains \|offset\| <= 3 frames (an untimed start shows hundreds), slack > 0; walkie keyed into both antennas: same hot channel on both chains and the A-vs-B coherence of that channel high and its phase stable between restarts at the same LO | the claim "all channelizers start on the same sample" is decided on hardware | `rx_channelize_v5` SUMMARY + R lines + operator GUI (**external**: HemP) | HW |
+| Stream rate, v5 (pending) | the D2/E9 bar of `CHANNELIZER_ANTSW_INTEGRATION_PLAN.md` section 6 (60 s, +/-0.1 %, no stall > 200 ms) on both chains; then 100 random antenna selections during the run, every reply OK, chip outputs == the last byte | the combined image must not cost stream integrity | `rx_channelize_v5` + HemP bench (**external**) | HW |
+
 ## Measured, not yet enforced (ratchets)
 
 | Metric | Today | Direction |
@@ -76,8 +85,8 @@ part of the Tier 1 work; until it exists the row is an aspiration, not a gate.
 | Soak, 2 streams, v3 image | 6 h pass (reported by HemP 2026-09-23 night; no log on disk) | must not fall when gated |
 | Onset loss, gated | not measured | record; must not exceed integration time + 1 packet |
 | False detections per hour, empty band | not measured | record from first gated soak; must not rise |
-| `bus_clk` slack | +0.055 ns (v3); -0.094 ns v4.5 build 1 (FAILED; all 37 endpoints in stock PCIe DMA RX logic); **+0.054 ns v4.5 build 2 (E5)** | must not fall below 0; any new logic needs a timing plan first |
-| `ce_clk` slack | +0.120 ns (v3); +0.006 ns v4.5 build 1; **+0.022 ns v4.5 build 2** | watch -- 22 ps left |
+| `bus_clk` slack | +0.055 ns (v3); -0.094 ns v4.5 build 1 (FAILED; all 37 endpoints in stock PCIe DMA RX logic); **+0.054 ns v4.5 build 2 (E5); +0.054 ns v5** | must not fall below 0; any new logic needs a timing plan first |
+| `ce_clk` slack | +0.120 ns (v3); +0.006 ns v4.5 build 1; +0.022 ns v4.5 build 2; **+0.048 ns v5 (2026-10-14)** | watch -- 22 ps left |
 | BRAM | 578 tiles, 72.70% (v3) | must not grow for Tier 1 beyond E3 (detector: 0 BRAM; gate: 1 RAMB36 per instance = +4) |
 
 ## Exceptions
