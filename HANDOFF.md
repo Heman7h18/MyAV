@@ -32,6 +32,16 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 
 ## STATUS 2026-10-15: **v5 IS ON THE DEVICE (HemP flashed it and ran `rx_channelize_v5` + the operator GUI). Coherence on hardware NOT yet proven: the 10-14 GUI could not show it (see below). Manual: `v5/docs/v5_manual.html`.**
 
+### 2026-10-15 evening -- HemP's own Vivado GUI run of `manual_sim/x310_v5/project/x310_v5.xpr` (documented, nothing changed)
+- synth_1 15:15-15:39, impl_1 16:27-19:36 (incremental vs build 2): **timing NOT met, WNS -0.168 ns, TNS -5.667, 94 endpoints,
+  all bus_clk (stock Ettus: pcii_pipeline_srl, channelizer2 noc_shell cmd FIFO, eth e2v pipe; 76 % route delay), 2 nets with
+  routing conflicts**. Same numbers as the scripted v5 build at every stage (placed -0.071, routed -1.262, post-route phys
+  -0.168); the script then ran its closure re-route (36 nets) -> +0.016. The project's impl_1 strategy has no closure step.
+  Utilisation identical to the flashed image (183,015 LUT, 578 BRAM, 739 DSP); power 9.21 W vectorless. **Never make a
+  bitstream from this run; the flashed .bin stays the only v5 image.** Report + Vivado screenshots (GUI run AND flashed image):
+  `manual_sim/x310_v5/impl_results_20261015/impl_results.html`, published privately at https://claude.ai/artifact/MT4m6HXUqZzwiqBuNhAqVR .
+  HemP plans to review today's issues and fixes on 10-16; nothing else to touch until then.
+
 ### 2026-10-15 -- first hardware run of v5 (HemP's 5 screenshots) -> GUI fixes, A-B pair stream, manual
 - **HemP saw:** A vs B tab no coherence (phase random, coherence -10..-30 dB); no bandwidth control; power bars lag/freeze;
   leakage into many channels at gain 30, much less at gain 0; ant change "command->T 27.53 ms".

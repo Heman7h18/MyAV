@@ -1,0 +1,271 @@
+<title>x310_v5 Implementation Results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f5f7f7; --paper:#ffffff; --ink:#152225; --ink2:#425357; --muted:#6d7c80; --rule:#d5dfe0;
+  --accent:#0d6b73; --accent-soft:#e2f0f1; --met:#1d7a3e; --met-soft:#e3f3e8; --fail:#b42318; --fail-soft:#fbe9e7;
+  --code:#eef3f3;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1719; --paper:#152124; --ink:#e3eced; --ink2:#b4c4c6; --muted:#869799; --rule:#2a3a3d;
+    --accent:#5cc2cb; --accent-soft:#16363a; --met:#6fd38f; --met-soft:#173524; --fail:#ff8a7a; --fail-soft:#3d1c18;
+    --code:#1b2a2d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1719; --paper:#152124; --ink:#e3eced; --ink2:#b4c4c6; --muted:#869799; --rule:#2a3a3d;
+  --accent:#5cc2cb; --accent-soft:#16363a; --met:#6fd38f; --met-soft:#173524; --fail:#ff8a7a; --fail-soft:#3d1c18;
+  --code:#1b2a2d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding-inline:16px;padding-block:28px 64px}
+main{max-width:1060px;margin:0 auto;display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}
+h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:21px;font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--rule)}
+h3{font-size:16px;font-weight:600}
+p{margin:0;max-width:72ch}
+section{display:flex;flex-direction:column;gap:14px}
+.kicker{font:600 12px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.sub{color:var(--ink2);max-width:80ch}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.88em}
+code{background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto;margin:0;font:13px/1.55 "IBM Plex Mono",ui-monospace,monospace}
+.verdicts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.verdict{background:var(--paper);border:1px solid var(--rule);border-left:5px solid var(--c);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.verdict.met{--c:var(--met)} .verdict.fail{--c:var(--fail)}
+.verdict .tag{align-self:flex-start;font:600 11px/1 "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:4px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.verdict .big{font:600 26px/1.1 "IBM Plex Mono",monospace;color:var(--c);font-variant-numeric:tabular-nums}
+.verdict p{color:var(--ink2);font-size:14px}
+.tw{overflow-x:auto;background:var(--paper);border:1px solid var(--rule);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;background:color-mix(in srgb,var(--accent-soft) 60%,var(--paper))}
+td.n,th.n{text-align:right;font-family:"IBM Plex Mono",monospace}
+tr:last-child td{border-bottom:0}
+.neg{color:var(--fail);font-weight:600} .pos{color:var(--met);font-weight:600}
+tr.hl td{background:var(--fail-soft)}
+.note{background:var(--accent-soft);border-radius:6px;padding:12px 16px;color:var(--ink);max-width:none}
+.warn{background:var(--fail-soft);border-radius:6px;padding:12px 16px;max-width:none}
+ol,ul{margin:0;padding-left:22px;max-width:80ch} li{margin:3px 0}
+figure{margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+figure img{display:block;width:100%;height:auto;border-bottom:1px solid var(--rule)}
+figcaption{padding:10px 14px;font-size:13.5px;color:var(--ink2)}
+figcaption b{color:var(--ink)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{font:500 14px "IBM Plex Sans",sans-serif;padding:8px 14px;border-radius:6px;border:1px solid var(--rule);background:var(--paper);color:var(--ink2);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;background:var(--paper);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.stage{padding:12px 14px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:4px}
+.stage:last-child{border-right:0}
+.stage .t{font:12px "IBM Plex Mono",monospace;color:var(--muted)}
+.stage .s{font-weight:600}
+.stage .w{font:600 15px "IBM Plex Mono",monospace}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--muted)}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--rule);padding-top:14px}
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="kicker">PFB channelizer · v5 · XC7K410T-2 (NI USRP-2942 / Ettus X310)</span>
+  <h1>x310_v5 implementation results, 15 Oct 2026</h1>
+  <p class="sub">HemP ran synthesis and implementation of the full v5 FPGA design in the Vivado 2018.3 project
+  <code>manual_sim/x310_v5/project/x310_v5.xpr</code>. This page records what Vivado reported, with screenshots of the
+  timing, resource and power reports. It also sets them beside the scripted build of the image that is on the
+  USRP today.</p>
+  <div class="meta"><span>Design top: <b>x300</b></span><span>Part: xc7k410tffg900-2</span><span>Vivado v2018.3 (SW build 2405991)</span><span>4 × DDC · 4 × gated 1:16 channelizer · antenna-switch UART</span></div>
+</header>
+
+<section>
+  <h2>Verdict</h2>
+  <div class="verdicts">
+    <div class="verdict met">
+      <span class="tag">Timing met · on the device</span>
+      <span class="big">WNS +0.016 ns</span>
+      <p><b>The flashed v5 image</b> (scripted build, 14 Oct; <code>built_image/post_route.dcp</code>):
+      0 failing endpoints, WHS +0.003 ns, fully routed. Vivado prints "All user specified timing constraints are met".
+      This is the image on the USRP.</p>
+    </div>
+    <div class="verdict fail">
+      <span class="tag">Timing not met · do not use</span>
+      <span class="big">WNS −0.168 ns</span>
+      <p><b>HemP's GUI run</b> (project <code>impl_1</code>, 15 Oct): TNS −5.667 ns over 94 endpoints, all on
+      <code>bus_clk</code>. <b>2 nets have routing conflicts</b>, which Vivado shows as "Failed Timing &amp; Nets".
+      No bitstream should be made from this run. Hold is met (WHS +0.003 ns).</p>
+    </div>
+  </div>
+  <p class="note">The GUI run is <b>not a new problem in the design</b>. It reproduced the scripted v5 build exactly, stage for
+  stage, up to the point where the script ran its extra timing-closure step. The project's <code>impl_1</code> run
+  has no such step. The netlist is the same: same cell counts to within 1 LUT, and the same 885,739 timing endpoints.</p>
+</section>
+
+<section>
+  <h2>What happened, stage by stage</h2>
+  <p>Synthesis <code>synth_1</code> ran 15:15–15:39. Implementation <code>impl_1</code> ran incrementally against the
+  build-2 routed checkpoint, so 99.89 % of cells were reused. The table gives setup WNS after each step. The scripted
+  14 Oct build (<code>v5/build/SUMMARY.txt</code>) printed exactly the same numbers.</p>
+  <div class="stages">
+    <div class="stage"><span class="t">16:27–16:38</span><span class="s">init + opt_design</span><span class="w">—</span></div>
+    <div class="stage"><span class="t">→ 17:13</span><span class="s">place_design</span><span class="w neg">−0.071</span></div>
+    <div class="stage"><span class="t">→ 17:21</span><span class="s">phys_opt (AggressiveExplore)</span><span class="w neg">−0.071</span></div>
+    <div class="stage"><span class="t">→ 18:48</span><span class="s">route_design (Explore)</span><span class="w neg">−1.262</span></div>
+    <div class="stage"><span class="t">→ 19:36</span><span class="s">post-route phys_opt</span><span class="w neg">−0.168</span></div>
+    <div class="stage" style="background:var(--met-soft)"><span class="t">script only</span><span class="s">closure re-route</span><span class="w pos">+0.016</span></div>
+  </div>
+  <p>The scripted build then re-opened the routed design and ran four more <code>phys_opt_design</code> passes, which
+  stayed at −0.168 ns. Next it un-routed the <b>36 nets</b> on the 94 failing paths and re-routed them with
+  <code>route_design -directive AggressiveExplore -tns_cleanup</code>. That reached <b>+0.016 ns, fully routed</b>.
+  The same step closed build 1 earlier (<code>impl_incr_v5.tcl</code>, lines 72–92). HemP's GUI run stops before it,
+  so it ends at −0.168 ns. Its 2 routing conflicts are leftovers of incremental routing, which Vivado itself warns
+  about (<code>Place 46-3</code>). The closure re-route is also what clears them.</p>
+  <h3>Where it fails</h3>
+  <p>Every failing endpoint is on <code>bus_clk</code> (187.5 MHz, 5.333 ns), in Ettus infrastructure logic. None is in
+  the channelizer DSP core, which runs on <code>ce_clk</code> and meets timing at +0.022 ns.</p>
+  <div class="tw"><table>
+    <tr><th class="n">Slack</th><th>Path starts at (all bus_clk)</th></tr>
+    <tr><td class="n neg">−0.168</td><td class="mono">pcii_pipeline_srl/gen_srlc32e[34].srlc32e (PCIe input pipeline, unused on 1 GbE)</td></tr>
+    <tr><td class="n neg">−0.147</td><td class="mono">x300_core/inst_channelizer2/noc_shell/cmdin_2clk_i/…/ram_full_i_reg (RFNoC shell command FIFO)</td></tr>
+    <tr><td class="n neg">−0.143</td><td class="mono">x300_core/bus_int_i/eth_interface1/e2v_pipeline_srl/a_reg[3] (Ethernet → crossbar)</td></tr>
+  </table></div>
+  <p>The worst path is 4 logic levels, data path 3.098 ns, and <b>76 % of it is routing</b>. It is a placement and
+  congestion effect on a chip at 99 % slice occupancy (63,082 of 63,550 slices), not a logic-depth problem.</p>
+</section>
+
+<section>
+  <h2>Timing per clock</h2>
+  <div class="tw"><table>
+    <tr><th>Clock</th><th class="n">Freq (MHz)</th><th class="n">GUI run WNS</th><th class="n">GUI fail</th><th class="n">Flashed WNS</th><th class="n">WHS (both)</th><th class="n">Endpoints</th></tr>
+    <tr class="hl"><td class="mono">bus_clk</td><td class="n">187.500</td><td class="n neg">−0.168</td><td class="n neg">94</td><td class="n pos">+0.054</td><td class="n">+0.045</td><td class="n">208,071</td></tr>
+    <tr><td class="mono">ce_clk (channelizers, DDCs)</td><td class="n">214.286</td><td class="n">+0.022</td><td class="n">0</td><td class="n pos">+0.048</td><td class="n">+0.050</td><td class="n">440,735</td></tr>
+    <tr><td class="mono">radio_clk</td><td class="n">200.000</td><td class="n">+0.078</td><td class="n">0</td><td class="n pos">+0.078</td><td class="n">+0.052</td><td class="n">83,710</td></tr>
+    <tr><td class="mono">radio_clk_2x</td><td class="n">400.000</td><td class="n">+0.133</td><td class="n">0</td><td class="n pos">+0.133</td><td class="n">+0.189</td><td class="n">40</td></tr>
+    <tr><td class="mono">IoRxClock</td><td class="n">250.000</td><td class="n">+0.031</td><td class="n">0</td><td class="n pos">+0.031</td><td class="n">+0.066</td><td class="n">18</td></tr>
+    <tr><td><b>Whole design</b></td><td></td><td class="n neg">−0.168</td><td class="n neg">94</td><td class="n pos">+0.016</td><td class="n">+0.003</td><td class="n">885,739</td></tr>
+  </table></div>
+  <p class="sub">The flashed image's overall +0.016 ns is the DAC data-clock output path, an X310 board fixture that is
+  the same in every image built since September (HANDOFF correction C11). Units: ns.</p>
+</section>
+
+<section>
+  <h2>Resource utilisation</h2>
+  <p>Identical in both (the GUI run has 1 LUT less). The design fills the chip's slices: 99.2 % of slices are
+  occupied, though only 72 % of LUTs are used.</p>
+  <div class="tw"><table>
+    <tr><th>Resource</th><th class="n">Used</th><th class="n">Available</th><th class="n">Util %</th></tr>
+    <tr><td>Slice LUTs</td><td class="n">183,015</td><td class="n">254,200</td><td class="n">72.00</td></tr>
+    <tr><td>  LUT as logic</td><td class="n">147,816</td><td class="n">254,200</td><td class="n">58.15</td></tr>
+    <tr><td>  LUT as memory (LUTRAM + SRL)</td><td class="n">35,199</td><td class="n">90,600</td><td class="n">38.85</td></tr>
+    <tr><td>Slice registers (FF)</td><td class="n">273,971</td><td class="n">508,400</td><td class="n">53.89</td></tr>
+    <tr><td>Slices occupied</td><td class="n">63,082</td><td class="n">63,550</td><td class="n">99.26</td></tr>
+    <tr><td>Block RAM tiles</td><td class="n">578</td><td class="n">795</td><td class="n">72.70</td></tr>
+    <tr><td>  RAMB36 / RAMB18</td><td class="n">400 / 356</td><td class="n">795 / 1,590</td><td class="n">50.31 / 22.39</td></tr>
+    <tr><td>DSP48E1</td><td class="n">739</td><td class="n">1,540</td><td class="n">47.99</td></tr>
+    <tr><td>Bonded IOB</td><td class="n">418</td><td class="n">484</td><td class="n">86.36</td></tr>
+    <tr><td>GTXE2 (SFP+)</td><td class="n">2</td><td class="n">16</td><td class="n">12.50</td></tr>
+    <tr><td>BUFGCTRL / MMCM / PLL</td><td class="n">21 / 4 / 3</td><td class="n">32 / 10 / 10</td><td class="n">65.6 / 40 / 30</td></tr>
+  </table></div>
+  <h3>Per block (from <code>utilization_hier_depth3.rpt</code>)</h3>
+  <div class="tw"><table>
+    <tr><th>Instance</th><th class="n">LUTs</th><th class="n">FFs</th><th class="n">RAMB36</th><th class="n">RAMB18</th><th class="n">DSP</th></tr>
+    <tr><td class="mono">inst_channelizer (1 of 4)</td><td class="n">9,130</td><td class="n">18,191</td><td class="n">12</td><td class="n">74</td><td class="n">81</td></tr>
+    <tr><td class="mono">inst_channelizer2</td><td class="n">9,150</td><td class="n">18,213</td><td class="n">12</td><td class="n">74</td><td class="n">81</td></tr>
+    <tr><td class="mono">inst_channelizer3</td><td class="n">9,135</td><td class="n">18,180</td><td class="n">12</td><td class="n">74</td><td class="n">81</td></tr>
+    <tr><td class="mono">inst_channelizer4</td><td class="n">9,594</td><td class="n">18,208</td><td class="n">12</td><td class="n">74</td><td class="n">81</td></tr>
+    <tr><td class="mono">inst_ddc … inst_ddc4 (each)</td><td class="n">≈15,650</td><td class="n">≈23,503</td><td class="n">22</td><td class="n">4</td><td class="n">74</td></tr>
+    <tr><td class="mono">noc_block_radio_core_i0 / i1 (each)</td><td class="n">≈7,310</td><td class="n">≈12,975</td><td class="n">28</td><td class="n">2</td><td class="n">0</td></tr>
+    <tr><td class="mono">bus_int_i (crossbar, Ethernet, ZPU)</td><td class="n">12,260</td><td class="n">11,351</td><td class="n">58</td><td class="n">22</td><td class="n">3</td></tr>
+    <tr><td class="mono">fp_uart_x300_i (antenna switch)</td><td class="n">132</td><td class="n">167</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+    <tr><td class="mono">lvfpga_chinch_inst (PCIe, unused)</td><td class="n">14,484</td><td class="n">—</td><td class="n">28</td><td class="n">—</td><td class="n">—</td></tr>
+  </table></div>
+  <p class="sub">The four channelizers together use 37,009 LUTs (14.6 % of the chip), 196 BRAM tiles (48 RAMB36 + 296 RAMB18), and 324 DSPs (21 %). One channelizer is about 3.6 % of the chip's LUTs.</p>
+</section>
+
+<section>
+  <h2>Power (vectorless estimate)</h2>
+  <p>From <code>report_power</code> on the routed design. The two designs agree to within 0.002 W. Confidence is
+  <b>Low</b>, because Vivado assumes default switching activity (no simulation activity file), so treat this as a
+  rough estimate, not a measurement.</p>
+  <div class="tw"><table>
+    <tr><th>Item</th><th class="n">Watts</th><th class="n">Share</th></tr>
+    <tr><td><b>Total on-chip power</b></td><td class="n"><b>9.211</b></td><td class="n">100 %</td></tr>
+    <tr><td>  Dynamic</td><td class="n">8.848</td><td class="n">96 %</td></tr>
+    <tr><td>  Device static</td><td class="n">0.364</td><td class="n">4 %</td></tr>
+    <tr><td>I/O (418 pins: ADC/DAC LVDS, DDR3)</td><td class="n">2.670</td><td class="n">29 %</td></tr>
+    <tr><td>Block RAM (578 tiles)</td><td class="n">1.406</td><td class="n">15 %</td></tr>
+    <tr><td>Clocks</td><td class="n">1.244</td><td class="n">14 %</td></tr>
+    <tr><td>DSP (739)</td><td class="n">0.817</td><td class="n">9 %</td></tr>
+    <tr><td>Signals (routing)</td><td class="n">0.742</td><td class="n">8 %</td></tr>
+    <tr><td>GTX (2 SFP+ lanes)</td><td class="n">0.631</td><td class="n">7 %</td></tr>
+    <tr><td>MMCM / PLL / PHASER</td><td class="n">0.345 / 0.345 / 0.317</td><td class="n">11 %</td></tr>
+    <tr><td>Slice logic (LUT, FF, carry)</td><td class="n">0.331</td><td class="n">4 %</td></tr>
+  </table></div>
+  <p class="sub">Junction temperature 41.2 °C at Vivado's default 25 °C ambient; thermal margin 43.8 °C (23.8 W);
+  effective θJA 1.8 °C/W.</p>
+</section>
+
+<section>
+  <h2>Screenshots</h2>
+  <p>All are real Vivado 2018.3 windows captured on this laptop. The <b>flashed image</b> set is the one to show:
+  it is the design that runs on the USRP. The <b>GUI run</b> set is HemP's 15 Oct project run.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-set="flashed">Flashed v5 image (timing met)</button>
+    <button role="tab" aria-selected="false" data-set="gui">HemP's GUI run (timing not met)</button>
+  </div>
+  <div class="gallery" data-panel="flashed">
+    <figure><img src="flashed_v5_image/screenshots/02_timing_full.png" alt="Design Timing Summary, WNS 0.016 ns, all constraints met"><figcaption><b>Timing summary.</b> Setup WNS +0.016 ns, hold WHS +0.003 ns, pulse width +0.001 ns; 0 failing endpoints; "All user specified timing constraints are met".</figcaption></figure>
+    <figure><img src="flashed_v5_image/screenshots/05_timing_per_clock.png" alt="Intra-clock path table"><figcaption><b>Timing per clock.</b> bus_clk +0.054, ce_clk +0.048, radio_clk +0.078 ns; every clock positive.</figcaption></figure>
+    <figure><img src="flashed_v5_image/screenshots/06_utilization_summary.png" alt="Utilization summary table and bar chart"><figcaption><b>Resource utilisation.</b> LUT 72 %, FF 54 %, BRAM 73 %, DSP 48 %, IO 86 %.</figcaption></figure>
+    <figure><img src="flashed_v5_image/screenshots/03_utilization_hierarchy.png" alt="Utilization by hierarchy"><figcaption><b>Utilisation by hierarchy.</b> Top level x300; expand x300_core in Vivado to see the four channelizers and DDCs.</figcaption></figure>
+    <figure><img src="flashed_v5_image/screenshots/04_power_full.png" alt="Power summary"><figcaption><b>Power.</b> 9.213 W total on-chip (vectorless, confidence Low), junction 41.2 °C.</figcaption></figure>
+    <figure><img src="flashed_v5_image/screenshots/01_device_view_routed.png" alt="Device view of the routed XC7K410T"><figcaption><b>Device view.</b> The routed XC7K410T; green is placed logic and routing.</figcaption></figure>
+  </div>
+  <div class="gallery" data-panel="gui" hidden>
+    <figure><img src="screenshots/00_hemp_gui_design_runs.png" alt="HemP's project window after implementation"><figcaption><b>HemP's project window at 19:36.</b> Status bar "Implementation Complete, Failed Timing &amp; Nets!"; Design Runs shows impl_1 with 2 failed routes and 9.201 W.</figcaption></figure>
+    <figure><img src="screenshots/00b_hemp_gui_completed_dialog.png" alt="Implementation completed dialog"><figcaption><b>Completion dialog</b> left open in HemP's window. Do not pick "Generate Bitstream" for this run.</figcaption></figure>
+    <figure><img src="screenshots/02_timing_full.png" alt="Design Timing Summary, WNS -0.168 ns"><figcaption><b>Timing summary.</b> WNS −0.168 ns, TNS −5.667 ns, 94 failing endpoints; "Timing constraints are not met".</figcaption></figure>
+    <figure><img src="screenshots/05_timing_per_clock.png" alt="Intra-clock path table"><figcaption><b>Timing per clock.</b> Only bus_clk fails (−0.168 ns, 94 endpoints); ce_clk +0.022 ns.</figcaption></figure>
+    <figure><img src="screenshots/06_utilization_summary.png" alt="Utilization summary"><figcaption><b>Resource utilisation.</b> The same as the flashed image.</figcaption></figure>
+    <figure><img src="screenshots/04_power_full.png" alt="Power summary"><figcaption><b>Power.</b> 9.211 W total on-chip.</figcaption></figure>
+    <figure><img src="screenshots/01_device_view_routed.png" alt="Device view"><figcaption><b>Device view</b> of the GUI run's routed design.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>If you want the GUI run to close timing too</h2>
+  <p>This is not done, and not needed: the flashed image already meets timing. The commands below are the scripted
+  build's closure step for the project run; type them into the Tcl console of a Vivado started from the <code>MyAV</code> folder.
+  They take about 1–3 hours on this laptop, and the result is for study only. <b>Flash only the archived, verified
+  .bin</b> (<code>bitstream_archive/usrp_x310_4x16_v5_fpuart_20261014.bin</code>).</p>
+<pre># same steps as v5/build/impl_incr_v5.tcl lines 72-95 (re-open the routed checkpoint: no incremental data)
+open_checkpoint manual_sim/x310_v5/project/x310_v5.runs/impl_1/x300_routed.dcp
+foreach d {AggressiveExplore AlternateReplication AggressiveFanoutOpt Explore} { phys_opt_design -directive $d }
+set p [get_timing_paths -setup -max_paths 200 -nworst 1 -slack_lesser_than 0]
+set n [get_nets -quiet -of_objects $p]
+route_design -unroute -nets $n
+route_design -directive AggressiveExplore -tns_cleanup
+report_timing_summary -name after_closure
+report_route_status</pre>
+</section>
+
+<section>
+  <h2>Files</h2>
+  <ul>
+    <li><code>manual_sim/x310_v5/impl_results_20261015/</code>: this page, <code>timing_summary.rpt</code>, <code>utilization.rpt</code>, <code>utilization_hier_depth3.rpt</code>, <code>power.rpt</code>, <code>clock_utilization.rpt</code>, <code>route_status.rpt</code> (GUI run), and <code>screenshots/</code>.</li>
+    <li><code>…/impl_results_20261015/flashed_v5_image/</code>: the same reports and screenshots for <code>built_image/post_route.dcp</code>.</li>
+    <li><code>…/impl_results_20261015/gui_screenshots.tcl</code>: opens a routed checkpoint in a second Vivado GUI and saves the reports and screenshots. It is read-only.</li>
+    <li>HemP's run itself: <code>manual_sim/x310_v5/project/x310_v5.runs/impl_1/</code> (<code>x300_postroute_physopt.dcp</code>, <code>*_routed.rpt</code>, <code>runme.log</code>). It is not in git (too large); the reports above are copies.</li>
+  </ul>
+</section>
+
+<footer>Recorded by Claude Code on 15 Oct 2026, 19:36–20:30 IST, from the Vivado reports and windows. Nothing in the
+design, the project or the image was changed.</footer>
+</main>
+<script>
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.set);
+}));
+</script>
