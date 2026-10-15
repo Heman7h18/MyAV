@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-14 night (v5 image BUILT + VERIFIED, NOT flashed; v5 host + operator GUI + Vivado project written and offline-tested; HemP's "go" 2026-10-14 evening, full autopilot), by Claude Code. Licence: HemP says it will be extended.
+Last updated: 2026-10-15 (HemP flashed v5 and ran host + GUI: GUI bugs found and fixed, A-B pair stream + lag scan added, v5 manual written), by Claude Code. Licence: HemP says it will be extended.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -29,6 +29,37 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## STATUS 2026-10-15: **v5 IS ON THE DEVICE (HemP flashed it and ran `rx_channelize_v5` + the operator GUI). Coherence on hardware NOT yet proven: the 10-14 GUI could not show it (see below). Manual: `v5/docs/v5_manual.html`.**
+
+### 2026-10-15 -- first hardware run of v5 (HemP's 5 screenshots) -> GUI fixes, A-B pair stream, manual
+- **HemP saw:** A vs B tab no coherence (phase random, coherence -10..-30 dB); no bandwidth control; power bars lag/freeze;
+  leakage into many channels at gain 30, much less at gain 0; ant change "command->T 27.53 ms".
+- **Causes (mine, GUI):** (1) A vs B multiplied two SEPARATE ZMQ subscriptions -> unrelated start frames -> any lag kills
+  DMR correlation (coherence time ~2-3 samples); (2) LO entry + bandwidth chooser hidden in Qt toolbar overflow ">>"
+  (label + widget wider than 2 grid columns; my GUI test never checked visibility); (3) two blocks (host link, A*B*)
+  took an input from BOTH chains -> GR runs a block only when every input has data -> one chain's pause stalled the
+  other's displays (the same lesson as the v4.5 validate GUI, repeated). Raster verified on the real widget: fills
+  top-down, then scrolls with the newest row at the bottom (HemP's image 4 matches).
+- **Fixes:** host: **A-B pair stream PUB :5559** (`xpair.hpp`: chain A + B samples of channel `xch` paired BY OUTPUT FRAME
+  INDEX inside the host, [A,B] in one message), command `xch <0..15>`, **run log `v5/runs/rx_v5_<stamp>.log`** (all
+  prints + R/C/E lines). GUI: short labels; every display path one chain only (per-chain probe blocks); A vs B fed
+  only by the pair stream + **lag scan** epy (|xcorr| lags -16..+16 frames, each lag over its own overlap; SAME FRAME / OFFSET / UNDETERMINED for carriers / WEAK / NO MATCH); gain 0..31.5
+  (HemP had set -30.5; host refuses < 0). Tests (after review 2) `v5/host/results/20261015_134339/` ALL EXPECTATIONS MET
+  (116 unit, 33 CLI refusals, GUI 32/32 incl. visibility at 1366/1920 px on every tab + worst-case labels + no horizontal
+  scroll, SAME FRAME / OFFSET -3 / carrier UNDETERMINED on a fake pair stream, chain B stopped -> chain A still 100 %). Negative control: the visibility check on the 10-14 GUI reports
+  exactly the hidden LO + bandwidth controls.
+- **Review 2 (fresh context):** 1 BLOCKER -- my first lag scan divided every lag by the whole window, so a CW / silent
+  FM carrier always read "lag 0" (a false hardware proof) -> per-lag normalisation + verdicts, 0 wrong-lag verdicts in
+  2,880 simulated trials; S1 pairs now keyed (restart id, gate frame), stopped at once on overflow / re-base / halt;
+  labels px-capped + worst-case visibility test; no horizontal scroll at 1366 px (raster snippet); "same frame" wording.
+  Record: `v5/host/REVIEW_20261014.md` (review 2).
+  Hardware test needs a MODULATED signal (speak into the walkie, or DMR).
+- **Counter question (HemP):** answered -- the coherent start uses the radios' existing 64-bit `vita_time`
+  (`timekeeper.v:70`, both loaded together via the shared `sync_in`, `x300_core.v:705,737`); no new RTL.
+- **NEXT (HemP, hardware):** the coherence test in manual section 09: walkie near both antennas, tab 3 lag scan
+  must read SAME FRAME (lag 0) after every RESYNC / STOP-START (walkie speaking or DMR), phase back to the same value at one LO; keep the run log
+  (R lines `fc_offset_frames`). Leakage vs gain: deferred by HemP (manual section 10 has the explanation + level target).
 
 ## STATUS 2026-10-14: **v5 IMAGE READY TO FLASH (HemP decides): `bitstream_archive/usrp_x310_4x16_v5_fpuart_20261014.bin` (md5 `908b9c163c303ffa1c5cefc7ee8246e6`) = 4 x DDC + 4 x gated 1:16 channelizer (v4.5) + antenna switch on DB-15 pin 3, in ONE image. Timing MET, verifier 11/11, NETLIST PASS. The device still runs the antenna-switch-only image (below).** Start here: `v5/README.md`, `v5/build/SUMMARY.txt`.
 

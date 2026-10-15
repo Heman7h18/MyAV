@@ -15,7 +15,14 @@
 // otherwise restart that chain alone, untimed, and the chains would no longer share frame numbers).
 //
 // Ports: data PUB base+k (default 5555, 5556 ...), metadata PUB 5561, control REP 5560 (v5_cmd.hpp),
-// antenna REP 5570 (antsw_host's protocol: ping | status | ant <list>, so the antenna GUI also works).
+// antenna REP 5570 (antsw_host's protocol: ping | status | ant <list>, so the antenna GUI also works),
+// A-B pair stream PUB 5559 (added 2026-10-15, only with 2+ chains): the channel chosen with `xch` from chains A
+// and B (the first two --ant chains), paired by (restart number, gate frame within the restart) inside the host
+// and sent as interleaved complex float pairs [A0,B0,A1,B1,...] in one message -- the only stream on which A and B
+// are guaranteed to be the same frames (two separate ZMQ subscriptions in a GUI start at unrelated frames). A chain
+// whose frame numbering may have slipped (UHD overflow, a reconstruction re-base) stops pairing at once and asks
+// for a coherent restart (xpair.hpp).
+// Log: every run writes v5/runs/rx_v5_<date_time>.log (everything printed + the R / C / E metadata lines).
 // Exit: 0 ok, 1 runtime failure / V5 VERDICT FAIL, 2 bad arguments (before any device open),
 //       3 RX frontend absent / wrong image, 4 a ZMQ port is in use, 5 no fp_uart in the image.
 //
@@ -35,6 +42,7 @@
 #include "v5_cmd.hpp"
 #include "coherent.hpp"
 #include "antsw_switch.hpp"
+#include "xpair.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -42,6 +50,10 @@
 #include <complex>
 #include <condition_variable>
 #include <csignal>
+#include <cstdarg>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <ctime>
 #include <cstdio>
 #include <deque>
 #include <functional>
@@ -67,7 +79,8 @@ static const AntMap ANT[4] = {
 struct Opt {
     std::vector<int> rx{0, 2};
     double freq = 446.10625e6, rate = 200e3, gain = 30.0, secs = 0, thr_db = 9.0;
-    int fcap = 22, win_half = 818, zbase = 5555, meta_port = 5561, ctl_port = 5560, sw_port = 5570;
+    int fcap = 22, win_half = 818, zbase = 5555, meta_port = 5561, ctl_port = 5560, sw_port = 5570, x_port = 5559;
+    std::string log;                           // "" = /home/avgarde/MyAV/v5/runs/rx_v5_<date_time>.log
     double lag_ms = 100, max_gap_s = 2.0, drain_ms = 200;   // drain ends early after 2 empty 5 ms waits
     double margin_ms = 5, lo_min_ms = 7, sw_settle_ms = 1;
     int auto_max = 10;                         // automatic restarts allowed per minute before giving up
@@ -77,6 +90,16 @@ struct Opt {
 
 static std::mutex g_ctl;                       // every control-plane call THIS program makes (UHD's own overrun handling inside recv() runs outside it)
 static std::atomic<bool> g_stop{false};
+static std::atomic<int> g_xch{0};              // channel of the A-B pair stream (command xch)
+static FILE* g_log = nullptr;                  // run log (opened after the options are valid)
+static std::mutex g_log_mu;
+static void say(const char* fmt, ...)          // print to the terminal AND the run log
+{
+    va_list ap; va_start(ap, fmt);
+    char buf[2048]; std::vsnprintf(buf, sizeof buf, fmt, ap); va_end(ap);
+    std::fputs(buf, stdout);
+    if (g_log) { std::lock_guard<std::mutex> l(g_log_mu); std::fputs(buf, g_log); std::fflush(g_log); }
+}
 static void on_signal(int s) { g_stop = true; std::signal(s, SIG_DFL); }   // a 2nd Ctrl-C ends it at once
 static double host_s() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static long long unix_ms() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
@@ -84,6 +107,9 @@ static long long unix_ms() { return std::chrono::duration_cast<std::chrono::mill
 struct MetaQ {
     std::mutex mu; std::condition_variable cv; std::deque<std::string> q; uint64_t dropped = 0;
     void push(const std::string& s) {
+        if (g_log && !s.empty() && (s[0] == 'R' || s[0] == 'C' || s[0] == 'E')) {
+            std::lock_guard<std::mutex> l(g_log_mu); std::fprintf(g_log, "META %s\n", s.c_str()); std::fflush(g_log);
+        }
         { std::lock_guard<std::mutex> l(mu); if (q.size() >= 20000) { ++dropped; return; } q.push_back(s); }
         cv.notify_one();
     }
@@ -111,6 +137,13 @@ struct Chain {
     int mapping = 0;
     std::atomic<uint64_t> uhd_ovf{0}, uhd_late{0}, uhd_err{0}, ambiguous{0}, out_frames{0}, zsent{0}, zdrop{0};
     std::mutex rq_mu; std::condition_variable rq_cv; bool rq_halt = false; uint64_t rq_seq = 0, done_seq = 0; std::string rq_res;
+    // A-B pair stream tap (chains 0 and 1 only): one entry per OUTPUT frame = {output frame index, channel, sample}
+    using XS = v5::XS;
+    bool xtap = false; long long out_idx = 0;  // out_idx: index of the next output frame (only the chain thread)
+    std::mutex xq_mu; std::deque<XS> xq; uint64_t x_trim = 0;
+    std::mutex ep_mu; long long ep_rid = -1, ep_frame0 = 0;    // pair key of this epoch (set by Io::run); -1 = no pairs
+    uint64_t rebase_seen = 0;                  // Recon re-base counters already acted on (chain thread, under mu)
+    std::atomic<uint64_t> invalidations{0};
 };
 
 static uint64_t reg_rd(Chain& C, uint32_t a) { std::lock_guard<std::mutex> l(g_ctl); return C.chan->user_reg_read64(a); }
@@ -126,6 +159,19 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
     clk::time_point t_old = clk::now();
     uhd::rx_metadata_t md;
     char line[256];
+    // this chain's frame numbering may have slipped: no more A-B pairs from it until the next coherent restart
+    auto invalidate = [&](const char* why) {
+        bool was; { std::lock_guard<std::mutex> l(C.ep_mu); was = C.ep_rid >= 0; C.ep_rid = -1; }
+        if (C.running) C.need_resync = true;
+        if (was) { ++C.invalidations; std::snprintf(line, sizeof line, "E %d pairs stopped: %s (coherent restart requested)", C.rx, why); meta.push(line); }
+    };
+    // a Recon re-base (gap skip, epoch / frame-number jump) moves every later output frame of this chain only
+    auto rebase_check = [&]() {                 // call under C.mu
+        const v4::Stats& s = C.rc->st;
+        const uint64_t r = s.gap_resync + s.epoch_change + s.w1_err + s.fc_backwards;
+        if (r != C.rebase_seen) { C.rebase_seen = r; return true; }
+        return false;
+    };
     auto send = [&](size_t nfl) {
         if (zmq_send(C.zs, fb.data(), nfl * sizeof(float), ZMQ_DONTWAIT) < 0) ++C.zdrop; else ++C.zsent;
         fb.erase(fb.begin(), fb.begin() + long(nfl)); t_old = clk::now();
@@ -139,7 +185,21 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
                 int16_t re, im; v4::sample(fr[i], mp, re, im);
                 fb[b + 2 * i] = re / 32768.f; fb[b + 2 * i + 1] = im / 32768.f;
             }
-            C.out_frames += fr.size() / 16; fr.clear();
+            const size_t nf = fr.size() / 16;
+            if (C.xtap) {                            // the chosen channel of every output frame, keyed (restart, gate frame)
+                const int ch = g_xch.load();
+                long long rid, f0; { std::lock_guard<std::mutex> l(C.ep_mu); rid = C.ep_rid; f0 = C.ep_frame0; }
+                std::lock_guard<std::mutex> l(C.xq_mu);
+                for (size_t f = 0; f < nf; ++f) {
+                    long long g;
+                    if (!v5::xs_key(rid, f0, C.out_idx + (long long)f, g)) continue;
+                    const size_t k = b + 2 * (f * 16 + size_t(ch));
+                    C.xq.push_back({ rid, g, ch, std::complex<float>(fb[k], fb[k + 1]) });
+                }
+                while (C.xq.size() > (1u << 20)) { C.xq.pop_front(); ++C.x_trim; }
+            }
+            C.out_idx += (long long)nf;
+            C.out_frames += nf; fr.clear();
         }
         while (fb.size() >= MSG_FLOATS) send(MSG_FLOATS);
         if (!fb.empty() && (force || clk::now() - t_old >= std::chrono::milliseconds(10))) send(fb.size());
@@ -154,8 +214,9 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
         const int mp = (C.mapping == 1 || C.mapping == 2) ? C.mapping : 1;
         w.resize(n);
         for (size_t i = 0; i < n; ++i) w[i] = v4::word(uint16_t(buf[i].real()), uint16_t(buf[i].imag()), mp);
-        bool ok;
-        { std::lock_guard<std::mutex> l(C.mu); ok = C.rc->packet(w.data(), n, fr); }
+        bool ok, rb;
+        { std::lock_guard<std::mutex> l(C.mu); ok = C.rc->packet(w.data(), n, fr); rb = rebase_check(); }
+        if (rb) invalidate("frame numbering re-based (gap / epoch / frame-number jump)");
         if (n >= 3) {
             const int k = v4::popc16(w[0] & 0xFFFFu);
             std::snprintf(line, sizeof line, "P %d %u %u %02x %u %zu %04x %s", C.rx, w[2] >> 24, (w[2] >> 16) & 255u,
@@ -166,14 +227,16 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
     };
     auto tick = [&](bool flush) {
         const uint32_t fc = uint32_t(reg_rd(C, RB_FRAME_COUNT));
-        { std::lock_guard<std::mutex> l(C.mu); if (flush) C.rc->flush_to(fc, fr); else C.rc->tick(fc, fr); }
+        bool rb;
+        { std::lock_guard<std::mutex> l(C.mu); if (flush) C.rc->flush_to(fc, fr); else C.rc->tick(fc, fr); rb = rebase_check(); }
+        if (rb && !flush) invalidate("frame numbering re-based in silence pacing");
         emit(flush);
     };
     auto take = [&](size_t n) -> bool {
         using E = uhd::rx_metadata_t;
         if (md.error_code == E::ERROR_CODE_TIMEOUT) return false;
-        if (md.error_code == E::ERROR_CODE_OVERFLOW) { ++C.uhd_ovf; if (C.running) C.need_resync = true; }
-        else if (md.error_code == E::ERROR_CODE_LATE_COMMAND) { ++C.uhd_late; C.need_resync = true; return true; }
+        if (md.error_code == E::ERROR_CODE_OVERFLOW) { ++C.uhd_ovf; if (C.running) invalidate("UHD overflow"); }
+        else if (md.error_code == E::ERROR_CODE_LATE_COMMAND) { ++C.uhd_late; if (C.running) invalidate("late command"); C.need_resync = true; return true; }
         else if (md.error_code != E::ERROR_CODE_NONE) { ++C.uhd_err; return true; }
         if (n) packet(n);
         return true;
@@ -191,7 +254,7 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
         const bool cut = idle < 2;
         if (cut) ++C.drain_cut;
         if (C.running) tick(true);
-        C.running = false; C.armed = false;
+        C.running = false; C.armed = false; C.pad_pending = 0;   // a pad not yet taken belongs to the old epoch
         char b[120]; std::snprintf(b, sizeof b, "halted in %.1f ms%s", (host_s() - t0) * 1e3,
                                    cut ? " (drain cut at --drain-ms, packets still arriving)" : "");
         return b;
@@ -228,7 +291,7 @@ static void chain_thread(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Op
     try { chain_body(C, meta, run, o); }
     catch (const std::exception& e) {
         C.fault = true; C.running = false;
-        std::printf("  [rx%d] *** FAULT, chain stopped: %s\n", C.rx, e.what());
+        say("  [rx%d] *** FAULT, chain stopped: %s\n", C.rx, e.what());
         meta.push("E " + std::to_string(C.rx) + " FAULT " + e.what());
         try { uhd::stream_cmd_t c(uhd::stream_cmd_t::STREAM_MODE_STOP_CONTINUOUS); c.stream_now = true;
               std::lock_guard<std::mutex> l(g_ctl); C.st->issue_stream_cmd(c); } catch (...) {}
@@ -252,11 +315,14 @@ struct UhdSw : v5::SwBackend {                  // radio 0 port 0 settings bus (
 
 struct Io : v5::GroupIO {
     std::vector<std::unique_ptr<Chain>>& C; uhd::rfnoc::radio_ctrl::sptr r0; uhd::property_tree::sptr tree;
-    v5::Switch& sw;
-    Io(std::vector<std::unique_ptr<Chain>>& c, uhd::rfnoc::radio_ctrl::sptr r, uhd::property_tree::sptr t, v5::Switch& s)
-        : C(c), r0(r), tree(t), sw(s) {}
+    v5::Switch& sw; MetaQ& meta;
+    long long rid = 0;                           // restart id of the A-B pair key (+1 per successful restart)
+    Io(std::vector<std::unique_ptr<Chain>>& c, uhd::rfnoc::radio_ctrl::sptr r, uhd::property_tree::sptr t, v5::Switch& s, MetaQ& m)
+        : C(c), r0(r), tree(t), sw(s), meta(m) {}
     size_t n() const override { return C.size(); }
     std::string halt_all() override {
+        // no pair key while stopping: frames of an aborted (late) start or of the old epoch's tail must never pair
+        for (auto& c : C) { std::lock_guard<std::mutex> l(c->ep_mu); c->ep_rid = -1; }
         std::vector<uint64_t> my(C.size());
         std::string err;
         for (size_t i = 0; i < C.size(); ++i) {           // every live chain is halted, even if another is in FAULT
@@ -328,7 +394,13 @@ struct Io : v5::GroupIO {
         long long mx = 0; for (auto& o : C) mx = std::max(mx, o->frame0.load());
         Chain& c = *C[i];
         const long long pad = mx - c.frame0.load();
-        if (pad > 0 && double(pad) <= c.rate.load() / 8.0 * 10.0) { c.pad_pending = pad; c.frame0 = mx; }
+        const bool pad_ok = pad > 0 && double(pad) <= c.rate.load() / 8.0 * 10.0;
+        c.pad_pending = pad_ok ? pad : 0;
+        if (pad_ok) c.frame0 = mx;
+        else if (pad > 0) meta.push("E " + std::to_string(c.rx) + " WARN output streams not re-aligned (pad of " + std::to_string(pad) +
+                                    " frames refused): use the C lines' out_frame0 to align; the A-B pairs are unaffected");
+        if (i == 0) ++rid;                       // one restart id for every chain of this restart
+        { std::lock_guard<std::mutex> l(c.ep_mu); c.ep_rid = rid; c.ep_frame0 = c.frame0.load(); }
         c.epoch = epoch; c.T = T; c.need_resync = false; c.armed = true;
         { std::lock_guard<std::mutex> l(c.rq_mu); } c.rq_cv.notify_all();
     }
@@ -416,7 +488,7 @@ struct Group {
             r.sw_ms, r.sched_ms, r.cmd_to_T_ms, r.slack_ms, r.margin_s * 1e3, r.T, r.T0, obs.c_str(),
             r.err.empty() ? "" : " err=", r.err.c_str());
         last_R = b; meta.push(b);
-        std::printf("  %s\n", b);
+        say("  %s\n", b);
         if (!r.ok) return "ERR " + r.err;
         char s[220];
         if (!c.start) std::snprintf(s, sizeof s, "OK %s applied (group stopped: no stream started)", c.why.c_str());
@@ -484,6 +556,12 @@ static std::string exec5(Group& G, const v5::Cmd& c, double t_cmd)
         G.meta.push(std::string("E all ") + b); return std::string("OK ") + b;
     }
     if (c.t == Cmd::STOP) return G.stop();
+    if (c.t == Cmd::XCH) {
+        g_xch = int(c.val);
+        std::snprintf(b, sizeof b, "xch %d (A-B pair stream: channel %d of rx%d and rx%d, frame-aligned)", int(c.val), int(c.val),
+                      C[0]->rx, C.size() > 1 ? C[1]->rx : -1);
+        G.meta.push(std::string("E all ") + b); return std::string("OK ") + b;
+    }
     v5::Change ch;
     if (c.t == Cmd::START)  { ch.why = "start"; }
     if (c.t == Cmd::RESYNC) { ch.why = "resync"; }
@@ -541,7 +619,7 @@ static void serve(void* zc, std::atomic<bool>& run, const std::function<std::str
             try { rep = fn(b, t_cmd); } catch (const std::exception& e) { rep = std::string("ERR exception: ") + e.what(); }
         }
         zmq_send(zc, rep.data(), rep.size(), 0);
-        std::printf("  [%s] -> %s\n", b, rep.c_str());
+        say("  [%s] -> %s\n", b, rep.c_str());
     }
     zmq_close(zc);
 }
@@ -584,13 +662,15 @@ static int parse_opts(int argc, char** argv, Opt& o)
             else if (a == "--meta-port") o.meta_port = inum();
             else if (a == "--ctl-port") o.ctl_port = inum();
             else if (a == "--sw-port") o.sw_port = inum();
+            else if (a == "--x-port") o.x_port = inum();
+            else if (a == "--log") o.log = nx();
             else if (a == "--devargs") o.devargs = nx();
             else if (a == "--sargs") o.sargs = nx();
             else if (a == "--check-args") o.check_args = true;
-            else { std::printf("  unknown option %s\n", a.c_str()); return 2; }
-        } catch (const std::exception& e) { std::printf("  %s\n", e.what()); return 2; }
+            else { say("  unknown option %s\n", a.c_str()); return 2; }
+        } catch (const std::exception& e) { say("  %s\n", e.what()); return 2; }
     }
-    auto bad = [](const std::string& w) { std::printf("  %s\n", w.c_str()); return 2; };
+    auto bad = [](const std::string& w) { say("  %s\n", w.c_str()); return 2; };
     if (o.rx.empty() || o.rx.size() > 4) return bad("--ant: 1..4 RX chains");
     for (size_t i = 0; i < o.rx.size(); ++i) {
         if (o.rx[i] < 0 || o.rx[i] > 3) return bad("--ant: RX chains are 0..3");
@@ -605,6 +685,7 @@ static int parse_opts(int argc, char** argv, Opt& o)
     if (o.win_half < 1 || o.win_half > 4095) return bad("--win-half must be 1..4095 ticks");
     if (o.lag_ms < 20 || o.lag_ms > 2000) return bad("--lag-ms must be 20..2000");
     if (o.max_gap_s < 0.5 || o.max_gap_s > 60) return bad("--max-gap-s must be 0.5..60");
+    if (o.lag_ms > o.max_gap_s * 1000.0 / 2.0) return bad("--lag-ms must be at most half of --max-gap-s (else every first packet after silence re-bases the frame numbering)");
     if (o.drain_ms < 5 || o.drain_ms > 2000) return bad("--drain-ms must be 5..2000");
     if (o.margin_ms < 0.5 || o.margin_ms > 200) return bad("--margin-ms must be 0.5..200");
     if (o.lo_min_ms < 0 || o.lo_min_ms > 100) return bad("--lo-min-ms must be 0..100");
@@ -617,10 +698,11 @@ static int parse_opts(int argc, char** argv, Opt& o)
     for (const char* k : { "block_id", "block_port" })
         if (("," + o.sargs).find(std::string(",") + k + "=") != std::string::npos) return bad(std::string("--sargs may not set ") + k);
     std::vector<int> ports{ o.meta_port, o.ctl_port, o.sw_port };
+    if (o.rx.size() >= 2) ports.push_back(o.x_port);       // the A-B pair stream exists only with two chains
     for (size_t k = 0; k < o.rx.size(); ++k) ports.push_back(o.zbase + int(k));
     for (size_t i = 0; i < ports.size(); ++i) {
         if (ports[i] < 1024 || ports[i] > 65535) return bad("ports must be 1024..65535");
-        for (size_t j = i + 1; j < ports.size(); ++j) if (ports[i] == ports[j]) return bad("every port must differ (data base+k, meta, ctl, sw)");
+        for (size_t j = i + 1; j < ports.size(); ++j) if (ports[i] == ports[j]) return bad("every port must differ (data base+k, meta, ctl, sw, x)");
     }
     return 0;
 }
@@ -635,41 +717,57 @@ static int run_main(int argc, char** argv)
     // every ZMQ socket is bound BEFORE the device is opened: a clash never leaves the USRP half set up
     void* zctx = zmq_ctx_new();
     int lin = 0;
-    std::vector<void*> zs(N, nullptr); void* zm = nullptr; void* zc = nullptr; void* zw = nullptr;
-    auto close_all = [&]() { for (void* s : zs) if (s) zmq_close(s); if (zm) zmq_close(zm); if (zc) zmq_close(zc); if (zw) zmq_close(zw); zmq_ctx_destroy(zctx); };
+    std::vector<void*> zs(N, nullptr); void* zm = nullptr; void* zc = nullptr; void* zw = nullptr; void* zx = nullptr;
+    auto close_all = [&]() {
+        for (void* s : zs) { if (s) zmq_close(s); }
+        for (void* s : { zm, zc, zw, zx }) { if (s) zmq_close(s); }
+        zmq_ctx_destroy(zctx);
+    };
     auto bind = [&](int type, int port, const char* what) -> void* {
         void* s = zmq_socket(zctx, type); zmq_setsockopt(s, ZMQ_LINGER, &lin, sizeof lin);
-        if (type == ZMQ_PUB) { int hwm = (port == o.meta_port) ? 10000 : 32; zmq_setsockopt(s, ZMQ_SNDHWM, &hwm, sizeof hwm); }
+        if (type == ZMQ_PUB) { int hwm = (port == o.meta_port) ? 10000 : (port == o.x_port ? 64 : 32); zmq_setsockopt(s, ZMQ_SNDHWM, &hwm, sizeof hwm); }
         const std::string ep = "tcp://127.0.0.1:" + std::to_string(port);
-        if (zmq_bind(s, ep.c_str()) != 0) { std::printf("  zmq_bind FAILED %s (%s): port in use?\n", ep.c_str(), what); zmq_close(s); return nullptr; }
+        if (zmq_bind(s, ep.c_str()) != 0) { say("  zmq_bind FAILED %s (%s): port in use?\n", ep.c_str(), what); zmq_close(s); return nullptr; }
         return s;
     };
     for (size_t k = 0; k < N; ++k) if (!(zs[k] = bind(ZMQ_PUB, o.zbase + int(k), "data"))) { close_all(); return 4; }
     if (!(zm = bind(ZMQ_PUB, o.meta_port, "metadata")) || !(zc = bind(ZMQ_REP, o.ctl_port, "control")) ||
-        !(zw = bind(ZMQ_REP, o.sw_port, "antenna switch"))) { close_all(); return 4; }
-    if (o.check_args) { std::printf("  --check-args: options valid, every port bound; no device opened\n"); close_all(); return 0; }
+        !(zw = bind(ZMQ_REP, o.sw_port, "antenna switch")) || (N >= 2 && !(zx = bind(ZMQ_PUB, o.x_port, "A-B pairs")))) { close_all(); return 4; }
+    if (o.check_args) { say("  --check-args: options valid, every port bound; no device opened\n"); close_all(); return 0; }
+    {   // run log: everything printed + the R / C / E metadata lines
+        std::string lp = o.log;
+        if (lp.empty()) {
+            char ts[32]; const std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y%m%d_%H%M%S", std::localtime(&t));
+            lp = std::string("/home/avgarde/MyAV/v5/runs/rx_v5_") + ts + "_" + std::to_string(::getpid()) + ".log";
+            ::mkdir("/home/avgarde/MyAV/v5/runs", 0775);   // exists already: harmless
+        }
+        g_log = std::fopen(lp.c_str(), "a");          // never truncate an existing file
+        say("  run log: %s%s\n", lp.c_str(), g_log ? "" : "  (could NOT be opened: terminal only)");
+        std::string cl; for (int i = 0; i < argc; ++i) { cl += argv[i]; cl += ' '; }
+        say("  command line: %s\n", cl.c_str());
+    }
 
-    std::printf("\n=== rx_channelize_v5: %zu chain(s), coherent start, antenna switch on DB-15 pin 3 ===\n", N);
+    say("\n=== rx_channelize_v5: %zu chain(s), coherent start, antenna switch on DB-15 pin 3 ===\n", N);
     std::string addr = "type=x300,addr=192.168.10.2"; if (!o.devargs.empty()) addr += "," + o.devargs;
     auto dev = uhd::device3::make(uhd::device_addr_t(addr));
     auto tree = dev->get_tree();
     for (size_t k = 0; k < N; ++k) {
         const AntMap& m = ANT[o.rx[k]];
         const std::string fe = std::string("/mboards/0/dboards/") + m.dboard + "/rx_frontends/" + m.frontend;
-        if (!tree->exists(fe)) { std::printf("  RX chain %d does not exist on this board (%s absent)\n", o.rx[k], fe.c_str()); close_all(); return 3; }
+        if (!tree->exists(fe)) { say("  RX chain %d does not exist on this board (%s absent)\n", o.rx[k], fe.c_str()); close_all(); return 3; }
     }
     auto r0 = dev->get_block_ctrl<uhd::rfnoc::radio_ctrl>(uhd::rfnoc::block_id_t("0/Radio_0"));
     UhdSw swb; swb.radio = r0;
     v5::Switch sw(swb, 0, 9600);
     try { sw.bring_up(); }
-    catch (const std::exception& e) { std::printf("  antenna switch: %s\n", e.what()); close_all(); return 5; }
-    std::printf("  antenna switch: fp_uart OK (readback 24 = FPUA), 9600 baud, cpb %u, pair %.4f ms, DB-15 pin 3\n",
+    catch (const std::exception& e) { say("  antenna switch: %s\n", e.what()); close_all(); return 5; }
+    say("  antenna switch: fp_uart OK (readback 24 = FPUA), 9600 baud, cpb %u, pair %.4f ms, DB-15 pin 3\n",
                 sw.cpb, sw.pair_seconds() * 1e3);
     {   // the radios' timekeepers were synchronised at device open: check it (never set them here)
         auto r1 = dev->get_block_ctrl<uhd::rfnoc::radio_ctrl>(uhd::rfnoc::block_id_t("0/Radio_1"));
         const double a = r0->get_time_now().get_real_secs(), b = r1->get_time_now().get_real_secs(), c = r0->get_time_now().get_real_secs();
         const double off = b - 0.5 * (a + c);
-        std::printf("  device time %.6f s; Radio_1 - Radio_0 = %.1f us (read spread %.1f us)%s\n", a, off * 1e6, (c - a) * 1e6,
+        say("  device time %.6f s; Radio_1 - Radio_0 = %.1f us (read spread %.1f us)%s\n", a, off * 1e6, (c - a) * 1e6,
                     std::fabs(off) > 0.005 ? "  *** RADIO TIMES DIFFER: coherent start impossible ***" : "");
         if (std::fabs(off) > 0.005) { close_all(); return 3; }
     }
@@ -679,20 +777,20 @@ static int run_main(int argc, char** argv)
     for (size_t k = 0; k < N; ++k) {
         const int a = o.rx[k];
         C.emplace_back(new Chain); Chain& c = *C.back();
-        c.rx = a; c.port = o.zbase + int(k); c.zs = zs[k]; c.rport = ANT[a].rport;
+        c.rx = a; c.port = o.zbase + int(k); c.zs = zs[k]; c.rport = ANT[a].rport; c.xtap = N >= 2 && k < 2;
         try {
             c.chan = dev->get_block_ctrl(uhd::rfnoc::block_id_t("0/pfbchannelizer_" + std::to_string(a)));
             c.ddc = dev->get_block_ctrl<uhd::rfnoc::ddc_block_ctrl>(uhd::rfnoc::block_id_t(ANT[a].ddc));
             c.radio = dev->get_block_ctrl<uhd::rfnoc::radio_ctrl>(uhd::rfnoc::block_id_t(ANT[a].radio));
         } catch (const std::exception& e) {
-            std::printf("  *** chain %d: %s -- this is not the v5 image (needs DDC_%d + pfbchannelizer_%d)\n", a, e.what(), a, a);
+            say("  *** chain %d: %s -- this is not the v5 image (needs DDC_%d + pfbchannelizer_%d)\n", a, e.what(), a, a);
             close_all(); return 3;
         }
-        if (!c.chan || !c.ddc || !c.radio) { std::printf("  *** chain %d: block missing -- not the v5 image\n", a); close_all(); return 3; }
+        if (!c.chan || !c.ddc || !c.radio) { say("  *** chain %d: block missing -- not the v5 image\n", a); close_all(); return 3; }
         const uint64_t taps = c.chan->user_reg_read64(RB_NUM_TAPS), fmax = c.chan->user_reg_read64(RB_FFT_MAX),
                        iid = c.chan->user_reg_read64(RB_INST_ID);
         if (iid != uint64_t(a) || taps != 512 || fmax != 16) {
-            std::printf("  *** pfbchannelizer_%d: INST_ID %llx taps %llu fft %llu -- not the v4.5/v5 gated image\n",
+            say("  *** pfbchannelizer_%d: INST_ID %llx taps %llu fft %llu -- not the v4.5/v5 gated image\n",
                         a, (unsigned long long)iid, (unsigned long long)taps, (unsigned long long)fmax);
             close_all(); return 3;
         }
@@ -708,7 +806,7 @@ static int run_main(int argc, char** argv)
         const std::string lp = std::string("/mboards/0/dboards/") + ANT[a].dboard + "/rx_frontends/" + ANT[a].frontend + "/sensors/lo_locked";
         if (tree->exists(lp)) c.lock_path = lp;
         c.rc.reset(new v4::Recon(a, c.rate.load() / 8.0, o.lag_ms / 1000.0, o.max_gap_s, o.fcap));
-        std::printf("  rx%d %s:%zu -> %s -> pfbchannelizer_%d  LO %.6f MHz gain %.1f rate %.0f S/s  lock sensor %s  data :%d\n",
+        say("  rx%d %s:%zu -> %s -> pfbchannelizer_%d  LO %.6f MHz gain %.1f rate %.0f S/s  lock sensor %s  data :%d\n",
                     a, ANT[a].radio, c.rport, ANT[a].ddc, a, c.lo.load() / 1e6, c.gain.load(), c.rate.load(),
                     c.lock_path.empty() ? "absent (timed wait only)" : "yes", c.port);
         graph->connect(uhd::rfnoc::block_id_t(ANT[a].radio), c.rport, uhd::rfnoc::block_id_t(ANT[a].ddc), 0);
@@ -724,7 +822,7 @@ static int run_main(int argc, char** argv)
 
     std::signal(SIGINT, on_signal); std::signal(SIGTERM, on_signal);
     MetaQ meta; std::atomic<bool> run{true}, run_aux{true}, run_srv{true};
-    Io io(C, r0, tree, sw);
+    Io io(C, r0, tree, sw, meta);
     Group G(C, io, sw, meta, o);
     std::thread tm([&] {
         for (;;) {
@@ -739,12 +837,35 @@ static int run_main(int argc, char** argv)
     });
     std::vector<std::thread> th;
     for (auto& c : C) th.emplace_back([&, p = c.get()] { chain_thread(*p, meta, run, o); });
+    // A-B pair stream: match chains A and B by output frame index (both start at index 0 and every restart re-aligns
+    // gate frame 0 to the same index), drop entries of another channel, publish [A,B] pairs in ONE message
+    std::atomic<uint64_t> x_pairs{0}, x_unmatched{0}, x_msgs{0};
+    std::thread tx([&] {
+        std::vector<float> out; out.reserve(4 * 4096);
+        while (run_aux) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            if (C.size() < 2 || !zx) continue;
+            const int ch = g_xch.load();
+            for (;;) {                                 // drain everything that can be paired, 4096 pairs per message
+                size_t n;
+                {
+                    std::lock_guard<std::mutex> la(C[0]->xq_mu); std::lock_guard<std::mutex> lb(C[1]->xq_mu);
+                    uint64_t um = 0;
+                    n = v5::pair_queues(C[0]->xq, C[1]->xq, ch, out, 4096, um);
+                    x_pairs += n; x_unmatched += um;
+                }
+                if (!out.empty()) { zmq_send(zx, out.data(), out.size() * sizeof(float), ZMQ_DONTWAIT); ++x_msgs; out.clear(); }
+                if (n < 4096) break;
+            }
+        }
+        if (zx) zmq_close(zx);
+    });
     std::thread tc([&] { serve(zc, run_srv, [&](const std::string& s, double t) { return exec5(G, v5::parse_cmd(s), t); }); });
     std::thread tw([&] { serve(zw, run_srv, [&](const std::string& s, double t) { return exec_sw(G, antsw::parse_cmd(s), t); }); });
-    std::printf("  control REP :%d (v5 commands)   antenna REP :%d (antsw protocol)   metadata PUB :%d\n",
-                o.ctl_port, o.sw_port, o.meta_port);
+    say("  control REP :%d (v5 commands)   antenna REP :%d (antsw protocol)   metadata PUB :%d   A-B pairs PUB :%d (xch %d)\n",
+                o.ctl_port, o.sw_port, o.meta_port, o.x_port, g_xch.load());
 
-    { v5::Change c; c.why = "start"; std::printf("  first start: %s\n", G.go(c, host_s()).c_str()); }
+    { v5::Change c; c.why = "start"; say("  first start: %s\n", G.go(c, host_s()).c_str()); }
 
     // ---- per-second report + automatic coherent restart after an overflow / late command
     struct Prev { uint64_t frames = 0, fc = 0, pkts = 0; bool have = false; };
@@ -756,7 +877,7 @@ static int run_main(int argc, char** argv)
         bool fault = false;
         for (auto& c : C) { if (c->need_resync && G.running) why = "auto_rx" + std::to_string(c->rx); fault = fault || c->fault; }
         if (fault && G.want) {                     // a dead chain thread cannot be restarted: stop the whole group
-            std::printf("  *** a chain thread is in FAULT: the whole group is stopped (restart the program)\n");
+            say("  *** a chain thread is in FAULT: the whole group is stopped (restart the program)\n");
             meta.push("E all FAULT a chain thread failed: group stopped, restart rx_channelize_v5");
             G.stop(); for (auto& c : C) c->need_resync = false; why.clear();
         }
@@ -765,7 +886,7 @@ static int run_main(int argc, char** argv)
             const double now = host_s();
             while (!G.auto_times.empty() && now - G.auto_times.front() > 60.0) G.auto_times.pop_front();
             if (int(G.auto_times.size()) >= o.auto_max) {
-                std::printf("  *** %d automatic restarts within 60 s: stopping (link or host too slow?)\n", o.auto_max);
+                say("  *** %d automatic restarts within 60 s: stopping (link or host too slow?)\n", o.auto_max);
                 meta.push("E all FAULT too many automatic restarts: stopped");
                 G.stop(); for (auto& c : C) c->need_resync = false;
             } else {
@@ -775,7 +896,7 @@ static int run_main(int argc, char** argv)
             }
         }
         if (++tick % 10) continue;
-        std::printf("  t=%3ds", tick / 10);
+        say("  t=%3ds", tick / 10);
         for (size_t k = 0; k < N; ++k) {
             Chain& a = *C[k]; v4::Stats s; { std::lock_guard<std::mutex> l(a.mu); s = a.rc->st; }
             uint64_t fc = pv[k].fc, stv = 0, ovf = 0; bool rd_ok = true;
@@ -790,7 +911,7 @@ static int run_main(int argc, char** argv)
             }
             const long long dpk = pv[k].have ? (long long)(s.pkts - pv[k].pkts) : 0;
             pv[k] = { fr, fc, s.pkts, true };
-            std::printf(" | rx%d %s %7lld rec/s fc %6lld/s pkt %5lld mask %04llx ovf %llu", a.rx,
+            say(" | rx%d %s %7lld rec/s fc %6lld/s pkt %5lld mask %04llx ovf %llu", a.rx,
                         a.fault ? "FAULT" : (a.running ? "run" : "STOP"), 16 * dfr, dfc, dpk,
                         (unsigned long long)(stv & 0xFFFF), (unsigned long long)a.uhd_ovf.load());
             char ln[640];
@@ -806,15 +927,17 @@ static int run_main(int argc, char** argv)
                 a.epoch.load(), a.T.load());
             meta.push(ln);
         }
-        meta.push(G.g_line(tick / 10));
-        std::printf("\n"); std::fflush(stdout);
+        meta.push(G.g_line(tick / 10) + " xch=" + std::to_string(g_xch.load()) + " x_pairs=" + std::to_string(x_pairs.load()) +
+                  " x_unmatched=" + std::to_string(x_unmatched.load()) +
+                  " x_stops=" + std::to_string(N >= 2 ? C[0]->invalidations.load() + C[1]->invalidations.load() : 0));
+        say("\n"); std::fflush(stdout);
     }
     run_srv = false; tc.join(); tw.join();         // no new command can arrive during the shutdown
     G.stop();
     run = false; for (auto& t : th) t.join();
-    run_aux = false; tm.join();
+    run_aux = false; tm.join(); tx.join();
 
-    std::printf("\n=== SUMMARY (v5) ===\n");
+    say("\n=== SUMMARY (v5) ===\n");
     bool all_ok = G.failures == 0;
     for (auto& cp : C) {
         Chain& a = *cp; const v4::Stats& s = a.rc->st;
@@ -823,7 +946,7 @@ static int run_main(int argc, char** argv)
         // uhd_late is not an error by itself: a start judged possibly late is retried by design (counted, shown)
         const bool ok = !s.hard_errors() && !a.uhd_ovf && !a.uhd_err && !ovf_new && rd && !a.ambiguous && !a.fault && !a.stalls;
         all_ok = all_ok && ok;
-        std::printf("  rx %d: packets %llu (rejected %llu, stale %llu), frames out %llu (data %llu, zero %llu), zmq %llu / %llu send errors,"
+        say("  rx %d: packets %llu (rejected %llu, stale %llu), frames out %llu (data %llu, zero %llu), zmq %llu / %llu send errors,"
                     " uhd ovf %llu late %llu err %llu, RB_OVERFLOW %llu, hard errors %d, stalls %llu, drain cut %llu, pad frames %lld -> %s\n",
             a.rx, (unsigned long long)s.pkts, (unsigned long long)s.rejected, (unsigned long long)s.stale, (unsigned long long)a.out_frames.load(),
             (unsigned long long)s.data_frames, (unsigned long long)s.zero_frames, (unsigned long long)a.zsent.load(), (unsigned long long)a.zdrop.load(),
@@ -831,15 +954,23 @@ static int run_main(int argc, char** argv)
             (unsigned long long)ovf, int(s.hard_errors()), (unsigned long long)a.stalls.load(), (unsigned long long)a.drain_cut.load(),
             a.pad_total.load(), ok ? "PASS" : "FAIL");
     }
-    std::printf("  restarts %d (failed or start not seen %d, automatic %d), final margin %.1f ms\n", G.restarts.load(), G.failures.load(), G.autos.load(), G.tm.margin_s * 1e3);
-    std::printf("  command -> T     %s\n  slack at T      %s\n  halt            %s\n  LO lock seen    %s\n  antenna switch  %s\n"
+    say("  restarts %d (failed or start not seen %d, automatic %d), final margin %.1f ms\n", G.restarts.load(), G.failures.load(), G.autos.load(), G.tm.margin_s * 1e3);
+    say("  command -> T     %s\n  slack at T      %s\n  halt            %s\n  LO lock seen    %s\n  antenna switch  %s\n"
                 "  frame-counter offset vs chain 0 (read-interpolated) %s\n",
                 G.s_cmd_T.text("ms").c_str(), G.s_slack.text("ms").c_str(), G.s_halt.text("ms").c_str(), G.s_lock.text("ms").c_str(),
                 G.s_sw.text("ms").c_str(), G.s_off.text("frames").c_str());
-    if (meta.dropped) std::printf("  metadata lines dropped (queue full): %llu\n", (unsigned long long)meta.dropped);
-    std::printf("  V5 VERDICT: %s\n", all_ok ? "PASS" : "FAIL");
+    if (meta.dropped) say("  metadata lines dropped (queue full): %llu\n", (unsigned long long)meta.dropped);
+    if (N >= 2)
+        say("  A-B pair stream :%d: %llu pairs in %llu messages, %llu frames without a partner (start-up, channel change, restarts),"
+            " %llu + %llu trimmed (pairing fell behind), pairs stopped %llu + %llu times (overflow / re-base)."
+            " A PUB socket drops silently when a subscriber is slow: the GUI's own rate check covers that.\n",
+            o.x_port, (unsigned long long)x_pairs.load(), (unsigned long long)x_msgs.load(), (unsigned long long)x_unmatched.load(),
+            (unsigned long long)C[0]->x_trim, (unsigned long long)C[1]->x_trim,
+            (unsigned long long)C[0]->invalidations.load(), (unsigned long long)C[1]->invalidations.load());
+    say("  V5 VERDICT: %s\n", all_ok ? "PASS" : "FAIL");
     for (void* s : zs) if (s) zmq_close(s);
     zmq_ctx_destroy(zctx);
+    if (g_log) { std::fclose(g_log); g_log = nullptr; }
     return all_ok ? 0 : 1;
 }
 
@@ -847,5 +978,9 @@ int main(int argc, char** argv)
 {
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
     try { return run_main(argc, argv); }
-    catch (const std::exception& e) { std::fflush(stdout); std::fprintf(stderr, "\n*** ERROR: %s\n", e.what()); return 1; }
+    catch (const std::exception& e) {
+        std::fflush(stdout); std::fprintf(stderr, "\n*** ERROR: %s\n", e.what());
+        if (g_log) { std::fprintf(g_log, "\n*** ERROR: %s\n", e.what()); std::fclose(g_log); }
+        return 1;
+    }
 }

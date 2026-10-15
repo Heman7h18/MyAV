@@ -1,0 +1,759 @@
+<title>v5 Channelizer Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#F3F5F2; --panel:#FFFFFF; --ink:#18221F; --muted:#56635E; --rule:#D3DAD5; --soft:#E8ECE8;
+  --accent:#0B7564; --accent-ink:#FFFFFF; --amber:#9A5A12; --amber-bg:#FBF0DF; --red:#A8261D; --red-bg:#FBE7E5;
+  --green:#2F6B2A; --green-bg:#E5F2E2; --code-bg:#EEF2EF; --svg-fill:#FFFFFF; --svg-hl:#DDF0EB;
+  --display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"DejaVu Sans Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#0F1513; --panel:#151D1A; --ink:#E1E8E5; --muted:#9AA9A3; --rule:#2B3733; --soft:#1C2622;
+    --accent:#45C1A9; --accent-ink:#06120F; --amber:#E2A55A; --amber-bg:#2A2114; --red:#F08A80; --red-bg:#2C1716;
+    --green:#8FD18A; --green-bg:#16251A; --code-bg:#18221F; --svg-fill:#151D1A; --svg-hl:#173A33;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0F1513; --panel:#151D1A; --ink:#E1E8E5; --muted:#9AA9A3; --rule:#2B3733; --soft:#1C2622;
+  --accent:#45C1A9; --accent-ink:#06120F; --amber:#E2A55A; --amber-bg:#2A2114; --red:#F08A80; --red-bg:#2C1716;
+  --green:#8FD18A; --green-bg:#16251A; --code-bg:#18221F; --svg-fill:#151D1A; --svg-hl:#173A33;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.6;margin:0}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;max-width:1240px;margin:0 auto;padding-inline:20px;padding-block:28px 80px}
+@media (min-width:1080px){.wrap{grid-template-columns:250px minmax(0,1fr)}}
+nav.toc{font-size:13.5px;line-height:1.45}
+@media (min-width:1080px){nav.toc{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;max-height:100vh;overflow:auto;padding-block:8px 24px}}
+nav.toc h2{font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav.toc a{color:var(--ink);text-decoration:none;display:block;padding:3px 8px;border-radius:4px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--soft);outline:none}
+nav.toc .n{font-family:var(--mono);color:var(--muted);font-size:12px;margin-right:6px}
+main{min-width:0;max-width:880px}
+header.top{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:8px}
+.eyebrow{font-family:var(--display);font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--accent)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,5vw,50px);line-height:1.05;margin:6px 0 10px;text-wrap:balance}
+.lede{font-size:17px;color:var(--muted);max-width:68ch;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:13px;color:var(--muted);font-family:var(--mono)}
+section{padding-top:36px}
+h2{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.15;margin:0 0 4px;text-wrap:balance;display:flex;gap:12px;align-items:baseline}
+h2 .n{font-family:var(--mono);font-size:15px;color:var(--accent);font-weight:500}
+h3{font-family:var(--display);font-weight:600;font-size:21px;margin:28px 0 6px;text-wrap:balance}
+h4{font-size:15.5px;margin:20px 0 4px}
+p,li{max-width:72ch}
+p{margin:8px 0}
+ul,ol.steps{padding-left:22px;margin:8px 0}
+li{margin:3px 0}
+a{color:var(--accent)}
+code,kbd,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--code-bg);padding:1px 5px;border-radius:3px}
+kbd{border:1px solid var(--rule);border-bottom-width:2px;padding:0 5px;border-radius:3px;background:var(--panel)}
+pre{background:var(--code-bg);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.5;margin:10px 0}
+pre code{background:none;padding:0;font-size:inherit}
+.tbl{overflow-x:auto;margin:12px 0;border:1px solid var(--rule);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--rule)}
+th{font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.02em;background:var(--soft);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td code{white-space:nowrap}
+.note,.warn,.ok,.bad{border-left:4px solid var(--accent);background:var(--panel);padding:10px 14px;margin:14px 0;border-radius:0 6px 6px 0}
+.warn{border-color:var(--amber);background:var(--amber-bg)}
+.bad{border-color:var(--red);background:var(--red-bg)}
+.ok{border-color:var(--green);background:var(--green-bg)}
+.note>:first-child,.warn>:first-child,.ok>:first-child,.bad>:first-child{margin-top:0}
+.note>:last-child,.warn>:last-child,.ok>:last-child,.bad>:last-child{margin-bottom:0}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:0 6px;border-radius:3px;border:1px solid currentColor;line-height:1.6;vertical-align:1px}
+.tag.ok{color:var(--green);background:none;border-left-width:1px;padding:0 6px;margin:0}
+.tag.no{color:var(--red)}
+.tag.wip{color:var(--amber)}
+figure{margin:18px 0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px}
+figure .svgbox{overflow-x:auto}
+figure svg{display:block;min-width:720px;width:100%;height:auto;color:var(--ink)}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:8px;max-width:80ch}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px}
+.card h4{margin-top:0}
+dl.gl{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:6px 16px;margin:12px 0}
+dl.gl dt{font-weight:600;font-family:var(--mono);font-size:13.5px}
+dl.gl dd{margin:0}
+@media (max-width:560px){dl.gl{grid-template-columns:1fr}dl.gl dd{margin-bottom:8px}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#today"><span class="n">01</span>Your 10-15 run, answered</a></li>
+    <li><a href="#overview"><span class="n">02</span>The whole system</a></li>
+    <li><a href="#time"><span class="n">03</span>Time, the counter, coherent start</a></li>
+    <li><a href="#fpga"><span class="n">04</span>Inside the FPGA</a></li>
+    <li><a href="#host"><span class="n">05</span>The host program</a></li>
+    <li><a href="#grbasics"><span class="n">06</span>GNU Radio from zero</a></li>
+    <li><a href="#flow"><span class="n">07</span>The operator flowgraph, block by block</a></li>
+    <li><a href="#operate"><span class="n">08</span>Operating it</a></li>
+    <li><a href="#cohtest"><span class="n">09</span>The coherence test</a></li>
+    <li><a href="#gain"><span class="n">10</span>Gain, levels, leakage</a></li>
+    <li><a href="#trouble"><span class="n">11</span>Troubleshooting</a></li>
+    <li><a href="#limits"><span class="n">12</span>Known limits and open items</a></li>
+    <li><a href="#files"><span class="n">13</span>Files, commands, tests</a></li>
+    <li><a href="#glossary"><span class="n">14</span>Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="top">
+  <div class="eyebrow">secureCOM receiver · USRP-2942 (X310) · version 5</div>
+  <h1>v5 Channelizer Manual</h1>
+  <p class="lede">Everything the system does, from the antenna to the last label in the operator window: the FPGA image, the coherent start built on the radio's 64-bit time counter, the host program, GNU Radio from first principles, every block of the operator flowgraph, and how to read and test what you see.</p>
+  <div class="meta"><span>written 2026-10-15</span><span>image md5 908b9c16…</span><span>host rx_channelize_v5</span><span>GUI chan16_v5_operator</span></div>
+</header>
+
+<!-- ============================================================== 01 -->
+<section id="today">
+<h2><span class="n">01</span>Your 10-15 run, answered</h2>
+<p>You flashed the v5 image and ran the host and the operator window. These are your observations, what caused each one, and what changed on 2026-10-15.</p>
+
+<div class="tbl"><table>
+<tr><th>You saw</th><th>Cause</th><th>Status after 10-15</th></tr>
+<tr><td>A vs B tab: phase jumps everywhere, coherence mostly −10 to −30 dB with spikes (images 1 and 3)</td>
+<td><b>The display, not the radios.</b> The old A vs B tab multiplied chain A's stream by chain B's stream inside GNU Radio. Each stream is a separate ZMQ subscription, and each starts at whichever message happens to arrive next. So the GUI's A and B were offset by an unknown number of frames. A DMR signal stays similar to itself for only about 2–3 samples (its bandwidth is close to the channel width), so a lag of even a few frames destroys the correlation.</td>
+<td><span class="tag ok">fixed</span> The host now pairs A and B <b>itself</b>, by frame number, and sends the pairs as one stream (port 5559). The new tab is fed only by that stream and adds a <b>lag scan</b>, which shows directly whether the two chains started on the same frame. An independent review then caught a flaw in my first version: it called a plain carrier "lag 0" whatever the real offset. That is fixed and checked in 2,880 simulated trials (section 09).</td></tr>
+<tr><td>No bandwidth control; the LO entry was also missing</td>
+<td>Both controls existed, but each label plus widget was wider than its two grid columns. A Qt toolbar then hides the overflow behind a <code>&gt;&gt;</code> button, which is exactly the <code>&gt;&gt;</code> in your image 3. My GUI test did not check visibility.</td>
+<td><span class="tag ok">fixed</span> Shorter labels. The test now opens every tab at 1366 and 1920 px and fails if any control is hidden. As a negative control, the same check run on yesterday's GUI reports exactly the LO and bandwidth controls.</td></tr>
+<tr><td>Power-per-channel bars lag or freeze; empty plot in image 5</td>
+<td>Two blocks each took an input from <b>both</b> chains: the host link and the A·B multiplier. A GNU Radio block runs only when every input has data. When chain B's stream paused, the block waited and its input buffers on chain A filled up, which stopped chain A's displays too, and the other way round (section 06, back-pressure).</td>
+<td><span class="tag ok">fixed</span> Every display path now belongs to one chain only. The test stops chain B's stream and checks that chain A keeps running at 100 %.</td></tr>
+<tr><td>Raster: which row is "now"?</td>
+<td>Measured on the real widget: while filling (first 10 s) it writes rows from the top down. Once full, it scrolls, with the <b>newest row at the bottom</b>. Your image 4 (ch0 → ch1 → ch2, with ch2 lowest) matches this.</td>
+<td><span class="tag ok">relabelled</span> y axis "seconds ago (0 = now)".</td></tr>
+<tr><td>Lower RX gain gives less leakage into other channels</td>
+<td>Correct observation. Leakage is a fixed fraction of the strong signal; the noise floor is absolute. Lower gain moves the signal closer to the floor, so the leakage drops under the detector threshold. Section 10 explains this and gives a level target.</td>
+<td><span class="tag wip">later</span> As you asked. The gain slider now spans 0–31.5 dB; your −30.5 dB minimum was outside the SBX range and the host refuses it.</td></tr>
+</table></div>
+
+<h3>Did I implement the counter?</h3>
+<p><b>Yes.</b> I used the X310's existing time counter, so no new RTL was needed. Every radio has a 64-bit counter <code>vita_time</code> (<code>lib/timing/timekeeper.v:70</code>) that adds one on every 200 MHz radio clock, one tick = 5 ns. Both radios' counters were loaded on the same clock edge when UHD opened the device. The host schedules every start at one tick T of that counter, and each radio's receive controller starts at the moment its counter equals T. Section 03 walks through this step by step, with the exact sequence the host runs on every start, stop/start, RESYNC, bandwidth, LO and antenna change.</p>
+
+<h3>Is the start really coherent? What is proven</h3>
+<div class="tbl"><table>
+<tr><th>Claim</th><th>Evidence so far</th></tr>
+<tr><td>The sequence never starts a partial group, retries late starts, and gives every chain the same T</td><td><span class="tag ok">offline</span> 112 unit checks against a simulated device, including late starts, LO lock, antenna switch and failures</td></tr>
+<tr><td>Both radios' counters agree</td><td>The host prints <code>Radio_1 - Radio_0 = … us</code> at start-up and refuses to run if they differ by more than 5 ms. That only catches gross failures; the lag scan checks to the frame</td></tr>
+<tr><td>Both chains' frame counters run together after each restart</td><td>Each restart's <code>R</code> line carries <code>fc_offset_frames</code> (frame counters read back after T). <span class="tag wip">not yet read from your run</span>: the host printed it to the terminal, which was not saved. From now on every run writes <code>v5/runs/rx_v5_&lt;date_time&gt;.log</code></td></tr>
+<tr><td>Chain A and chain B carry the same moment in the same frame</td><td><span class="tag wip">to test</span> The lag scan in the new A vs B tab with a walkie keyed <b>and speaking</b>, or DMR (section 09). "SAME FRAME (lag 0)" after every restart is the hardware proof, to within ±½ frame (4 DDC samples)</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================== 02 -->
+<section id="overview">
+<h2><span class="n">02</span>The whole system</h2>
+<p>Two antennas feed two receive chains in one X310. Each chain is <b>radio → DDC → 1:16 channelizer</b>, built in the FPGA. A C++ host program on the laptop owns the USRP, rebuilds each chain's output into a plain 16-channel stream, and serves it to the GNU Radio operator window over ZMQ. A UART added to the FPGA drives the antenna switch chip through one front-panel pin.</p>
+
+<figure>
+<div class="svgbox">
+<svg viewBox="0 0 980 330" role="img" aria-label="Signal chain: antenna to SBX to ADC to radio core with timekeeper to DDC to channelizer to one gigabit Ethernet to host to ZMQ to GNU Radio; two chains, and the antenna-switch UART from radio 0 to DB-15 pin 3 and the LV8153 chip">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="currentColor">
+<text x="10" y="18" font-weight="600" font-size="12.5">FPGA (XC7K410T), one image</text>
+<rect x="150" y="26" width="500" height="250" rx="6" fill="none" stroke="currentColor" stroke-dasharray="4 4" opacity=".55"/>
+<!-- chain A -->
+<g>
+<rect x="10" y="60" width="110" height="46" rx="5" fill="var(--svg-fill)" stroke="currentColor"/><text x="65" y="80" text-anchor="middle">Antenna A</text><text x="65" y="96" text-anchor="middle" font-size="11">SBX slot A, RX2</text>
+<rect x="165" y="60" width="100" height="46" rx="5" fill="var(--svg-fill)" stroke="currentColor"/><text x="215" y="80" text-anchor="middle">Radio_0</text><text x="215" y="96" text-anchor="middle" font-size="11">ADC 200 MS/s</text>
+<rect x="290" y="60" width="95" height="46" rx="5" fill="var(--svg-fill)" stroke="currentColor"/><text x="337" y="80" text-anchor="middle">DDC_0</text><text x="337" y="96" text-anchor="middle" font-size="11">÷1000 → 200 kS/s</text>
+<rect x="410" y="60" width="225" height="46" rx="5" fill="var(--svg-hl)" stroke="currentColor"/><text x="522" y="80" text-anchor="middle">pfbchannelizer_0 (1:16 PFB)</text><text x="522" y="96" text-anchor="middle" font-size="11">FFT · detector · packet gate</text>
+<line x1="120" y1="83" x2="163" y2="83" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="265" y1="83" x2="288" y2="83" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="385" y1="83" x2="408" y2="83" stroke="currentColor" marker-end="url(#ar)"/>
+</g>
+<!-- chain B -->
+<g>
+<rect x="10" y="150" width="110" height="46" rx="5" fill="var(--svg-fill)" stroke="currentColor"/><text x="65" y="170" text-anchor="middle">Antenna B</text><text x="65" y="186" text-anchor="middle" font-size="11">SBX slot B, RX2</text>
+<rect x="165" y="150" width="100" height="46" rx="5" fill="var(--svg-fill)" stroke="currentColor"/><text x="215" y="170" text-anchor="middle">Radio_1</text><text x="215" y="186" text-anchor="middle" font-size="11">ADC 200 MS/s</text>
+<rect x="290" y="150" width="95" height="46" rx="5" fill="var(--svg-fill)" stroke="currentColor"/><text x="337" y="170" text-anchor="middle">DDC_2</text><text x="337" y="186" text-anchor="middle" font-size="11">÷1000 → 200 kS/s</text>
+<rect x="410" y="150" width="225" height="46" rx="5" fill="var(--svg-hl)" stroke="currentColor"/><text x="522" y="170" text-anchor="middle">pfbchannelizer_2 (1:16 PFB)</text><text x="522" y="186" text-anchor="middle" font-size="11">FFT · detector · packet gate</text>
+<line x1="120" y1="173" x2="163" y2="173" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="265" y1="173" x2="288" y2="173" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="385" y1="173" x2="408" y2="173" stroke="currentColor" marker-end="url(#ar)"/>
+</g>
+<!-- time -->
+<rect x="165" y="118" width="100" height="22" rx="4" fill="none" stroke="var(--accent)"/><text x="215" y="133" text-anchor="middle" font-size="11" fill="var(--accent)">vita_time, 5 ns</text>
+<line x1="215" y1="118" x2="215" y2="108" stroke="var(--accent)"/><line x1="215" y1="140" x2="215" y2="148" stroke="var(--accent)"/>
+<!-- UART -->
+<rect x="165" y="222" width="140" height="40" rx="5" fill="var(--svg-fill)" stroke="currentColor"/><text x="235" y="239" text-anchor="middle">fp_uart (Radio_0)</text><text x="235" y="254" text-anchor="middle" font-size="11">9600 baud, timed</text>
+<line x1="305" y1="242" x2="355" y2="242" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="330" y="236" text-anchor="middle" font-size="10.5">DB-15 pin 3</text>
+<rect x="357" y="222" width="120" height="40" rx="5" fill="var(--svg-fill)" stroke="currentColor"/><text x="417" y="239" text-anchor="middle">SN74LV8153</text><text x="417" y="254" text-anchor="middle" font-size="11">Y0..Y7 = ant 1..8</text>
+<!-- host -->
+<rect x="690" y="90" width="150" height="100" rx="6" fill="var(--svg-fill)" stroke="currentColor"/><text x="765" y="112" text-anchor="middle" font-weight="600">rx_channelize_v5</text>
+<text x="765" y="130" text-anchor="middle" font-size="11">rebuild 16-ch frames</text><text x="765" y="145" text-anchor="middle" font-size="11">coherent restart</text><text x="765" y="160" text-anchor="middle" font-size="11">A-B pairing</text><text x="765" y="175" text-anchor="middle" font-size="11">control · metadata · log</text>
+<line x1="635" y1="83" x2="688" y2="120" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="635" y1="173" x2="688" y2="160" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="662" y="210" text-anchor="middle" font-size="10.5">1 GbE</text>
+<rect x="870" y="90" width="100" height="100" rx="6" fill="var(--svg-fill)" stroke="currentColor"/><text x="920" y="112" text-anchor="middle" font-weight="600">GNU Radio</text>
+<text x="920" y="130" text-anchor="middle" font-size="11">operator</text><text x="920" y="145" text-anchor="middle" font-size="11">window</text><text x="920" y="163" text-anchor="middle" font-size="10.5">sdr_env</text>
+<line x1="840" y1="125" x2="868" y2="125" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="868" y1="160" x2="840" y2="160" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="855" y="212" text-anchor="middle" font-size="10.5">ZMQ</text>
+<text x="855" y="226" text-anchor="middle" font-size="10.5">5555 5556 5559</text>
+<text x="855" y="240" text-anchor="middle" font-size="10.5">5560 5561 (5570)</text>
+</g></svg>
+</div>
+<figcaption>On the 2942 only chains 0 and 2 have an RF front end (one SBX per slot). The image also contains DDC_1, DDC_3 and pfbchannelizer_1/3 for the 4-antenna 2945. The host controls the switch UART through Radio_0's settings bus; its writes can be timed like any radio setting.</figcaption>
+</figure>
+
+<h3>The numbers at the default setting (200 kS/s)</h3>
+<div class="tbl"><table>
+<tr><th>Quantity</th><th>Value</th><th>Where it comes from</th></tr>
+<tr><td>ADC rate, vita_time tick</td><td>200 MS/s, 5 ns</td><td>radio_clk 200 MHz</td></tr>
+<tr><td>DDC output rate (the "bandwidth")</td><td>200 kS/s</td><td>decimation 1000 (CIC + halfbands), settable 100 kS/s – 5 MS/s</td></tr>
+<tr><td>Channels</td><td>16, spaced 12.5 kHz</td><td>spacing = rate / 16</td></tr>
+<tr><td>Frame</td><td>one sample of every channel, every 8 input samples = 40 µs</td><td>the PFB is 2× oversampled: hop = 16 / 2 = 8</td></tr>
+<tr><td>Per-channel sample rate</td><td>25 kS/s (2 × spacing)</td><td>one sample per frame = rate / 8</td></tr>
+<tr><td>Output records per chain</td><td>400,000 complex/s</td><td>16 × 25,000</td></tr>
+<tr><td>Channel k centre</td><td>LO + k × 12.5 kHz (k = 0..7); LO − (16 − k) × 12.5 kHz (k = 8..15)</td><td>FFT bin order; ch0 = LO (it also carries the DC spur)</td></tr>
+<tr><td>Prototype filter</td><td>512 taps = 16 phases × 32</td><td>group delay 32 frames, full refill 64 frames (2.56 ms)</td></tr>
+<tr><td>Ethernet use, 2 chains</td><td>≈ 3.4 MB/s of 125 MB/s</td><td>the host refuses bandwidth × chains above 11.9 MS/s</td></tr>
+</table></div>
+<p>With LO 446.10625 MHz at 200 kS/s, the 16 channels are exactly the 16 PMR446 channels: ch0 = PMR446 ch 9, ch7 = ch 16, ch8 = ch 1, ch15 = ch 8.</p>
+</section>
+
+<!-- ============================================================== 03 -->
+<section id="time">
+<h2><span class="n">03</span>Time, the counter, coherent start</h2>
+
+<h3>The counter that already exists</h3>
+<p>Each radio core contains <code>timekeeper.v</code>. Its 64-bit register <code>vita_time</code> adds 1 on every radio clock edge: 200,000,000 per second, so one tick is 5 ns (<code>timekeeper.v:70</code>). It can be loaded with a new value "now", at the next PPS edge, or on the <b>sync</b> input (<code>timekeeper.v:51,68</code>). In the X310 both radio cores take the same <code>sync_in</code> wire (<code>x300_core.v:705,737</code>). When UHD opens the device it arms both timekeepers and pulses that wire, so both load the same value on the same clock edge, and from then on they count together forever.</p>
+<div class="warn"><p><b>Never call <code>set_time_now</code></b> on one radio after start-up. UHD 3.15 does that per radio, at different moments, which would break the lockstep. <code>rx_channelize_v5</code> never calls it. At start-up it reads both radios' time back and prints the difference.</p></div>
+
+<h3>How a timed start works in the radio</h3>
+<p>The radio's receive controller (<code>rx_control_gen3.v</code>) holds stream commands in a small queue. A command carrying a time T waits until <code>vita_time == T</code> and then starts passing ADC samples to the DDC. If the command arrives after T has already passed, the radio <b>refuses</b> it with a "late command" error and does not stream. So the host must deliver every start command before T, and it must find out if it failed to.</p>
+
+<h3>What happens on every START, RESYNC, bandwidth, LO or antenna change</h3>
+<p>All of these run one routine, <code>v5::restart()</code> in <code>v5/host/coherent.hpp</code>. Order matters, so the steps are numbered.</p>
+
+<figure>
+<div class="svgbox">
+<svg viewBox="0 0 980 260" role="img" aria-label="Coherent restart timeline: command, halt all chains, apply bandwidth or LO, timed antenna switch, soft reset all channelizers, read device time, timed start at tick T for every radio, late check, observe frame counters">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g font-family="IBM Plex Sans, Arial, sans-serif" font-size="11.5" fill="currentColor">
+<line x1="20" y1="200" x2="960" y2="200" stroke="currentColor" marker-end="url(#ar2)"/>
+<text x="960" y="220" text-anchor="end" font-size="11">host time →</text>
+<g>
+<rect x="20" y="40" width="88" height="56" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="64" y="60" text-anchor="middle" font-weight="600">1 command</text><text x="64" y="76" text-anchor="middle" font-size="10.5">GUI → :5560</text><text x="64" y="89" text-anchor="middle" font-size="10.5">t_cmd</text>
+<rect x="118" y="40" width="110" height="56" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="173" y="60" text-anchor="middle" font-weight="600">2 halt all</text><text x="173" y="76" text-anchor="middle" font-size="10.5">stop + drain each</text><text x="173" y="89" text-anchor="middle" font-size="10.5">EOB clears each DDC</text>
+<rect x="238" y="40" width="112" height="56" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="294" y="60" text-anchor="middle" font-weight="600">3 bw / LO</text><text x="294" y="76" text-anchor="middle" font-size="10.5">LO: wait lock</text><text x="294" y="89" text-anchor="middle" font-size="10.5">and tune + 7 ms</text>
+<rect x="360" y="40" width="124" height="56" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="422" y="60" text-anchor="middle" font-weight="600">4 antenna</text><text x="422" y="76" text-anchor="middle" font-size="10.5">timed write at T0</text><text x="422" y="89" text-anchor="middle" font-size="10.5">chip changes T0+2.083 ms</text>
+<rect x="494" y="40" width="112" height="56" rx="4" fill="var(--svg-hl)" stroke="currentColor"/><text x="550" y="60" text-anchor="middle" font-weight="600">5 SR 139</text><text x="550" y="76" text-anchor="middle" font-size="10.5">every channelizer</text><text x="550" y="89" text-anchor="middle" font-size="10.5">frame 0, epoch+1</text>
+<rect x="616" y="40" width="120" height="56" rx="4" fill="var(--svg-hl)" stroke="currentColor"/><text x="676" y="60" text-anchor="middle" font-weight="600">6 schedule</text><text x="676" y="76" text-anchor="middle" font-size="10.5">T = now + margin</text><text x="676" y="89" text-anchor="middle" font-size="10.5">start(T) to every radio</text>
+<rect x="746" y="40" width="104" height="56" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="798" y="60" text-anchor="middle" font-weight="600">7 late check</text><text x="798" y="76" text-anchor="middle" font-size="10.5">time read back</text><text x="798" y="89" text-anchor="middle" font-size="10.5">via every radio &lt; T?</text>
+<rect x="860" y="40" width="100" height="56" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="910" y="60" text-anchor="middle" font-weight="600">8 observe</text><text x="910" y="76" text-anchor="middle" font-size="10.5">frame counters</text><text x="910" y="89" text-anchor="middle" font-size="10.5">offset A–B</text>
+</g>
+<line x1="820" y1="120" x2="820" y2="196" stroke="var(--accent)" stroke-width="2"/>
+<text x="820" y="114" text-anchor="middle" fill="var(--accent)" font-weight="600">T: every radio starts on this 5 ns tick</text>
+<path d="M798 100 C 780 150, 690 150, 676 100" fill="none" stroke="var(--amber)" stroke-dasharray="4 3" marker-end="url(#ar2)"/>
+<text x="737" y="158" text-anchor="middle" fill="var(--amber)" font-size="10.5">late? stop all, margin × 2, retry (max 3)</text>
+<text x="20" y="240" font-size="11">Command → T: your antenna change measured 27.5 ms (UART pair 2.083 ms + two margins); a plain RESYNC is expected around 15–20 ms (estimate, read it in the R lines).</text>
+</g></svg>
+</div>
+<figcaption>The coherent restart. Steps 3 and 4 run only when that setting changed. When the group is stopped, a bandwidth, LO or antenna change applies the setting and stops after step 4.</figcaption>
+</figure>
+
+<ol class="steps">
+<li><b>Command received</b> on the control port. The host records the host time, so "command → T" is measured from here.</li>
+<li><b>Halt every chain.</b> Each chain thread sends an untimed STOP to its radio, takes the packets still in flight for up to 200 ms (it stops early after two empty 5 ms waits), and fills its output up to the last frame. Each radio ends its burst with an end-of-burst (EOB) flag. The DDC clears its filters and CORDIC phase on EOB (<code>noc_block_ddc.v:267</code>, <code>axi_rate_change.v:100</code>, <code>ddc.v:205</code>), so every DDC restarts from the same state.</li>
+<li><b>Bandwidth / LO</b> if changed. An LO change waits until every tuned SBX reports <code>lo_locked</code>, and the start is never earlier than tune + 7 ms (<code>--lo-min-ms</code>, your SBX figure).</li>
+<li><b>Antenna switch</b> if changed. The switch byte is written as a <b>timed</b> radio setting at device time T0 = now + margin. The radio's settings bus executes it at exactly T0 (<code>noc_block_radio_core.v:61,151</code>). The UART then needs 3 + 20 × 20,833 radio clocks = 2.0833 ms for its two frames. The host reads the UART status back <i>while every stream is still stopped</i>, and T is set no earlier than the switch moment + 1 ms of settling (<code>--sw-settle-ms</code>; the RF switch is not wired yet).</li>
+<li><b>Soft reset of every channelizer</b> (setting register 139). This resets the core, detector and packet assembly, sets the frame counter to 0 and adds 1 to the epoch. The host reads both back to confirm.</li>
+<li><b>Schedule.</b> Read device time "now" and set T = now + margin (5 ms, <code>--margin-ms</code>), rounded to a 5 ns tick. Send "start at T" to every chain's radio.</li>
+<li><b>Late check.</b> Read device time back through <i>every</i> radio used; a readback waits for the earlier commands on that radio's control path. If the time is still before T, every command arrived in time. If not, stop everything, double the margin and repeat steps 5–7, at most 3 times. A partial group never runs.</li>
+<li><b>Observe.</b> After T, read both channelizers' frame counters several times, interleaved, and report the offset of chain B against chain A in frames (<code>fc_offset_frames</code>). It should be about 0; an untimed start shows hundreds of frames. The host also re-aligns its output: the chain that stopped later is behind in output frames, so the other chain gets zero frames first, and gate frame 0 of the new epoch is the <b>same output frame number</b> on both chains.</li>
+</ol>
+
+<div class="note"><p><b>"Same clock edge", precisely.</b> Both radios begin taking ADC samples on the same 5 ns tick T. The DDCs then reduce them identically, and both channelizers were reset before T. So frame f of every chain is built from the same DDC samples 8f … 8f+7 after T. The channelizers do not process their first sample on the same 214 MHz <code>ce_clk</code> edge, because each sample travels through its own DDC and the crossbar and arrives a few cycles apart. That makes no difference: coherence depends on <i>which sample</i>, not on <i>which processing cycle</i>.</p></div>
+
+<h3>What coherence does and does not include</h3>
+<ul>
+<li><b>Time alignment</b> (same samples in the same frame): this is what the coherent start gives; the lag scan checks it to within ±½ frame.</li>
+<li><b>Phase</b>: the two SBX boards have independent LO synthesizers locked to the same 10 MHz reference. After every LO tune their relative phase is a <b>new random constant</b>. It stays fixed until the next tune, and a RESYNC at the same LO does not change it. For angle of arrival you calibrate it once per tune, for example with a known transmitter.</li>
+<li><b>Same gate decisions</b>: each chain's detector decides on its own, so a weak signal can be open on one chain and closed (zeros) on the other. A shared decision for array elements needs new RTL (open item, section 12).</li>
+</ul>
+
+<h3>When an overflow or stall happens</h3>
+<p>If UHD reports an overflow or a late command on any chain, or a chain's frame counter stops for one second, the host runs a <b>coherent restart of the whole group</b>. UHD on its own would restart only that one chain, untimed, and the chains would no longer share frame numbers. At most 10 automatic restarts per minute (<code>--auto-max</code>); beyond that the group stops with a FAULT event.</p>
+</section>
+
+<!-- ============================================================== 04 -->
+<section id="fpga">
+<h2><span class="n">04</span>Inside the FPGA</h2>
+<p>Image <code>bitstream_archive/usrp_x310_4x16_v5_fpuart_20261014.bin</code>, md5 <code>908b9c163c303ffa1c5cefc7ee8246e6</code>. It holds the v4.5 build-2 sources (stock Ettus X310 + E5 + 4 DDC + 4 gated channelizers) plus the antenna-switch UART (E8). Timing is met: WNS +0.016 ns (the X310's DAC output fixture), WHS +0.003, bus_clk +0.054, ce_clk +0.048, radio_clk +0.078. Utilisation: 183,016 LUT (72 %), 578 BRAM (72.7 %), 739 DSP.</p>
+
+<h3>Clocks</h3>
+<div class="tbl"><table>
+<tr><th>Clock</th><th>Frequency</th><th>Runs</th></tr>
+<tr><td>radio_clk</td><td>200 MHz</td><td>ADC interface, radio cores, timekeepers, the antenna-switch UART</td></tr>
+<tr><td>bus_clk</td><td>187.5 MHz</td><td>RFNoC crossbar, Ethernet path</td></tr>
+<tr><td>ce_clk</td><td>214.286 MHz</td><td>DDC and channelizer blocks (core limit ≈ 71 MS/s input)</td></tr>
+</table></div>
+
+<h3>Radio and DDC</h3>
+<p>The radio passes the ADC's I/Q at 200 MS/s with the SBX analogue gain in front (0–31.5 dB). The DDC (<code>noc_block_ddc</code>) mixes by its CORDIC (set to 0 Hz here, so the channels sit on the radio LO) and decimates with a CIC filter and halfband filters to the chosen rate. One dedicated DDC per chain: two chains through one block would oversubscribe its 1.5 GB/s crossbar port (the 2026-09-23 fix). The SBX LO lands 1244 Hz below the request at 446.10625 MHz, so every channel centre is 1244 Hz low.</p>
+
+<h3>The 1:16 polyphase channelizer</h3>
+<p>A polyphase filter bank (PFB) splits the input into 16 equal channels at once. Each input sample goes through a 512-tap prototype low-pass filter split into 16 phases of 32 taps; then a 16-point FFT turns the 16 phase outputs into 16 channels. The bank is <b>2× oversampled</b>: it computes a new FFT every 8 input samples instead of every 16, so each channel is sampled at twice its spacing. That keeps signals near a channel edge intact. The 16 outputs of one FFT are a <b>frame</b>.</p>
+<ul>
+<li><b>Order inside the core</b>: input buffer → PFB (<code>pfb_2x</code>) → commutator (<code>circ_buffer</code>) → FFT (<code>xfft</code>, Xilinx IP set to 16 points) → block-exponent shifter (<code>exp_shifter</code>) → channel select (<code>downselect</code>) → the v4.5 detector and packet gate.</li>
+<li><b>Block floating point</b>: the FFT scales each frame by a shared exponent. <code>exp_shifter</code> with <code>avg_len</code> = 0 (fixed in RTL) undoes it, so output levels are absolute. Its left shift does not saturate, so a very strong signal <b>wraps</b> (defect C19, from about −12 dBFS at the channelizer input for a tone).</li>
+<li><b>Isolation measured 2026-09-07</b>: adjacent channel −31 dBc, far channels −31 to −49 dBc. The float design reaches −290 dB, so something in the implementation limits this; still unexplained.</li>
+<li><b>Self-configuring</b>: taps come from ROM, M = 16 and the packet size are fixed in RTL. Never pass <code>--taps</code> or <code>--mask</code>.</li>
+</ul>
+
+<h3>Detector (<code>chan_activity_det.v</code>)</h3>
+<p>The detector watches the FFT output before the shifter, so it sees absolute power and is not affected by C19 wrapping. Per channel k:</p>
+<div class="tbl"><table>
+<tr><th>Element</th><th>Rule</th><th>Value</th></tr>
+<tr><td>Power P[k]</td><td>average of |FFT|² over frames, α = 2⁻⁶</td><td>time constant 64 frames = 2.56 ms at 200 kS/s</td></tr>
+<tr><td>Floor F[k]</td><td>lowest P[k] over the last 1–2 half-windows</td><td>half-window 818 ticks × 1.2233 ms ≈ 1 s (SR 140)</td></tr>
+<tr><td>Turn on</td><td>P &gt; F × T, for 2 evaluations in a row</td><td>T = threshold slider (SR 137), clamped ≥ 6 dB, default 9 dB</td></tr>
+<tr><td>Stay on</td><td>P &gt; F × T / 2 (3 dB lower), then hold</td><td>hang 350 ms after the last "stay"</td></tr>
+<tr><td>Leak guard</td><td>a channel may turn on only if its excess is within 27 dB of the strongest channel's excess</td><td>blocks the PFB skirts of a strong signal</td></tr>
+<tr><td>Image guard</td><td>and not more than 12 dB below its mirror channel (16 − k)</td><td>blocks the SBX I/Q image (≈ −20 dB)</td></tr>
+<tr><td>Warm-up</td><td>no decision and no floor update for 256 frames after any reset</td><td>10.24 ms at 200 kS/s, 2.05 ms at 1 MS/s</td></tr>
+</table></div>
+<p>It evaluates whenever a frame completes and the evaluator is free: every frame at low rates, about every 6th frame inside a fast input burst. The open set (<code>mask</code>) goes to the gate and to readback 131.</p>
+<div class="warn"><p><b>Floor learning:</b> the floor is the <i>minimum</i> over 1–2 s. A signal that is already present when the channelizer starts or resets becomes part of the floor and is not detected until the window moves past it. A continuous carrier (FM, CW) closes after about 1–2 s for the same reason. Both are part of the EW redesign (v6), not v5.</p></div>
+
+<h3>Packet gate (<code>chan_pkt_gate.v</code>)</h3>
+<p>Only open channels leave the FPGA. A packet carries F whole frames of the k open channels, with F = min(22, 349 / k):</p>
+<pre><code>W0 = {A5, chain id[3:0], mode 00, ver 01, mask[15:0]}   which channels are inside
+W1 = frame number of the packet's first frame
+W2 = {seq[7:0], epoch[7:0], flags[7:0], 00}             flags: cap / order error / frames dropped / discarded
+then F frames x k samples, channels in ascending order</code></pre>
+<p>Frames where no channel is open are not sent at all. The host fills every missing frame with zeros, so the stream the GUI sees still has 16 channels and every frame.</p>
+
+<h3>Antenna switch (<code>fp_uart_x300</code>)</h3>
+<p>This is a UART on radio 0's settings bus that drives one front-panel line, Data[1] = <b>DB-15 pin 3</b>, to the SN74LV8153. Registers: 248 CTRL (enable + 20,833 radio clocks per bit = 9600 baud), 250 PAIR (chip address + byte), 251 CLEAR; readback 24 = <code>"FPUA"</code> + status. The FPGA turns one byte into two chip frames, f1 = {d[3:0], A, 1} and f2 = {d[7:4], A, 1}. Map: Y0 = antenna 1 … Y7 = antenna 8; any combination at once.</p>
+</section>
+
+<!-- ============================================================== 05 -->
+<section id="host">
+<h2><span class="n">05</span>The host program</h2>
+<p><code>v5/host/rx_channelize_v5</code> (C++, UHD 3.15 from the rfnoc3 env, linked so it runs without activating any env). One process owns the USRP; nothing else may open it while it runs.</p>
+
+<h3>Start-up, in order</h3>
+<ol class="steps">
+<li>Check every option (bad values: exit 2), bind every ZMQ port (port in use: exit 4). This happens <b>before</b> the device is opened. <code>--check-args</code> stops here.</li>
+<li>Open the run log <code>v5/runs/rx_v5_&lt;date_time&gt;.log</code>.</li>
+<li>Open the X310. Check that each chain's RX front end exists (exit 3) and that readback 24 says FPUA (no UART: exit 5). Bring up the UART. Print the time difference between the radios.</li>
+<li>Per chain: check that it is the gated 1:16 core (INST_ID = chain, 512 taps, FFT 16). Write threshold, fcap and win_half; set rate, antenna RX2, LO, gain and DDC rate; read back the achieved LO and rate; find the LO lock sensor; connect radio → DDC → channelizer.</li>
+<li>Create the streamers, start the threads, run the first coherent start.</li>
+</ol>
+
+<h3>Threads</h3>
+<div class="tbl"><table>
+<tr><th>Thread</th><th>Job</th></tr>
+<tr><td>chain thread (one per chain)</td><td>receives packets, rebuilds 16-channel frames (<code>v4_reconstruct.hpp</code>), fills silent frames with zeros paced by the frame counter (100 ms behind), publishes on its data port, taps the chosen channel for the pair stream, halts on request</td></tr>
+<tr><td>pairing thread</td><td>every 5 ms matches chain A's and chain B's tapped samples by <b>(restart number, gate frame within that restart)</b> and publishes [A, B] pairs on :5559, as many messages as needed to empty the queues</td></tr>
+<tr><td>control server ×2</td><td>:5560 (v5 commands) and :5570 (the antenna GUI's protocol); both go through one group lock, so restarts never overlap</td></tr>
+<tr><td>metadata publisher</td><td>sends the S / G / R / C / E / P lines on :5561</td></tr>
+<tr><td>main</td><td>prints the per-second report, runs automatic restarts, runs the stall watchdog</td></tr>
+</table></div>
+
+<h3>Ports</h3>
+<div class="tbl"><table>
+<tr><th>Port</th><th>Type</th><th>Carries</th></tr>
+<tr><td>5555, 5556 (base + k)</td><td>PUB</td><td>chain k's 16-channel stream: complex float32, interleaved ch0..ch15 per frame, whole frames per message</td></tr>
+<tr><td>5559</td><td>PUB</td><td>A-B pairs (only with two or more chains): [A0, B0, A1, B1, …] complex float32 of the channel set by <code>xch</code>; A and B are the same gate frame of the same restart</td></tr>
+<tr><td>5560</td><td>REP</td><td>control commands (table below)</td></tr>
+<tr><td>5561</td><td>PUB</td><td>metadata text lines</td></tr>
+<tr><td>5570</td><td>REP</td><td><code>ping | status | ant &lt;list&gt;</code> (old antenna GUI <code>fp_uart/grc/antenna_select.py</code>)</td></tr>
+</table></div>
+
+<h3>Control commands (:5560)</h3>
+<div class="tbl"><table>
+<tr><th>Command</th><th>Effect</th><th>Restart?</th></tr>
+<tr><td><code>start</code> / <code>stop</code> / <code>resync</code></td><td>whole group</td><td>start, resync: coherent</td></tr>
+<tr><td><code>bw &lt;Hz&gt;</code></td><td>DDC rate of every chain, 100e3–5e6</td><td>coherent</td></tr>
+<tr><td><code>freq [&lt;rx&gt;|all] &lt;Hz&gt;</code></td><td>LO, 10e6–6e9 (SBX: 400 MHz–4.4 GHz)</td><td>coherent, after lock</td></tr>
+<tr><td><code>ant &lt;list&gt;</code></td><td>antenna switch: <code>2,3</code> / <code>7 1 4</code> / <code>all</code> / <code>none</code></td><td>coherent, timed switch</td></tr>
+<tr><td><code>thr &lt;rx|all&gt; &lt;dB&gt;</code></td><td>detector threshold 6–24 dB</td><td>no, live</td></tr>
+<tr><td><code>gain &lt;rx|all&gt; &lt;dB&gt;</code></td><td>SBX RX gain 0–31.5 dB</td><td>no, live</td></tr>
+<tr><td><code>xch &lt;0..15&gt;</code></td><td>channel of the A-B pair stream</td><td>no, live</td></tr>
+<tr><td><code>status</code> / <code>ping</code></td><td>state / liveness</td><td>—</td></tr>
+</table></div>
+<p>Any command may end with <code>until=&lt;unix ms&gt;</code>. If the host reads it after that deadline (because it was stalled), it refuses the command instead of running it late. The GUI always adds a 20 s deadline.</p>
+
+<h3>Metadata lines (:5561 and the run log)</h3>
+<div class="tbl"><table>
+<tr><th>Line</th><th>When</th><th>Key fields</th></tr>
+<tr><td><code>S &lt;rx&gt;</code></td><td>per chain per second</td><td>running, rec_s, fc_s (frames/s), pkts_s, mask (open channels, hex), late / resync / uhd_ovf / uhd_late, rate, lo, gain, thr_db, epoch, T</td></tr>
+<tr><td><code>G</code></td><td>per second</td><td>running, sw / sw_byte (antenna state), restarts, failures, autos, margin_ms, cmd_to_T statistics, xch, x_pairs</td></tr>
+<tr><td><code>R</code></td><td>every restart</td><td>why, ok, tries, halt_ms, tune_ms, lock_ms, reset_ms, sw_ms, sched_ms, <b>cmd_to_T_ms</b>, <b>slack_ms</b> (T minus the time read after the last start), T, T0, fc0 / fc2, <b>fc_offset_frames</b>, err</td></tr>
+<tr><td><code>C &lt;rx&gt;</code></td><td>every restart, per chain</td><td>epoch, T (seconds and ticks), rate, lo, <b>out_frame0</b> (output frame number of gate frame 0; equal on all chains)</td></tr>
+<tr><td><code>E</code></td><td>events</td><td>settings changed, faults, stops</td></tr>
+<tr><td><code>P &lt;rx&gt;</code></td><td>every packet</td><td>seq, epoch, flags, first frame, frames, mask (not logged; very frequent)</td></tr>
+</table></div>
+<p>Frame f of an epoch was built from the DDC samples that began at device time T + 8f / rate (plus the fixed DDC delay, the same on every chain). The C line gives you T and out_frame0 to map any output frame back to device time.</p>
+
+<h3>How the pair stream stays honest</h3>
+<p>Within one coherent restart, gate frame g of every chain was built from the same DDC samples, so pairing by (restart, g) cannot mix moments. Anything that could shift one chain's frame numbering stops that chain's pairing <b>at once</b>: a UHD overflow, a late command, or a jump in the rebuilt frame numbering (a gap longer than <code>--max-gap-s</code>, an unexpected epoch or frame-number jump). The host also sends an <code>E … pairs stopped</code> event and requests a coherent restart, and only that restart sets a new pairing key. Every halt clears the key too, so frames from an aborted (late) start or from the old epoch's tail never pair.</p>
+
+<h3>Options and exit codes</h3>
+<div class="tbl"><table>
+<tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>--ant</code></td><td>0,2</td><td>RX chains (2942: 0 and 2; 2945: 0,1,2,3). The first two are A and B</td></tr>
+<tr><td><code>--freq --rate --gain</code></td><td>446.10625e6, 200e3, 30</td><td>start values</td></tr>
+<tr><td><code>--thresh-db --fcap --win-half</code></td><td>9, 22, 818</td><td>detector / gate settings</td></tr>
+<tr><td><code>--margin-ms --lo-min-ms --sw-settle-ms</code></td><td>5, 7, 1</td><td>coherent-start timing</td></tr>
+<tr><td><code>--drain-ms --lag-ms --max-gap-s --auto-max</code></td><td>200, 100, 2, 10</td><td>halt drain, silence pacing, gap limit (lag must be at most half of it), automatic restarts per minute</td></tr>
+<tr><td><code>--zmq-base --x-port --ctl-port --meta-port --sw-port</code></td><td>5555, 5559, 5560, 5561, 5570</td><td>ports</td></tr>
+<tr><td><code>--secs --log --check-args</code></td><td>0 (forever), auto, off</td><td>run length, log path (auto: <code>v5/runs/rx_v5_&lt;date_time&gt;_&lt;pid&gt;.log</code>; never overwritten), validate only</td></tr>
+</table></div>
+<p>Exit codes: 0 ok · 1 runtime failure or V5 VERDICT FAIL · 2 bad arguments · 3 front end absent or wrong image · 4 port in use · 5 no antenna UART. <kbd>Ctrl</kbd>+<kbd>C</kbd> stops cleanly and prints the SUMMARY (statistics of command → T, slack, halt, lock, switch and chain offset). A second <kbd>Ctrl</kbd>+<kbd>C</kbd> ends it at once.</p>
+</section>
+
+<!-- ============================================================== 06 -->
+<section id="grbasics">
+<h2><span class="n">06</span>GNU Radio from zero</h2>
+<p>GNU Radio is a library of signal-processing <b>blocks</b> connected into a <b>flowgraph</b>. GNU Radio Companion (GRC) is the graphical editor: you place blocks and draw connections, it saves a <code>.grc</code> file (YAML text) and <b>generates</b> a Python program from it, which is what actually runs. Version here: GNU Radio 3.10.1.1 in conda env <code>sdr_env</code>. It uses no UHD; the host owns the radio.</p>
+
+<h3>Streams, items, vectors</h3>
+<ul>
+<li>A connection is a <b>stream of items</b> of one type: <code>complex</code> = two float32 (8 bytes), <code>float</code> = 4 bytes, and so on. Port colours in GRC show the type (blue complex, orange float).</li>
+<li>A <b>vector</b> stream (<code>vlen</code> &gt; 1) groups N items into one item. Here a frame of 16 channels is often handled as one vector of 16.</li>
+<li><b>Sample rate</b> is only a number blocks are told, for axis labels and filter design. Nothing in GNU Radio enforces it. Without hardware the flowgraph would run as fast as the CPU allows (hence GRC's "no throttle" warning). Here the ZMQ sources pace it: they deliver exactly what the host publishes.</li>
+</ul>
+
+<h3>The scheduler, buffers and back-pressure (the 10-14 lesson)</h3>
+<p>Every block runs in its own thread. Between blocks there is a buffer. A block's <code>work()</code> runs only when <b>every input has items</b> and <b>every output has free space</b>. If a downstream block stops consuming, its buffer fills and the upstream block stops too. That is back-pressure, and it propagates all the way back to the source. A block with inputs from two independent streams therefore waits for the slower one, and stalls the faster one's whole path once its buffers are full. The 10-14 GUI had two such blocks. The 10-15 GUI has none: everything that combines A and B uses the host's pair stream, which carries both in each message.</p>
+
+<h3>Variables and callbacks</h3>
+<p>A <b>variable</b> block is a named value (<code>bw</code>, <code>spacing = bw / 16.0</code> …). GUI widgets (slider, chooser, entry, check box, push button) are variables the operator can change. When one changes, the generated Python calls <code>set_&lt;name&gt;()</code>, which recomputes every variable that depends on it and updates every block parameter that uses it. Example: bandwidth → spacing, ch_rate, keep_n, the spectrum axes, the probes, and the host link, which sends <code>bw &lt;Hz&gt;</code>.</p>
+
+<h3>Layout: <code>gui_hint</code> and tabs</h3>
+<p><code>gui_hint</code> = <code>row, column, row span, column span</code> in the window's grid. Inside a tab widget it is <code>tabs@i: row, col, rs, cs</code> (i = tab number). Choosers, entries and labels are Qt <b>toolbars</b>: if their content is wider than their grid cell, Qt hides the rest behind <code>&gt;&gt;</code>. Clicking <code>&gt;&gt;</code> shows the hidden parts, but the fix is a shorter label or a wider span.</p>
+
+<h3>Embedded Python blocks and function probes</h3>
+<ul>
+<li>An <b>embedded Python block</b> (epy) keeps its Python source inside the <code>.grc</code>. This flowgraph has four: the host link, two chain probes and the lag scan. Their sources of truth are <code>v5/grc/v5_*_epy.py</code>.</li>
+<li>A <b>function probe</b> calls a block's method N times per second and stores the result in a variable. A label then shows that variable. This is how status lines reach the screen.</li>
+</ul>
+
+<h3>ZMQ SUB Source</h3>
+<p>The block connects to a host PUB port and outputs what it receives. A PUB socket never waits for a slow subscriber: when the subscriber's queue (high-water mark) is full, messages are <b>dropped</b>, so the radio is never held up by the GUI. The chain probes measure how much of the stream the GUI actually gets.</p>
+
+<h3>Working with GRC</h3>
+<ul>
+<li>Open: <code>conda activate sdr_env</code>, then <code>gnuradio-companion v5/grc/chan16_v5_operator.grc</code>. <kbd>F5</kbd> generates the <code>.py</code>, <kbd>F6</kbd> runs, <kbd>F7</kbd> stops. Double-click a block to see its parameters.</li>
+<li>Run without the editor: <code>python3 v5/grc/chan16_v5_operator.py</code> (same env).</li>
+<li><b>Where to make changes:</b> the <code>.grc</code> is generated by <code>v5/grc/build_chan16_v5_operator.py</code>. If you change something in GRC and save, tell me, or the next regeneration overwrites it. Your 10-15 save changed one real value: the gain minimum. It also rewrote the file's layout, which is harmless.</li>
+</ul>
+</section>
+
+<!-- ============================================================== 07 -->
+<section id="flow">
+<h2><span class="n">07</span>The operator flowgraph, block by block</h2>
+<p><code>v5/grc/chan16_v5_operator.grc</code>: 107 blocks, 89 connections. Three independent signal paths (chain A, chain B, A-B pairs) and one control path. One Python snippet block, <code>raster_width</code>, runs after the window is built and lets the two activity rasters shrink below Qt's 653 px minimum, so the window fits 1366 px without a horizontal scroll bar.</p>
+
+<figure>
+<div class="svgbox">
+<svg viewBox="0 0 980 360" role="img" aria-label="Flowgraph: chain A and chain B each go from a ZMQ source to power bars, raster and probe, and through deinterleave and selector to spectrum, waterfall and I/Q; the pair stream goes through deinterleave by two to the lag scan, the phase and coherence chain and the host link; no block takes inputs from both chain A and chain B">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g font-family="IBM Plex Sans, Arial, sans-serif" font-size="11" fill="currentColor">
+<text x="10" y="20" font-weight="600">Chain A (chain B is identical, its own blocks *_b)</text>
+<rect x="10" y="32" width="96" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="58" y="53" text-anchor="middle">zmq_a :5555</text>
+<rect x="130" y="32" width="70" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="165" y="53" text-anchor="middle">s2v 16</text>
+<rect x="222" y="32" width="64" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="254" y="53" text-anchor="middle">|x|²</text>
+<rect x="308" y="32" width="64" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="340" y="53" text-anchor="middle">IIR avg</text>
+<rect x="394" y="32" width="78" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="433" y="53" text-anchor="middle">keep 1/N</text>
+<rect x="494" y="32" width="72" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="530" y="53" text-anchor="middle">+1e-13</text>
+<rect x="588" y="32" width="72" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="624" y="53" text-anchor="middle">10 log</text>
+<rect x="700" y="20" width="110" height="26" rx="4" fill="var(--svg-hl)" stroke="currentColor"/><text x="755" y="37" text-anchor="middle">power bars</text>
+<rect x="700" y="52" width="110" height="26" rx="4" fill="var(--svg-hl)" stroke="currentColor"/><text x="755" y="69" text-anchor="middle">v2s → raster</text>
+<rect x="830" y="36" width="130" height="26" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="895" y="53" text-anchor="middle">chain probe → label</text>
+<g stroke="currentColor"><line x1="106" y1="49" x2="128" y2="49" marker-end="url(#ar3)"/><line x1="200" y1="49" x2="220" y2="49" marker-end="url(#ar3)"/><line x1="286" y1="49" x2="306" y2="49" marker-end="url(#ar3)"/><line x1="372" y1="49" x2="392" y2="49" marker-end="url(#ar3)"/><line x1="472" y1="49" x2="492" y2="49" marker-end="url(#ar3)"/><line x1="566" y1="49" x2="586" y2="49" marker-end="url(#ar3)"/><line x1="660" y1="45" x2="698" y2="33" marker-end="url(#ar3)"/><line x1="660" y1="52" x2="698" y2="64" marker-end="url(#ar3)"/><path d="M660 49 C 700 90, 800 90, 828 52" fill="none" marker-end="url(#ar3)"/></g>
+<rect x="130" y="100" width="96" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="178" y="121" text-anchor="middle">deinterleave 16</text>
+<rect x="250" y="100" width="90" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="295" y="121" text-anchor="middle">selector (ch)</text>
+<rect x="370" y="92" width="120" height="22" rx="4" fill="var(--svg-hl)" stroke="currentColor"/><text x="430" y="107" text-anchor="middle">spectrum</text>
+<rect x="370" y="117" width="120" height="22" rx="4" fill="var(--svg-hl)" stroke="currentColor"/><text x="430" y="132" text-anchor="middle">waterfall</text>
+<rect x="500" y="104" width="90" height="22" rx="4" fill="var(--svg-hl)" stroke="currentColor"/><text x="545" y="119" text-anchor="middle">I/Q</text>
+<g stroke="currentColor"><path d="M58 66 L58 117 L128 117" fill="none" marker-end="url(#ar3)"/><line x1="226" y1="117" x2="248" y2="117" marker-end="url(#ar3)"/><line x1="340" y1="112" x2="368" y2="103" marker-end="url(#ar3)"/><line x1="340" y1="122" x2="368" y2="128" marker-end="url(#ar3)"/><path d="M340 117 C 420 150, 480 140, 498 120" fill="none" marker-end="url(#ar3)"/></g>
+<line x1="10" y1="168" x2="970" y2="168" stroke="currentColor" opacity=".3"/>
+<text x="10" y="190" font-weight="600">A-B pairs (one stream, both chains, same frame)</text>
+<rect x="10" y="204" width="96" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="58" y="225" text-anchor="middle">zmq_x :5559</text>
+<rect x="130" y="204" width="96" height="34" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="178" y="225" text-anchor="middle">deinterleave 2</text>
+<rect x="260" y="196" width="110" height="26" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="315" y="213" text-anchor="middle">lag scan (epy)</text>
+<rect x="400" y="196" width="140" height="26" rx="4" fill="var(--svg-hl)" stroke="currentColor"/><text x="470" y="213" text-anchor="middle">lag plot + summary</text>
+<rect x="260" y="232" width="110" height="26" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="315" y="249" text-anchor="middle">A · B*  → avg</text>
+<rect x="400" y="232" width="140" height="26" rx="4" fill="var(--svg-hl)" stroke="currentColor"/><text x="470" y="249" text-anchor="middle">phase, coherence</text>
+<rect x="260" y="268" width="110" height="26" rx="4" fill="var(--svg-fill)" stroke="currentColor"/><text x="315" y="285" text-anchor="middle">host link (epy)</text>
+<g stroke="currentColor"><line x1="106" y1="221" x2="128" y2="221" marker-end="url(#ar3)"/><line x1="226" y1="215" x2="258" y2="209" marker-end="url(#ar3)"/><line x1="226" y1="225" x2="258" y2="245" marker-end="url(#ar3)"/><path d="M226 230 C 240 260, 240 280, 258 281" fill="none" marker-end="url(#ar3)"/><line x1="370" y1="209" x2="398" y2="209" marker-end="url(#ar3)"/><line x1="370" y1="245" x2="398" y2="245" marker-end="url(#ar3)"/></g>
+<rect x="600" y="230" width="360" height="104" rx="6" fill="none" stroke="var(--accent)"/>
+<text x="780" y="250" text-anchor="middle" fill="var(--accent)" font-weight="600">Control path (no stream)</text>
+<text x="615" y="272">controls → host link → REQ :5560 → host</text>
+<text x="615" y="292">host → PUB :5561 → host link → 5 status lines</text>
+<text x="615" y="312">channel slider → selectors and xch &lt;ch&gt;</text>
+<line x1="370" y1="281" x2="598" y2="281" stroke="var(--accent)" marker-end="url(#ar3)"/>
+</g></svg>
+</div>
+<figcaption>No block takes an input from both chain A's stream and chain B's stream. A pause in one chain cannot stop the other chain's displays.</figcaption>
+</figure>
+
+<h3>Command-line parameters</h3>
+<div class="tbl"><table>
+<tr><th>Block</th><th>Default</th><th>What it is</th></tr>
+<tr><td><code>data_a</code>, <code>data_b</code></td><td>tcp://127.0.0.1:5555 / 5556</td><td>the host's chain A / B streams</td></tr>
+<tr><td><code>pairs</code></td><td>…:5559</td><td>A-B pair stream</td></tr>
+<tr><td><code>meta</code>, <code>ctl</code></td><td>…:5561, …:5560</td><td>metadata in, commands out</td></tr>
+<tr><td><code>rx_a</code>, <code>rx_b</code></td><td>0, 2</td><td>which host chains A and B are (the host's <code>--ant</code> order); used in labels</td></tr>
+</table></div>
+<p>Pass them as options: <code>python3 v5/grc/chan16_v5_operator.py --rx-b 2 --pairs tcp://127.0.0.1:5559</code>.</p>
+
+<h3>Controls</h3>
+<div class="tbl"><table>
+<tr><th>Block</th><th>Widget</th><th>Sends</th><th>Notes</th></tr>
+<tr><td><code>freq_mhz</code></td><td>entry "LO MHz (Enter)"</td><td><code>freq &lt;Hz&gt;</code></td><td>applied on Enter: coherent restart after LO lock</td></tr>
+<tr><td><code>bw</code></td><td>chooser "Bandwidth"</td><td><code>bw &lt;Hz&gt;</code></td><td>100k–5M per chain, <b>live</b>: coherent restart at the new DDC rate; every axis follows</td></tr>
+<tr><td><code>gain</code></td><td>slider 0–31.5</td><td><code>gain all &lt;dB&gt;</code></td><td>live; drags are coalesced (only the newest value is sent)</td></tr>
+<tr><td><code>thr</code></td><td>slider 6–24</td><td><code>thr all &lt;dB&gt;</code></td><td>live</td></tr>
+<tr><td><code>sel</code></td><td>slider "Channel" 0–15</td><td><code>xch &lt;ch&gt;</code></td><td>also picks the channel for tab 2's selectors</td></tr>
+<tr><td><code>btn_start / stop / resync</code></td><td>push buttons</td><td><code>start</code> / <code>stop</code> / <code>resync</code></td><td>a second press within 1 s is ignored</td></tr>
+<tr><td><code>a1</code>…<code>a8</code> → <code>sw_mask</code></td><td>check boxes "Ant n (Yn−1)"</td><td><code>ant &lt;list&gt;</code></td><td>sw_mask = a1×1 + a2×2 + … + a8×128; any combination; coherent restart with a timed switch</td></tr>
+</table></div>
+
+<h3>Derived variables</h3>
+<div class="tbl"><table>
+<tr><th>Variable</th><th>Formula</th><th>Used by</th></tr>
+<tr><td><code>spacing</code></td><td>bw / 16</td><td>channel centres</td></tr>
+<tr><td><code>ch_rate</code></td><td>2 × bw / 16</td><td>per-channel sample rate: spectrum, waterfall, I/Q, A vs B time axes</td></tr>
+<tr><td><code>lo</code>, <code>fc_sel</code></td><td>freq_mhz × 1e6; lo + (sel or sel − 16) × spacing</td><td>frequency axis of the selected channel</td></tr>
+<tr><td><code>keep_n</code></td><td>bw / 8 / 10</td><td>10 power vectors per second</td></tr>
+<tr><td><code>avg_n</code></td><td>ch_rate × 0.01 (≥ 8)</td><td>10 ms averages in A vs B</td></tr>
+<tr><td><code>x_win</code></td><td>2048</td><td>pairs per lag scan (82 ms at 200 kS/s)</td></tr>
+</table></div>
+
+<h3>Status lines (top of the window)</h3>
+<div class="tbl"><table>
+<tr><th>Label</th><th>Probe → method</th><th>Shows</th></tr>
+<tr><td>Host</td><td><code>st</code> → v5link.status()</td><td>RUN / STOPPED · per chain: rate and open channels (a hex digit per open channel, <code>.</code> closed) · LO, bandwidth, gain, threshold <i>as the host reports them</i></td></tr>
+<tr><td>Restart</td><td><code>rs</code> → restart()</td><td>last coherent restart: why, command → T, slack, LO lock, switch time, chain offset, tries; restarts / automatic count</td></tr>
+<tr><td>Switch</td><td><code>sw</code> → switch()</td><td>antennas the host has set (Y outputs, byte); <b>MISMATCH</b> first if they differ from the boxes</td></tr>
+<tr><td>Alerts</td><td><code>al</code> → alerts()</td><td>faults, errors, any GUI setting the host disagrees with, pair-stream channel or rate problems; otherwise "OK"</td></tr>
+<tr><td>Last</td><td><code>ev</code> → last_msg()</td><td>command being sent / last reply / last event</td></tr>
+</table></div>
+
+<h3>Chain path (shown for A; B is the same with <code>_b</code>)</h3>
+<div class="tbl"><table>
+<tr><th>Block</th><th>Type</th><th>Does</th></tr>
+<tr><td><code>zmq_a</code></td><td>ZMQ SUB Source, complex</td><td>receives the host's 16-channel stream</td></tr>
+<tr><td><code>s2v_a</code></td><td>Stream to Vector, 16</td><td>one frame = one vector [ch0…ch15]</td></tr>
+<tr><td><code>msq_a</code></td><td>Complex to Mag², vlen 16</td><td>power of each channel sample</td></tr>
+<tr><td><code>iir_a</code></td><td>Single-pole IIR, α = 0.002</td><td>smooths each channel (≈ 500 frames = 20 ms at 200 kS/s)</td></tr>
+<tr><td><code>keep_a</code></td><td>Keep 1 in N (keep_n)</td><td>10 vectors per second for the plots</td></tr>
+<tr><td><code>floor_a</code></td><td>Add Const 1e-13</td><td>a silent (zero-filled) channel shows −130 dB instead of −∞</td></tr>
+<tr><td><code>db_a</code></td><td>Log10, n = 10</td><td>power in dB (0 dB = full scale of the channelizer output)</td></tr>
+<tr><td><code>pow_a</code></td><td>QT Vector Sink</td><td>tab 1: 16 bars</td></tr>
+<tr><td><code>v2s_a</code> → <code>raster_a</code></td><td>Vector to Stream → QT Time Raster</td><td>tab 1: 16 columns × 100 rows = 10 s; newest row at the bottom once full</td></tr>
+<tr><td><code>probe_a</code> → <code>pl_a</code> → <code>lbl_pl_a</code></td><td>epy chain probe</td><td>tab 1: <code>rx0: loudest ch4 -30 dB | GUI 100%</code>; a problem comes first (<code>NO DATA</code>, <code>GUI TOO SLOW</code>)</td></tr>
+<tr><td><code>deint_a</code></td><td>Deinterleave, 16</td><td>output k = channel k at ch_rate</td></tr>
+<tr><td><code>chsel_a</code></td><td>Selector</td><td>forwards channel <code>sel</code> and drains the other 15</td></tr>
+<tr><td><code>spec_a</code>, <code>wf_a</code>, <code>iq_a</code></td><td>QT Frequency / Waterfall / Time Sink</td><td>tab 2: spectrum, waterfall (fc = fc_sel, span = ch_rate), I and Q against time</td></tr>
+</table></div>
+
+<h3>A vs B path (tab 3)</h3>
+<div class="tbl"><table>
+<tr><th>Block</th><th>Does</th></tr>
+<tr><td><code>zmq_x</code> → <code>deint_x</code></td><td>pairs in; output 0 = chain A, output 1 = chain B, the same frame</td></tr>
+<tr><td><code>xcorr</code> (epy lag scan) → <code>lag_view</code>, <code>xs</code> → <code>lbl_xs</code></td><td>every 2048 pairs: match strength for lags −16…+16 frames, a verdict and a summary line (section 09)</td></tr>
+<tr><td><code>xab</code> → <code>avg_ab</code> → <code>dec_ab</code></td><td>A × conj(B), 10 ms average, one value per 10 ms</td></tr>
+<tr><td><code>arg_ab</code> → <code>deg_ab</code> → <code>phase_view</code></td><td>angle of the average in degrees: phase of A relative to B</td></tr>
+<tr><td><code>mag_ab</code>, <code>p_a/p_b</code>, <code>avgp_*</code>, <code>dbp_*</code>, <code>coh</code> → <code>coh_view</code></td><td>coherence = 20 log|⟨AB*⟩| − 10 log⟨|A|²⟩ − 10 log⟨|B|²⟩ (0 dB = identical up to a fixed phase)</td></tr>
+<tr><td><code>v5link</code></td><td>the host link: one input (chain A's half of the pairs, to measure the pair rate); sends every command and reads all metadata</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================== 08 -->
+<section id="operate">
+<h2><span class="n">08</span>Operating it</h2>
+<h3>Start, every time</h3>
+<pre><code># 0. the device: v5 image on the X310 (md5 908b9c16...), link up
+ethtool enp0s25 | grep Speed              # must read 1000Mb/s
+cd ~/MyAV && bash check_device_free.sh    # nothing else holds the USRP or the ports
+
+# 1. terminal 1 -- the host (no conda env needed)
+./v5/host/rx_channelize_v5 --ant 0,2
+
+# 2. terminal 2 -- the operator window
+conda activate sdr_env
+python3 v5/grc/chan16_v5_operator.py</code></pre>
+<p>Stop: close the window, then <kbd>Ctrl</kbd>+<kbd>C</kbd> in terminal 1 and read the SUMMARY (it is also in the run log). Never leave a host suspended with <kbd>Ctrl</kbd>+<kbd>Z</kbd>: a stopped process still owns its ports and the device.</p>
+
+<h3>Reading each display</h3>
+<div class="grid2">
+<div class="card"><h4>Power bars (tab 1)</h4><p>Average power of every channel over the last ~20 ms, 10 updates per second. −130 dB = the gate did not send that channel (closed). A bar above −130 means the detector has it open.</p></div>
+<div class="card"><h4>Raster (tab 1)</h4><p>The same 16 powers as one row every 0.1 s; 100 rows = 10 s. Newest row at the bottom (once full). A vertical stripe = a channel open for that long. Colour: −130 (teal) … 0 dB (white).</p></div>
+<div class="card"><h4>Spectrum / waterfall (tab 2)</h4><p>The selected channel only, centred on its own frequency, span = ch_rate (25 kHz at 200 kS/s, 2 × the channel spacing because of oversampling). The middle half is the channel; the outer parts overlap the neighbours.</p></div>
+<div class="card"><h4>I/Q (tab 2)</h4><p>Raw samples of the selected channel. Flat zero = gate closed. Autoscaled.</p></div>
+<div class="card"><h4>Lag scan (tab 3)</h4><p>How well A and B match at each frame offset. Section 09 explains it in full.</p></div>
+<div class="card"><h4>Phase / coherence (tab 3)</h4><p>10 ms averages of A against B in the selected channel. Meaningful only when one source is received on both antennas and both gates are open.</p></div>
+</div>
+
+<h3>Everyday tasks</h3>
+<ul>
+<li><b>Find a signal:</b> watch the raster; set "Channel" to the bright column; look at tab 2.</li>
+<li><b>Change bandwidth live:</b> pick it in "Bandwidth". The host restarts both chains coherently at the new rate (the Restart line shows the time). The channel spacing changes (rate / 16), so the same transmitter moves to another channel number.</li>
+<li><b>Change frequency:</b> type MHz in "LO MHz" and press Enter. This is a coherent restart after the LOs lock. The relative phase A–B changes to a new constant.</li>
+<li><b>Antennas:</b> tick any combination. Each click is one coherent restart, about 27 ms. A fast burst of clicks ends on the boxes' final state. MISMATCH means the host has a different byte; wait or toggle a box.</li>
+<li><b>Fewer false opens:</b> raise "Threshold" or lower "RX gain" (section 10).</li>
+</ul>
+</section>
+
+<!-- ============================================================== 09 -->
+<section id="cohtest">
+<h2><span class="n">09</span>The coherence test</h2>
+<p>This is the hardware check that every start, stop/start and RESYNC puts both chains on the same frame. The start is designed to the same sample (one 5 ns tick); the lag scan resolves one frame (8 samples).</p>
+<h3>What the lag scan computes</h3>
+<p>For each lag l from −16 to +16 frames, over 2048 pairs, each lag normalised over its own overlap:</p>
+<pre><code>r(l) = | sum A[n] x conj(B[n-l]) |  /  sqrt( sum|A[n]|^2 x sum|B[n-l]|^2 )      (the n where both exist; dB, 0 dB = perfect)</code></pre>
+<p>A peak at lag <b>0</b> means chain A's frame n and chain B's frame n hold the same moment of the signal. A peak at lag +k means chain B's frame m holds what chain A has at frame m + k: B is k frames early. One frame is 8 DDC samples, 40 µs at 200 kS/s, so lag 0 means <b>the same frame, within ±½ frame (4 samples)</b>. The path difference between your antennas is nanoseconds.</p>
+<h3>The verdict</h3>
+<div class="tbl"><table>
+<tr><th>Reads</th><th>Rule</th><th>Meaning</th></tr>
+<tr><td><code>SAME FRAME (lag 0)</code></td><td>clear peak at 0</td><td>coherent: both chains started on the same frame</td></tr>
+<tr><td><code>OFFSET +k frames</code></td><td>clear peak at k</td><td>the chains are k frames apart: a real failure, send the run log</td></tr>
+<tr><td><code>AT EDGE lag ±16</code></td><td>peak at the end of the scan</td><td>offset of 16 frames or more</td></tr>
+<tr><td><code>UNDETERMINED: plain carrier…</code></td><td>best lag beats the rest by &lt; 0.12 dB</td><td>the signal looks the same at every lag (an unmodulated carrier, a silent FM walkie). <b>Not a pass and not a fail.</b> Speak into the walkie, or use DMR</td></tr>
+<tr><td><code>WEAK (peak … dB)</code></td><td>best match &lt; −3 dB</td><td>too little signal-to-noise (about 4 dB in that channel is needed); bring the walkie closer or raise gain</td></tr>
+<tr><td><code>NO MATCH</code></td><td>best match &lt; −10 dB</td><td>the chains do not carry the same signal: noise only, a gate closed, or an offset far outside ±16</td></tr>
+</table></div>
+<p>These thresholds come from simulation: 200 trials per case of CW, plain FM carrier, FM voice, DMR-like 4FSK and noise, at 0–20 dB SNR, true offsets 0, −3, +5 and 30 frames. Across 2,880 verdicts none named a wrong lag. A carrier always read UNDETERMINED or WEAK, never lag 0.</p>
+
+<h3>Procedure</h3>
+<ol class="steps">
+<li>Start host and window. Gain about 10–20 dB, threshold 9–12 dB.</li>
+<li>Key the walkie <b>near both antennas</b> on one PMR446 channel and <b>keep talking</b> (or use a DMR radio). A silent analog walkie is a plain carrier and reads UNDETERMINED. Set "Channel" to the channel lit on both rasters, and open tab 3.</li>
+<li>Read the "Lag scan" line: <code>SAME FRAME (lag 0) | lag 0: … dB, phase … deg | margin … dB | both open …%</code>.</li>
+<li>Press <b>RESYNC</b> 10 times (one per second), with the walkie keyed and speaking. After each one the line must again say SAME FRAME (lag 0), and the phase must come back to the <b>same value</b> (within a few degrees; the walkie must not move). Repeat with STOP → START.</li>
+<li>Change bandwidth, then go back to 200k: lag 0 again. Change LO and come back: lag 0 again, but the phase becomes a new constant (independent SBX LOs).</li>
+<li>Stop the host and keep its run log (<code>v5/runs/</code>). The <code>R</code> lines must show <code>ok=1</code> and <code>fc_offset_frames</code> near 0 for every restart, and there must be no <code>pairs stopped</code> event you did not expect.</li>
+</ol>
+
+<div class="grid2">
+<div class="ok"><p><b>Pass:</b> SAME FRAME (lag 0) after every restart; the match at lag 0 near 0 dB (it drops with signal-to-noise); phase constant at one LO.</p></div>
+<div class="bad"><p><b>Fail:</b> OFFSET or AT EDGE after any restart, or a lag that changes between restarts. Send me the run log and a screenshot; that would point at the host's frame alignment or the radio start.</p></div>
+</div>
+<div class="note"><p><b>Not a failure:</b> with nothing transmitting, both antennas receive independent noise, so the lag scan shows no clear peak and coherence stays around −30 dB. "both open" below 100 % with DMR is normal: the walkie transmits in time slots, and between bursts the gate sends zeros.</p></div>
+</section>
+
+<!-- ============================================================== 10 -->
+<section id="gain">
+<h2><span class="n">10</span>Gain, levels, leakage</h2>
+<p>Your observation was correct: lower RX gain gives fewer false channels. Here is why.</p>
+<ul>
+<li><b>Leakage is relative, the floor is absolute.</b> A strong signal leaks into its neighbours at a fixed fraction: about −31 dBc through the PFB skirts, about −20 dB into the mirror channel (SBX I/Q imbalance), and whole-frame artefacts at every input gap (defect C21, about 5 dB below the signal). The detector compares each channel with <i>its own noise floor</i>. Leakage becomes a false open once (signal level − leakage ratio) climbs above (floor + threshold).</li>
+<li><b>Lowering gain helps only while the floor stays put.</b> At low SBX gain the floor in dBFS is set mostly by the ADC's own noise, which does not change with gain, so lowering gain moves the signal towards the floor and the leakage falls under the threshold. At high gain a nearby walkie can also push the receiver towards compression, which adds intermodulation and spurs. (This is the explanation that fits your images; the floor against gain has not been measured on this setup yet.)</li>
+<li><b>Guards help only partly:</b> the leak guard blocks channels more than 27 dB below the strongest. PFB leakage at −31 dBc is blocked, but with only 4 dB to spare; anything stronger than −27 dB relative (C21 artefacts, a near-edge signal, an image above −12 dB of its mirror) gets through. Once open, a channel stays open for the 350 ms hang.</li>
+<li><b>Too strong is also wrong:</b> above about −12 dBFS at the channelizer input, the output of that channel wraps (C19) and the demodulator loses sync.</li>
+</ul>
+<div class="note"><p><b>Working target until the v6 detector:</b> set the gain so the strongest expected signal reads about −30 to −20 dB in the power bars. Raise the threshold (12–15 dB) when strong local transmitters are present. A nearby walkie needs much less gain than a distant one; keep the gain as low as still shows your weakest signal of interest.</p></div>
+</section>
+
+<!-- ============================================================== 11 -->
+<section id="trouble">
+<h2><span class="n">11</span>Troubleshooting</h2>
+<div class="tbl"><table>
+<tr><th>Symptom</th><th>Meaning</th><th>Do</th></tr>
+<tr><td><code>&gt;&gt;</code> next to a label</td><td>the widget does not fit its toolbar</td><td>click <code>&gt;&gt;</code> or widen the window; tell me which</td></tr>
+<tr><td>Host: "no host status"</td><td>no metadata on :5561</td><td>start the host first; check terminal 1 for an exit code</td></tr>
+<tr><td>Host exits 3</td><td>wrong image or missing front end</td><td><code>uhd_usrp_probe</code> (rfnoc3 env): needs pfbchannelizer_0..3 and DDC_0..3</td></tr>
+<tr><td>Host exits 4</td><td>a port is in use</td><td><code>bash check_device_free.sh</code>; a <kbd>Ctrl</kbd>+<kbd>Z</kbd>'d host still holds ports</td></tr>
+<tr><td>Host exits 5</td><td>image without the antenna UART</td><td>flash the v5 image</td></tr>
+<tr><td>Chain probe "no data"</td><td>that chain's stream is not arriving</td><td>check the host's per-second line for that chain</td></tr>
+<tr><td>"GUI gets 70 %"</td><td>the laptop cannot keep up; ZMQ drops messages</td><td>lower the bandwidth, close other programs; the radio side is unaffected</td></tr>
+<tr><td>Alerts "… host … != GUI …"</td><td>a GUI control and the host disagree (e.g. after restarting one of them)</td><td>move that control once</td></tr>
+<tr><td>MISMATCH on the Switch line</td><td>host byte ≠ check boxes</td><td>wait a second; toggle a box</td></tr>
+<tr><td>Last: "ERR gain: dB must be 0..31.5"</td><td>value outside the SBX range</td><td>—</td></tr>
+<tr><td>Last: "ERR expired"</td><td>the host read the command after its 20 s deadline (it was busy or stalled)</td><td>send it again</td></tr>
+<tr><td>Restart line "LAST RESTART FAILED"</td><td>e.g. LO did not lock, start late 3 times</td><td>read the err text; the run log has the R line</td></tr>
+<tr><td>Lag scan "no signal on both chains"</td><td>the selected channel is closed on one chain</td><td>key the signal, pick the channel lit on both rasters</td></tr>
+<tr><td>Lag scan UNDETERMINED</td><td>the signal is a plain carrier (silent FM walkie)</td><td>speak into the walkie, or use DMR</td></tr>
+<tr><td>Lag scan WEAK</td><td>too little signal in that channel on one or both chains</td><td>walkie closer, or more gain</td></tr>
+<tr><td>Alerts / Last: "pairs stopped: …"</td><td>a chain's frame numbering may have slipped (overflow, gap); the host restarts coherently</td><td>nothing; if it repeats, lower the bandwidth or check the link (ethtool)</td></tr>
+<tr><td>Power bars all −130 while the raster shows signal</td><td>the 10-14 GUI's coupling bug</td><td>use the 10-15 GUI (regenerated file)</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================== 12 -->
+<section id="limits">
+<h2><span class="n">12</span>Known limits and open items</h2>
+<div class="tbl"><table>
+<tr><th>Item</th><th>Effect</th><th>Plan</th></tr>
+<tr><td>Detector warm-up 256 frames after every restart</td><td>10.24 ms blind at 200 kS/s after every start/LO/antenna change</td><td>v6 detector: floor loadable, warm-up shortened, registers</td></tr>
+<tr><td>Floor = recent minimum</td><td>a signal present at start, or a continuous carrier, is absorbed into the floor</td><td>v6</td></tr>
+<tr><td>Independent per-chain decisions</td><td>a channel open on A can be closed (zeros) on B</td><td>v6 common decision for array elements (RTL)</td></tr>
+<tr><td>C21: every input gap alters one frame</td><td>~550 of 25,000 frames/s altered; false opens; IQ quality</td><td>root cause open (parked 09-28)</td></tr>
+<tr><td>C19: no saturation in exp_shifter</td><td>strong signals wrap</td><td>keep levels below −12 dBFS; RTL fix later</td></tr>
+<tr><td>Isolation −31 dBc vs −290 dB designed</td><td>leakage to neighbours</td><td>unexplained; investigation open</td></tr>
+<tr><td>Two chains on one radio (2945, <code>--ant 0,1</code>)</td><td>UHD's own overrun recovery and per-port control paths not verified</td><td>check against UHD 3.15 source before any 4-chain run</td></tr>
+<tr><td>Per-chain displays not frame-aligned to each other</td><td>tabs 1 and 2 show A and B as they arrive</td><td>by design; tab 3 is the aligned view</td></tr>
+<tr><td>Hardware rows pending</td><td>coherence (section 09), 60 s stream rate, 100 antenna selections</td><td>your bench</td></tr>
+</table></div>
+</section>
+
+<!-- ============================================================== 13 -->
+<section id="files">
+<h2><span class="n">13</span>Files, commands, tests</h2>
+<div class="tbl"><table>
+<tr><th>Path</th><th>What</th></tr>
+<tr><td><code>v5/README.md</code>, <code>v5/build/SUMMARY.txt</code></td><td>v5 overview; the image's build record</td></tr>
+<tr><td><code>bitstream_archive/usrp_x310_4x16_v5_fpuart_20261014.bin</code></td><td>the image (flash the .bin, never the .bit)</td></tr>
+<tr><td><code>v5/host/rx_channelize_v5.cpp</code> + <code>coherent.hpp</code>, <code>xpair.hpp</code>, <code>antsw_switch.hpp</code>, <code>v5_cmd.hpp</code></td><td>the host</td></tr>
+<tr><td><code>v5/grc/build_chan16_v5_operator.py</code> → <code>chan16_v5_operator.grc/.py</code></td><td>the operator window (generated)</td></tr>
+<tr><td><code>v5/grc/v5_link_epy.py</code>, <code>v5_chain_probe_epy.py</code>, <code>v5_xcorr_epy.py</code></td><td>embedded blocks</td></tr>
+<tr><td><code>v5/runs/rx_v5_*.log</code></td><td>one log per host run</td></tr>
+<tr><td><code>manual_sim/x310_v5/project/x310_v5.xpr</code></td><td>Vivado project of the whole image (open with Vivado 2018.3 via the shim)</td></tr>
+<tr><td><code>CONSTRAINTS.md</code>, <code>HANDOFF.md</code></td><td>the quality bar; the current state</td></tr>
+</table></div>
+<pre><code># offline tests: host + GUI, no USRP opened
+bash v5/host/run_v5_host_tests.sh          # results in v5/host/results/<stamp>/SUMMARY.txt
+
+# talk to a running host by hand (needs pyzmq: run it in sdr_env)
+conda activate sdr_env
+python3 -c "import zmq;s=zmq.Context().socket(zmq.REQ);s.connect('tcp://127.0.0.1:5560');s.send_string('status');print(s.recv_string())"</code></pre>
+</section>
+
+<!-- ============================================================== 14 -->
+<section id="glossary">
+<h2><span class="n">14</span>Glossary</h2>
+<dl class="gl">
+<dt>chain</dt><dd>one receive path: radio port → DDC → channelizer → host stream (A = first <code>--ant</code>, B = second)</dd>
+<dt>coherent start</dt><dd>every radio starts streaming on the same vita_time tick T after every channelizer was reset</dd>
+<dt>DDC</dt><dd>digital down-converter: mixes and decimates 200 MS/s to the chosen bandwidth</dd>
+<dt>epoch</dt><dd>counter in the channelizer, +1 at every soft reset; the host drops packets of an old epoch</dd>
+<dt>EOB</dt><dd>end of burst: the flag on a radio's last packet when it stops; it clears the DDC</dd>
+<dt>frame</dt><dd>one FFT output: one sample of each of the 16 channels, every 8 input samples</dd>
+<dt>frame counter</dt><dd>channelizer readback 134: frames since the last reset</dd>
+<dt>gate</dt><dd>packet gate: sends only the channels the detector opened</dd>
+<dt>lag scan</dt><dd>cross-correlation of A and B at frame offsets −16…+16; a clear peak at 0 = same frame</dd>
+<dt>margin</dt><dd>time from "now" to T, so every start command arrives before T</dd>
+<dt>PFB</dt><dd>polyphase filter bank: filter + FFT that splits the band into equal channels</dd>
+<dt>RFNoC</dt><dd>Ettus's framework for FPGA blocks on a crossbar (version 3 here, UHD 3.15)</dd>
+<dt>slack (restart)</dt><dd>T minus the device time read after the last start command; must be &gt; 0</dd>
+<dt>SR / RB</dt><dd>setting register / readback register number of an FPGA block</dd>
+<dt>vita_time</dt><dd>the radio's 64-bit time counter, one count per 5 ns</dd>
+<dt>xch</dt><dd>the channel carried by the A-B pair stream</dd>
+</dl>
+</section>
+</main>
+</div>

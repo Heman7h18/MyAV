@@ -10,8 +10,10 @@ Controls: threshold, gain, bandwidth, LO frequency, the 8 antenna-switch check b
 Start / Stop / Resync. A setting dragged quickly is coalesced (only the newest value goes); a repeat
 press of a button within 1 s is ignored; ZMQ_IMMEDIATE + a deadline (until=) mean nothing is queued
 to a host that is not there and nothing runs late. Threads end by themselves (short polls) and close
-their own sockets before the context is terminated. Inputs: the two chains' per-channel power vectors
-(16 floats, dB) for the "loudest channel" and the GUI-receives-the-full-stream check. Probes (each
+their own sockets before the context is terminated. Input (2026-10-15): chain A's half of the host's A-B pair
+stream only (ONE input: a block with an input from each chain stalls both chains' displays whenever one chain's
+stream pauses -- that was the 10-14 GUI's display lag). The input counts pairs for the pair-stream rate check.
+The channel slider also sets the pair stream's channel (command xch). Probes (each
 line capped: a Qt toolbar hides a label wider than itself): status(), restart(), switch(), alerts(),
 last_msg().
 """
@@ -57,15 +59,16 @@ class blk(gr.sync_block):
     """v5 host link: operator controls -> host control; host metadata -> status lines."""
 
     def __init__(self, meta_addr="tcp://127.0.0.1:5561", ctl_addr="tcp://127.0.0.1:5560", rx_a=0, rx_b=2,
-                 thr=9.0, gain=30.0, bw=200e3, freq_mhz=446.10625, sw_mask=0,
+                 thr=9.0, gain=30.0, bw=200e3, freq_mhz=446.10625, sw_mask=0, xch=0,
                  btn_start=0, btn_stop=0, btn_resync=0, timeout_s=20.0, armed=1):
-        gr.sync_block.__init__(self, name="v5 host link", in_sig=[(np.float32, 16), (np.float32, 16)], out_sig=None)
+        gr.sync_block.__init__(self, name="v5 host link", in_sig=[np.complex64], out_sig=None)
         self._meta, self._ctl, self._tmo = str(meta_addr), str(ctl_addr), float(timeout_s)
         self._rx = (int(rx_a), int(rx_b))
         # armed=0: values are stored but nothing is sent (GRC builds an instance to inspect it)
         self._armed = bool(int(armed))
         self._val = {"thr": float(thr), "gain": float(gain), "bw": float(bw), "freq_mhz": float(freq_mhz),
-                     "sw_mask": int(sw_mask) & 0xFF, "btn_start": btn_start, "btn_stop": btn_stop, "btn_resync": btn_resync}
+                     "sw_mask": int(sw_mask) & 0xFF, "xch": int(xch), "btn_start": btn_start, "btn_stop": btn_stop,
+                     "btn_resync": btn_resync}
         self._lock = threading.Lock()
         self._S, self._G, self._R, self._C = {}, {}, "", {}
         self._t_G = 0.0
@@ -73,12 +76,13 @@ class blk(gr.sync_block):
         self._event, self._err_event, self._t_err = "", "", 0.0
         self._ver, self._press = {}, {}
         self._link_epoch = 0
-        self._loud = [None, None]; self._t_work = 0.0
-        self._rate_win = []
+        self._t_work = 0.0
+        self._rate_win = []                        # (time, pairs) of recent work() calls: pair-stream rate
         self._run = False
         self._threads, self._ctx = [], None
         self._q = queue.Queue()
         self._sent_sw = None                       # last switch byte the host confirmed
+        self._t_xch = 0.0                          # last automatic xch resend
 
     # ------------------------------------------------------------------ GRC callbacks (Qt thread)
     def _setter(key):
@@ -95,6 +99,8 @@ class blk(gr.sync_block):
             elif key == "bw" and v != old: self._post("bw", "bw %.0f" % float(v))
             elif key == "freq_mhz" and v != old: self._post("freq", "freq %.0f" % (float(v) * 1e6))
             elif key == "sw_mask" and v != old: self._post("ant", "ant " + ant_list(v))
+            elif key == "xch" and int(v) != int(old):
+                self._t_xch = time.time(); self._post("xch", "xch %d" % int(v))   # no automatic resend for 2 s
             elif key.startswith("btn_") and v and not old:     # buttons act on the press
                 now = time.time()
                 if now - self._press.get(key, 0.0) < 1.0:
@@ -104,7 +110,7 @@ class blk(gr.sync_block):
         return property(get, put)
 
     thr = _setter("thr"); gain = _setter("gain"); bw = _setter("bw"); freq_mhz = _setter("freq_mhz")
-    sw_mask = _setter("sw_mask")
+    sw_mask = _setter("sw_mask"); xch = _setter("xch")
     btn_start = _setter("btn_start"); btn_stop = _setter("btn_stop"); btn_resync = _setter("btn_resync")
     del _setter
 
@@ -204,16 +210,15 @@ class blk(gr.sync_block):
                 out.append("rx%d LO host %.6f MHz != GUI %.6f" % (rx, hl / 1e6, float(self._val["freq_mhz"])))
             if ht is not None and abs(ht - float(self._val["thr"])) >= 0.005: out.append("rx%d thr host %.2f != GUI %.2f" % (rx, ht, float(self._val["thr"])))
             if hg is not None and abs(hg - float(self._val["gain"])) >= 0.6: out.append("rx%d gain host %.1f != GUI %.1f" % (rx, hg, float(self._val["gain"])))
+        if self._fresh(G) and "xch" in G and G.get("xch") != str(int(self._val["xch"])):
+            out.append("A-B pair channel host ch%s != GUI ch%d (move the channel slider once)" % (G.get("xch"), int(self._val["xch"])))
         frac = self._rx_fraction()
         if frac is not None and frac < 0.9 and G.get("running") == "1":
-            out.append("GUI GETS %.0f%% OF THE STREAM (display drops data: CPU?)" % (100 * frac))
+            out.append("GUI GETS %.0f%% OF THE A-B PAIR STREAM (display drops data: CPU?)" % (100 * frac))
+        if self._fresh(G) and G.get("running") == "1" and (self._t_work == 0.0 or now - self._t_work > 3.0):
+            out.append("NO A-B PAIR STREAM (host older than 2026-10-15, or only one chain)")
         if not out:
-            with self._lock:
-                loud = list(self._loud); stale = now - self._t_work > 2.0
-            ls = []
-            for rx, l in zip(self._rx, loud):
-                ls.append("rx%d %s" % (rx, "none" if (l is None or stale) else "ch%d %.1f dB" % l))
-            return cap("OK -- no errors, GUI matches host; loudest: " + ", ".join(ls))
+            return cap("OK -- no errors, GUI controls match the host")
         return cap("; ".join(out))
 
     def last_msg(self):
@@ -227,8 +232,7 @@ class blk(gr.sync_block):
         return cap("last: " + last + (("   | event: " + ev) if ev else ""))
 
     def _rx_fraction(self):
-        bw = float(self._val["bw"])
-        exp = (bw / 8.0) / max(1, int(bw / 8.0 / 10.0))
+        exp = float(self._val["bw"]) / 8.0         # pairs per second = frames per second of one chain
         with self._lock:
             w = list(self._rate_win)
         if len(w) < 2 or w[-1][0] - w[0][0] < 3.0 or exp <= 0:
@@ -237,13 +241,10 @@ class blk(gr.sync_block):
 
     # ------------------------------------------------------------------ stream input
     def work(self, input_items, output_items):
-        n = min(len(input_items[0]), len(input_items[1]))
+        n = len(input_items[0])
         if n:
             now = time.time()
             with self._lock:
-                for k in (0, 1):
-                    v = input_items[k][n - 1]; c = int(np.argmax(v))
-                    self._loud[k] = (c, float(v[c])) if v[c] > -120.0 else None
                 self._t_work = now
                 self._rate_win.append((now, n))
                 while self._rate_win and now - self._rate_win[0][0] > 4.0:
@@ -263,6 +264,8 @@ class blk(gr.sync_block):
         for t in self._threads:
             t.start()
         self._post(None, "ping")
+        self._t_xch = time.time()
+        self._post("xch", "xch %d" % int(self._val["xch"]))   # the host starts at ch0; say which channel this GUI shows
         return True
 
     def stop(self):
@@ -293,6 +296,7 @@ class blk(gr.sync_block):
             if len(f) < 2:
                 continue
             kv = lambda fs: dict(x.split("=", 1) for x in fs if "=" in x)
+            resend = False
             with self._lock:
                 if f[0] == "S":
                     try: a = int(f[1])
@@ -300,6 +304,9 @@ class blk(gr.sync_block):
                     d = kv(f[2:]); d["_t"] = time.time(); self._S[a] = d
                 elif f[0] == "G":
                     d = kv(f[1:]); d["_t"] = time.time(); self._G = d
+                    # the host restarted (it starts at ch0) or missed a command: say again which channel this GUI shows
+                    if d.get("xch") not in (None, str(int(self._val["xch"]))) and time.time() - self._t_xch > 2.0:
+                        self._t_xch = time.time(); resend = True
                 elif f[0] == "R":
                     self._R = line
                     if " ok=0" in line:
@@ -310,8 +317,10 @@ class blk(gr.sync_block):
                 elif f[0] == "E":
                     ev = line.split(None, 2)[2] if len(f) > 2 else ""
                     self._event = ev
-                    if "FAULT" in ev or "ERR" in ev:
+                    if "FAULT" in ev or "ERR" in ev or "WARN" in ev or "pairs stopped" in ev:
                         self._err_event, self._t_err = ev, time.time()
+            if resend:
+                self._post("xch", "xch %d" % int(self._val["xch"]))
         s.close()
 
     def _worker(self):

@@ -5,6 +5,7 @@
 #include "v5_cmd.hpp"
 #include "coherent.hpp"
 #include "antsw_switch.hpp"
+#include "xpair.hpp"
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -170,8 +171,9 @@ static void test_cmd() {
     const char* badc[] = {"", "foo", "start 1", "stop now", "thr 4 9", "thr 0 5", "thr 0 25", "thr 0", "thr 0 x", "gain 0 32",
         "gain 1 -1", "bw 2 1e6", "bw 50e3", "bw 6e6", "bw", "bw 1e6 2e6", "freq 1e6", "freq 7e9", "freq 5 1e9", "freq",
         "ant", "ant 9", "ant 1,", "ant all 2", "start until=", "start until=abc", "start until=5 x", "thr until=5 0 9",
-        "bw nan", "bw inf", "freq 1e400"};
+        "bw nan", "bw inf", "freq 1e400", "xch", "xch 16", "xch -1", "xch 1.5", "xch 3 4", "xch all"};
     for (const char* b : badc) CHECK(v5::parse_cmd(b).t == Cmd::BAD, (std::string("parse refused: '") + b + "'").c_str());
+    CHECK(v5::parse_cmd("xch 0").t == Cmd::XCH && v5::parse_cmd("xch 15").val == 15 && v5::parse_cmd("xch 7 until=9").until_ms == 9, "xch 0..15");
     const Cmd a = v5::parse_cmd("ant 2,3 until=123");
     CHECK(a.t == Cmd::ANT && a.mask == 0x06 && a.until_ms == 123, "parse ant 2,3 -> byte 06 with deadline");
     CHECK(v5::parse_cmd("ant none").mask == 0 && v5::parse_cmd("ant all").mask == 0xFF && v5::parse_cmd("ant 8 1").mask == 0x81, "ant none / all / 8 1");
@@ -219,8 +221,37 @@ static void test_switch() {
       const std::string e = s.pair_done(); CHECK(!e.empty() && e != "WAIT" && !s.known, "flag during the pair: error, byte not recorded"); }
 }
 
+static void test_xpair() {
+    using v5::XS;
+    std::deque<XS> a, b; std::vector<float> out; uint64_t um = 0;
+    for (int i = 0; i < 10; ++i) a.push_back({ 1, i, 3, { float(i), 0.f } });
+    for (int i = 0; i < 10; ++i) b.push_back({ 1, 3 + i, 3, { 0.f, float(3 + i) } });   // B's first tagged frame is g=3
+    size_t n = v5::pair_queues(a, b, 3, out, 1000, um);
+    CHECK(n == 7 && um == 3, "pairs only matching (restart, gate frame): A g0..9, B g3..12 -> g3..9");
+    CHECK(out.size() == 28 && out[0] == 3.f && out[3] == 3.f && out[4] == 4.f && out[7] == 4.f, "pair = A then B of the SAME gate frame");
+    CHECK(a.empty() && b.size() == 3, "B's unpaired tail kept for the next round");
+    for (int i = 10; i < 13; ++i) a.push_back({ 1, i, 3, { 9.f, 9.f } });
+    out.clear(); n = v5::pair_queues(a, b, 3, out, 1000, um);
+    CHECK(n == 3 && a.empty() && b.empty(), "tail paired once A catches up");
+    // a new restart: B still has old-restart frames, A only new ones -> the old ones are dropped, never paired across restarts
+    for (int i = 0; i < 4; ++i) b.push_back({ 1, 50 + i, 3, {} });
+    for (int i = 0; i < 4; ++i) { a.push_back({ 2, i, 3, { 1.f, 0.f } }); b.push_back({ 2, i, 3, { 2.f, 0.f } }); }
+    out.clear(); n = v5::pair_queues(a, b, 3, out, 1000, um);
+    CHECK(n == 4 && out[0] == 1.f && out[2] == 2.f, "frames of an older restart never pair with a newer one");
+    a.push_back({ 3, 0, 2, {} }); a.push_back({ 3, 1, 5, { 1.f, 1.f } }); b.push_back({ 3, 1, 5, { 2.f, 2.f } });
+    out.clear(); n = v5::pair_queues(a, b, 5, out, 1000, um);
+    CHECK(n == 1 && out[0] == 1.f && out[2] == 2.f, "entries of the old channel dropped after xch");
+    for (int i = 0; i < 50; ++i) { a.push_back({ 4, i, 5, {} }); b.push_back({ 4, i, 5, {} }); }
+    out.clear(); n = v5::pair_queues(a, b, 5, out, 20, um);
+    CHECK(n == 20 && a.size() == 30, "at most max_pairs per message");
+    long long g = -1;
+    CHECK(!v5::xs_key(-1, 100, 150, g), "invalid epoch (overflow / re-base / halting): no key");
+    CHECK(!v5::xs_key(7, 100, 99, g), "frame before gate frame 0 of the epoch (old tail, pad): no key");
+    CHECK(v5::xs_key(7, 100, 130, g) && g == 30, "key = output index - gate frame 0's output index");
+}
+
 int main() {
-    test_cmd(); test_restart(); test_switch();
+    test_cmd(); test_restart(); test_switch(); test_xpair();
     std::printf("test_v5_host: %d checks, %d failed -> %s\n", g_pass + g_fail, g_fail, g_fail ? "FAIL" : "PASS");
     return g_fail ? 1 : 0;
 }

@@ -7,6 +7,7 @@
 //   bw   [all] <Hz>         DDC output rate of EVERY chain + coherent restart     100e3..5e6
 //   freq [<rx>|all] <Hz>    RX LO + coherent restart after LO lock                10e6..6e9
 //   ant  <list>             antenna switch (SN74LV8153): 1..8 list, all, none + coherent restart
+//   xch  <0..15>            channel of the A-B pair stream (frame-aligned samples of chains A and B), live
 //   ... optional last token until=<unix ms>: the sender's deadline (a command read after it is refused)
 // rx = the USRP RX chain as given with --ant (0..3). "start", "bw", "freq", "ant" and "resync" all
 // end in the same coherent restart: every chain stops, every channelizer is soft-reset, and every
@@ -23,7 +24,7 @@
 namespace v5 {
 
 struct Cmd {
-    enum Type { PING, STATUS, START, STOP, RESYNC, THR, GAIN, BW, FREQ, ANT, BAD } t = BAD;
+    enum Type { PING, STATUS, START, STOP, RESYNC, THR, GAIN, BW, FREQ, ANT, XCH, BAD } t = BAD;
     int rx = -1;                  // -1 = all chains
     double val = 0;
     uint8_t mask = 0;             // ANT: the switch byte (Y0 = antenna 1 ... Y7 = antenna 8)
@@ -87,6 +88,11 @@ inline Cmd parse_cmd(const std::string& line) {
         if (!parse_num(tok[0], c.val)) return bad("bw: value is not a number");
         if (c.val < BW_MIN || c.val > BW_MAX) return bad("bw: Hz must be 100e3..5e6");
         c.t = Cmd::BW; return c;
+    }
+    if (w == "xch") {
+        if (tok.size() != 1) return bad("xch: xch <channel 0..15>");
+        if (!parse_num(tok[0], c.val) || c.val != std::floor(c.val) || c.val < 0 || c.val > 15) return bad("xch: channel must be 0..15");
+        c.t = Cmd::XCH; return c;
     }
     if (w == "freq") {
         if (tok.size() == 2) { if (!rx_of(tok[0], true)) return bad("freq: rx must be 0..3 or all"); tok.erase(tok.begin()); }

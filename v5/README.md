@@ -10,6 +10,11 @@ post-build checks). Nothing in this folder flashes anything: flashing is HemP's 
 netlist: DB-15 pin 3 = the UART. Host + GUI: offline tests all met (`host/results/20261014_204157/`), host reviewed
 (`host/REVIEW_20261014.md`). Nothing has run on hardware yet.
 
+**2026-10-15: flashed by HemP and run on hardware.** The 10-14 operator window had three bugs (hidden LO and bandwidth
+controls, chains coupled inside GNU Radio, an A vs B view built from two unaligned subscriptions); all fixed. The host now
+publishes a frame-aligned **A-B pair stream** (:5559, command `xch`) and writes a run log (`v5/runs/`); tab 3 shows a
+**lag scan** that proves (or disproves) the coherent start on hardware. **Full manual: `docs/v5_manual.html`.**
+
 ## What v5 is
 | layer | what | new in v5? |
 |---|---|---|
@@ -53,7 +58,9 @@ the channelizer packets (the host derives frame times from T).
 | `host/rx_channelize_v5.cpp` (+ `coherent.hpp`, `antsw_switch.hpp`, `v5_cmd.hpp`) | the host |
 | `host/test_v5_host.cpp`, `host/run_v5_host_tests.sh`, `host/results/` | offline tests (fake device, parser, switch trace, CLI, port clash, GUI) |
 | `grc/build_chan16_v5_operator.py` -> `grc/chan16_v5_operator.grc/.py` | the operator GUI (generated; the .grc opens in GNU Radio Companion) |
-| `grc/v5_link_epy.py`, `grc/test_v5_gui.py` | GUI host link (embedded block source), GUI test against a fake host |
+| `grc/v5_link_epy.py`, `grc/v5_chain_probe_epy.py`, `grc/v5_xcorr_epy.py`, `grc/test_v5_gui.py` | embedded blocks (host link, per-chain probe, A-B lag scan), GUI test against a fake host |
+| `docs/v5_manual.html` | the manual: system, coherent start, FPGA, host, GNU Radio basics, every block, operation, coherence test |
+| `runs/rx_v5_*.log` | one log per host run (not tracked by git) |
 | `../manual_sim/x310_v5/` | Vivado GUI project + creation / verification scripts + `built_image/` (the archived image and reports) |
 | `../bitstream_archive/v5_build_outputs_20261014/` | synthesis + implementation outputs, MD5.txt |
 
@@ -72,8 +79,8 @@ Five status lines (host state + open channels per chain + LO/bw/gain/thr; last c
 antenna switch with MISMATCH first; alerts; last command), the controls (LO MHz, bandwidth, gain, threshold, channel to
 inspect, START / STOP / RESYNC, antennas 1..8 in any combination) and three tabs: **Activity** (per-channel power bars and a
 10 s channel-vs-time raster per chain), **Channel** (spectrum, waterfall, I/Q of the selected channel per chain),
-**A vs B** (phase difference and coherence of the selected channel between the chains -- GUI-side and not frame-aligned:
-a stable trace means a stable phase relation; absolute AoA needs the host's frame alignment and a phase calibration).
+**A vs B** (from the host's frame-aligned pair stream: lag scan -- SAME FRAME (lag 0) = both chains on the same frame; a plain carrier reads UNDETERMINED --, phase
+difference and coherence of the selected channel; absolute AoA also needs a phase calibration per LO tune).
 
 ## Vivado project (manual testing, showing the design)
 ```

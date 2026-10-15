@@ -70,8 +70,11 @@ done <<'EOF'
 --devargs master_clock_rate=184.32e6
 --devargs num_recv_frames=256,addr=192.168.10.3
 --sargs block_id=0/DDC_0
+--x-port 5555
+--x-port 99999
+--lag-ms 1000 --max-gap-s 0.5
 EOF
-for args in "" "--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12" "--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364"; do
+for args in "" "--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12" "--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364" "--ant 0 --x-port 5555"; do
     timeout 5 $H/rx_channelize_v5 --check-args $args > $OUT/s3_ok.log 2>&1; rc=$?
     if [ $rc = 0 ] && grep -q "no device opened" $OUT/s3_ok.log; then say "  PASS  valid options accepted, no device opened: '$args'"
     else say "  FAIL  valid '$args' -> exit $rc"; bad=1; fi
@@ -85,7 +88,7 @@ PY
 )
 for k in $(seq 50); do [ -e $OUT/work/bound ] && break; sleep 0.1; done
 [ -e $OUT/work/bound ] || { say "  FAIL  dummy listener on 7570 not bound: clash test not run"; bad=1; }
-timeout 5 $H/rx_channelize_v5 --check-args --zmq-base 7555 --meta-port 7561 --ctl-port 7560 --sw-port 7570 > $OUT/s4_clash.log 2>&1; rc=$?
+timeout 5 $H/rx_channelize_v5 --check-args --zmq-base 7555 --meta-port 7561 --ctl-port 7560 --sw-port 7570 --x-port 7559 > $OUT/s4_clash.log 2>&1; rc=$?
 expect "antenna port 7570 in use -> exit 4 before any device open" 4 $rc
 grep -q "device args\|=== rx_channelize_v5" $OUT/s4_clash.log && { say "  FAIL  the clash run got past the binds"; bad=1; }
 wait
