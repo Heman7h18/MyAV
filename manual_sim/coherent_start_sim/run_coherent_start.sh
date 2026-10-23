@@ -16,6 +16,6 @@ xvlog --relax -work xil_defaultlib $ETTUS $(cat $W/files.txt) $W/glbl.v > xvlog.
 xvlog --relax -sv -work xil_defaultlib $H/tb_coherent_start.v > xvlog_tb.out 2>&1
 xelab --relax --mt 8 --debug off $(cat $W/xelab_ip_libs.txt) -s snap xil_defaultlib.tb_coherent_start xil_defaultlib.glbl > xelab.out 2>&1
 grep -il "^error\|ERROR:" *.out && { echo "COMPILE ERROR (see $R/*.out)"; exit 1; } || echo "compile OK"
-xsim snap -runall $XSIM_ARGS > xsim.log 2>&1 || true   # XSIM_ARGS="-testplusarg PARTA_ONLY" = radio part only
-grep -E "^----|^     |^CHECK|^VERDICT" xsim.log
-echo "log: $R/xsim.log"
+xsim snap -runall $XSIM_ARGS > run_transcript.txt 2>&1 || true   # XSIM_ARGS="-testplusarg PARTA_ONLY" = radio part only; not *.log (git-ignored, and xsim rewrites xsim.log)
+grep -E "^----|^     |^CHECK|^VERDICT" run_transcript.txt
+echo "transcript: $R/run_transcript.txt"

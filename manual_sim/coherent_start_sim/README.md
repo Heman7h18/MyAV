@@ -12,12 +12,14 @@
   - Instance 3 is started one sample late, as a negative control.
   - The DDC is not simulated; a keep-1-in-8 model stands in for it.
 
-## Result (run `results/20261023_133618`): VERDICT PASS, 0 failed checks
+## Result (run `results/20261023_171936`, transcript `run_transcript.txt`): VERDICT PASS, 0 failed checks
+
+(The first PASS run, `20261023_133618`, gave identical numbers. Its `xsim.log` was overwritten by my later debug runs in that folder, so `171936` is the reference. Transcripts are now saved as `run_transcript.txt`: logs are git-ignored and xsim rewrites `xsim.log`.)
 
 | check | result |
 |---|---|
-| A1: time sync of the two radio cores | one `sync_in` pulse makes both counters 1000001; equal on all 15,239 compared cycles |
-| A2: coherent START (commands written on 4 different cycles, up to 2003 cycles apart) | all 4 channels: first sample on the same `radio_clk` cycle (4390), same sample (4388), same packet timestamp (1004002) |
+| A1: time sync of the two radio cores | one `sync_in` pulse loads both counters with 1000000 on the same edge; equal on all 15,239 compared cycles |
+| A2: coherent START (commands stored on 4 different cycles, up to 2018 cycles apart) | all 4 channels: first sample on the same `radio_clk` cycle (4390), same sample (4388), same packet timestamp (1004002) |
 | A3: STOP, then RESYNC (commands in reverse order) | all 4 again on the same cycle (8168), same sample (8166), same timestamp (1007780) |
 | A4: negative control, untimed start | starts differ (8953 / 9369 / 10253 / 10971): the check sees it |
 | A5: negative control, ch3's command after T | ch3 refuses it (`ERR_LATECMD`, code 2) and sends no data; it never starts late |
@@ -44,6 +46,9 @@
 4. **Blocking write of `go` on the clock edge** raced the DUT, and instance 0 slipped one sample. Now non-blocking.
 
 Runs `20261023_123929`, `125601`, `131450` and `131453` are those bring-up runs and are not results.
+
+## Lesson
+`docs/coherent_start_lesson.html` teaches this test from zero: how to read the waveform, and the start edge cycle by cycle from the real dump (`docs/sim_windows.json`).
 
 ## Run it
 

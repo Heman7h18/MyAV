@@ -34,7 +34,7 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 
 ### 2026-10-23 -- coherent start PROVEN IN RTL SIMULATION (`manual_sim/coherent_start_sim/`, README there)
 - `tb_coherent_start.v` on the REAL RTL: 2 x Ettus `timekeeper` + 4 x `rx_control_gen3` (radio_clk) and 4 x v5
-  `chan_top_2x_gated` (ce_clk). Run `results/20261023_133618`: **VERDICT PASS, 0 failed checks.** After one sync_in
+  `chan_top_2x_gated` (ce_clk). Run `results/20261023_171936` (`run_transcript.txt`): **VERDICT PASS, 0 failed checks.** After one sync_in
   pulse both radio cores' counters are equal on every cycle; timed START and STOP+RESYNC (commands written up to
   2003 cycles apart) -> all 4 channels release the first sample on the SAME radio_clk edge, same ADC sample, same
   packet timestamp; negative controls caught (untimed start, late command -> ERR_LATECMD refused, unsynced core
@@ -43,7 +43,7 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 - 4 testbench bugs of mine found + fixed during bring-up (README lists them; runs 123929/125601/131450/131453 are
   bring-up only). Vivado: `source manual_sim/coherent_start_sim/add_coherent_sim.tcl` adds sim sets
   `sim_coherent_radio` (Part A, verified in a project copy: PASS, 3 min) and `sim_coherent` (full, ~20 min).
-  Not committed (HemP has not asked).
+  Committed a727f76. Lesson from zero for HemP: `manual_sim/coherent_start_sim/docs/coherent_start_lesson.html`.
 
 ### 2026-10-15 evening -- HemP's own Vivado GUI run of `manual_sim/x310_v5/project/x310_v5.xpr` (documented, nothing changed)
 - synth_1 15:15-15:39, impl_1 16:27-19:36 (incremental vs build 2): **timing NOT met, WNS -0.168 ns, TNS -5.667, 94 endpoints,

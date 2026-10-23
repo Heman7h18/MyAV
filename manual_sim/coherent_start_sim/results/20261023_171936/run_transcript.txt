@@ -1,0 +1,66 @@
+
+****** xsim v2018.3 (64-bit)
+  **** SW Build 2405991 on Thu Dec  6 23:36:41 MST 2018
+  **** IP Build 2404404 on Fri Dec  7 01:43:56 MST 2018
+    ** Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+
+source xsim.dir/snap/xsim_script.tcl
+# xsim {snap} -testplusarg GO_DELAY=200 -autoloadwcfg -runall
+Vivado Simulator 2018.3
+Time resolution is 1 ps
+run -all
+---- A0 power-up: radio core 0 time 28, radio core 1 time 123458 (differ by 123430)
+---- A1 time sync: one sync_in pulse -> core 0 time 1000001, core 1 time 1000001
+     (commands written on 4 different cycles; T = 1004001)
+---- A2 coherent START
+     ch0: first sample on radio_clk cycle 4390, sample (adc index) 4388, packet timestamp 1004002                
+     ch1: first sample on radio_clk cycle 4390, sample (adc index) 4388, packet timestamp 1004002                
+     ch2: first sample on radio_clk cycle 4390, sample (adc index) 4388, packet timestamp 1004002                
+     ch3: first sample on radio_clk cycle 4390, sample (adc index) 4388, packet timestamp 1004002                
+CHECK A2 coherent START: PASS -- all 4 on the SAME clock edge, SAME sample, SAME timestamp
+---- A3 STOP + coherent RESYNC
+     ch0: first sample on radio_clk cycle 8168, sample (adc index) 8166, packet timestamp 1007780                
+     ch1: first sample on radio_clk cycle 8168, sample (adc index) 8166, packet timestamp 1007780                
+     ch2: first sample on radio_clk cycle 8168, sample (adc index) 8166, packet timestamp 1007780                
+     ch3: first sample on radio_clk cycle 8168, sample (adc index) 8166, packet timestamp 1007780                
+CHECK A3 STOP + coherent RESYNC: PASS -- all 4 on the SAME clock edge, SAME sample, SAME timestamp
+---- A4 UNTIMED start
+     ch0: first sample on radio_clk cycle 8953, sample (adc index) 8951, packet timestamp 1008565                
+     ch1: first sample on radio_clk cycle 9369, sample (adc index) 9367, packet timestamp 1008981                
+     ch2: first sample on radio_clk cycle 10253, sample (adc index) 10251, packet timestamp 1009865                
+     ch3: first sample on radio_clk cycle 10971, sample (adc index) 10969, packet timestamp 1010583                
+CHECK A4 UNTIMED start (negative control): PASS -- difference detected, as it must be
+---- A5 ch3 command LATE
+     ch0: first sample on radio_clk cycle 14123, sample (adc index) 14121, packet timestamp 1013735                
+     ch1: first sample on radio_clk cycle 14123, sample (adc index) 14121, packet timestamp 1013735                
+     ch2: first sample on radio_clk cycle 14123, sample (adc index) 14121, packet timestamp 1013735                
+     ch3: NO data -- error packet, code 2 (ERR_LATECMD: command arrived after T, start refused)
+CHECK A5 ch3 command LATE (negative control): PASS -- difference detected, as it must be
+CHECK A5 detail: PASS -- ch3 refused the late command (ERR_LATECMD) and sent no data
+---- A6: core 1 knocked off: core 1 - core 0 = -780 ticks
+---- A6 radio cores NOT synced
+     ch0: first sample on radio_clk cycle 18639, sample (adc index) 18637, packet timestamp 1018251                
+     ch1: first sample on radio_clk cycle 18639, sample (adc index) 18637, packet timestamp 1018251                
+     ch2: first sample on radio_clk cycle 19419, sample (adc index) 19417, packet timestamp 1018251                
+     ch3: first sample on radio_clk cycle 19419, sample (adc index) 19417, packet timestamp 1018251                
+CHECK A6 radio cores NOT synced (negative control): PASS -- difference detected, as it must be
+     ch2 - ch0 start = 780 radio_clk cycles
+CHECK A1 time sync watchdog: PASS (15239 cycles compared, 0 mismatches, from the sync pulse to A6)
+---- PART B: 4 channelizers (chan_top_2x_gated, as in the v5 image), input = the samples each chain started
+     with in A3 (n0 = 8166 8166 8166 8166), 1 in 8 kept; input starts skewed by 0 / 7 / 300 / 7 ce_clk cycles;
+     instance 3 = negative control, started ONE decimated sample late
+     inst0: first input on ce_clk cycle 22250, first output record on cycle 22458
+     inst1: first input on ce_clk cycle 22257, first output record on cycle 22465
+     inst2: first input on ce_clk cycle 22550, first output record on cycle 22758
+     inst3: first input on ce_clk cycle 22257, first output record on cycle 22465
+     reset released on ce_clk cycle 22049; first input 200 cycles later (+ skew)
+     records compared: 6000 per instance (= 375 frames of 16 channels)
+CHECK B inst1 vs inst0 (7 cycles later):   PASS -- identical (0 of 6000 records differ, first at -1)
+CHECK B inst2 vs inst0 (300 cycles later): PASS -- identical (0 of 6000 records differ, first at -1)
+CHECK B inst2 vs inst1 (293 cycles apart):  PASS -- identical (0 of 6000 records differ, first at -1)
+CHECK B inst3 vs inst0 (1 sample late, negative control): PASS -- difference detected (3760 of 6000 records differ, first at record 32)
+VERDICT tb_coherent_start: PASS (0 failed checks)
+$finish called at time : 134229155 ps : File "/home/avgarde/MyAV/manual_sim/coherent_start_sim/tb_coherent_start.v" Line 304
+run: Time (s): cpu = 00:00:00.13 ; elapsed = 00:14:21 . Memory (MB): peak = 1299.168 ; gain = 0.000 ; free physical = 1764 ; free virtual = 9334
+exit
+INFO: [Common 17-206] Exiting xsim at Fri Oct 23 17:36:06 2026...

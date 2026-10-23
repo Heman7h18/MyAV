@@ -1,0 +1,700 @@
+<title>Coherent Start, From Zero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#f4f6f5; --paper:#ffffff; --ink:#14201d; --ink2:#3e4f4a; --muted:#6a7a75; --rule:#d6e0dc; --rule2:#bccbc5;
+  --accent:#0b6e62; --accent-soft:#e1f1ed; --hi:#0b6e62; --hi-fill:rgba(11,110,98,.12);
+  --clk:#7a5a12; --bus:#24456e; --bus-fill:#eaf0f8; --bus-ink:#1c3556;
+  --cursor:rgba(214,151,24,.20); --cursor-line:#c58a10; --warn:#9a3412; --warn-soft:#fbeee6; --ok:#1d6b3a; --ok-soft:#e5f3ea;
+  --code:#eef3f1; --grid:#e6ecea;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e1513; --paper:#141d1a; --ink:#e2ece8; --ink2:#b3c3bd; --muted:#83948e; --rule:#26332f; --rule2:#34433e;
+  --accent:#55c4b2; --accent-soft:#16312c; --hi:#55c4b2; --hi-fill:rgba(85,196,178,.16);
+  --clk:#d9b25a; --bus:#8fb2e0; --bus-fill:#1a2636; --bus-ink:#c9daf2;
+  --cursor:rgba(232,176,60,.20); --cursor-line:#e3ad3c; --warn:#f0a07a; --warn-soft:#33201a; --ok:#7ed39b; --ok-soft:#16291d;
+  --code:#1a2522; --grid:#1d2825; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0e1513; --paper:#141d1a; --ink:#e2ece8; --ink2:#b3c3bd; --muted:#83948e; --rule:#26332f; --rule2:#34433e;
+  --accent:#55c4b2; --accent-soft:#16312c; --hi:#55c4b2; --hi-fill:rgba(85,196,178,.16);
+  --clk:#d9b25a; --bus:#8fb2e0; --bus-fill:#1a2636; --bus-ink:#c9daf2;
+  --cursor:rgba(232,176,60,.20); --cursor-line:#e3ad3c; --warn:#f0a07a; --warn-soft:#33201a; --ok:#7ed39b; --ok-soft:#16291d;
+  --code:#1a2522; --grid:#1d2825; color-scheme:dark; }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding-inline:16px;padding-block:24px 80px}
+main{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.2}
+h1{font:600 clamp(30px,4.6vw,44px)/1.08 "IBM Plex Serif",Georgia,serif;letter-spacing:-.01em}
+h2{font:600 26px/1.2 "IBM Plex Serif",Georgia,serif;display:flex;gap:12px;align-items:baseline}
+h2 .n{font:600 13px "IBM Plex Mono",monospace;color:var(--accent);letter-spacing:.06em;flex:none}
+h3{font-size:17px;font-weight:600}
+p,li{max-width:70ch} p{margin:0}
+ul,ol{margin:0;padding-left:22px} li{margin:4px 0}
+section{display:flex;flex-direction:column;gap:16px}
+.kick{font:600 12px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:18px;color:var(--ink2);max-width:66ch}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.88em}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);border-radius:6px;padding:12px 14px;margin:0;overflow-x:auto;font:13.5px/1.55 "IBM Plex Mono",monospace}
+.box{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.key{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:0;padding:12px 16px}
+.key p{max-width:none}
+.warnb{background:var(--warn-soft);border-left:4px solid var(--warn);padding:12px 16px}
+.okb{background:var(--ok-soft);border-left:4px solid var(--ok);padding:12px 16px}
+nav.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:4px 18px;font-size:14.5px}
+nav.toc a{color:var(--ink2);text-decoration:none;padding:3px 0;border-bottom:1px dotted var(--rule2)}
+nav.toc a:hover{color:var(--accent)}
+nav.toc a b{font:600 12px "IBM Plex Mono",monospace;color:var(--accent);margin-right:8px}
+.tw{overflow-x:auto;border:1px solid var(--rule);border-radius:8px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.mono,th.mono{white-space:nowrap}
+.tag{display:inline-block;font:600 11px "IBM Plex Mono",monospace;padding:2px 6px;border-radius:4px;letter-spacing:.03em}
+.tag.d{background:var(--accent-soft);color:var(--accent)} .tag.t{background:var(--code);color:var(--muted)}
+/* waveform viewer */
+.wv{background:var(--paper);border:1px solid var(--rule2);border-radius:8px;overflow:hidden}
+.wv-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--rule)}
+.wv-title{font-weight:600;font-size:15px}
+.wv-btns{display:flex;gap:6px}
+.wv-btns button{font:500 14px "IBM Plex Sans",sans-serif;padding:6px 12px;border-radius:6px;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);cursor:pointer}
+.wv-btns button:hover{border-color:var(--accent);color:var(--accent)}
+.wv-scroll{overflow-x:auto}
+.wv svg{display:block}
+.wv-note{padding:12px 16px;border-top:1px solid var(--rule);background:var(--bg);display:flex;flex-direction:column;gap:6px;min-height:92px}
+.wv-note .c{font:600 13px "IBM Plex Mono",monospace;color:var(--cursor-line)}
+.wv-note p{max-width:none}
+.hint{font-size:13.5px;color:var(--muted)}
+/* screenshot callouts */
+.shot{position:relative;border:1px solid var(--rule2);border-radius:8px;overflow:hidden;background:#000}
+.shot img{display:block;width:100%;height:auto}
+.dot{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#e8a317;color:#111;font:700 14px "IBM Plex Mono",monospace;display:grid;place-items:center;border:2px solid #111}
+.callouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.callouts div{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.callouts .num{flex:none;width:24px;height:24px;border-radius:50%;background:#e8a317;color:#111;font:700 13px "IBM Plex Mono",monospace;display:grid;place-items:center}
+/* quiz */
+details{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:10px 14px}
+details[open]{border-color:var(--accent)}
+summary{cursor:pointer;font-weight:500}
+details > div{margin-top:8px;color:var(--ink2)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+figcaption{font-size:14px;color:var(--muted)}
+.steps{counter-reset:s;list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;max-width:none}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--paper);font:600 14px "IBM Plex Mono",monospace;display:grid;place-items:center}
+.svgfig svg{width:100%;height:auto;display:block}
+footer{font-size:13.5px;color:var(--muted);border-top:1px solid var(--rule);padding-top:14px}
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="kick">PFB channelizer · v5 · lesson 1</span>
+  <h1>Coherent start, from zero</h1>
+  <p class="lede">You ran <code>tb_coherent_start</code> in Vivado and got a wall of green. This page teaches you to read it.
+  Start from what a clock is, then follow one real simulation of our design cycle by cycle, until you can say from
+  memory why all four channels start on the same 5 ns clock edge. Every number on this page comes from the
+  simulation you ran (reference transcript <code>results/20261023_171936/run_transcript.txt</code>), the real Ettus RTL and the real v5 channelizer core.</p>
+</header>
+
+<nav class="toc" aria-label="Chapters">
+  <a href="#c1"><b>01</b>What you saw: the green wall</a>
+  <a href="#c2"><b>02</b>Six ideas you need first</a>
+  <a href="#c3"><b>03</b>The machine: who starts the stream</a>
+  <a href="#c4"><b>04</b>Every signal in your list, explained</a>
+  <a href="#c5"><b>05</b>Step 1: the two clocks are synced</a>
+  <a href="#c6"><b>06</b>Step 2: the host writes "start at T"</a>
+  <a href="#c7"><b>07</b>Step 3: the start edge, cycle by cycle</a>
+  <a href="#c8"><b>08</b>Step 4: what failure looks like</a>
+  <a href="#c9"><b>09</b>Step 5: the four channelizers</a>
+  <a href="#c10"><b>10</b>Do it yourself in Vivado</a>
+  <a href="#c11"><b>11</b>Check yourself</a>
+  <a href="#c12"><b>12</b>Glossary and where things live</a>
+</nav>
+
+<!-- ============================================================ 01 -->
+<section id="c1">
+  <h2><span class="n">01</span>What you saw: the green wall</h2>
+  <p>This is your Vivado window after the simulation finished. Nothing is wrong with it. It is just showing
+  <b>100 microseconds</b> at once, about <b>20,000 clock cycles</b> squeezed into about 580 pixels: 35 cycles per
+  pixel. Anything that changes every cycle (the clock, the counters) can only be drawn as a solid green bar.
+  Reading a waveform is mostly about <b>zooming to the few cycles that matter</b>. Our start happens in ONE
+  5 ns cycle near 21.9 µs.</p>
+  <figure>
+    <div class="shot">
+      <img src="vivado_green_wall.png" alt="Vivado simulation window: names and values on the left, a 0 to 100 microsecond waveform on the right, mostly solid green bars">
+      <span class="dot" style="left:21%;top:24.6%">1</span>
+      <span class="dot" style="left:33%;top:24.6%">2</span>
+      <span class="dot" style="left:60%;top:25%">3</span>
+      <span class="dot" style="left:24.5%;top:17%">4</span>
+      <span class="dot" style="left:93%;top:20.4%">5</span>
+      <span class="dot" style="left:47.5%;top:66.3%">6</span>
+      <span class="dot" style="left:20%;top:96.2%">7</span>
+    </div>
+    <figcaption>Your screen on 2026-10-23 (sim set <code>sim_coherent_radio</code>). The numbers are explained below.</figcaption>
+  </figure>
+  <div class="callouts">
+    <div><span class="num">1</span><span><b>Name column.</b> One row per signal. Vivado shows the testbench's top-level signals by default.
+      Most are bookkeeping I wrote to drive and check the test (chapter 04 sorts them).</span></div>
+    <div><span class="num">2</span><span><b>Value column.</b> The value of each signal <b>at the yellow cursor</b>. Your cursor
+      sits at the very end (102.79 µs), so these are end-of-test values, not the start.</span></div>
+    <div><span class="num">3</span><span><b>Time ruler.</b> 0 to 100 µs left to right. 1 µs = 200 cycles of the 200 MHz radio
+      clock, so each "10 us" step here is 2,000 cycles.</span></div>
+    <div><span class="num">4</span><span><b>Zoom tools.</b> Zoom in, zoom out, zoom fit. You need these (chapter 10).</span></div>
+    <div><span class="num">5</span><span><b>Cursor time.</b> Where the yellow cursor is. Click anywhere in the waveform to move it,
+      and the Value column follows.</span></div>
+    <div><span class="num">6</span><span><b>A bus drawn as numbers.</b> <code>rx_tvalid[3:0]</code> shows 0, 15, 1, 3, 7. It is
+      4 bits, one per channel. 15 is binary 1111: all four channels sending at once. 1 = 0001: only ch0.</span></div>
+    <div><span class="num">7</span><span><b>Tcl Console.</b> Where you type commands such as <code>run</code>,
+      <code>restart</code>, <code>source</code>. The CHECK and VERDICT lines are printed here.</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ 02 -->
+<section id="c2">
+  <h2><span class="n">02</span>Six ideas you need first</h2>
+  <div class="box">
+    <h3>1. Clock, edge, cycle</h3>
+    <p>A <b>clock</b> is a signal that goes 0,1,0,1 forever at a fixed rate. Our radio clock (<code>radio_clk</code>,
+    called <code>rclk</code> in the testbench) runs at <b>200 MHz</b>: one full 0→1→0 period every <b>5 ns</b>. The moment
+    it goes 0→1 is the <b>rising edge</b>. The 5 ns from one rising edge to the next is one <b>cycle</b>. Almost
+    everything in the FPGA happens <i>at</i> rising edges.</p>
+  </div>
+  <div class="box">
+    <h3>2. A register changes only at a rising edge</h3>
+    <p>A <b>register</b> (flip-flop) stores a value. It looks at its input <b>only at the rising edge</b>, copies it, and
+    holds it for the whole next cycle. In Verilog that is <code>always @(posedge clk) x &lt;= y;</code>. So a register's
+    reaction always appears <b>one cycle later</b> on the waveform. Example: <code>ibs_state</code> (the channel's state).</p>
+  </div>
+  <div class="box">
+    <h3>3. A comparison has no clock: it reacts in the same cycle</h3>
+    <p>Logic without a register (called <b>combinational</b>), like <code>assign now = (time_now == trigger_time);</code>,
+    follows its inputs immediately, inside the same cycle. So when the time counter shows T, <code>now</code> is 1
+    <b>in that same cycle</b>. The register that acts on it changes at the next edge. Keep this pair in mind:
+    "<code>now</code> in cycle N, state change in cycle N+1".</p>
+  </div>
+  <div class="box">
+    <h3>4. A counter is a register that adds 1 every cycle</h3>
+    <p>The radio's time (<code>vita_time</code>, shown as <code>vt0</code> and <code>vt1</code>) is a 64-bit counter that adds 1 every
+    5 ns. The testbench also counts cycles (<code>rcyc</code>) and numbers the ADC samples (<code>adc_n</code>). Because they
+    change every cycle, they are exactly the rows you saw as solid bars.</p>
+  </div>
+  <div class="box">
+    <h3>5. A bus is many bits drawn as one number; the radix is how it is written</h3>
+    <p>A multi-bit signal (<code>vt0[63:0]</code> = 64 bits) is drawn as a box with its value inside. Vivado writes it in
+    <b>hex</b> by default (<code>000F51E0</code>), which is hard to read. Right-click the name, then Radix, then
+    <b>Unsigned Decimal</b>, and it shows <code>1004000</code>. Same bits, different writing. A red <b>X</b> means
+    "unknown": nothing has been assigned yet.</p>
+  </div>
+  <div class="box">
+    <h3>6. valid and data: data only counts when valid is 1</h3>
+    <p>Our data paths use AXI-Stream. <code>tdata</code> carries the sample, and <code>tvalid</code>=1 says "this cycle's
+    <code>tdata</code> is real". When <code>tvalid</code>=0, <code>tdata</code> may hold any leftover value. You will see
+    <code>15576</code> sitting there in chapter 08. Ignore it. Always read data <b>only where valid is 1</b>.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 03 -->
+<section id="c3">
+  <h2><span class="n">03</span>The machine: who starts the stream</h2>
+  <p>Your four channelizers do not decide when to start. The <b>radio</b> does. Samples flow ADC → radio → DDC →
+  channelizer. The radio channel decides on which edge the first sample leaves. So "all four channelizers start
+  together" really means: <b>all four radio channels release their first sample on the same clock edge</b>, and then
+  each channelizer chews exactly the same samples.</p>
+  <div class="svgfig">
+  <svg viewBox="0 0 940 330" role="img" aria-label="Host sends start-at-T commands to two radio cores; each radio core has one time counter and two RX channels; each channel feeds a DDC and a channelizer">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+    <g font-family="IBM Plex Sans, sans-serif" font-size="13" fill="currentColor" style="color:var(--ink)">
+      <rect x="10" y="125" width="130" height="80" rx="6" fill="var(--code)" stroke="var(--rule2)"/>
+      <text x="75" y="152" text-anchor="middle" font-weight="600">Host PC</text>
+      <text x="75" y="172" text-anchor="middle" font-size="12">rx_channelize_v5</text>
+      <text x="75" y="190" text-anchor="middle" font-size="12">"start at T"</text>
+      <!-- radio core 0 -->
+      <rect x="200" y="20" width="300" height="135" rx="6" fill="var(--paper)" stroke="var(--rule2)"/>
+      <text x="212" y="40" font-weight="600">radio core 0</text>
+      <rect x="212" y="50" width="130" height="40" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="277" y="68" text-anchor="middle" font-size="12">timekeeper</text><text x="277" y="83" text-anchor="middle" font-size="12" font-family="IBM Plex Mono">vt0 +1 / 5 ns</text>
+      <rect x="360" y="50" width="128" height="40" rx="4" fill="var(--bus-fill)" stroke="var(--bus)"/>
+      <text x="424" y="68" text-anchor="middle" font-size="12">ch0 rx_control_gen3</text><text x="424" y="83" text-anchor="middle" font-size="11" font-family="IBM Plex Mono">start when vt0==T</text>
+      <rect x="360" y="102" width="128" height="40" rx="4" fill="var(--bus-fill)" stroke="var(--bus)"/>
+      <text x="424" y="120" text-anchor="middle" font-size="12">ch1 rx_control_gen3</text><text x="424" y="135" text-anchor="middle" font-size="11" font-family="IBM Plex Mono">start when vt0==T</text>
+      <line x1="342" y1="70" x2="358" y2="70" stroke="currentColor" marker-end="url(#ar)"/>
+      <path d="M342 80 L350 80 L350 122 L358 122" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+      <!-- radio core 1 -->
+      <rect x="200" y="175" width="300" height="135" rx="6" fill="var(--paper)" stroke="var(--rule2)"/>
+      <text x="212" y="195" font-weight="600">radio core 1</text>
+      <rect x="212" y="205" width="130" height="40" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="277" y="223" text-anchor="middle" font-size="12">timekeeper</text><text x="277" y="238" text-anchor="middle" font-size="12" font-family="IBM Plex Mono">vt1 +1 / 5 ns</text>
+      <rect x="360" y="205" width="128" height="40" rx="4" fill="var(--bus-fill)" stroke="var(--bus)"/>
+      <text x="424" y="223" text-anchor="middle" font-size="12">ch2 rx_control_gen3</text><text x="424" y="238" text-anchor="middle" font-size="11" font-family="IBM Plex Mono">start when vt1==T</text>
+      <rect x="360" y="257" width="128" height="40" rx="4" fill="var(--bus-fill)" stroke="var(--bus)"/>
+      <text x="424" y="275" text-anchor="middle" font-size="12">ch3 rx_control_gen3</text><text x="424" y="290" text-anchor="middle" font-size="11" font-family="IBM Plex Mono">start when vt1==T</text>
+      <line x1="342" y1="225" x2="358" y2="225" stroke="currentColor" marker-end="url(#ar)"/>
+      <path d="M342 235 L350 235 L350 277 L358 277" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+      <!-- sync -->
+      <path d="M277 90 L277 205" stroke="var(--warn)" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+      <text x="284" y="160" fill="var(--warn)" font-size="12" font-weight="600">one shared sync_in pulse</text>
+      <text x="284" y="175" fill="var(--warn)" font-size="12">loads both counters on one edge</text>
+      <!-- host arrows -->
+      <path d="M140 150 C170 150 175 100 198 90" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+      <path d="M140 180 C170 180 175 230 198 240" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+      <text x="150" y="118" font-size="11">4 commands,</text><text x="150" y="132" font-size="11">any time before T</text>
+      <!-- downstream -->
+      <g font-size="12">
+        <rect x="560" y="50" width="80" height="40" rx="4" fill="var(--code)" stroke="var(--rule2)"/><text x="600" y="75" text-anchor="middle">DDC</text>
+        <rect x="680" y="50" width="120" height="40" rx="4" fill="var(--code)" stroke="var(--rule2)"/><text x="740" y="75" text-anchor="middle">channelizer 0</text>
+        <rect x="560" y="102" width="80" height="40" rx="4" fill="var(--code)" stroke="var(--rule2)"/><text x="600" y="127" text-anchor="middle">DDC</text>
+        <rect x="680" y="102" width="120" height="40" rx="4" fill="var(--code)" stroke="var(--rule2)"/><text x="740" y="127" text-anchor="middle">channelizer 1</text>
+        <rect x="560" y="205" width="80" height="40" rx="4" fill="var(--code)" stroke="var(--rule2)"/><text x="600" y="230" text-anchor="middle">DDC</text>
+        <rect x="680" y="205" width="120" height="40" rx="4" fill="var(--code)" stroke="var(--rule2)"/><text x="740" y="230" text-anchor="middle">channelizer 2</text>
+        <rect x="560" y="257" width="80" height="40" rx="4" fill="var(--code)" stroke="var(--rule2)"/><text x="600" y="282" text-anchor="middle">DDC</text>
+        <rect x="680" y="257" width="120" height="40" rx="4" fill="var(--code)" stroke="var(--rule2)"/><text x="740" y="282" text-anchor="middle">channelizer 3</text>
+      </g>
+      <g stroke="currentColor"><line x1="488" y1="70" x2="558" y2="70" marker-end="url(#ar)"/><line x1="640" y1="70" x2="678" y2="70" marker-end="url(#ar)"/>
+      <line x1="488" y1="122" x2="558" y2="122" marker-end="url(#ar)"/><line x1="640" y1="122" x2="678" y2="122" marker-end="url(#ar)"/>
+      <line x1="488" y1="225" x2="558" y2="225" marker-end="url(#ar)"/><line x1="640" y1="225" x2="678" y2="225" marker-end="url(#ar)"/>
+      <line x1="488" y1="277" x2="558" y2="277" marker-end="url(#ar)"/><line x1="640" y1="277" x2="678" y2="277" marker-end="url(#ar)"/></g>
+      <text x="820" y="150" font-size="12">clock edges of the</text><text x="820" y="165" font-size="12">channelizers may</text><text x="820" y="180" font-size="12">differ: only the</text><text x="820" y="195" font-size="12">samples must match</text>
+      <text x="515" y="20" font-size="12" font-weight="600">THE start edge is here</text>
+      <line x1="560" y1="25" x2="495" y2="55" stroke="var(--cursor-line)" stroke-width="2" marker-end="url(#ar)"/>
+    </g>
+  </svg>
+  </div>
+  <div class="key"><p><b>The whole idea in one rule:</b> every channel holds its "start at T" command and does nothing until
+  <b>its radio core's clock equals T</b>. Both radio cores' clocks were set to the same value on the same edge, so they
+  reach T on the same edge, and all four channels start together. It does not matter when each command arrived, as
+  long as it arrived before T.</p></div>
+</section>
+
+<!-- ============================================================ 04 -->
+<section id="c4">
+  <h2><span class="n">04</span>Every signal in your list, explained</h2>
+  <p><span class="tag d">DESIGN</span> means real Ettus or theseus hardware logic, the same files the v5 image is built from.
+  <span class="tag t">TESTBENCH</span> means scaffolding I wrote around the design: it plays the role of the ADC and the host,
+  and checks the result. It does not exist in the FPGA.</p>
+  <div class="tw"><table>
+    <tr><th>name</th><th></th><th>what it is</th></tr>
+    <tr><td class="mono">rclk</td><td><span class="tag t">TESTBENCH</span></td><td>The 200 MHz radio clock I generate (<code>radio_clk</code> in the FPGA). Period 5 ns.</td></tr>
+    <tr><td class="mono">rrst</td><td><span class="tag t">TESTBENCH</span></td><td>Reset at the very start (first 10 cycles).</td></tr>
+    <tr><td class="mono">rcyc</td><td><span class="tag t">TESTBENCH</span></td><td>Cycle counter: just a ruler, so we can say "cycle 4387".</td></tr>
+    <tr><td class="mono">adc_n</td><td><span class="tag t">TESTBENCH</span></td><td><b>The ADC sample number.</b> I feed all 4 channels the same number each cycle (one walkie, four antennas). Each sample carries its own ID, so if two channels output the same first number, they started on the same edge.</td></tr>
+    <tr><td class="mono">sync_in</td><td><span class="tag d">DESIGN input</span></td><td>The shared time-sync pulse (<code>time_sync_r</code>, <code>x300_core.v:250</code>). One cycle high = "load the time now".</td></tr>
+    <tr><td class="mono">tk_stb / tk_addr / tk_data</td><td><span class="tag t">TESTBENCH</span></td><td>Me writing the two timekeepers' registers, like the host would (time value, sync mode).</td></tr>
+    <tr><td class="mono">rc_stb / rc_addr / rc_data</td><td><span class="tag t">TESTBENCH</span></td><td>Me writing the 4 channels' registers, like the host: the stream command and its time T. One byte or word per channel.</td></tr>
+    <tr><td class="mono">vt0, vt1</td><td><span class="tag d">DESIGN</span></td><td><b>The two radio clocks</b> (<code>vita_time</code> of radio core 0 and radio core 1). +1 every cycle.</td></tr>
+    <tr><td class="mono">rx_tdata, rx_tuser, rx_tvalid, rx_tlast</td><td><span class="tag d">DESIGN outputs</span></td><td>What each channel sends out: the sample, the packet header with timestamp, valid, and last-word-of-packet. 4 channels side by side.</td></tr>
+    <tr><td class="mono">rx_run</td><td><span class="tag d">DESIGN</span></td><td>1 while a channel is streaming (state RUNNING). One bit per channel.</td></tr>
+    <tr><td class="mono">phase</td><td><span class="tag t">TESTBENCH</span></td><td>Which test step is running: 2 = START, 3 = RESYNC, 4 / 5 / 6 = the failure tests.</td></tr>
+    <tr><td class="mono">armed, f_cyc, f_smp, f_ts, f_err</td><td><span class="tag t">TESTBENCH</span></td><td>My checker's notebook: the cycle, sample, timestamp and error code of each channel's first output. The CHECK lines are printed from these.</td></tr>
+    <tr><td class="mono">ibs_state</td><td><span class="tag d">DESIGN, inside each channel</span></td><td>The channel's state: <b>0 = IDLE</b> (waiting), <b>1 = RUNNING</b> (streaming), 2 / 3 = sending an error packet.</td></tr>
+    <tr><td class="mono">rcvtime</td><td><span class="tag d">DESIGN, inside</span></td><td><b>T</b>: the start time of the command at the front of the channel's command queue.</td></tr>
+    <tr><td class="mono">command_valid</td><td><span class="tag d">DESIGN, inside</span></td><td>1 = a command is waiting in the queue.</td></tr>
+    <tr><td class="mono">now / late</td><td><span class="tag d">DESIGN, inside</span></td><td><code>now = (clock == T)</code>, <code>late = (clock &gt; T)</code>. Plain comparisons, no clock (<code>time_compare.v:49-50</code>).</td></tr>
+  </table></div>
+  <p class="hint">The inside signals are not in Vivado's default list. My script <code>wave_coherent.tcl</code> adds them (chapter 10).</p>
+</section>
+
+<!-- ============================================================ 05 -->
+<section id="c5">
+  <h2><span class="n">05</span>Step 1: the two clocks are synced</h2>
+  <p>After power-up the two radio cores' clocks disagree: here core 0 is at 372 and core 1 at 123802. The host writes
+  "on the next sync pulse, load 1,000,000" into <b>both</b> timekeepers (at different moments; that does not matter).
+  Then <b>one</b> <code>sync_in</code> pulse loads both on the same edge. Click a column, or use the buttons, to step
+  through the cycles.</p>
+  <div id="w-sync"></div>
+</section>
+
+<!-- ============================================================ 06 -->
+<section id="c6">
+  <h2><span class="n">06</span>Step 2: the host writes "start at T"</h2>
+  <p>To start a channel the host writes three registers: the <b>command word</b>, then <b>TIME_HI</b>, then <b>TIME_LO</b>.
+  Writing TIME_LO pushes the pair (command, T) into the channel's command queue. Shown here: channel 0, T = 1004001.
+  The other three channels get the same command later (cycles 809, 1693, 2411); chapter 07 shows that it makes no
+  difference.</p>
+  <div id="w-cmd"></div>
+  <div class="tw"><table>
+    <tr><th>command word 0x6000016C, bit by bit</th><th>bits</th><th>value</th><th>meaning</th></tr>
+    <tr><td>send_imm</td><td class="mono">31</td><td class="mono">0</td><td><b>0 = wait for T</b> (1 would mean start immediately: the bad case in chapter 08)</td></tr>
+    <tr><td>chain</td><td class="mono">30</td><td class="mono">1</td><td>keep going after this block (continuous streaming)</td></tr>
+    <tr><td>reload</td><td class="mono">29</td><td class="mono">1</td><td>repeat the block forever</td></tr>
+    <tr><td>stop</td><td class="mono">28</td><td class="mono">0</td><td>not a stop command</td></tr>
+    <tr><td>numlines</td><td class="mono">27..0</td><td class="mono">364</td><td>samples per block</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================================================ 07 -->
+<section id="c7">
+  <h2><span class="n">07</span>Step 3: the start edge, cycle by cycle</h2>
+  <p>This is the heart of it: 10 cycles (50 ns) around T = 1004001, in the run you did. Top: the clock, the ADC sample
+  number and both radio clocks. Then channel 0 in full, then channels 1 to 3. Step through it slowly.</p>
+  <div id="w-start"></div>
+  <div class="okb"><p><b>Read the bottom rows together:</b> all four channels have <code>now</code>=1 in cycle 4387, go
+  RUNNING in 4388, and put out <code>tvalid</code>=1 with sample <b>4388</b> in cycle 4390. Same edge, same sample, in all
+  four. Yet their commands were written in cycles 393, 809, 1693 and 2411: up to 2018 cycles apart. That is the
+  coherent start. RESYNC (phase 3) does exactly the same at T = 1007779: first sample 8166 in cycle 8168, on all four.</p></div>
+  <div class="box">
+    <h3>Why 3 cycles from <code>now</code> to the output? (the RTL lines)</h3>
+    <ol>
+      <li><b>Cycle 4387:</b> <code>vita_time</code> = T, so <code>now</code> = 1 (<code>time_compare.v:49</code>). The state machine's condition
+        <code>command_valid &amp; rx_reg_tready</code> with <code>now</code> is true (<code>rx_control_gen3.v:167, 178</code>).</li>
+      <li><b>Rising edge into 4388:</b> <code>ibs_state &lt;= IBS_RUNNING</code> and the command is taken from the queue (<code>:180-186</code>).</li>
+      <li><b>Rising edge into 4389:</b> in RUNNING with <code>strobe</code>=1 the channel registers the ADC sample of cycle 4388
+        (<code>rx_reg_tdata &lt;= sample</code>, <code>:193-197</code>) and stamps it with the time of that cycle, 1004002 (<code>start_time</code>, <code>:203-204</code>).</li>
+      <li><b>Rising edge into 4390:</b> the output register <code>axi_fifo_flop2</code> passes it out: <code>rx_tvalid</code> = 1,
+        <code>rx_tdata</code> = 4388 (<code>:282-287</code>).</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ 08 -->
+<section id="c8">
+  <h2><span class="n">08</span>Step 4: what failure looks like</h2>
+  <p>A test that can only say PASS proves nothing. So the same testbench deliberately breaks the start three ways,
+  and each break must show up. Here is when each channel's first word came out, in cycles:</p>
+  <div class="svgfig" id="gantt"></div>
+  <h3>A4: untimed start. The commands are applied the moment they arrive</h3>
+  <p>The command word has <code>send_imm</code>=1, so each channel starts when <i>its</i> command lands. The commands
+  arrive at different cycles, so the starts land on different cycles (8953 / 9369 / 10253 / 10971). This is what you
+  would get without timed commands.</p>
+  <h3>A5: ch3's command arrives after T</h3>
+  <p>Channels 0 to 2 start at T as usual. Ch3's command is written about 500 cycles after T, when <code>late</code> is already 1.
+  The channel <b>refuses</b> it and sends a 2-word error packet whose first word is <b>2 = ERR_LATECMD</b>
+  (<code>rx_control_gen3.v:173-177</code>). It never streams. A channel can never start "a bit late"; it either starts
+  exactly at T or not at all, and the host sees the error.</p>
+  <div id="w-a5"></div>
+  <h3>A6: the two radio clocks are not synced</h3>
+  <p>I knock radio core 1's clock 780 counts behind core 0 (no sync pulse). All four get the same T = 1018250. Ch0 and
+  ch1 compare against <code>vt0</code> and start at cycle 18636. Ch2 and ch3 compare against <code>vt1</code>, which
+  reaches T 780 cycles later, at 19416. The sync pulse of step 1 is what prevents this.</p>
+  <div id="w-a6"></div>
+  <div id="w-a6b"></div>
+</section>
+
+<!-- ============================================================ 09 -->
+<section id="c9">
+  <h2><span class="n">09</span>Step 5: the four channelizers</h2>
+  <p>Downstream, each channel goes through its own DDC and the crossbar, which take different numbers of clock cycles. So
+  the four channelizers <b>do not</b> receive their first sample on the same edge. Does that matter? The second part
+  of the testbench (sim set <code>sim_coherent</code>) answers it with 4 copies of the real v5 channelizer core:</p>
+  <div class="tw"><table>
+    <tr><th>channelizer</th><th>input (from step 3)</th><th>first input on ce_clk cycle</th><th>vs channelizer 0</th></tr>
+    <tr><td>0</td><td class="mono">samples from 8166</td><td class="mono">22250</td><td>reference</td></tr>
+    <tr><td>1</td><td class="mono">samples from 8166</td><td class="mono">22257 (+7)</td><td><b>identical</b>: 6000 of 6000 output records</td></tr>
+    <tr><td>2</td><td class="mono">samples from 8166</td><td class="mono">22550 (+300)</td><td><b>identical</b>: 6000 of 6000</td></tr>
+    <tr><td>3 (deliberately wrong)</td><td class="mono">one sample later</td><td class="mono">22257 (+7)</td><td><b>different</b> from record 32 on (3760 of 6000)</td></tr>
+  </table></div>
+  <div class="key"><p><b>So:</b> a channelizer's output depends only on <i>which samples</i> it gets, not on <i>which clock edge</i>
+  they arrive on. Same samples → bit-identical frames, whatever the delay. One sample off → different frames, and the
+  test sees it. That is why the start edge that matters is the radio's (chapter 07), and why the host checks the
+  frame counter offset (<code>fc_offset_frames</code> = 0 in 107 of 107 hardware restarts at 100/200 kS/s).</p></div>
+  <div class="warnb"><p><b>Honest limits.</b> Not simulated here: the DDC (replaced by "keep 1 sample in 8"), the
+  crossbar, and the host program. Known core behaviour C21: every <i>gap</i> inside the input stream alters one frame.
+  These are covered by the hardware run logs, not by this simulation.</p></div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="c10">
+  <h2><span class="n">10</span>Do it yourself in Vivado</h2>
+  <p>Goal: see chapter 07 with your own eyes, in your own Vivado. Each step is one action.</p>
+  <ol class="steps">
+    <li>In Vivado, with the <code>sim_coherent_radio</code> simulation open (as on your screen now), click the
+      <b>Tcl Console</b> tab at the bottom.</li>
+    <li>Type this and press Enter. It adds the useful signals (ch0 to ch3 internals included) to the wave window:
+      <pre>source /home/avgarde/MyAV/manual_sim/coherent_start_sim/wave_coherent.tcl</pre></li>
+    <li>Type <code>restart</code>, Enter. The simulation goes back to time 0 (the waves are cleared).</li>
+    <li>Run only until just after the start edge. Cycle 4390 is at 4390 × 5 ns = 21.95 µs:
+      <pre>run 21960ns</pre>
+      The waveform now ends exactly at the interesting place, and the yellow cursor sits there.</li>
+    <li>Press <b>Zoom Fit</b> (toolbar), then click <b>Zoom In</b> repeatedly until single clock periods of
+      <code>rclk</code> are visible as separate up/down steps. The interesting cycles are at the right end of the waves.
+      Scroll right if needed.</li>
+    <li>Make the numbers readable: select <code>rcyc</code>, <code>adc_n</code>, <code>vt0</code>, <code>vt1</code> and
+      the <code>rx_tdata</code> rows (Ctrl+click), right-click, then <b>Radix → Unsigned Decimal</b>.</li>
+    <li>Click on the cycle where <code>rcyc</code> = 4387. Check the Value column: <code>vt0</code> = <code>vt1</code> = 1004001,
+      each channel's <code>rcvtime</code> = 1004001, <code>now</code> = 1 in all four channel groups.</li>
+    <li>Click one cycle later (4388): <code>ibs_state</code> = 1 in all four. Click 4390: <code>rx_tvalid</code> = 1111 and
+      <code>rx_tdata</code> = 4388 for every channel. You have now seen the coherent start yourself.</li>
+    <li>To see the failure tests, continue: <code>run 75us</code> (ch3 late at about 73.15 µs), then
+      <code>run all</code>. In the A6 test ch0 starts at about 93.2 µs and ch2 at about 97.1 µs.</li>
+    <li>Optional, the channelizers: in the Sources window right-click <code>sim_coherent</code> → <b>Make Active</b>, then
+      Flow Navigator → Run Simulation → Run Behavioral Simulation (about 20 minutes). Read the
+      <code>CHECK B</code> lines in the Tcl Console.</li>
+  </ol>
+  <p class="hint">Time ↔ cycle: cycle k is around k × 5 ns (rising edges at k × 5 − 2.5 ns). Useful cycles: sync 385
+  (1.925 µs), command for ch0 stored 393, start 4387 to 4390 (21.94 µs), RESYNC 8165 to 8168 (40.83 µs), late ch3 14626 to 14631
+  (73.13 µs), unsynced 18636 / 19416 (93.18 / 97.08 µs).</p>
+</section>
+
+<!-- ============================================================ 11 -->
+<section id="c11">
+  <h2><span class="n">11</span>Check yourself</h2>
+  <p>Answer in your head first, then open. If you can answer all ten without opening, you know this as well as I do.</p>
+  <details><summary>1. How long is one cycle of the radio clock, and why?</summary><div>5 ns: 200 MHz means 200 million cycles per second, and 1 / 200,000,000 s = 5 ns.</div></details>
+  <details><summary>2. In cycle 4387 <code>vt0</code> = T and <code>now</code> = 1 in the same cycle. Why the same cycle and not the next?</summary><div><code>now</code> is a plain comparison (<code>assign now = time_now == trigger_time</code>) with no register, so it follows its inputs immediately.</div></details>
+  <details><summary>3. Why does <code>ibs_state</code> become 1 one cycle later, in 4388?</summary><div>It is a register (<code>always @(posedge clk)</code>). It can only change at a rising edge, so it acts on what <code>now</code> said during 4387 at the edge that starts 4388.</div></details>
+  <details><summary>4. In which cycle does the first sample leave, and what is its value?</summary><div>Cycle 4390, value 4388: the ADC sample of cycle 4388, the first cycle in RUNNING. Registered at the edge into 4389, passed out by <code>axi_fifo_flop2</code> at the edge into 4390.</div></details>
+  <details><summary>5. Ch3's command arrived 2018 cycles after ch0's. Why did ch3 not start later?</summary><div>A timed command waits in the queue until the clock equals T. When it arrived does not matter, as long as it was before T.</div></details>
+  <details><summary>6. What happens if a command arrives after T?</summary><div>The channel refuses it: an error packet with code 2 (ERR_LATECMD), no samples. It never starts late (A5). The host then does a coherent restart with a bigger margin.</div></details>
+  <details><summary>7. What does the <code>sync_in</code> pulse do, and what goes wrong without it?</summary><div>It loads both radio cores' clocks with the same value on the same edge. Without it the clocks differ: in A6 by 780 counts, so ch2/ch3 started 780 cycles (3.9 µs) after ch0/ch1.</div></details>
+  <details><summary>8. Why does the testbench feed <code>adc_n</code> (a counter) instead of a real radio signal?</summary><div>Each sample carries its own number. If two channels output the same first number in the same cycle, they provably started on the same edge with the same sample.</div></details>
+  <details><summary>9. Must the four channelizers start on the same <code>ce_clk</code> edge?</summary><div>No. Fed the same samples, they produce bit-identical frames even 7 or 300 cycles apart. What must match is which samples they get, and that is decided at the radio start edge.</div></details>
+  <details><summary>10. If <code>rx_tvalid</code> = 0 but <code>rx_tdata</code> shows 15576, is 15576 a sample?</summary><div>No. Data only counts where valid is 1. 15576 is a leftover value in the output register.</div></details>
+</section>
+
+<!-- ============================================================ 12 -->
+<section id="c12">
+  <h2><span class="n">12</span>Glossary and where things live</h2>
+  <div class="tw"><table>
+    <tr><th>word</th><th>meaning here</th></tr>
+    <tr><td>radio_clk</td><td>200 MHz clock of the radio and ADC side. 1 cycle = 5 ns = 1 ADC sample.</td></tr>
+    <tr><td>ce_clk</td><td>214.286 MHz clock of the channelizers and DDCs.</td></tr>
+    <tr><td>vita_time (vt0, vt1)</td><td>The radio's 64-bit time counter, +1 per radio_clk cycle. One per radio core.</td></tr>
+    <tr><td>timekeeper</td><td>The Ettus module that holds vita_time and loads it on a sync pulse (<code>lib/timing/timekeeper.v</code>).</td></tr>
+    <tr><td>rx_control_gen3</td><td>The Ettus module of each RX channel that obeys stream commands (<code>lib/radio/rx_control_gen3.v</code>).</td></tr>
+    <tr><td>stream command</td><td>Command word + time T, written by the host. Timed (wait for T) or immediate.</td></tr>
+    <tr><td>T</td><td>The vita_time value at which all channels must start.</td></tr>
+    <tr><td>time_compare</td><td><code>now = (time == T)</code>, <code>late = (time &gt; T)</code> (<code>lib/timing/time_compare.v:49-50</code>).</td></tr>
+    <tr><td>IDLE / RUNNING</td><td>ibs_state 0 / 1 of rx_control_gen3.</td></tr>
+    <tr><td>ERR_LATECMD</td><td>Error code 2: the command came after T, start refused.</td></tr>
+    <tr><td>testbench</td><td>Verilog that surrounds the design in simulation: makes clocks, plays host and ADC, checks results. Not in the FPGA.</td></tr>
+    <tr><td>negative control</td><td>A deliberately broken case that the test must flag. It proves the test can fail.</td></tr>
+    <tr><td>radix</td><td>How a bus value is written: hex, unsigned decimal, binary.</td></tr>
+    <tr><td>coherent start</td><td>All channels' first output sample is the same ADC sample, released on the same radio_clk edge.</td></tr>
+  </table></div>
+  <div class="tw"><table>
+    <tr><th>file</th><th>what</th></tr>
+    <tr><td class="mono">manual_sim/coherent_start_sim/tb_coherent_start.v</td><td>the testbench (parts A and B)</td></tr>
+    <tr><td class="mono">…/add_coherent_sim.tcl</td><td>adds sim sets <code>sim_coherent_radio</code> and <code>sim_coherent</code> to the Vivado project</td></tr>
+    <tr><td class="mono">…/wave_coherent.tcl</td><td>adds the useful waves</td></tr>
+    <tr><td class="mono">…/run_coherent_start.sh</td><td>batch run without the GUI</td></tr>
+    <tr><td class="mono">…/results/20261023_171936/run_transcript.txt</td><td>the full PASS transcript</td></tr>
+    <tr><td class="mono">fpga-uhd-3.15/usrp3/top/x300/x300_core.v:250, :705, :737</td><td>sync_in shared by both radio cores</td></tr>
+    <tr><td class="mono">fpga-uhd-3.15/usrp3/lib/radio/noc_block_radio_core.v:134</td><td>one timekeeper per radio core</td></tr>
+    <tr><td class="mono">fpga-uhd-3.15/usrp3/lib/timing/timekeeper.v:51, :66-68</td><td>sync event, counter load</td></tr>
+    <tr><td class="mono">fpga-uhd-3.15/usrp3/lib/radio/rx_control_gen3.v:167-204</td><td>wait for T, start, capture, refuse late</td></tr>
+  </table></div>
+</section>
+
+<footer>Lesson built 2026-10-23 from a cycle-by-cycle dump of tb_coherent_start Part A (xsim <code>log_vcd</code>, one value per radio_clk cycle;
+the test is deterministic, and the reference run 20261023_171936 prints the same numbers). Local only.</footer>
+</main>
+
+<script>
+const W = {"sync":{"c0":381,"c1":389,"sig":{"sync_in":[0,0,0,0,1,0,0,0,0],"tk0_armed":[1,1,1,1,1,0,0,0,0],"tk1_armed":[1,1,1,1,1,0,0,0,0],"tk0_event":[0,0,0,0,1,0,0,0,0],"tk1_event":[0,0,0,0,1,0,0,0,0],"vt0":[372,373,374,375,376,1000000,1000001,1000002,1000003],"vt1":[123802,123803,123804,123805,123806,1000000,1000001,1000002,1000003]}},"cmd":{"c0":386,"c1":396,"sig":{"rc_stb0":[0,0,1,0,1,0,1,0,0,0,0],"rc_addr0":[4,4,0,0,1,1,2,2,2,2,2],"rc_data0":[364,364,1610613100,1610613100,0,0,1004001,1004001,1004001,1004001,1004001],"store0":[0,0,0,0,0,0,0,1,0,0,0],"cv0":[0,0,0,0,0,0,0,0,1,1,1],"rcv0":[0,0,0,0,0,0,0,0,1004001,1004001,1004001],"vt0":[1000000,1000001,1000002,1000003,1000004,1000005,1000006,1000007,1000008,1000009,1000010]}},"start":{"c0":4384,"c1":4393,"sig":{"adc_n":[4384,4385,4386,4387,4388,4389,4390,4391,4392,4393],"vt0":[1003998,1003999,1004000,1004001,1004002,1004003,1004004,1004005,1004006,1004007],"vt1":[1003998,1003999,1004000,1004001,1004002,1004003,1004004,1004005,1004006,1004007],"rcv0":[1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001],"cv0":[1,1,1,1,1,0,0,0,0,0],"now0":[0,0,0,1,0,0,0,0,0,0],"st0":[0,0,0,0,1,1,1,1,1,1],"tv0":[0,0,0,0,0,0,1,1,1,1],"td0":[0,0,0,0,0,0,4388,4389,4390,4391],"rcv1":[1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001],"cv1":[1,1,1,1,1,0,0,0,0,0],"now1":[0,0,0,1,0,0,0,0,0,0],"st1":[0,0,0,0,1,1,1,1,1,1],"tv1":[0,0,0,0,0,0,1,1,1,1],"td1":[0,0,0,0,0,0,4388,4389,4390,4391],"rcv2":[1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001],"cv2":[1,1,1,1,1,0,0,0,0,0],"now2":[0,0,0,1,0,0,0,0,0,0],"st2":[0,0,0,0,1,1,1,1,1,1],"tv2":[0,0,0,0,0,0,1,1,1,1],"td2":[0,0,0,0,0,0,4388,4389,4390,4391],"rcv3":[1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001,1004001],"cv3":[1,1,1,1,1,0,0,0,0,0],"now3":[0,0,0,1,0,0,0,0,0,0],"st3":[0,0,0,0,1,1,1,1,1,1],"tv3":[0,0,0,0,0,0,1,1,1,1],"td3":[0,0,0,0,0,0,4388,4389,4390,4391]}},"a6":{"c0":18634,"c1":18641,"sig":{"adc_n":[18634,18635,18636,18637,18638,18639,18640,18641],"vt0":[1018248,1018249,1018250,1018251,1018252,1018253,1018254,1018255],"vt1":[1017468,1017469,1017470,1017471,1017472,1017473,1017474,1017475],"rcv0":[1018250,1018250,1018250,1018250,1018250,1018250,1018250,1018250],"cv0":[1,1,1,1,0,0,0,0],"now0":[0,0,1,0,0,0,0,0],"st0":[0,0,0,1,1,1,1,1],"tv0":[0,0,0,0,0,1,1,1],"td0":[15576,15576,15576,15576,15576,18637,18638,18639],"rcv1":[1018250,1018250,1018250,1018250,1018250,1018250,1018250,1018250],"cv1":[1,1,1,1,0,0,0,0],"now1":[0,0,1,0,0,0,0,0],"st1":[0,0,0,1,1,1,1,1],"tv1":[0,0,0,0,0,1,1,1],"td1":[15576,15576,15576,15576,15576,18637,18638,18639],"rcv2":[1018250,1018250,1018250,1018250,1018250,1018250,1018250,1018250],"cv2":[1,1,1,1,1,1,1,1],"now2":[0,0,0,0,0,0,0,0],"st2":[0,0,0,0,0,0,0,0],"tv2":[0,0,0,0,0,0,0,0],"td2":[15576,15576,15576,15576,15576,15576,15576,15576],"rcv3":[1018250,1018250,1018250,1018250,1018250,1018250,1018250,1018250],"cv3":[1,1,1,1,1,1,1,1],"now3":[0,0,0,0,0,0,0,0],"st3":[0,0,0,0,0,0,0,0],"tv3":[0,0,0,0,0,0,0,0],"td3":[0,0,0,0,0,0,0,0]}},"a6b":{"c0":19414,"c1":19421,"sig":{"adc_n":[19414,19415,19416,19417,19418,19419,19420,19421],"vt0":[1019028,1019029,1019030,1019031,1019032,1019033,1019034,1019035],"vt1":[1018248,1018249,1018250,1018251,1018252,1018253,1018254,1018255],"rcv0":[1018250,1018250,1018250,1018250,1018250,1018250,1018250,1018250],"cv0":[0,0,0,0,0,0,0,0],"now0":[0,0,0,0,0,0,0,0],"st0":[1,1,1,1,1,1,1,1],"tv0":[1,1,1,1,1,1,1,1],"td0":[19412,19413,19414,19415,19416,19417,19418,19419],"rcv1":[1018250,1018250,1018250,1018250,1018250,1018250,1018250,1018250],"cv1":[0,0,0,0,0,0,0,0],"now1":[0,0,0,0,0,0,0,0],"st1":[1,1,1,1,1,1,1,1],"tv1":[1,1,1,1,1,1,1,1],"td1":[19412,19413,19414,19415,19416,19417,19418,19419],"rcv2":[1018250,1018250,1018250,1018250,1018250,1018250,1018250,1018250],"cv2":[1,1,1,1,0,0,0,0],"now2":[0,0,1,0,0,0,0,0],"st2":[0,0,0,1,1,1,1,1],"tv2":[0,0,0,0,0,1,1,1],"td2":[15576,15576,15576,15576,15576,19417,19418,19419],"rcv3":[1018250,1018250,1018250,1018250,1018250,1018250,1018250,1018250],"cv3":[1,1,1,1,0,0,0,0],"now3":[0,0,1,0,0,0,0,0],"st3":[0,0,0,1,1,1,1,1],"tv3":[0,0,0,0,0,1,1,1],"td3":[0,0,0,0,0,19417,19418,19419]}},"a5":{"c0":14625,"c1":14634,"sig":{"vt0":[1014239,1014240,1014241,1014242,1014243,1014244,1014245,1014246,1014247,1014248],"rcv3":[0,0,1013734,1013734,1013734,1013734,1013734,1013734,1013734,1013734],"store3":[0,1,0,0,0,0,0,0,0,0],"cv3":[0,0,1,1,0,0,0,0,0,0],"late3":[1,1,1,1,1,1,1,1,1,1],"now3":[0,0,0,0,0,0,0,0,0,0],"st3":[0,0,0,2,3,3,0,0,0,0],"tv3":[0,0,0,0,0,1,1,0,0,0],"td3":[12060,12060,12060,12060,12060,2,0,0,0,0]}},"starts":{"2":{"s0":4390,"s1":4390,"s2":4390,"s3":4390},"3":{"s0":8168,"s1":8168,"s2":8168,"s3":8168},"4":{"s0":8953,"s1":9369,"s2":10253,"s3":10971},"5":{"s0":14123,"s1":14123,"s2":14123,"s3":14630},"6":{"s0":18639,"s1":18639,"s2":19419,"s3":19419}}};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const D = v => v === null || v === undefined ? "X" : String(v);
+const HEX = v => v === null ? "X" : "0x" + v.toString(16).toUpperCase();
+const ST = v => v === null ? "X" : ({0:"0 IDLE",1:"1 RUNNING",2:"2 ERR_WAIT",3:"3 ERR_SEND"}[v] ?? String(v));
+const ADDR = v => v === null ? "X" : ({0:"0 COMMAND",1:"1 TIME_HI",2:"2 TIME_LO",4:"4 MAXLEN"}[v] ?? String(v));
+
+function wave(id, title, key, rows, notes, start){
+  const el = document.getElementById(id); const w = W[key]; const n = w.c1 - w.c0 + 1;
+  const LBL = 190, CW = Math.max(64, Math.min(86, Math.floor(760 / n))), RH = 30, TOP = 44;
+  const allRows = [{label:"rclk  (clock)", type:"clk"}].concat(rows);
+  const H = TOP + allRows.length * RH + 8, Wd = LBL + n * CW + 10;
+  let cur = start ?? 0;
+  el.innerHTML = `<div class="wv"><div class="wv-head"><span class="wv-title">${title}</span>
+     <span class="wv-btns"><button data-a="p" aria-label="previous cycle">◀ prev cycle</button><button data-a="n" aria-label="next cycle">next cycle ▶</button></span></div>
+     <div class="wv-scroll"><svg width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="${title}"></svg></div>
+     <div class="wv-note"><span class="c"></span><p></p></div></div>`;
+  const svg = el.querySelector("svg"), note = el.querySelector(".wv-note p"), cl = el.querySelector(".wv-note .c");
+  const ns = "http://www.w3.org/2000/svg";
+  const mk = (t, a, txt) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); return e; };
+  function draw(){
+    svg.innerHTML = "";
+    const ink = css("--ink"), muted = css("--muted"), grid = css("--grid"), hi = css("--hi"), hiF = css("--hi-fill"),
+          bus = css("--bus"), busF = css("--bus-fill"), busI = css("--bus-ink"), clk = css("--clk"), cf = css("--cursor"), clc = css("--cursor-line");
+    mk("rect", {x: LBL + cur * CW, y: 0, width: CW, height: H, fill: cf});
+    for (let i = 0; i <= n; i++) mk("line", {x1: LBL + i * CW, x2: LBL + i * CW, y1: 20, y2: H - 4, stroke: grid, "stroke-width": 1});
+    for (let i = 0; i < n; i++) {
+      mk("text", {x: LBL + i * CW + CW / 2, y: 15, "text-anchor": "middle", "font-size": 12, "font-family": "IBM Plex Mono, monospace", fill: i === cur ? clc : muted, "font-weight": i === cur ? 700 : 400}, String(w.c0 + i));
+      mk("text", {x: LBL + i * CW + CW / 2, y: 30, "text-anchor": "middle", "font-size": 10.5, "font-family": "IBM Plex Mono, monospace", fill: muted}, ((w.c0 + i) * 5 / 1000).toFixed(3) + "µs");
+      mk("rect", {x: LBL + i * CW, y: 0, width: CW, height: H, fill: "transparent", "data-i": i, style: "cursor:pointer"});
+    }
+    mk("text", {x: 8, y: 15, "font-size": 12, fill: muted, "font-family": "IBM Plex Sans, sans-serif"}, "cycle (rcyc)");
+    mk("text", {x: 8, y: 30, "font-size": 11, fill: muted, "font-family": "IBM Plex Sans, sans-serif"}, "time");
+    allRows.forEach((r, k) => {
+      const y0 = TOP + k * RH, yH = y0 + 5, yL = y0 + RH - 7, ym = (yH + yL) / 2;
+      if (r.div) { mk("text", {x: 8, y: y0 + 19, "font-size": 12, "font-weight": 600, fill: hi, "font-family": "IBM Plex Sans, sans-serif"}, r.div); return; }
+      mk("text", {x: 8, y: ym + 4, "font-size": 12.5, fill: ink, "font-family": "IBM Plex Mono, monospace"}, r.label);
+      if (r.type === "clk") {
+        let d = ""; for (let i = 0; i < n; i++) { const x = LBL + i * CW; d += `M${x},${yL} L${x},${yH} L${x + CW / 2},${yH} L${x + CW / 2},${yL} L${x + CW},${yL} `;
+          mk("path", {d: `M${x - 4},${ym + 3} L${x},${ym - 3} L${x + 4},${ym + 3}`, stroke: clk, fill: "none", "stroke-width": 1.4}); }
+        mk("path", {d, stroke: clk, fill: "none", "stroke-width": 1.6}); return;
+      }
+      const vals = w.sig[r.key].map(r.map || (v => v));
+      if (r.type === "bit") {
+        let d = "";
+        vals.forEach((v, i) => { const x = LBL + i * CW, y = v === 1 ? yH : yL;
+          if (v === 1) mk("rect", {x, y: yH, width: CW, height: yL - yH, fill: hiF});
+          d += (i === 0 ? `M${x},${y}` : `L${x},${y}`) + ` L${x + CW},${y} `; });
+        mk("path", {d, stroke: hi, fill: "none", "stroke-width": 2, "stroke-linejoin": "round"}); return;
+      }
+      let i = 0; const f = r.fmt || D;
+      while (i < n) { let j = i; while (j + 1 < n && vals[j + 1] === vals[i]) j++;
+        const x1 = LBL + i * CW + 2, x2 = LBL + (j + 1) * CW - 2, c = 5;
+        const isX = vals[i] === null;
+        mk("path", {d: `M${x1},${ym} L${x1 + c},${yH} L${x2 - c},${yH} L${x2},${ym} L${x2 - c},${yL} L${x1 + c},${yL} Z`,
+          fill: isX ? "rgba(200,60,60,.15)" : (r.dim ? "transparent" : busF), stroke: isX ? "#c03c3c" : bus, "stroke-width": 1.2, "stroke-dasharray": r.dim ? "3 3" : ""});
+        let txt = f(vals[i]); const room = Math.floor((x2 - x1 - 10) / 7.3);
+        if (txt.length > room) txt = room > 2 ? txt.slice(0, room - 1) + "…" : "";
+        mk("text", {x: (x1 + x2) / 2, y: ym + 4, "text-anchor": "middle", "font-size": 12, fill: r.dim ? css("--muted") : busI, "font-family": "IBM Plex Mono, monospace"}, txt);
+        i = j + 1; }
+    });
+    cl.textContent = `cycle ${w.c0 + cur}  ·  ${((w.c0 + cur) * 5 / 1000).toFixed(3)} µs`;
+    note.innerHTML = notes[w.c0 + cur] || notes.def || "";
+  }
+  svg.addEventListener("click", e => { const i = e.target.getAttribute && e.target.getAttribute("data-i"); if (i !== null) { cur = +i; draw(); } });
+  el.querySelector('[data-a="p"]').onclick = () => { cur = Math.max(0, cur - 1); draw(); };
+  el.querySelector('[data-a="n"]').onclick = () => { cur = Math.min(n - 1, cur + 1); draw(); };
+  draw();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+}
+
+/* ---------- step 1: sync */
+wave("w-sync", "Step 1: one sync pulse loads both radio clocks (cycles 381–389)", "sync", [
+  {label: "sync_in", key: "sync_in", type: "bit"},
+  {label: "tk0 armed", key: "tk0_armed", type: "bit"},
+  {label: "tk1 armed", key: "tk1_armed", type: "bit"},
+  {label: "tk0 time_event", key: "tk0_event", type: "bit"},
+  {label: "tk1 time_event", key: "tk1_event", type: "bit"},
+  {label: "vt0  (core 0)", key: "vt0", type: "bus"},
+  {label: "vt1  (core 1)", key: "vt1", type: "bus"},
+], {
+  381: "Before the sync. Both timekeepers are <b>armed</b>: the host wrote \"on the next sync pulse, load 1,000,000\" into each (core 0 first, core 1 about 240 cycles later). The clocks still disagree: <code>vt0</code> = 372, <code>vt1</code> = 123802. Both count +1 per cycle.",
+  382: "Still waiting. Both clocks count; the difference stays 123430.",
+  383: "Still waiting.",
+  384: "Still waiting.",
+  385: "<b><code>sync_in</code> = 1 for this one cycle.</b> In both timekeepers <code>time_event = armed &amp;&amp; set_time_sync &amp;&amp; sync_in</code> is 1 right now (no register, <code>timekeeper.v:51</code>). At the next rising edge both registers do <code>vita_time &lt;= time_at_next_event</code> (<code>:66-68</code>).",
+  386: "<b>Both clocks show 1,000,000.</b> The load happened at the same edge in both cores, because both saw the same <code>sync_in</code> pulse. <code>armed</code> clears itself. From now on they count in lockstep: the testbench checked 15,239 cycles in a row with 0 mismatches.",
+  387: "1,000,001 in both. They will stay equal for ever, because both add 1 on every edge of the same clock.",
+  def: "Equal from here on."
+}, 0);
+
+/* ---------- step 2: command write */
+wave("w-cmd", "Step 2: host writes \"start at T = 1004001\" to channel 0 (cycles 386–396)", "cmd", [
+  {label: "rc_stb (ch0)", key: "rc_stb0", type: "bit"},
+  {label: "rc_addr (ch0)", key: "rc_addr0", type: "bus", fmt: ADDR},
+  {label: "rc_data (ch0)", key: "rc_data0", type: "bus", fmt: v => v === 1610613100 ? "0x6000016C" : D(v)},
+  {label: "store_command", key: "store0", type: "bit"},
+  {label: "command_valid", key: "cv0", type: "bit"},
+  {label: "rcvtime  (T)", key: "rcv0", type: "bus"},
+  {label: "vt0", key: "vt0", type: "bus"},
+], {
+  386: "The bus is quiet (<code>rc_stb</code> = 0). <code>rc_addr</code>/<code>rc_data</code> still show the last write (MAXLEN = 364), but nothing happens without the strobe.",
+  387: "Quiet.",
+  388: "<b>Write 1:</b> <code>rc_stb</code> = 1, address 0 = COMMAND, data <code>0x6000016C</code>: wait-for-T, continuous, 364 samples per block (bit table below).",
+  389: "Gap between writes (the host writes one register at a time).",
+  390: "<b>Write 2:</b> address 1 = TIME_HI, data 0: the upper 32 bits of T.",
+  391: "Gap.",
+  392: "<b>Write 3:</b> address 2 = TIME_LO, data 1004001: the lower 32 bits of T. T = 1004001, about 4000 cycles (20 µs) in the future.",
+  393: "<code>store_command</code> = 1: the TIME_LO register reports \"I was written\", which pushes {command, T} into the channel's command queue (<code>rx_control_gen3.v:77, 102-107</code>).",
+  394: "<b><code>command_valid</code> = 1, <code>rcvtime</code> = 1004001.</b> The command is at the front of the queue. Now the channel just waits for <code>vt0</code> to reach 1004001. Nothing else happens on channel 0 until then.",
+  def: "Waiting for T (vt0 still counting up, 3,990 cycles to go)."
+}, 2);
+
+/* ---------- step 3: start edge */
+const chRows = c => [
+  {div: `channel ${c}  (radio core ${c < 2 ? 0 : 1}: compares against vt${c < 2 ? 0 : 1})`},
+  {label: `ch${c} now`, key: `now${c}`, type: "bit"},
+  {label: `ch${c} ibs_state`, key: `st${c}`, type: "bus", fmt: ST},
+  {label: `ch${c} rx_tvalid`, key: `tv${c}`, type: "bit"},
+  {label: `ch${c} rx_tdata`, key: `td${c}`, type: "bus"},
+];
+wave("w-start", "Step 3: the start edge, all four channels (cycles 4384–4393, T = 1004001)", "start", [
+  {label: "adc_n (sample #)", key: "adc_n", type: "bus"},
+  {label: "vt0  (core 0)", key: "vt0", type: "bus"},
+  {label: "vt1  (core 1)", key: "vt1", type: "bus"},
+  {div: "channel 0 in full"},
+  {label: "ch0 rcvtime (T)", key: "rcv0", type: "bus"},
+  {label: "ch0 command_valid", key: "cv0", type: "bit"},
+  {label: "ch0 now", key: "now0", type: "bit"},
+  {label: "ch0 ibs_state", key: "st0", type: "bus", fmt: ST},
+  {label: "ch0 rx_tvalid", key: "tv0", type: "bit"},
+  {label: "ch0 rx_tdata", key: "td0", type: "bus"},
+].concat(chRows(1), chRows(2), chRows(3)), {
+  4384: "<b>Waiting.</b> Every channel holds its command (<code>command_valid</code> = 1, T = 1004001). The clocks show 1003998: 3 short of T, so <code>now</code> = 0 and every channel stays IDLE (0). Note that <code>vt0</code> and <code>vt1</code> are identical: that is step 1's work.",
+  4385: "Waiting: 1003999. Two to go.",
+  4386: "Waiting: 1004000. One to go. Nothing has happened in any channel yet.",
+  4387: "<b>The clocks show 1004001 = T.</b> In all four channels <code>now</code> = 1 in this same cycle, because <code>now</code> is a plain <code>==</code> comparison with no register (<code>time_compare.v:49</code>). The state machine sees <code>command_valid &amp; now</code> and decides to start; the decision takes effect at the next rising edge (<code>rx_control_gen3.v:167, 178-186</code>).",
+  4388: "<b>Rising edge: <code>ibs_state</code> 0 → 1 (RUNNING) in all four channels at once.</b> In this cycle the ADC delivers sample <b>4388</b> and the time is 1004002. At the end of this cycle (next edge) each channel will register exactly this sample and time (<code>:193-204</code>). <code>now</code> is 0 again because the clock has moved on.",
+  4389: "Inside each channel, register <code>rx_reg_tdata</code> now holds sample 4388 (not shown: internal). The command has left the queue (<code>command_valid</code> = 0). One more register stage to the output.",
+  4390: "<b>First sample out: <code>rx_tvalid</code> = 1 and <code>rx_tdata</code> = 4388 in all four channels, on the same edge.</b> Same cycle, same sample, and the packet timestamp is 1004002 for all four. This is the coherent start. Remember the 3-cycle path: now (4387) → RUNNING (4388) → captured (4389) → out (4390).",
+  4391: "Sample 4389 follows in all four, one sample per 5 ns cycle (200 MS/s), identical across channels.",
+  def: "Streaming: one new sample per cycle, the same in all four channels."
+}, 3);
+
+/* ---------- A5 late */
+wave("w-a5", "A5: ch3's command arrives after T: refused (cycles 14625–14634)", "a5", [
+  {label: "vt1 (=vt0 here)", key: "vt0", type: "bus"},
+  {label: "ch3 store_command", key: "store3", type: "bit"},
+  {label: "ch3 rcvtime (T)", key: "rcv3", type: "bus"},
+  {label: "ch3 command_valid", key: "cv3", type: "bit"},
+  {label: "ch3 late", key: "late3", type: "bit"},
+  {label: "ch3 ibs_state", key: "st3", type: "bus", fmt: ST},
+  {label: "ch3 rx_tvalid", key: "tv3", type: "bit"},
+  {label: "ch3 rx_tdata", key: "td3", type: "bus", dim: false},
+], {
+  14625: "T for this test was 1013734. The clock is already at 1014239, 505 cycles past T. Ch0 to ch2 started at T long ago. Ch3's command is only now being written. (<code>rx_tdata</code> 12060 is a leftover from the previous test: <code>tvalid</code> = 0, so it means nothing.)",
+  14626: "<code>store_command</code> = 1: ch3's command enters its queue.",
+  14627: "<code>command_valid</code> = 1, T = 1013734, and <code>late</code> = 1 because the clock (1014241) is past T (<code>late = time &gt; T</code>). <code>now</code> can never become 1 for this command.",
+  14628: "<b><code>ibs_state</code> = 2 (ERR_WAIT_FOR_READY).</b> The channel threw the command away with error ERR_LATECMD (<code>rx_control_gen3.v:173-177</code>). No streaming.",
+  14629: "State 3 (ERR_SEND_PKT): building the error packet.",
+  14630: "<b><code>rx_tvalid</code> = 1 with <code>rx_tdata</code> = 2</b>: the error packet's first word, code 2 = ERR_LATECMD. The host would see this and do a coherent restart with a bigger margin.",
+  14631: "Second (last) word of the error packet, then back to IDLE (0). Ch3 never streams in this test: it is never \"a bit late\", it is refused.",
+  def: "IDLE. Nothing more from ch3."
+}, 5);
+
+/* ---------- A6 unsynced */
+const a6rows = [
+  {label: "vt0  (core 0)", key: "vt0", type: "bus"},
+  {label: "vt1  (core 1)", key: "vt1", type: "bus"},
+  {label: "T  (all ch)", key: "rcv0", type: "bus"},
+  {div: "channel 0 (uses vt0)"},
+  {label: "ch0 now", key: "now0", type: "bit"},
+  {label: "ch0 ibs_state", key: "st0", type: "bus", fmt: ST},
+  {label: "ch0 rx_tvalid", key: "tv0", type: "bit"},
+  {label: "ch0 rx_tdata", key: "td0", type: "bus"},
+  {div: "channel 2 (uses vt1)"},
+  {label: "ch2 now", key: "now2", type: "bit"},
+  {label: "ch2 ibs_state", key: "st2", type: "bus", fmt: ST},
+  {label: "ch2 rx_tvalid", key: "tv2", type: "bit"},
+  {label: "ch2 rx_tdata", key: "td2", type: "bus"},
+];
+wave("w-a6", "A6 (part 1): core 0 reaches T, core 1 does not (cycles 18634–18641)", "a6", a6rows, {
+  18634: "Radio core 1's clock was knocked 780 behind: <code>vt0</code> = 1018248, <code>vt1</code> = 1017468. All four channels hold T = 1018250.",
+  18636: "<b><code>vt0</code> = T, so ch0 (and ch1) have <code>now</code> = 1.</b> Ch2 compares against <code>vt1</code> = 1017470, so its <code>now</code> stays 0.",
+  18637: "Ch0 RUNNING. Ch2 still IDLE.",
+  18639: "Ch0 puts out its first sample, 18637. Ch2: nothing (its <code>rx_tdata</code> 15576 is a leftover with <code>tvalid</code> = 0).",
+  def: "Ch0 streaming, ch2 still waiting for vt1 to reach T."
+}, 2);
+wave("w-a6b", "A6 (part 2): 780 cycles later core 1 reaches T (cycles 19414–19421)", "a6b", a6rows, {
+  19416: "<b>Now <code>vt1</code> = T, so ch2 (and ch3) start,</b> 780 cycles (3.9 µs) after ch0. The checker reports ch2 − ch0 = 780 cycles: a misaligned start, caught. This is exactly what the sync pulse of step 1 prevents.",
+  19419: "Ch2's first sample is 19417; ch0 is already at 19417 too, but it started with 18637. Different first samples: <b>not</b> coherent.",
+  def: "Ch0 has been streaming for 780 cycles; ch2 starts at 19416."
+}, 2);
+
+/* ---------- gantt of starts */
+(function(){
+  const s = W.starts, tests = [["2", "A2 START (timed)", 1], ["3", "A3 RESYNC (timed)", 1], ["4", "A4 untimed start", 0], ["5", "A5 ch3 late", 0], ["6", "A6 not synced", 0]];
+  const Wd = 900, L = 170, R = 20, rowH = 46, H = tests.length * rowH + 30;
+  let svg = `<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="First output cycle of each channel per test: equal for timed starts, spread for the three failure tests">`;
+  tests.forEach(([k, name, good], r) => {
+    const v = [0,1,2,3].map(c => s[k]["s" + c]); const mn = Math.min(...v), mx = Math.max(...v);
+    const span = Math.max(mx - mn, 1), lo = mn - span * 0.15 - 20, hi = mx + span * 0.15 + 20;
+    const X = c => L + (c - lo) / (hi - lo) * (Wd - L - R); const y = 20 + r * rowH;
+    svg += `<text x="8" y="${y + 18}" font-size="13" fill="var(--ink)" font-family="IBM Plex Sans">${name}</text>`;
+    svg += `<line x1="${L}" x2="${Wd - R}" y1="${y + 14}" y2="${y + 14}" stroke="var(--rule2)"/>`;
+    const seen = {};
+    v.forEach((c, i) => { const n = (seen[c] = (seen[c] || 0) + 1) - 1; const x = X(c);
+      const col = good ? "var(--ok)" : (k === "5" && i === 3 ? "var(--warn)" : "var(--bus)");
+      svg += `<circle cx="${x}" cy="${y + 14}" r="7" fill="${col}" stroke="var(--paper)" stroke-width="2"/>`;
+      svg += `<text x="${x + 11 + n * 26}" y="${y + 9}" font-size="11.5" fill="var(--ink2)" font-family="IBM Plex Mono">ch${i}</text>`;
+      if (n === 0) svg += `<text x="${x}" y="${y + 36}" font-size="11.5" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono">${k === "5" && i === 3 ? c + " (error pkt)" : c}</text>`; });
+  });
+  svg += `</svg>`;
+  document.getElementById("gantt").innerHTML = svg;
+})();
+</script>
