@@ -81,10 +81,10 @@ inline Cmd parse_cmd(const std::string& line) {
     }
     if (w == "bw") {
         if (tok.size() == 2) {
-            if (tok[0] != "all") return bad("bw: one rate for every chain in v5 (frames must stay aligned): bw <Hz> or bw all <Hz>");
+            if (!rx_of(tok[0], true)) return bad("bw: rx must be 0..3 or all");
             tok.erase(tok.begin());
         }
-        if (tok.size() != 1) return bad("bw: bw <Hz>");
+        if (tok.size() != 1) return bad("bw: bw [<rx>|all] <Hz>");
         if (!parse_num(tok[0], c.val)) return bad("bw: value is not a number");
         if (c.val < BW_MIN || c.val > BW_MAX) return bad("bw: Hz must be 100e3..5e6");
         c.t = Cmd::BW; return c;

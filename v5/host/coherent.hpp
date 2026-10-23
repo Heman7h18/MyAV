@@ -60,7 +60,7 @@ struct GroupIO {
 
 struct Change {
     std::string why = "start";
-    bool rate = false; double rate_sps = 0;             // every chain
+    bool rate = false; int rate_rx = -1; double rate_sps = 0;   // -1 = every chain
     bool tune = false; int tune_rx = -1; double lo_hz = 0;   // -1 = every chain
     bool sw = false; uint8_t sw_byte = 0;
     bool start = true;                                  // false: the group is stopped -> settings only
@@ -101,7 +101,7 @@ inline Record restart(GroupIO& io, const Change& c, Timing& tm, double t_cmd = -
     if (!e.empty()) { r.err = "halt: " + e; return r; }
     if (c.rate) {
         t = io.host_now();
-        for (size_t i = 0; i < N; ++i) r.rate[i] = io.set_rate(i, c.rate_sps);
+        for (size_t i = 0; i < N; ++i) if (c.rate_rx < 0 || int(i) == c.rate_rx) r.rate[i] = io.set_rate(i, c.rate_sps);
         r.rate_ms = ms(t);
     }
     if (c.tune) {

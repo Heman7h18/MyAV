@@ -161,6 +161,7 @@ static void test_cmd() {
         {"ping", Cmd::PING, -1, 0}, {"status", Cmd::STATUS, -1, 0}, {"start", Cmd::START, -1, 0}, {"start all", Cmd::START, -1, 0},
         {"stop", Cmd::STOP, -1, 0}, {"resync", Cmd::RESYNC, -1, 0}, {"thr 2 9.5", Cmd::THR, 2, 9.5}, {"thr all 12", Cmd::THR, -1, 12},
         {"gain 0 31.5", Cmd::GAIN, 0, 31.5}, {"gain all 0", Cmd::GAIN, -1, 0}, {"bw 1e6", Cmd::BW, -1, 1e6}, {"bw all 200000", Cmd::BW, -1, 2e5},
+        {"bw 2 1e6", Cmd::BW, 2, 1e6},
         {"freq 446.10625e6", Cmd::FREQ, -1, 446.10625e6}, {"freq 2 2.4e9", Cmd::FREQ, 2, 2.4e9}, {"freq all 915e6", Cmd::FREQ, -1, 915e6},
         {"start until=1999999999999", Cmd::START, -1, 0},
     };
@@ -169,7 +170,7 @@ static void test_cmd() {
         CHECK(c.t == g.t && c.rx == g.rx && c.val == g.val, (std::string("parse ok: ") + g.in).c_str());
     }
     const char* badc[] = {"", "foo", "start 1", "stop now", "thr 4 9", "thr 0 5", "thr 0 25", "thr 0", "thr 0 x", "gain 0 32",
-        "gain 1 -1", "bw 2 1e6", "bw 50e3", "bw 6e6", "bw", "bw 1e6 2e6", "freq 1e6", "freq 7e9", "freq 5 1e9", "freq",
+        "gain 1 -1", "bw 5 1e6", "bw 50e3", "bw 6e6", "bw", "bw 1e6 2e6", "freq 1e6", "freq 7e9", "freq 5 1e9", "freq",
         "ant", "ant 9", "ant 1,", "ant all 2", "start until=", "start until=abc", "start until=5 x", "thr until=5 0 9",
         "bw nan", "bw inf", "freq 1e400", "xch", "xch 16", "xch -1", "xch 1.5", "xch 3 4", "xch all"};
     for (const char* b : badc) CHECK(v5::parse_cmd(b).t == Cmd::BAD, (std::string("parse refused: '") + b + "'").c_str());

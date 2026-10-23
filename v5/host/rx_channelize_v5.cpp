@@ -566,12 +566,23 @@ static std::string exec5(Group& G, const v5::Cmd& c, double t_cmd)
     if (c.t == Cmd::START)  { ch.why = "start"; }
     if (c.t == Cmd::RESYNC) { ch.why = "resync"; }
     if (c.t == Cmd::BW) {
-        if (c.val * double(C.size()) > LINK_MAX_SPS) {
-            std::snprintf(b, sizeof b, "ERR bw: %zu chains x %.2f MS/s > %.1f MS/s (1 GbE with every channel active)",
-                          C.size(), c.val / 1e6, LINK_MAX_SPS / 1e6);
-            return b;
+        int r_rx = -1;
+        if (c.rx >= 0) {
+            for (size_t i = 0; i < C.size(); ++i) if (C[i]->rx == c.rx) r_rx = int(i);
+            if (r_rx < 0) return "ERR bw: chain rx" + std::to_string(c.rx) + " not in active group";
         }
-        ch.why = "bw"; ch.rate = true; ch.rate_sps = c.val;
+        double tot = 0;
+        for (size_t i = 0; i < C.size(); ++i) {
+            double rate_val = (r_rx < 0 || int(i) == r_rx) ? c.val : C[i]->rate.load();
+            tot += rate_val;
+        }
+        if (tot > LINK_MAX_SPS) {
+            char b_err[120];
+            std::snprintf(b_err, sizeof b_err, "ERR bw: total %.2f MS/s > %.1f MS/s (1 GbE with every channel active)",
+                          tot / 1e6, LINK_MAX_SPS / 1e6);
+            return b_err;
+        }
+        ch.why = "bw"; ch.rate = true; ch.rate_sps = c.val; ch.rate_rx = r_rx;
     }
     if (c.t == Cmd::FREQ) { ch.why = "freq"; ch.tune = true; ch.lo_hz = c.val;
         ch.tune_rx = -1; if (c.rx >= 0) for (size_t i = 0; i < C.size(); ++i) if (C[i]->rx == c.rx) ch.tune_rx = int(i); }
