@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 # Standalone markdown -> HTML converter for HANDOFF.md.
 # Reads HANDOFF.md, writes a designed, device-readable page. Touches nothing else.
-import io, re, html, sys
+import io, os, re, html, sys
 
-SRC = '/home/avgarde/MyAV/HANDOFF.md'
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/home/avgarde/MyAV/pfb-handoff.html'
+HERE = os.path.dirname(os.path.abspath(__file__))           # the MyAV folder, on any PC
+SRC = os.path.join(HERE, 'HANDOFF.md')
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'pfb-handoff.html')
 
 lines = io.open(SRC, encoding='utf-8').read().split('\n')
 

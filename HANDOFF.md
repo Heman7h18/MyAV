@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-27 (NEW PC: envs, $HOME fixes, network fixed, --addr, first v5 run over 10G), by Claude Code. Licence: HemP says it will be extended.
+Last updated: 2026-10-27 evening (NEW PC: envs, network, --addr, 66.67 MS/s, COHERENT START PROVEN ON HARDWARE), by Claude Code. Licence: HemP says it will be extended.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -10,6 +10,7 @@ Last updated: 2026-10-27 (NEW PC: envs, $HOME fixes, network fixed, --addr, firs
 |---|---|
 | **This handoff, live snapshot** | https://claude.ai/code/artifact/fc5d1f9c-27af-4b2e-b287-ff7b685e0395 |
 | **Deep dive: channelizer -> voice, block by block** | https://claude.ai/code/artifact/6d876d73-2146-47d7-a690-48b916412761 |
+| **Coherent start proven on hardware (2026-10-27)** | https://claude.ai/artifact/8UJbUH2vKd1aCWzXZVVdN1 |
 
 Both are private to HemP's account until shared from the page's own share menu.
 **Give Cowork the first link** -- Cowork has no shell, so that page is how it reads
@@ -18,7 +19,7 @@ current state without asking Claude Code to paste the file.
 ⚠️ **The page is a SNAPSHOT, not a live mirror of the file.** Editing `HANDOFF.md`
 does not update it. After a real checkpoint, regenerate and republish:
 ```bash
-python3 /home/avgarde/MyAV/mk_handoff.py      # writes /home/avgarde/MyAV/pfb-handoff.html
+python3 ~/MyAV/mk_handoff.py      # writes ~/MyAV/pfb-handoff.html (paths now relative to the script, 2026-10-27)
 # then, in Claude Code: read the artifact URL above, republish pfb-handoff.html with url=<that URL>
 ```
 The generator is a standalone markdown->HTML converter; it reads `HANDOFF.md`
@@ -75,6 +76,8 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
   Tools: `v5/tools/coherence_hw_test.py` (--selftest PASS 12/12), `capture_gui_tabs.py` (hidden GUI copy, 0 host commands),
   `chan_gain_sweep.py`, `mk_coherence_report.py`. Side findings: chain B ~18 dB weaker than A (RF path B); chain A false-opens ch 7-9
   at noise level; GUI lag label flips to NO MATCH in burst-off windows. Only 2 chains tested (4-chain 2945 untested).
+  134 GUI screenshots (hidden GUI copy; every Restart line == host R line; 0 OFFSET), GUI's own scan code on all data: 747/1209
+  windows SAME FRAME, 0 OFFSET. Report published privately: https://claude.ai/artifact/8UJbUH2vKd1aCWzXZVVdN1
 - **NEXT (HemP):** find chain B's 18 dB loss (swap the divider outputs); then the 2945 four-chain run.
 
 ## STATUS 2026-10-15: **v5 IS ON THE DEVICE (HemP flashed it and ran `rx_channelize_v5` + the operator GUI). Coherence on hardware NOT yet proven: the 10-14 GUI could not show it (see below). Manual: `v5/docs/v5_manual.html`.**
