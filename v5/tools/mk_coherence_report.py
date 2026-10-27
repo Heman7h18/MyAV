@@ -141,6 +141,23 @@ files = [("data/results.json", "every number in this report")] + [("data/pairs_s
 files_html = "\n".join("<tr><td class='mono'>%s</td><td>%s</td><td class='mono'>%s</td></tr>" % (f, t, md5(os.path.join(D, f))) for f, t in files)
 lag_scan_tbl = "".join("<td>%.3f</td>" % R[4]["lag_scan"][str(l)] for l in (-16, -8, -4, -2, -1, 0, 1, 2, 4, 8, 16))
 
+# the GUI's own lag-scan code (chan16_v5_operator_indiv_xcorr.py) over every step's recorded pairs, 2048-pair windows
+import importlib.util, collections
+_sp = importlib.util.spec_from_file_location("gx", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "grc", "chan16_v5_operator_indiv_xcorr.py"))
+gx = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(gx); gui_rows = []; gui_tot = collections.Counter()
+for r in R:
+    z = np.load(os.path.join(D, "data", "pairs_step%d.npz" % r["step"])); A, B = z["A"], z["B"]; c = collections.Counter(); nm = []
+    for k in range(len(A) // 2048):
+        v, c0 = gx.scan(A[k * 2048:(k + 1) * 2048], B[k * 2048:(k + 1) * 2048], 16)
+        if c0 is None: c["none"] += 1; continue
+        t, pk = gx.verdict(v, 16); key = t.split(" (")[0].split(":")[0]; key = "OFFSET" if key.startswith("OFFSET") or key.startswith("AT EDGE") else key; c[key] += 1
+        if key == "NO MATCH": nm.append(float(v[16]))
+    gui_tot.update(c)
+    gui_rows.append("<tr><td>%d</td><td>%s</td><td>%d</td><td><b>%d</b></td><td>%d</td><td>%d</td><td>%d</td><td>%d</td><td>%s</td></tr>" % (
+        r["step"], E(r["kind"].split(" (")[0]), sum(c.values()), c["SAME FRAME"], c["OFFSET"], c["NO MATCH"], c["UNDETERMINED"], c["none"],
+        "%.1f to %.1f dB" % (min(nm), max(nm)) if nm else "&#8212;"))
+nshots = len([f for f in os.listdir(os.path.join(D, "shots")) if f.endswith(".png")])
+shutil.copy2(os.path.join(D, "evidence_strip_tab3.png"), os.path.join(D, "img", "evidence_strip_tab3.png"))
 TPL = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "coherence_report_template.html")).read()
 out = TPL
 for k, v in {
@@ -153,7 +170,7 @@ for k, v in {
     "{{PAIRS}}": "{:,}".format(pairs_total), "{{SLACK_MIN}}": "%.2f" % min(slack), "{{SLACK_MAX}}": "%.2f" % max(slack),
     "{{CTT_MIN}}": "%.1f" % min(ctt), "{{CTT_MAX}}": "%.1f" % max(ctt), "{{NRESTART}}": str(len(HR)),
     "{{ADB}}": "%.1f" % np.mean([r["a_dbfs"] for r in R]), "{{BDB}}": "%.1f" % np.mean([r["b_dbfs"] for r in R]),
-    "{{HOSTLOG}}": E(os.path.basename(d["host_log"])), **{"{{IMG_%s}}" % k.upper(): "img/" + f for k, f in SHOTS.items()}}.items():
+    "{{HOSTLOG}}": E(os.path.basename(d["host_log"])), "{{GUIROWS}}": "\n".join(gui_rows), "{{GUI_SAME}}": str(gui_tot["SAME FRAME"]), "{{GUI_OFF}}": str(gui_tot["OFFSET"]), "{{GUI_WIN}}": str(sum(gui_tot.values())), "{{NSHOTS}}": str(nshots), "{{NSHOTS_HALF}}": str(nshots // 2), **{"{{IMG_%s}}" % k.upper(): "img/" + f for k, f in SHOTS.items()}}.items():
     out = out.replace(k, v)
 assert "{{" not in out, re.findall(r"\{\{\w+\}\}", out)
 open(os.path.join(D, "report.html"), "w").write(out); print("wrote", os.path.join(D, "report.html"))

@@ -78,7 +78,7 @@ pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;f
   <div class="kicker">PFB channelizer v5 &#183; NI USRP-2942 (X310) serial 326CEFE &#183; 10 GbE &#183; 2026-10-27 18:38&#8211;18:41 IST</div>
   <h1>Coherent start, proven on the hardware</h1>
   <p class="lede">Both channelizer chains (A = rx0 on SBX A, B = rx2 on SBX B) were restarted 10 times while one radio signal fed both through a power divider. Every time, the host scheduled both radios on the same device tick, both FPGA frame counters agreed, and the received samples of the two chains lined up frame for frame and to within tens of nanoseconds. This page shows each piece of evidence, how it was measured, and what it does and does not prove.</p>
-  <nav class="toc" aria-label="Sections"><a href="#verdict">Verdict</a><a href="#question">The question</a><a href="#setup">Setup</a><a href="#p1">1 Design + simulation</a><a href="#p2">2 One tick T</a><a href="#p3">3 Frame counters</a><a href="#p4">4 Lag scan</a><a href="#p5">5 Sub-frame delay</a><a href="#p6">6 Phase</a><a href="#p7">7 Negative controls</a><a href="#gui">Live GUI</a><a href="#limits">Limits + side findings</a><a href="#repro">Reproduce</a></nav>
+  <nav class="toc" aria-label="Sections"><a href="#verdict">Verdict</a><a href="#question">The question</a><a href="#setup">Setup</a><a href="#p1">1 Design + simulation</a><a href="#p2">2 One tick T</a><a href="#p3">3 Frame counters</a><a href="#p4">4 Lag scan</a><a href="#p5">5 Sub-frame delay</a><a href="#p6">6 Phase</a><a href="#p7">7 Negative controls</a><a href="#gui">Live GUI</a><a href="#evidence">All screenshots</a><a href="#limits">Limits + side findings</a><a href="#repro">Reproduce</a></nav>
 </header>
 
 <section class="panel verdict" id="verdict" aria-label="Verdict">
@@ -293,6 +293,29 @@ pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;f
   <figure><img class="shot" src="img/183956_tab3.png" alt="Tab 3 at 18:39:56: label NO MATCH for a burst-off window, lag plot not yet drawn"><figcaption><b>Tab 3, 18:39:56 (6 s after restart 4): what NO MATCH means.</b> The label describes only the newest 82 ms window, here a burst-off window of noise. Phase still shows &#8722;44&#176; for the preceding burst. Run on the recorded pairs of the same restart, the GUI's own scan code gives SAME FRAME in 69 windows, NO MATCH in 10 (all noise-only, burst off), no signal in 31, and UNDETERMINED in 1. In the hidden instance the lag plot drew its first curve only at 18:40:39; before that it showed its flat start-up line. That is a GUI refresh quirk, listed below.</figcaption></figure>
 </div>
 
+<h2 id="evidence">Screenshot evidence, all of it</h2>
+<div class="col">
+  <p>The hidden GUI instance saved <b>134 screenshots</b>, 67 of tab 1 and 67 of tab 3, every 5.3 s from 18:38:47 to 18:44:42. All are in <code>shots/</code>, and <code>captures.tsv</code> lists each one's exact capture time. The strip below is cut straight out of <b>every</b> tab-3 screenshot, in time order: its Restart line and its Lag scan line. The highlighted rows mark when each command was answered by the host.</p>
+  <ul>
+    <li><b>Every Restart line matches the host log to the digit</b>, for all 10 restarts (cmd&#8594;T and slack as in proof 2).</li>
+    <li><b>No screenshot shows OFFSET.</b> The label reads SAME FRAME, NO MATCH (lag 0 at &#8722;22 to &#8722;33 dB: the noise left in the gates after a burst ends) or "no signal".</li>
+    <li>The label shows only the newest 82 ms window, and about two screenshots fell after each restart. For restarts 3, 4, 5 and 10 both landed between bursts, so their screenshots do not show SAME FRAME. The table below closes that gap with the GUI's own lag-scan code run over the full recorded data of every restart: <b>747 of 1209 windows SAME FRAME, 0 OFFSET</b>. Every restart has at least 57 SAME FRAME windows, and every NO MATCH window has lag 0 at &#8722;20.6 dB or lower, which is noise, not a shifted signal.</li>
+  </ul>
+</div>
+<div class="panel"><div class="tbl"><table><tr><th>step</th><th>what happened</th><th>windows</th><th>SAME FRAME</th><th>OFFSET</th><th>NO MATCH</th><th>UNDETERMINED</th><th>no signal</th><th>NO MATCH: lag 0</th></tr><tr><td>0</td><td>baseline</td><td>109</td><td><b>66</b></td><td>0</td><td>31</td><td>0</td><td>12</td><td>-47.0 to -23.6 dB</td></tr>
+<tr><td>1</td><td>RESYNC</td><td>110</td><td><b>76</b></td><td>0</td><td>24</td><td>0</td><td>10</td><td>-55.3 to -22.3 dB</td></tr>
+<tr><td>2</td><td>RESYNC</td><td>108</td><td><b>68</b></td><td>0</td><td>22</td><td>0</td><td>18</td><td>-52.1 to -24.6 dB</td></tr>
+<tr><td>3</td><td>STOP -&gt; START</td><td>111</td><td><b>57</b></td><td>0</td><td>11</td><td>0</td><td>43</td><td>-40.3 to -22.4 dB</td></tr>
+<tr><td>4</td><td>RESYNC</td><td>111</td><td><b>69</b></td><td>0</td><td>10</td><td>1</td><td>31</td><td>-36.0 to -22.3 dB</td></tr>
+<tr><td>5</td><td>LO re-tune</td><td>111</td><td><b>76</b></td><td>0</td><td>20</td><td>0</td><td>15</td><td>-39.7 to -21.6 dB</td></tr>
+<tr><td>6</td><td>RESYNC</td><td>108</td><td><b>65</b></td><td>0</td><td>24</td><td>0</td><td>19</td><td>-50.2 to -20.6 dB</td></tr>
+<tr><td>7</td><td>STOP -&gt; START</td><td>111</td><td><b>60</b></td><td>0</td><td>14</td><td>0</td><td>37</td><td>-41.3 to -23.3 dB</td></tr>
+<tr><td>8</td><td>RESYNC</td><td>110</td><td><b>73</b></td><td>0</td><td>14</td><td>0</td><td>23</td><td>-35.6 to -22.0 dB</td></tr>
+<tr><td>9</td><td>LO re-tune</td><td>111</td><td><b>76</b></td><td>0</td><td>27</td><td>0</td><td>8</td><td>-42.7 to -21.2 dB</td></tr>
+<tr><td>10</td><td>RESYNC</td><td>109</td><td><b>61</b></td><td>0</td><td>34</td><td>0</td><td>14</td><td>-39.2 to -21.8 dB</td></tr></table></div>
+<p class="foot">GUI code: <code>v5/grc/chan16_v5_operator_indiv_xcorr.py</code> functions <code>scan()</code> and <code>verdict()</code>, unchanged, 2048-pair windows as in the GUI (<code>x_win</code>).</p></div>
+<figure class="panel"><img class="shot" src="img/evidence_strip_tab3.png" alt="Evidence strip: Restart line and Lag scan line cropped from every tab 3 screenshot in time order, with the command times highlighted"><figcaption>Evidence strip, made from the screenshots without editing (crops of the Restart line at y 62&#8211;88 and the Lag scan line at y 512&#8211;538 of each 1600 &#215; 1750 capture). Marker times are when the host's reply was printed, rounded to the second, so a capture can show a restart up to 1 s before its marker.</figcaption></figure>
+
 <h2 id="limits">Limits, and what else the test found</h2>
 <div class="col">
   <h3>What this does not prove</h3>
@@ -330,7 +353,7 @@ pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;f
 <tr><td class='mono'>data/pairs_step8.npz</td><td>A-B pairs of step 8</td><td class='mono'>ea75bf646996b28d17b53c54fdf2c40c</td></tr>
 <tr><td class='mono'>data/pairs_step9.npz</td><td>A-B pairs of step 9</td><td class='mono'>8d7c43be38f72d304ba68b1f169a0722</td></tr>
 <tr><td class='mono'>data/pairs_step10.npz</td><td>A-B pairs of step 10</td><td class='mono'>e4e8451458e931bdb737eab905305efd</td></tr></table></div>
-<p class="foot">All 122 screenshots are in <code>shots/</code> (<code>captures.tsv</code> lists times); the five shown are copied to <code>img/</code>. The host run log holds every R, C and E line.</p></details>
+<p class="foot">All 134 screenshots are in <code>shots/</code> (<code>captures.tsv</code> lists times); the five shown are copied to <code>img/</code>. The host run log holds every R, C and E line.</p></details>
 <p class="foot">Generated by <code>v5/tools/mk_coherence_report.py</code> from <code>data/results.json</code>. Every number on this page comes from that file, the host log lines inside it, or the screenshots named. Nothing was flashed; the USRP was only commanded through the running host's control port.</p>
 </main>
 </body>
