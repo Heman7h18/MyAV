@@ -1,0 +1,80 @@
+v5 host + GUI offline tests 2026-10-27 15:03:39
+  PASS  build rx_channelize_v5
+  PASS  no warnings outside the UHD headers
+  PASS  unit tests (-Werror): test_v5_host: 117 checks, 0 failed -> PASS
+  PASS  unit tests under ASan + UBSan: test_v5_host: 117 checks, 0 failed -> PASS
+  PASS  refused before device open (exit 2, 12 ms): --ant 1,1
+  PASS  refused before device open (exit 2, 17 ms): --ant 5
+  PASS  refused before device open (exit 2, 15 ms): --ant 0,2,1,3,0
+  PASS  refused before device open (exit 2, 11 ms): --ant
+  PASS  refused before device open (exit 2, 9 ms): --ant 0,x
+  PASS  refused before device open (exit 2, 7 ms): --rate 50e3
+  PASS  refused before device open (exit 2, 7 ms): --rate 5e6 --ant 0,1,2
+  PASS  refused before device open (exit 2, 7 ms): --freq 1e3
+  PASS  refused before device open (exit 2, 7 ms): --freq 7e9
+  PASS  refused before device open (exit 2, 7 ms): --gain 40
+  PASS  refused before device open (exit 2, 7 ms): --thresh-db 3
+  PASS  refused before device open (exit 2, 7 ms): --fcap 0
+  PASS  refused before device open (exit 2, 7 ms): --fcap 23
+  PASS  refused before device open (exit 2, 7 ms): --win-half 5000
+  PASS  refused before device open (exit 2, 7 ms): --lag-ms 5
+  PASS  refused before device open (exit 2, 7 ms): --drain-ms 1
+  PASS  refused before device open (exit 2, 10 ms): --margin-ms 0
+  PASS  refused before device open (exit 2, 28 ms): --lo-min-ms 500
+  PASS  refused before device open (exit 2, 20 ms): --secs -1
+  PASS  refused before device open (exit 2, 11 ms): --zmq-base 5560
+  PASS  refused before device open (exit 2, 7 ms): --sw-port 5555
+  PASS  refused before device open (exit 2, 7 ms): --meta-port 5560
+  PASS  refused before device open (exit 2, 12 ms): --zmq-base 80
+  PASS  refused before device open (exit 2, 33 ms): --foo
+  PASS  refused before device open (exit 2, 33 ms): --rate abc
+  PASS  refused before device open (exit 2, 20 ms): --fcap 2.5
+  PASS  refused before device open (exit 2, 10 ms): --fcap 1e12
+  PASS  refused before device open (exit 2, 7 ms): --devargs master_clock_rate=184.32e6
+  PASS  refused before device open (exit 2, 7 ms): --devargs num_recv_frames=256,addr=192.168.10.3
+  PASS  refused before device open (exit 2, 7 ms): --sargs block_id=0/DDC_0
+  PASS  refused before device open (exit 2, 7 ms): --x-port 5555
+  PASS  refused before device open (exit 2, 7 ms): --x-port 99999
+  PASS  refused before device open (exit 2, 7 ms): --lag-ms 1000 --max-gap-s 0.5
+  PASS  valid options accepted, no device opened: ''
+  PASS  valid options accepted, no device opened: '--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12'
+  PASS  valid options accepted, no device opened: '--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364'
+  PASS  valid options accepted, no device opened: '--ant 0 --x-port 5555'
+  PASS  antenna port 7570 in use -> exit 4 before any device open
+  PASS  committed chan16_v5_operator.grc == regenerated
+  PASS  grcc compiles chan16_v5_operator.grc
+        PASS  a constructed (not started) host-link block sends nothing
+        PASS  the link pings the host and sets the pair channel at start (['ping', 'xch 0'])
+        PASS  every toolbar widget visible at 1366 px (hidden: [])
+        PASS  every toolbar widget visible at 1920 px (hidden: [])
+        PASS  gain slider spans 0..31.5 dB (SBX range)
+        PASS  every status label visible with its worst-case (capped, all-M) text at 1366 px (hidden: [])
+        PASS  no horizontal scroll at 1366 px (scroll range 0 px)
+        PASS  pair stream aligned (fake B = A rotated): SAME FRAME, coherence > -1 dB, phase +30: SAME FRAME (lag 0) | lag 0: 0.0 dB, phase +30 deg | margin 29.31 dB | both open 100%
+        PASS  fake B delayed 3 frames -> OFFSET -3: OFFSET -3 frames | lag 0: -36.0 dB, phase -122 deg | margin 24.71 dB | both open 100%
+        PASS  plain carrier, B 3 frames late -> UNDETERMINED, not lag 0: UNDETERMINED: plain carrier, speak or use DMR | lag 0: -0.0 dB, phase +86 deg | margin 0.00 dB | both open 100%
+        PASS  status line from the host: RUN | rx0 run 400k/s ....4........... | rx2 run 400k/s ....4........... | LO 446.1050 MHz bw 200k gain 30.0 thr 9.00
+        PASS  switch line before any selection: antenna switch: nothing sent yet since the host started; boxes none (byte 00)
+        PASS  restart line: last restart ant: command->T 12.40 ms, slack 1.900 ms, switch 2.90 ms, chain offset 0.5 frames  (restarts 2, auto 0)
+        PASS  controls -> exactly the v5 commands: ['thr all 12.00', 'gain all 20.0', 'bw 400000', 'freq 446200000']
+        PASS  channel slider 5 -> xch 5 (['xch 5'])
+        PASS  antenna boxes 2 then 3 -> ant 2, ant 2,3 (['ant 2', 'ant 2,3'])
+        PASS  switch line follows the host byte: antenna switch: antennas 2,3 -> Y1,Y2 high (byte 06), DB-15 pin 3
+        PASS  random burst of 25 clicks ends on the boxes' state: ant 1,2,7 (sent 2)
+        PASS  host byte == boxes after the burst: antenna switch: antennas 1,2,7 -> Y0,Y1,Y6 high (byte 43), DB-15 pin 3
+        PASS  host byte != boxes -> MISMATCH first: MISMATCH: host has antennas 1,2,7,8 (byte c3), boxes 1,2,7 (byte 43) -- wait, or toggle a box
+        PASS  buttons: resync (2nd press within 1 s ignored), stop, start: ['resync', 'stop', 'start']
+        PASS  last-command line: last: start -> OK start: coherent start at T=12.5 s, command->T 7.10 ms, slack 1.20 ms fc0=25 fc2=25 fc_offset_frames=0.5
+        PASS  GUI receives >= 90 % of the stream: 100 %
+        PASS  alerts: no disagreement: OK -- no errors, GUI controls match the host
+        PASS  chain probes: rx0: loudest ch4 -10 dB | GUI 100% | rx2: loudest ch4 -10 dB | GUI 100%
+        PASS  chain B stopped: chain A still at 100%, B says: rx2: NO DATA from the host
+        FAIL  negative control: an over-long chain label IS reported hidden by the visibility check
+        PASS  status line fits the label cap (117 chars)
+        PASS  restart line fits the label cap (116 chars)
+        PASS  switch line fits the label cap (70 chars)
+        PASS  alerts line fits the label cap (44 chars)
+        PASS  last_msg line fits the label cap (121 chars)
+      test_v5_gui: 32 checks, 1 failed -> FAIL
+  FAIL  GUI test: test_v5_gui: 32 checks, 1 failed -> FAIL (want 0, got 1)
+== RESULT: FAILED

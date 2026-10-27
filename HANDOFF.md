@@ -40,6 +40,14 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
   `v5/host/results/20261027_145857`: build, unit 117/117 (+ASan/UBSan), 33 refusals PASS; steps 4-6 FAIL only because sdr_env was
   missing (step 5 "committed == regenerated" is a FALSE PASS when the generator cannot run). Lesson: `v5/docs/rfnoc3_env_lesson.html`
   (https://claude.ai/artifact/V14jv8wGQkWRoVkQsmq7pB). Vivado licence HOSTID is the OLD laptop MAC -> needs reissue for this PC.
+- **sdr_env** = `conda create -n sdr_env --override-channels -c conda-forge gnuradio=3.10.1.1 uhd=4.1.0.5 pyzmq` (GR 3.10.1.1,
+  UHD 4.1.0, py 3.10.8, Qt 5.12.9). **Full offline gate `v5/host/results/20261027_152353`: ALL EXPECTATIONS MET (77 PASS / 0 FAIL).**
+- **`test_v5_gui.py` race fixed (HemP's go):** each status label is rewritten 2-4x/s by its probe thread, so the worst-case
+  visibility check measured the NORMAL text after ~0.5 s (all 8 labels; false PASS since 10-15) and the negative control passed
+  or failed on timing (FAIL in run 150339). Now the label's SOURCE (`v5link.status`..., `probe_a/b.line`, `xcorr.summary`) is
+  forced during each check and the test FAILS if the text was replaced. 5/5 runs 32/32; mutant with forcing off -> both checks
+  FAIL naming all 8 labels. Note: step 5's grcc rewrites `chan16_v5_operator.py` with connect() lines in a new ORDER (same
+  lines) -- restore it with `git checkout` after each run.
 - **NEXT (HemP):** USRP on `enp3s0` (`nmcli ... ipv4.addresses 192.168.10.1/24`), ping 192.168.10.2, `ethtool enp3s0` = 1000 Mb/s,
   `uhd_find_devices` from rfnoc3, then the coherence test (manual section 09).
 

@@ -176,14 +176,29 @@ def main():
     # 9 worst-case label texts: the widest text each line's cap allows (all "M") must stay visible at 1366 px
     import chan16_v5_operator_probe_a as pmod
     tb.resize(1366, 768)
+    # each label's probe thread rewrites it 2-4 times a second from this source; forcing the SOURCE for the whole check
+    # keeps the test text on screen (2026-10-27: setting the label alone lost it to the probe after ~0.5 s, so the
+    # worst-case check measured the normal text and the negative control passed or failed on timing)
+    SRC = {"set_st": (tb.v5link, "status"), "set_rs": (tb.v5link, "restart"), "set_sw": (tb.v5link, "switch"),
+           "set_al": (tb.v5link, "alerts"), "set_ev": (tb.v5link, "last_msg"), "set_pl_a": (tb.probe_a, "line"),
+           "set_pl_b": (tb.probe_b, "line"), "set_xs": (tb.xcorr, "summary")}
+    held = []                                           # setters whose label did NOT show the test text at check time
     def label_hidden(setter, text, tab):
-        tb.tabs.setCurrentIndex(tab); getattr(tb, setter)(text); pump(0.8)
-        hid = []
-        for t in tb.findChildren(Qt.QToolBar):
-            if not t.isVisible(): continue
-            for act in t.actions():
-                w = t.widgetForAction(act)
-                if w is not None and not w.isVisible(): hid.append(t)
+        obj, name = SRC[setter]; lab = getattr(tb, "_lbl_%s_label" % setter[4:])
+        saved = vars(obj).get(name)
+        setattr(obj, name, lambda *a, **k: text)
+        try:
+            tb.tabs.setCurrentIndex(tab); getattr(tb, setter)(text); pump(1.2)
+            if lab.text() != text: held.append(setter)
+            hid = []
+            for t in tb.findChildren(Qt.QToolBar):
+                if not t.isVisible(): continue
+                for act in t.actions():
+                    w = t.widgetForAction(act)
+                    if w is not None and not w.isVisible(): hid.append(t)
+        finally:
+            if saved is None: delattr(obj, name)
+            else: setattr(obj, name, saved)
         return hid
     import chan16_v5_operator_xcorr as xmod
     bad = []
@@ -192,7 +207,8 @@ def main():
     for setter in ("set_pl_a", "set_pl_b"):
         if label_hidden(setter, pmod.cap("M" * 400), 0): bad.append(setter)
     if label_hidden("set_xs", xmod.cap("M" * 400), 2): bad.append("set_xs")
-    check(not bad, "every status label visible with its worst-case (capped, all-M) text at 1366 px (hidden: %s)" % bad)
+    check(not bad and not held, "every status label visible with its worst-case (capped, all-M) text at 1366 px "
+          "(hidden: %s, text replaced before the check: %s)" % (bad, held))
     for setter in ("set_st", "set_rs", "set_sw", "set_al", "set_ev", "set_pl_a", "set_pl_b", "set_xs"): getattr(tb, setter)("")
     tb.tabs.setCurrentIndex(0); pump(0.8)
     hs = tb.top_scroll.horizontalScrollBar()
@@ -276,8 +292,9 @@ def main():
     check(fa is not None and fa >= 0.9 and "NO DATA" in lb, "chain B stopped: chain A still at %.0f%%, B says: %s" % (100 * (fa or 0), lb))
     with host.lock: host.state["b_on"] = True
     # negative control LAST (an overflowed toolbar label stays hidden): an over-long label must be reported hidden
-    neg = label_hidden("set_pl_a", "M" * 200, 0)
-    check(bool(neg), "negative control: an over-long chain label IS reported hidden by the visibility check")
+    del held[:]; neg = label_hidden("set_pl_a", "M" * 200, 0)
+    check(bool(neg) and not held, "negative control: an over-long chain label IS reported hidden by the visibility check"
+          " (text replaced before the check: %s)" % held)
     for fn in ("status", "restart", "switch", "alerts", "last_msg"):
         t = getattr(L, fn)()
         check(epy.fits(t) if hasattr(epy, "fits") else (len(t) <= epy.MAXLEN + 3 and sum(epy._px(c) for c in t) <= epy.MAXPX + 20),
