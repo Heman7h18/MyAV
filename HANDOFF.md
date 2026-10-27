@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-27 (NEW PC: rfnoc3 env recreated, v5 host rebuilt + $HOME path fixes), by Claude Code. Licence: HemP says it will be extended.
+Last updated: 2026-10-27 (NEW PC: envs, $HOME fixes, network fixed, --addr, first v5 run over 10G), by Claude Code. Licence: HemP says it will be extended.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -48,8 +48,18 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
   forced during each check and the test FAILS if the text was replaced. 5/5 runs 32/32; mutant with forcing off -> both checks
   FAIL naming all 8 labels. Note: step 5's grcc rewrites `chan16_v5_operator.py` with connect() lines in a new ORDER (same
   lines) -- restore it with `git checkout` after each run.
-- **NEXT (HemP):** USRP on `enp3s0` (`nmcli ... ipv4.addresses 192.168.10.1/24`), ping 192.168.10.2, `ethtool enp3s0` = 1000 Mb/s,
-  `uhd_find_devices` from rfnoc3, then the coherence test (manual section 09).
+- **Network (fixed with HemP running the sudo/nmcli steps):** `enp4s0` Realtek 2.5G = internet (MTU 1500; router end offers 10/100 only ->
+  100 Mb/s); `enp3s0` Aquantia 10G = USRP, profile `usrp` = 192.168.10.1/24 + 192.168.40.1/24, MTU 9000, never-default, autoconnect.
+  Names swapped when the 10G card was fitted (10-26): stale profiles (Profile 3..6, iii, Wired connection 1, direct-link) now autoconnect
+  no; `usrp-x310` (bound to the internet port, MTU 9000 .link) and a broken yaml (`198.168.40.1/0`) moved to `~/netplan_*.yaml.bak`.
+  sysctl rmem/wmem 32 MB (`/etc/sysctl.d/99-uhd-x310.conf`; UHD wants 24.9 MB on 10G).
+- **`rfnoc3` needs the theseus block XML:** `uhd-theseus/rfnoc-blocks/pfb_channelizer_m2.xml` (md5 06e2a281) copied to
+  `rfnoc3/share/uhd/rfnoc/blocks/` -- without it UHD names the channelizers Block_0..3 and the host stops.
+- **`rx_channelize_v5 --addr`** (default 192.168.10.2 = port 0; 10G port 1 = 192.168.40.2): offline gate `results/20261027_162628`
+  ALL EXPECTATIONS MET (82/0, 4 bad addresses refused). **First 10G hardware run 2026-10-27 16:41** (`v5/runs/rx_v5_20261027_164150_89337.log`):
+  `--ant 0,2 --addr 192.168.40.2`, fp_uart OK, coherent start 1 try, slack 4.63 ms, fc_offset_frames 0.0, both chains ~400k rec/s,
+  ovf 0 in 413 s, 0 buffer warnings, GUI thr/gain commands all OK.
+- **NEXT (HemP):** the coherence test (manual section 09) with gain 30 / thr 9 and a MODULATED signal (walkie, or the HackRF).
 
 ## STATUS 2026-10-15: **v5 IS ON THE DEVICE (HemP flashed it and ran `rx_channelize_v5` + the operator GUI). Coherence on hardware NOT yet proven: the 10-14 GUI could not show it (see below). Manual: `v5/docs/v5_manual.html`.**
 

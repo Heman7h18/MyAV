@@ -73,8 +73,12 @@ done <<'EOF'
 --x-port 5555
 --x-port 99999
 --lag-ms 1000 --max-gap-s 0.5
+--addr 192.168.40
+--addr 192.168.40.256
+--addr usrp.local
+--addr
 EOF
-for args in "" "--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12" "--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364" "--ant 0 --x-port 5555"; do
+for args in "" "--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12" "--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364" "--ant 0 --x-port 5555" "--ant 0,2 --addr 192.168.40.2"; do
     timeout 5 $H/rx_channelize_v5 --check-args $args > $OUT/s3_ok.log 2>&1; rc=$?
     if [ $rc = 0 ] && grep -q "no device opened" $OUT/s3_ok.log; then say "  PASS  valid options accepted, no device opened: '$args'"
     else say "  FAIL  valid '$args' -> exit $rc"; bad=1; fi

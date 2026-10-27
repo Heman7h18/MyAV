@@ -28,6 +28,7 @@
 //
 // Build + offline tests (rfnoc3 / UHD 3.15, no USRP opened):  bash v5/host/run_v5_host_tests.sh
 // --check-args: parse the options and bind every port, then exit 0 WITHOUT opening the device (tests).
+// --addr: the X310's IPv4 address (default 192.168.10.2 = SFP+ port 0, 1 GbE; port 1, 10 GbE = 192.168.40.2).
 // Not verified yet: two chains on the SAME radio (ports 0 and 1, the 4-chain 2945 setup) -- UHD's own
 // overrun recovery and the per-port control paths must be checked against the 3.15 source first.
 #include <uhd/device3.hpp>
@@ -38,6 +39,7 @@
 #include <uhd/stream.hpp>
 #include <uhd/types/sensors.hpp>
 #include <zmq.h>
+#include <arpa/inet.h>
 #include "../../v4_reconstruct.hpp"
 #include "v5_cmd.hpp"
 #include "coherent.hpp"
@@ -84,6 +86,7 @@ struct Opt {
     double lag_ms = 100, max_gap_s = 2.0, drain_ms = 200;   // drain ends early after 2 empty 5 ms waits
     double margin_ms = 5, lo_min_ms = 7, sw_settle_ms = 1;
     int auto_max = 10;                         // automatic restarts allowed per minute before giving up
+    std::string addr = "192.168.10.2";         // X310 SFP+ port 0 (1 GbE); port 1 (10 GbE) is 192.168.40.2
     std::string devargs, sargs;
     bool check_args = false;
 };
@@ -675,6 +678,7 @@ static int parse_opts(int argc, char** argv, Opt& o)
             else if (a == "--sw-port") o.sw_port = inum();
             else if (a == "--x-port") o.x_port = inum();
             else if (a == "--log") o.log = nx();
+            else if (a == "--addr") o.addr = nx();
             else if (a == "--devargs") o.devargs = nx();
             else if (a == "--sargs") o.sargs = nx();
             else if (a == "--check-args") o.check_args = true;
@@ -703,7 +707,8 @@ static int parse_opts(int argc, char** argv, Opt& o)
     if (o.sw_settle_ms < 0 || o.sw_settle_ms > 100) return bad("--sw-settle-ms must be 0..100");
     if (o.auto_max < 0 || o.auto_max > 600) return bad("--auto-max must be 0..600");
     if (o.secs < 0) return bad("--secs must be >= 0 (0 = until Ctrl-C)");
-    // the clock rate, the address and the stream's block are fixed: the tick, UART and graph depend on them
+    { in_addr ia; if (::inet_pton(AF_INET, o.addr.c_str(), &ia) != 1) return bad("--addr must be an IPv4 address like 192.168.40.2"); }
+    // the clock rate and the stream's block are fixed (the tick, UART and graph depend on them); the address comes from --addr
     for (const char* k : { "master_clock_rate", "addr", "type", "serial", "resource" })
         if (("," + o.devargs).find(std::string(",") + k + "=") != std::string::npos) return bad(std::string("--devargs may not set ") + k);
     for (const char* k : { "block_id", "block_port" })
@@ -761,7 +766,8 @@ static int run_main(int argc, char** argv)
     }
 
     say("\n=== rx_channelize_v5: %zu chain(s), coherent start, antenna switch on DB-15 pin 3 ===\n", N);
-    std::string addr = "type=x300,addr=192.168.10.2"; if (!o.devargs.empty()) addr += "," + o.devargs;
+    std::string addr = "type=x300,addr=" + o.addr; if (!o.devargs.empty()) addr += "," + o.devargs;
+    say("  device: %s\n", addr.c_str());
     auto dev = uhd::device3::make(uhd::device_addr_t(addr));
     auto tree = dev->get_tree();
     for (size_t k = 0; k < N; ++k) {
