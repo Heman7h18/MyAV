@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-15 (HemP flashed v5 and ran host + GUI: GUI bugs found and fixed, A-B pair stream + lag scan added, v5 manual written), by Claude Code. Licence: HemP says it will be extended.
+Last updated: 2026-10-27 (NEW PC: rfnoc3 env recreated, v5 host rebuilt + $HOME path fixes), by Claude Code. Licence: HemP says it will be extended.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -29,6 +29,19 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-10-27 -- NEW PC (home `/home/avgarde-imsi-2`, Ubuntu 26.04.1, g++ 15.2): host rebuilt, NOT yet run on hardware
+- **Conda:** Miniforge 26.9.4 at `~/miniforge3` (sha256 checked; `conda init` NOT run -> `source ~/miniforge3/etc/profile.d/conda.sh`).
+  **rfnoc3** = `conda create -n rfnoc3 --override-channels -c conda-forge uhd=3.15.0.0 gnuradio=3.8.5.0 zeromq`
+  (UHD 3.15.0, GR 3.8.5.0, Boost 1.78, zmq 4.3.5, py 3.11, libstdc++ GLIBCXX up to 3.4.36). System has UHD 4.11/4.9 + /opt 4.0: none can open v5 (compat 36).
+- **`rx_channelize_v5` rebuilt** (same flags, R=$HOME/miniforge3/envs/rfnoc3; RUNPATH now this env; old laptop binary kept as
+  `v5/host/rx_channelize_v5.bak_oldpc_gcc11`). Fixes (HemP's go): run log -> `$HOME/MyAV/v5/runs/` (was `/home/avgarde/...`: on this
+  PC it ran with NO log); `run_v5_host_tests.sh` BASE/R/S and `run_antsw_tests.sh` R + Vivado shim -> `$HOME`. Test run
+  `v5/host/results/20261027_145857`: build, unit 117/117 (+ASan/UBSan), 33 refusals PASS; steps 4-6 FAIL only because sdr_env was
+  missing (step 5 "committed == regenerated" is a FALSE PASS when the generator cannot run). Lesson: `v5/docs/rfnoc3_env_lesson.html`
+  (https://claude.ai/artifact/V14jv8wGQkWRoVkQsmq7pB). Vivado licence HOSTID is the OLD laptop MAC -> needs reissue for this PC.
+- **NEXT (HemP):** USRP on `enp3s0` (`nmcli ... ipv4.addresses 192.168.10.1/24`), ping 192.168.10.2, `ethtool enp3s0` = 1000 Mb/s,
+  `uhd_find_devices` from rfnoc3, then the coherence test (manual section 09).
 
 ## STATUS 2026-10-15: **v5 IS ON THE DEVICE (HemP flashed it and ran `rx_channelize_v5` + the operator GUI). Coherence on hardware NOT yet proven: the 10-14 GUI could not show it (see below). Manual: `v5/docs/v5_manual.html`.**
 

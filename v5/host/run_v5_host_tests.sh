@@ -11,8 +11,8 @@
 #  5 the committed operator GRC == regenerated, and it compiles (grcc)
 #  6 test_v5_gui.py: the real flowgraph (Qt offscreen) against a fake host
 set -u
-BASE=/home/avgarde/MyAV; H=$BASE/v5/host; G=$BASE/v5/grc
-R=/home/avgarde/miniconda3/envs/rfnoc3; S=/home/avgarde/miniconda3/envs/sdr_env/bin
+BASE=$HOME/MyAV; H=$BASE/v5/host; G=$BASE/v5/grc
+R=$HOME/miniforge3/envs/rfnoc3; S=$HOME/miniforge3/envs/sdr_env/bin
 OUT=$H/results/$(date +%Y%m%d_%H%M%S); mkdir -p $OUT/work; bad=0
 say() { echo "$*" | tee -a $OUT/SUMMARY.txt; }
 expect() { if [ "$2" = "$3" ]; then say "  PASS  $1"; else say "  FAIL  $1 (want $2, got $3)"; bad=1; fi; }

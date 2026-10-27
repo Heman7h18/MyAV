@@ -1,0 +1,336 @@
+<title>rfnoc3 Rebuild Lesson</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Familjen+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (~68ch) with full-width "bench" panels for diagrams and terminal captures. */
+:root{
+  --bg:#f2f4f6; --panel:#ffffff; --ink:#17202a; --muted:#566270; --rule:#d5dbe1;
+  --accent:#0d6b73; --accent-soft:#dcefef; --ok:#22743a; --ok-soft:#e1f1e5;
+  --bad:#a4421a; --bad-soft:#f8e6dc; --term:#121a22; --term-ink:#d7e2ea; --term-dim:#8295a6;
+  --f-display:"Familjen Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10161c; --panel:#18212a; --ink:#e3e9ee; --muted:#9aa8b5; --rule:#2c3946;
+  --accent:#5cc3c9; --accent-soft:#163a3d; --ok:#6fcf8a; --ok-soft:#173225;
+  --bad:#f0956a; --bad-soft:#3a2219; --term:#0a0f14; --term-ink:#d7e2ea; --term-dim:#7d8f9f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10161c; --panel:#18212a; --ink:#e3e9ee; --muted:#9aa8b5; --rule:#2c3946;
+  --accent:#5cc3c9; --accent-soft:#163a3d; --ok:#6fcf8a; --ok-soft:#173225;
+  --bad:#f0956a; --bad-soft:#3a2219; --term:#0a0f14; --term-ink:#d7e2ea; --term-dim:#7d8f9f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 var(--f-body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+main{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.col{max-width:68ch}
+h1,h2,h3{font-family:var(--f-display);line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:2.3rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.55rem;margin-top:34px;padding-top:18px;border-top:1px solid var(--rule)}
+h3{font-size:1.15rem;margin-top:8px}
+p,ul,ol{margin:0}
+ul,ol{padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+.kicker{font:600 .78rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:1.12rem;color:var(--muted)}
+code,kbd{font-family:var(--f-mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--accent)}
+.term{background:var(--term);color:var(--term-ink);font:13.5px/1.55 var(--f-mono);border-radius:8px;padding:14px 16px;overflow-x:auto;white-space:pre;margin:0}
+.term .c{color:var(--term-dim)} .term .g{color:#7fd492} .term .r{color:#ff9d76} .term .y{color:#f2cf6b}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.two>*{min-width:0}
+.tag{display:inline-block;font:600 .72rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px}
+.tag.ok{background:var(--ok-soft);color:var(--ok)} .tag.bad{background:var(--bad-soft);color:var(--bad)}
+.note{border-left:3px solid var(--accent);padding:4px 0 4px 14px;color:var(--ink)}
+.warn{border-left-color:var(--bad)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font:600 .75rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+td code{white-space:nowrap}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+figure svg{width:100%;height:auto;max-width:100%;color:var(--ink)}
+figcaption{font-size:.9rem;color:var(--muted)}
+.svgwrap{overflow-x:auto}
+.svgwrap svg{min-width:640px}
+.flag{display:grid;grid-template-columns:minmax(0,15ch) minmax(0,1fr);gap:6px 16px;font-size:.95rem}
+.flag dt{font-family:var(--f-mono);font-size:.86rem;color:var(--accent);overflow-wrap:anywhere}
+.flag dd{margin:0}
+details{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:10px 14px}
+details+details{margin-top:-12px}
+summary{cursor:pointer;font-weight:700}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+details p{margin-top:8px;color:var(--ink)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem}
+.foot{font-size:.85rem;color:var(--muted)}
+@media (max-width:520px){h1{font-size:1.8rem} .flag{grid-template-columns:1fr} .flag dd{margin-bottom:8px}}
+</style>
+
+<main>
+<header class="col" style="display:flex;flex-direction:column;gap:10px">
+  <div class="kicker">PFB channelizer · v5 host · new PC · 2026-10-27</div>
+  <h1>Bringing <code style="font-size:.8em">rx_channelize_v5</code> back to life on a new PC</h1>
+  <p class="lede">What a conda environment really is, why this project needs UHD 3.15 and nothing else, how one <code>g++</code> line turns source into a running program, and why the old binary died on this machine. Every output on this page was captured on this PC today.</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#why">1 Why 3.15</a><a href="#env">2 What an env is</a><a href="#made">3 What we installed</a>
+    <a href="#build">4 Source to process</a><a href="#died">5 Why the old binary died</a><a href="#cxx">6 The libstdc++ trap</a>
+    <a href="#proof">7 What is proven</a><a href="#left">8 Still pointing at the old PC</a><a href="#sheet">9 Cheat sheet</a><a href="#quiz">10 Test yourself</a>
+  </nav>
+</header>
+
+<section class="panel" aria-label="Result">
+  <div><span class="tag ok">done</span>&nbsp; <strong>rfnoc3 env created and host rebuilt, verified without touching the USRP</strong></div>
+  <div class="tbl"><table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Env folder</td><td><code>~/miniforge3/envs/rfnoc3</code> (1.8 GB)</td></tr>
+    <tr><td>UHD / GNU Radio / Python</td><td>3.15.0 / 3.8.5.0 / 3.11.17</td></tr>
+    <tr><td>New binary</td><td><code>v5/host/rx_channelize_v5</code>, md5 <code>6724b546b029d5023580ced4c74beff9</code> (rebuilt after the $HOME log-path fix; the first rebuild was <code>f3540986…</code>)</td></tr>
+    <tr><td>Old binary kept as</td><td><code>v5/host/rx_channelize_v5.bak_oldpc_gcc11</code> (md5 <code>8b2cd09a…</code>)</td></tr>
+    <tr><td>Build</td><td>exit 0, 6 s, 0 warnings in our code (4 inside UHD/Boost headers)</td></tr>
+    <tr><td>Checks</td><td>all libraries resolve inside rfnoc3 · <code>--check-args</code> exit 0 · 4 bad command lines exit 2 · unit tests 117/117, again under ASan + UBSan 117/117</td></tr>
+    <tr><td>Not yet proven</td><td>talking to the X310 (needs the 192.168.10.x link, next step)</td></tr>
+  </table></div>
+</section>
+
+<h2 id="why">1 · Why it has to be UHD 3.15</h2>
+<div class="col" style="display:flex;flex-direction:column;gap:14px">
+<p>Three things must agree before a single sample moves: the FPGA image in the X310, the UHD library on the PC, and our program. The FPGA image is the fixed point. v5 was built from Ettus's <code>UHD-3.15.LTS</code> FPGA tree, so it carries <strong>X300 FPGA compat number 36</strong> (hex 0x24). When UHD opens the device it reads that number over Ethernet and compares it with the number it was compiled for. UHD 3.15 expects 36. UHD 4.1 expects 38 (that is what the stock factory image reported). A mismatch is refused at open time: UHD throws, nothing streams.</p>
+<p>A second check sits one level lower: every RFNoC block's <code>noc_shell</code> says "protocol 6" in 3.15, and the host compares that too. Same story: only a 3.15 host speaks it.</p>
+</div>
+<figure>
+<div class="svgwrap">
+<svg viewBox="0 0 760 210" role="img" aria-label="The FPGA image carries compat 36; only UHD 3.15 matches it, system UHD 4.11 and 4.9 do not.">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <rect x="20" y="70" width="190" height="72" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="115" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">X310 FPGA, v5 image</text>
+  <text x="115" y="120" text-anchor="middle" font-size="12.5" fill="currentColor">compat 36 · noc_shell 6</text>
+  <rect x="300" y="18" width="200" height="50" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+  <text x="400" y="40" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ok)">UHD 3.15 (rfnoc3 env)</text>
+  <text x="400" y="58" text-anchor="middle" font-size="12" fill="var(--ok)">expects 36 → accepted</text>
+  <rect x="300" y="88" width="200" height="50" rx="8" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="1.5"/>
+  <text x="400" y="110" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--bad)">UHD 4.11 / 4.9 (/usr/lib)</text>
+  <text x="400" y="128" text-anchor="middle" font-size="12" fill="var(--bad)">expects newer → refused</text>
+  <rect x="300" y="158" width="200" height="40" rx="8" fill="var(--bad-soft)" stroke="var(--bad)" stroke-width="1.5"/>
+  <text x="400" y="183" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bad)">UHD 4.0 (/opt/uhd-4.0.0)</text>
+  <line x1="210" y1="96" x2="296" y2="46" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="210" y1="106" x2="296" y2="112" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <line x1="210" y1="116" x2="296" y2="176" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <rect x="580" y="18" width="160" height="50" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="660" y="40" text-anchor="middle" font-size="13.5" font-weight="700" fill="currentColor">rx_channelize_v5</text>
+  <text x="660" y="58" text-anchor="middle" font-size="12" fill="currentColor">uses device3 API</text>
+  <line x1="576" y1="43" x2="504" y2="43" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="540" y="34" text-anchor="middle" font-size="11" fill="currentColor">links</text>
+</svg>
+</div>
+<figcaption>This PC shipped with three UHDs (system 4.11 and 4.9, plus 4.0 in /opt). None of them can open the v5 image. That is the only reason the rfnoc3 env exists.</figcaption>
+</figure>
+<p class="col note">There is also an API reason. Our host uses <code>uhd::device3</code>, <code>rfnoc::graph</code>, <code>radio_ctrl</code> and <code>ddc_block_ctrl</code>. Those are RFNoC 3 classes. UHD 4 replaced them with a different API (<code>rfnoc_graph</code>), so the source would not even compile against 4.11.</p>
+
+<h2 id="env">2 · What a conda environment really is</h2>
+<div class="col" style="display:flex;flex-direction:column;gap:14px">
+<p>No magic. An environment is <strong>a folder</strong> that looks like a miniature <code>/usr</code>: its own <code>bin/</code> (programs), <code>lib/</code> (shared libraries), <code>include/</code> (C/C++ headers), <code>share/</code> (data). Conda downloads already-compiled packages and unpacks them there. Nothing outside the folder changes.</p>
+<p>"Activating" an env only edits a few variables in <em>that one terminal</em>. The important one is <code>PATH</code>: the env's <code>bin/</code> is put first, so when you type a command name the shell finds the env's copy before the system's. Watch it happen on this PC:</p>
+</div>
+<pre class="term"><span class="c">$ which uhd_find_devices</span>
+/usr/bin/uhd_find_devices                                    <span class="c"># system UHD 4.11</span>
+<span class="c">$ source ~/miniforge3/etc/profile.d/conda.sh</span>
+<span class="c">$ conda activate rfnoc3</span>
+<span class="c">$ which uhd_find_devices</span>
+<span class="g">/home/avgarde-imsi-2/miniforge3/envs/rfnoc3/bin/uhd_find_devices</span>   <span class="c"># UHD 3.15</span>
+<span class="c">$ conda deactivate; which uhd_find_devices</span>
+/usr/bin/uhd_find_devices                                    <span class="c"># back to the system</span></pre>
+<div class="col" style="display:flex;flex-direction:column;gap:14px">
+<p>The first line, <code>source …/conda.sh</code>, teaches <em>this terminal</em> the <code>conda</code> command. We did not run <code>conda init</code>, so your <code>~/.bashrc</code> is untouched and a new terminal does not know <code>conda</code> until you source that file. That is deliberate: you choose when conda is in play.</p>
+<p class="note warn"><strong>The two hard rules, and why.</strong> (1) Never activate one env on top of another. (2) Never set <code>LD_LIBRARY_PATH</code>. Both can put two different <code>libuhd</code> builds, or two Boost builds, into one running process. They have the same function names but different memory layouts, so the result is a crash or, worse, quietly wrong data. Section 4 shows exactly where <code>LD_LIBRARY_PATH</code> would cut in.</p>
+</div>
+
+<h2 id="made">3 · What we installed, and why each piece</h2>
+<pre class="term"><span class="c">$ conda create -y -n rfnoc3 --override-channels -c conda-forge \
+      uhd=3.15.0.0 gnuradio=3.8.5.0 zeromq</span></pre>
+<div class="col"><p><code>-n rfnoc3</code> names the folder. <code>--override-channels -c conda-forge</code> means "take packages only from conda-forge", so nothing gets mixed in from another source. <code>=3.15.0.0</code> pins an exact version. The solver then pulled in everything those three need. The pieces that matter to us:</p></div>
+<div class="tbl"><table>
+<tr><th>Package</th><th>Version</th><th>Why we need it</th></tr>
+<tr><td><code>uhd</code></td><td>3.15.0.0</td><td>The driver that speaks compat 36. Gives <code>lib/libuhd.so.3.15.0</code>, the headers in <code>include/uhd/</code>, and tools such as <code>uhd_find_devices</code> and <code>uhd_image_loader</code>.</td></tr>
+<tr><td><code>gnuradio</code></td><td>3.8.5.0</td><td>conda-forge's GR 3.8 is built against <code>uhd &gt;=3.15.0,&lt;3.15.1</code>, so the two belong together. The fp_uart antenna GUI and the GR 3.8 tests run in this env.</td></tr>
+<tr><td><code>zeromq</code></td><td>4.3.5</td><td><code>zmq.h</code> and <code>libzmq.so.5</code>. The host publishes the 16 channels and serves control/antenna ports over ZMQ.</td></tr>
+<tr><td><code>boost-cpp</code></td><td>1.78.0</td><td>UHD 3.15 is written on top of Boost. Comes in automatically.</td></tr>
+<tr><td><code>libstdcxx</code></td><td>16.2.0</td><td>The C++ runtime library. Matters more than it looks: see section 6.</td></tr>
+<tr><td><code>python</code></td><td>3.11.17</td><td>Python for GR 3.8 inside the env (also pyzmq 27.2, numpy 1.26, PyQt5 5.15).</td></tr>
+</table></div>
+<div class="col"><p>Check after install, all from the env's own Python:</p></div>
+<pre class="term">python 3.11.17 | gnuradio 3.8.5.0 | uhd 3.15.0.HEAD-release | pyzmq 27.2.0</pre>
+<p class="col note">The installer itself (Miniforge 26.9.4) went to <code>~/miniforge3</code>. Its sha256 <code>571b4102…46cfcc</code> was checked against the digest GitHub publishes for that release before it ran.</p>
+
+<h2 id="build">4 · From source to a running process: four stages, one command</h2>
+<div class="col"><p>This is the exact build line from <code>run_v5_host_tests.sh</code> line 23. The only change is <code>R</code>, the env folder:</p></div>
+<pre class="term"><span class="c">$ R=$HOME/miniforge3/envs/rfnoc3</span>
+<span class="c">$ cd ~/MyAV/v5/host</span>
+$ g++ -std=c++14 -O2 -Wall -Wextra rx_channelize_v5.cpp -o rx_channelize_v5 \
+      -I$R/include -L$R/lib -luhd -lboost_system -lzmq -lpthread -Wl,-rpath,$R/lib</pre>
+<figure>
+<div class="svgwrap">
+<svg viewBox="0 0 800 250" role="img" aria-label="Four stages: preprocess uses -I, compile, link uses -L and -l and writes rpath, run time the loader reads NEEDED and RUNPATH.">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g font-size="12.5" fill="currentColor">
+  <rect x="10" y="20" width="170" height="92" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="95" y="44" text-anchor="middle" font-weight="700" font-size="14">1 Preprocess</text>
+  <text x="95" y="66" text-anchor="middle">pastes #include files</text>
+  <text x="95" y="86" text-anchor="middle" fill="var(--accent)" font-family="var(--f-mono)">-I$R/include</text>
+  <rect x="210" y="20" width="170" height="92" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="295" y="44" text-anchor="middle" font-weight="700" font-size="14">2 Compile</text>
+  <text x="295" y="66" text-anchor="middle">C++ → machine code</text>
+  <text x="295" y="86" text-anchor="middle" fill="var(--accent)" font-family="var(--f-mono)">-std=c++14 -O2 -Wall</text>
+  <rect x="410" y="20" width="170" height="92" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <text x="495" y="44" text-anchor="middle" font-weight="700" font-size="14">3 Link</text>
+  <text x="495" y="66" text-anchor="middle">find the libraries,</text>
+  <text x="495" y="82" text-anchor="middle">write NEEDED + RUNPATH</text>
+  <text x="495" y="100" text-anchor="middle" fill="var(--accent)" font-family="var(--f-mono)">-L -l -Wl,-rpath</text>
+  <rect x="610" y="20" width="180" height="92" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+  <text x="700" y="44" text-anchor="middle" font-weight="700" font-size="14">4 Run (every time)</text>
+  <text x="700" y="66" text-anchor="middle">ld-linux loads each</text>
+  <text x="700" y="82" text-anchor="middle">NEEDED library, searching</text>
+  <text x="700" y="98" text-anchor="middle">the paths below</text>
+  <line x1="180" y1="66" x2="206" y2="66" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar2)"/>
+  <line x1="380" y1="66" x2="406" y2="66" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar2)"/>
+  <line x1="580" y1="66" x2="606" y2="66" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar2)"/>
+  <text x="10" y="150" font-weight="700" font-size="13">Loader search order for each NEEDED library (glibc, binary has RUNPATH):</text>
+  <rect x="10" y="164" width="180" height="56" rx="6" fill="var(--bad-soft)" stroke="var(--bad)"/>
+  <text x="100" y="187" text-anchor="middle" fill="var(--bad)" font-weight="700">① LD_LIBRARY_PATH</text>
+  <text x="100" y="207" text-anchor="middle" fill="var(--bad)">we never set it</text>
+  <rect x="210" y="164" width="180" height="56" rx="6" fill="var(--ok-soft)" stroke="var(--ok)"/>
+  <text x="300" y="187" text-anchor="middle" fill="var(--ok)" font-weight="700">② RUNPATH in binary</text>
+  <text x="300" y="207" text-anchor="middle" fill="var(--ok)">…/envs/rfnoc3/lib</text>
+  <rect x="410" y="164" width="180" height="56" rx="6" fill="none" stroke="currentColor"/>
+  <text x="500" y="187" text-anchor="middle" font-weight="700">③ /etc/ld.so.cache</text>
+  <text x="500" y="207" text-anchor="middle">system: has uhd 4.11, 4.9</text>
+  <rect x="610" y="164" width="180" height="56" rx="6" fill="none" stroke="currentColor"/>
+  <text x="700" y="187" text-anchor="middle" font-weight="700">④ /lib, /usr/lib</text>
+  <text x="700" y="207" text-anchor="middle">defaults</text>
+  <line x1="190" y1="192" x2="206" y2="192" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar2)"/>
+  <line x1="390" y1="192" x2="406" y2="192" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar2)"/>
+  <line x1="590" y1="192" x2="606" y2="192" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar2)"/>
+  </g>
+</svg>
+</div>
+<figcaption>Stages 1 to 3 happen once, when you build. Stage 4 happens every time you start the program. The first place that has the file wins. That is why <code>LD_LIBRARY_PATH</code> is dangerous: it is checked before our RUNPATH.</figcaption>
+</figure>
+<h3>Every flag, in plain words</h3>
+<dl class="flag">
+  <dt>-std=c++14</dt><dd>Use the 2014 C++ language rules. UHD 3.15's headers were written for that era (section 7 shows what happens with newer rules).</dd>
+  <dt>-O2</dt><dd>Optimise: the compiler makes the machine code faster. Same level the old laptop used.</dd>
+  <dt>-Wall -Wextra</dt><dd>Turn on most warnings. Our rule: zero warnings in our own files.</dd>
+  <dt>-o rx_channelize_v5</dt><dd>Name of the output file.</dd>
+  <dt>-I$R/include</dt><dd>Preprocessor: when the source says <code>#include &lt;uhd/device3.hpp&gt;</code> or <code>&lt;zmq.h&gt;</code>, look in the env's <code>include/</code> first. Without it, g++ would find nothing (or the wrong UHD).</dd>
+  <dt>-L$R/lib</dt><dd>Linker: look for libraries in the env's <code>lib/</code>.</dd>
+  <dt>-luhd</dt><dd>Link against <code>libuhd.so</code>. In <code>$R/lib</code> that is a link to <code>libuhd.so.3.15.0</code>, whose internal name (its "soname") gets written into our binary as <strong>NEEDED</strong>.</dd>
+  <dt>-lzmq -lpthread</dt><dd>Same for ZeroMQ (<code>libzmq.so.5</code>) and threads (built into glibc today).</dd>
+  <dt>-lboost_system</dt><dd>Asked for, but it does not appear in NEEDED. In Boost 1.78, boost::system is header-only, and Ubuntu's g++ links with <code>--as-needed</code> (seen in <code>g++ -dumpspecs</code>), which drops a library nobody calls. Harmless. The old binary had the same six NEEDED entries.</dd>
+  <dt>-Wl,-rpath,$R/lib</dt><dd><code>-Wl,</code> passes the rest to the linker. It writes <strong>RUNPATH</strong> = <code>$R/lib</code> into the binary: "at run time, look here". This one flag is why you do not need to activate the env to run the host. The binary carries its own pointer to the env.</dd>
+</dl>
+
+<h2 id="died">5 · Why the old binary died on this PC</h2>
+<div class="col"><p><code>readelf -d</code> prints the "dynamic section", the shopping list a binary hands to the loader. Old and new, side by side:</p></div>
+<div class="two">
+  <div class="panel"><div><span class="tag bad">old · built on laptop 10-23</span></div>
+<pre class="term">(NEEDED)  libuhd.so.3.15.0
+(NEEDED)  libzmq.so.5
+(NEEDED)  libstdc++.so.6
+(RUNPATH) <span class="r">/home/avgarde/miniconda3/envs/rfnoc3/lib</span>
+
+$ ldd rx_channelize_v5
+libuhd.so.3.15.0 => <span class="r">not found</span>
+libzmq.so.5      => /usr/lib/…/libzmq.so.5
+GCC: (Ubuntu 11.4.0-1ubuntu1~22.04.3)</pre>
+  </div>
+  <div class="panel"><div><span class="tag ok">new · built here today</span></div>
+<pre class="term">(NEEDED)  libuhd.so.3.15.0
+(NEEDED)  libzmq.so.5
+(NEEDED)  libstdc++.so.6
+(RUNPATH) <span class="g">/home/avgarde-imsi-2/miniforge3/envs/rfnoc3/lib</span>
+
+$ ldd rx_channelize_v5
+libuhd.so.3.15.0 => <span class="g">…/envs/rfnoc3/lib/libuhd.so.3.15.0</span>
+libzmq.so.5      => <span class="g">…/envs/rfnoc3/lib/libzmq.so.5</span>
+GCC: (Ubuntu 15.2.0-16ubuntu1)</pre>
+  </div>
+</div>
+<div class="col" style="display:flex;flex-direction:column;gap:14px">
+<p>Walk the loader through the old binary. It needs <code>libuhd.so.3.15.0</code>. ① <code>LD_LIBRARY_PATH</code> is empty. ② RUNPATH says <code>/home/avgarde/miniconda3/…</code>, but that user and that folder do not exist on this PC. ③ The system cache has <code>libuhd.so.4.11.0</code> and <code>libuhd.so.4.9.0</code>, and the name must match exactly, so 4.11 does not count. ④ Nothing. Result: <em>not found</em>, and the program cannot start at all.</p>
+<p>Notice the old binary <em>did</em> find <code>libzmq.so.5</code>, in the system folder. The loader takes any file with the right name. That is fine for zmq, which keeps its interface stable, but it is exactly how a wrong library sneaks in. In the new binary, every library comes from rfnoc3.</p>
+<p>One more layer: <code>libuhd</code> itself needs four Boost libraries. Who finds those? libuhd carries its own search path, <code>RPATH $ORIGIN/.</code>, meaning "the folder I am in". That is why ldd prints <code>…/rfnoc3/lib/./libboost_chrono.so.1.78.0</code>, with the little <code>./</code>.</p>
+</div>
+
+<h2 id="cxx">6 · The libstdc++ trap we just missed</h2>
+<div class="col" style="display:flex;flex-direction:column;gap:14px">
+<p>The compiler we used is the <strong>system</strong> g++ 15.2, not one from conda. Code compiled by a newer g++ asks for newer pieces of the C++ runtime, which are labelled with version tags. Our binary's highest tag:</p>
+</div>
+<pre class="term">needs                 : GLIBCXX_3.4.32
+rfnoc3 libstdc++.so.6 : GLIBCXX_3.4.36   <span class="g">(gcc 16.2, picked first via RUNPATH)</span>
+system libstdc++.so.6 : GLIBCXX_3.4.35</pre>
+<div class="col" style="display:flex;flex-direction:column;gap:14px">
+<p>Because RUNPATH points into rfnoc3, the loader takes <strong>rfnoc3's</strong> <code>libstdc++.so.6</code>, not the system one. It provides tags up to 3.4.36, and 3.4.32 is inside that range, so it works. If conda had shipped an <em>older</em> runtime (say up to 3.4.29), the program would refuse to start with <code>version `GLIBCXX_3.4.32' not found</code>. That is a classic failure when mixing a new system compiler with an old env. Remember the check: compare the binary's highest <code>GLIBCXX_</code> with what the env's <code>libstdc++.so.6</code> offers.</p>
+</div>
+
+<h2 id="proof">7 · What is proven now, and what is not</h2>
+<div class="tbl"><table>
+<tr><th>Check</th><th>Result</th><th>What it proves</th><th>What it does not</th></tr>
+<tr><td>Build, <code>-Wall -Wextra</code></td><td><span class="tag ok">exit 0</span> 6 s</td><td>Source compiles against UHD 3.15 headers with the new compiler; 0 warnings in our files</td><td>Anything about behaviour</td></tr>
+<tr><td><code>ldd</code></td><td><span class="tag ok">all in rfnoc3</span></td><td>Every library resolves; none from system UHD 4.x</td><td>That the library talks to the X310</td></tr>
+<tr><td><code>--check-args --ant 0,2</code></td><td><span class="tag ok">exit 0</span></td><td>Option parser works and every ZMQ port can be bound; the program says "no device opened"</td><td>Network, device</td></tr>
+<tr><td>4 bad command lines</td><td><span class="tag ok">exit 2 each</span></td><td><code>--ant 0,0</code>, <code>--ant 5</code>, <code>--gain -3</code>, <code>--bogus</code> refused before any device open, with clear messages</td><td>The full 33-case CLI list from the test script (not run yet)</td></tr>
+<tr><td><code>test_v5_host</code></td><td><span class="tag ok">117 / 117</span></td><td>Parser, coherent restart against a fake device, antenna-switch register trace</td><td>Real hardware timing</td></tr>
+<tr><td>Same, ASan + UBSan</td><td><span class="tag ok">117 / 117</span></td><td>No memory errors or undefined behaviour in those paths</td><td>—</td></tr>
+</table></div>
+<div class="col" style="display:flex;flex-direction:column;gap:14px">
+<p><strong>The 4 warnings, read exactly.</strong> Three are <code>uhd/property_tree.hpp:76</code> and <code>property_tree.ipp:26,33</code>: "template-id not allowed for constructor/destructor in C++20". UHD 3.15 writes a destructor as <code>~property_tree&lt;T&gt;()</code>, which C++20 forbids. g++ 15 warns even in C++14 mode, because the code would break under newer rules. One is <code>boost/container_hash/hash.hpp:132</code>: <code>std::unary_function</code> is deprecated. Neither is in our code, and neither changes the machine code under <code>-std=c++14</code>. The old g++ 11 simply did not have these warnings.</p>
+</div>
+
+<h2 id="left">8 · Things that still point at the old PC</h2>
+<div class="col"><p>Found by searching for <code>/home/avgarde/</code>. On your go (2026-10-27) the first three rows were fixed with <code>$HOME</code> paths and the binary was rebuilt. Test script run <code>v5/host/results/20261027_145857</code>: build, unit tests 117/117 (normal and ASan + UBSan), 4 valid option sets and all 33 refusals PASS. The 4 FAILs are the steps that need <code>sdr_env</code>, which does not exist on this PC yet (exit 127, file not found).</p></div>
+<div class="tbl"><table>
+<tr><th>Where</th><th>What it does now</th><th>Proposed fix</th></tr>
+<tr><td><code>rx_channelize_v5.cpp:752-753</code></td><td>Run log goes to <code>/home/avgarde/MyAV/v5/runs/</code>. Here <code>mkdir</code> fails and the program prints <code>run log: … (could NOT be opened: terminal only)</code>, then keeps running <em>without</em> a log. You lose the R/C/E lines the coherence test needs.</td><td><span class="tag ok">fixed</span> Now <code>$HOME/MyAV/v5/runs/rx_v5_&lt;stamp&gt;_&lt;pid&gt;.log</code> (falls back to <code>./MyAV/v5/runs</code> if HOME is unset). Checked in isolation: the path resolves to <code>/home/avgarde-imsi-2/MyAV/v5/runs/…</code>, and that folder exists.</td></tr>
+<tr><td><code>run_v5_host_tests.sh:14-15</code></td><td><code>BASE</code>, <code>R</code> (rfnoc3) and <code>S</code> (sdr_env) hardcoded to <code>/home/avgarde/miniconda3/…</code>: the full test suite cannot run here.</td><td><span class="tag ok">fixed</span> <code>BASE=$HOME/MyAV</code>, <code>R=$HOME/miniforge3/envs/rfnoc3</code>, <code>S=$HOME/miniforge3/envs/sdr_env/bin</code>. Steps 4–6 need <code>sdr_env</code> created there. Watch out: step 5's "committed .grc == regenerated" reports PASS even when the generator could not run, because nothing was regenerated.</td></tr>
+<tr><td><code>fp_uart/host/run_antsw_tests.sh:17, 84</code></td><td>Same <code>R=</code> problem, plus the Vivado shim path.</td><td><span class="tag ok">fixed</span> <code>R=$HOME/miniforge3/envs/rfnoc3</code>, <code>source $HOME/xilinx_shim/…</code> (the shim exists on this PC). Not run yet.</td></tr>
+<tr><td>3 Python files in <code>v5/grc/</code>, 1 in <code>fp_uart/grc/</code></td><td>Paths only in comments or usage text.</td><td>Cosmetic; update with the others.</td></tr>
+<tr><td><code>fp_uart/host/antsw_host</code></td><td>Old binary, same RUNPATH problem. Not needed for v5: <code>rx_channelize_v5</code> serves antenna port :5570 itself.</td><td>Rebuild only if you want the standalone antenna host again.</td></tr>
+</table></div>
+
+<h2 id="sheet">9 · Cheat sheet</h2>
+<pre class="term"><span class="c"># run the host (no activation needed: the binary carries RUNPATH)</span>
+cd ~/MyAV && ./v5/host/rx_channelize_v5 --ant 0,2      <span class="c"># run log goes to ~/MyAV/v5/runs/ automatically</span>
+
+<span class="c"># dry run: parse options, bind ports, never open the USRP</span>
+./v5/host/rx_channelize_v5 --check-args --ant 0,2
+
+<span class="c"># use UHD 3.15 tools (uhd_find_devices, uhd_usrp_probe, ...) in THIS terminal</span>
+source ~/miniforge3/etc/profile.d/conda.sh && conda activate rfnoc3
+conda deactivate                          <span class="c"># before switching to anything else</span>
+
+<span class="c"># "which library will it load?"</span>
+readelf -d v5/host/rx_channelize_v5 | grep -E "NEEDED|RUNPATH"
+ldd v5/host/rx_channelize_v5 | grep -E "uhd|zmq|not found"
+
+<span class="c"># rebuild after a source change</span>
+R=$HOME/miniforge3/envs/rfnoc3; cd ~/MyAV/v5/host
+g++ -std=c++14 -O2 -Wall -Wextra rx_channelize_v5.cpp -o rx_channelize_v5 \
+    -I$R/include -L$R/lib -luhd -lboost_system -lzmq -lpthread -Wl,-rpath,$R/lib
+
+<span class="c"># operator GUI: system GNU Radio 3.10.12, NO conda env active</span>
+cd ~/MyAV && python3 v5/grc/chan16_v5_operator_indiv.py</pre>
+<p class="col note warn">The GUI is a separate process that only talks ZMQ to the host, so it does not need UHD at all. That is why it runs on the system's GNU Radio 3.10 with no env. Run it in a terminal where rfnoc3 is <em>not</em> active, otherwise <code>python3</code> is the env's Python with GR 3.8.</p>
+
+<h2 id="quiz">10 · Test yourself</h2>
+<div class="col"><p>Answer each in your head first, then open it.</p></div>
+<details><summary>1. Why can't we just use the UHD 4.11 that this PC already has?</summary><p>The v5 FPGA image reports compat 36 (built from the UHD-3.15.LTS tree). Only UHD 3.15 accepts 36. UHD 4.x refuses on open. On top of that, our code uses the RFNoC 3 API (<code>device3</code>, <code>rfnoc::graph</code>), which UHD 4 does not have.</p></details>
+<details><summary>2. You open a brand-new terminal and type <code>conda activate rfnoc3</code>. It says "command not found". Broken?</summary><p>No. We did not run <code>conda init</code>, so <code>~/.bashrc</code> does not load conda. Run <code>source ~/miniforge3/etc/profile.d/conda.sh</code> first.</p></details>
+<details><summary>3. Do you need to activate rfnoc3 to run <code>rx_channelize_v5</code>?</summary><p>No. <code>-Wl,-rpath</code> wrote RUNPATH <code>…/envs/rfnoc3/lib</code> into the binary, so the loader finds libuhd 3.15 on its own. You only activate the env to use its command-line tools or its Python.</p></details>
+<details><summary>4. What exactly does "libuhd.so.3.15.0 => not found" mean?</summary><p>The binary's NEEDED list asks for that exact filename, and none of the four search places had it: <code>LD_LIBRARY_PATH</code> empty, RUNPATH pointing to a folder that does not exist, system cache with only 4.11/4.9, defaults empty.</p></details>
+<details><summary>5. Someone suggests <code>export LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu</code> "to fix a missing library". What could go wrong?</summary><p><code>LD_LIBRARY_PATH</code> is searched before RUNPATH. The system's <code>libstdc++</code>, <code>libzmq</code> or Boost could then load instead of rfnoc3's. libuhd 3.15 was built against rfnoc3's Boost 1.78, and a different Boost in the same process means a crash or silent corruption.</p></details>
+<details><summary>6. We asked for <code>-lboost_system</code>. Why isn't it in NEEDED?</summary><p>boost::system is header-only in Boost 1.78, so nothing calls into the .so. Ubuntu's g++ links with <code>--as-needed</code>, which drops libraries that are never used. The old binary was the same.</p></details>
+<details><summary>7. We compiled with the system g++ 15.2. What check tells you the program will still start?</summary><p>Compare the binary's highest <code>GLIBCXX_</code> tag (3.4.32, from <code>objdump -T</code>) with the <code>libstdc++.so.6</code> the loader will actually pick (rfnoc3's, via RUNPATH, up to 3.4.36). If the binary needs more than the library offers, it fails with "GLIBCXX_… not found".</p></details>
+<details><summary>8. <code>--check-args</code> passed. Does that prove the host can stream from the X310?</summary><p>No. It proves the options parse and the ZMQ ports bind. It stops before <code>uhd::device3::make</code>. Talking to the device needs the 192.168.10.x link (next step) and a real run.</p></details>
+
+<p class="foot">Source of every number: commands run on this PC on 2026-10-27 (build log, readelf, ldd, objdump, test logs in the session scratchpad). FPGA compat 36 / 38 from HANDOFF.md hardware records. Nothing was flashed, and the USRP was not opened.</p>
+</main>

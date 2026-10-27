@@ -80,7 +80,7 @@ struct Opt {
     std::vector<int> rx{0, 2};
     double freq = 446.10625e6, rate = 200e3, gain = 30.0, secs = 0, thr_db = 9.0;
     int fcap = 22, win_half = 818, zbase = 5555, meta_port = 5561, ctl_port = 5560, sw_port = 5570, x_port = 5559;
-    std::string log;                           // "" = /home/avgarde/MyAV/v5/runs/rx_v5_<date_time>.log
+    std::string log;                           // "" = $HOME/MyAV/v5/runs/rx_v5_<date_time>.log
     double lag_ms = 100, max_gap_s = 2.0, drain_ms = 200;   // drain ends early after 2 empty 5 ms waits
     double margin_ms = 5, lo_min_ms = 7, sw_settle_ms = 1;
     int auto_max = 10;                         // automatic restarts allowed per minute before giving up
@@ -749,8 +749,10 @@ static int run_main(int argc, char** argv)
         std::string lp = o.log;
         if (lp.empty()) {
             char ts[32]; const std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y%m%d_%H%M%S", std::localtime(&t));
-            lp = std::string("/home/avgarde/MyAV/v5/runs/rx_v5_") + ts + "_" + std::to_string(::getpid()) + ".log";
-            ::mkdir("/home/avgarde/MyAV/v5/runs", 0775);   // exists already: harmless
+            const char* hm = std::getenv("HOME");
+            const std::string rd = std::string(hm && *hm ? hm : ".") + "/MyAV/v5/runs";
+            lp = rd + "/rx_v5_" + ts + "_" + std::to_string(::getpid()) + ".log";
+            ::mkdir(rd.c_str(), 0775);                 // exists already: harmless
         }
         g_log = std::fopen(lp.c_str(), "a");          // never truncate an existing file
         say("  run log: %s%s\n", lp.c_str(), g_log ? "" : "  (could NOT be opened: terminal only)");

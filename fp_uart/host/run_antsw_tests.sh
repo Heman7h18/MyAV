@@ -14,7 +14,7 @@
 set -u
 cd "$(dirname "$0")/../.."
 ROOT=$PWD; F=$ROOT/fp_uart; H=$F/host; G=$F/grc
-R=/home/avgarde/miniconda3/envs/rfnoc3; P=$R/bin/python
+R=$HOME/miniforge3/envs/rfnoc3; P=$R/bin/python
 E=$ROOT/fpga-uhd-3.15/usrp3/lib
 XC=$ROOT/fpga-uhd-3.15/usrp3/top/x300/x300_core.v
 OUT=$H/results/$(date +%Y%m%d_%H%M%S); W=$OUT/work; mkdir -p $W
@@ -81,7 +81,7 @@ say "   harness self-check (must FAIL): a python test that crashes is not a PASS
 $P -c "raise SystemExit(3)" > $W/neg_harness.log 2>&1; rc=$?; [ $rc -ne 0 ]; expect "crashing test mode reports exit $rc" 0 $?
 
 say "== E  xsim: host traces through fp_uart_x300 + stock db_control + pins + LV8153 model"
-source /home/avgarde/xilinx_shim/Vivado/2018.3/settings64.sh > /dev/null
+source $HOME/xilinx_shim/Vivado/2018.3/settings64.sh > /dev/null
 cd $W
 xvlog -work xil_defaultlib $F/rtl/fp_uart_tx.v $F/rtl/fp_uart_x300.v $F/tb/fp_uart_x300_mut.v $F/tb/lv8153_model.v \
       $F/tb/tb_fp_uart_x300.v $E/control/setting_reg.v $E/control/gpio_atr.v $E/control/gpio_atr_io.v \

@@ -1,0 +1,48 @@
+v5 host + GUI offline tests 2026-10-27 14:58:57
+  PASS  build rx_channelize_v5
+  PASS  no warnings outside the UHD headers
+  PASS  unit tests (-Werror): test_v5_host: 117 checks, 0 failed -> PASS
+  PASS  unit tests under ASan + UBSan: test_v5_host: 117 checks, 0 failed -> PASS
+  PASS  refused before device open (exit 2, 8 ms): --ant 1,1
+  PASS  refused before device open (exit 2, 25 ms): --ant 5
+  PASS  refused before device open (exit 2, 32 ms): --ant 0,2,1,3,0
+  PASS  refused before device open (exit 2, 32 ms): --ant
+  PASS  refused before device open (exit 2, 32 ms): --ant 0,x
+  PASS  refused before device open (exit 2, 32 ms): --rate 50e3
+  PASS  refused before device open (exit 2, 32 ms): --rate 5e6 --ant 0,1,2
+  PASS  refused before device open (exit 2, 33 ms): --freq 1e3
+  PASS  refused before device open (exit 2, 32 ms): --freq 7e9
+  PASS  refused before device open (exit 2, 32 ms): --gain 40
+  PASS  refused before device open (exit 2, 33 ms): --thresh-db 3
+  PASS  refused before device open (exit 2, 36 ms): --fcap 0
+  PASS  refused before device open (exit 2, 33 ms): --fcap 23
+  PASS  refused before device open (exit 2, 33 ms): --win-half 5000
+  PASS  refused before device open (exit 2, 33 ms): --lag-ms 5
+  PASS  refused before device open (exit 2, 33 ms): --drain-ms 1
+  PASS  refused before device open (exit 2, 33 ms): --margin-ms 0
+  PASS  refused before device open (exit 2, 32 ms): --lo-min-ms 500
+  PASS  refused before device open (exit 2, 32 ms): --secs -1
+  PASS  refused before device open (exit 2, 33 ms): --zmq-base 5560
+  PASS  refused before device open (exit 2, 32 ms): --sw-port 5555
+  PASS  refused before device open (exit 2, 33 ms): --meta-port 5560
+  PASS  refused before device open (exit 2, 32 ms): --zmq-base 80
+  PASS  refused before device open (exit 2, 32 ms): --foo
+  PASS  refused before device open (exit 2, 32 ms): --rate abc
+  PASS  refused before device open (exit 2, 33 ms): --fcap 2.5
+  PASS  refused before device open (exit 2, 32 ms): --fcap 1e12
+  PASS  refused before device open (exit 2, 33 ms): --devargs master_clock_rate=184.32e6
+  PASS  refused before device open (exit 2, 34 ms): --devargs num_recv_frames=256,addr=192.168.10.3
+  PASS  refused before device open (exit 2, 33 ms): --sargs block_id=0/DDC_0
+  PASS  refused before device open (exit 2, 32 ms): --x-port 5555
+  PASS  refused before device open (exit 2, 33 ms): --x-port 99999
+  PASS  refused before device open (exit 2, 32 ms): --lag-ms 1000 --max-gap-s 0.5
+  PASS  valid options accepted, no device opened: ''
+  PASS  valid options accepted, no device opened: '--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12'
+  PASS  valid options accepted, no device opened: '--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364'
+  PASS  valid options accepted, no device opened: '--ant 0 --x-port 5555'
+  FAIL  dummy listener on 7570 not bound: clash test not run
+  FAIL  antenna port 7570 in use -> exit 4 before any device open (want 4, got 0)
+  PASS  committed chan16_v5_operator.grc == regenerated
+  FAIL  grcc compiles chan16_v5_operator.grc (want 0, got 127)
+  FAIL  GUI test: timeout: failed to execute process: No such file or directory (os error 2) (want 0, got 127)
+== RESULT: FAILED
