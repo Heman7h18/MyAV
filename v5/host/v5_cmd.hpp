@@ -4,7 +4,7 @@
 //   ping | status | start | stop | resync
 //   thr  <rx|all> <dB>      detector threshold (SR 137), live, no restart          6..24
 //   gain <rx|all> <dB>      RX gain, live, no restart                              0..31.5
-//   bw   [all] <Hz>         DDC output rate of EVERY chain + coherent restart     100e3..5e6
+//   bw   [all] <Hz>         DDC output rate of EVERY chain + coherent restart     100e3..66.67e6 (sum capped by the link)
 //   freq [<rx>|all] <Hz>    RX LO + coherent restart after LO lock                10e6..6e9
 //   ant  <list>             antenna switch (SN74LV8153): 1..8 list, all, none + coherent restart
 //   xch  <0..15>            channel of the A-B pair stream (frame-aligned samples of chains A and B), live
@@ -33,7 +33,7 @@ struct Cmd {
 };
 
 static const double THR_MIN = 6.0, THR_MAX = 24.0, GAIN_MIN = 0.0, GAIN_MAX = 31.5;
-static const double BW_MIN = 100e3, BW_MAX = 5e6, FREQ_MIN = 10e6, FREQ_MAX = 6e9;
+static const double BW_MIN = 100e3, BW_MAX = 66.67e6, FREQ_MIN = 10e6, FREQ_MAX = 6e9;   // BW_MAX: 200 MHz / 3 (host rounds to it)
 
 inline bool parse_num(const std::string& s, double& v) {
     if (s.empty()) return false;
@@ -86,7 +86,7 @@ inline Cmd parse_cmd(const std::string& line) {
         }
         if (tok.size() != 1) return bad("bw: bw [<rx>|all] <Hz>");
         if (!parse_num(tok[0], c.val)) return bad("bw: value is not a number");
-        if (c.val < BW_MIN || c.val > BW_MAX) return bad("bw: Hz must be 100e3..5e6");
+        if (c.val < BW_MIN || c.val > BW_MAX) return bad("bw: Hz must be 100e3..66.67e6");
         c.t = Cmd::BW; return c;
     }
     if (w == "xch") {

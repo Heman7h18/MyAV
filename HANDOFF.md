@@ -59,6 +59,14 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
   ALL EXPECTATIONS MET (82/0, 4 bad addresses refused). **First 10G hardware run 2026-10-27 16:41** (`v5/runs/rx_v5_20261027_164150_89337.log`):
   `--ant 0,2 --addr 192.168.40.2`, fp_uart OK, coherent start 1 try, slack 4.63 ms, fc_offset_frames 0.0, both chains ~400k rec/s,
   ovf 0 in 413 s, 0 buffer warnings, GUI thr/gain commands all OK.
+- **66.67 MS/s per chain (HemP 2026-10-27, asked 80 MHz):** 80 is impossible on v5 -- DDC = 200 MHz / whole number, channelizer
+  core <= 71.43 MS/s -> host divider >= 3 (`set_rate` computes it from MASTER_CLOCK, throws if UHD ever reports > 71.43);
+  `bw`/`--rate` 100e3..66.67e6; sum over chains capped by `--link 1g|10g|auto` (11.9 / 118.7 MS/s, auto = 10g for 192.168.40.x)
+  -> 1 chain x 66.67 or 2 x 50 on 10G. True 80 MHz (2945 TwinRX) needs 100 MS/s = an FPGA change. Gate `results/20261027_174414`
+  ALL EXPECTATIONS MET (90/0, unit 120). Host/GUI throughput above 5 MS/s NOT yet measured on hardware.
+- **_indiv GUI** (HemP now edits it in SYSTEM GRC 3.10.12 -> run it with /usr/bin/python3, no conda): chain line lists every received
+  channel (`rx0: ch 4,5,9-11 | loudest ch11 -10 dB | GUI 100%`); BW box = kHz below 100000. **HackRF:** `v5/tools/hackrf_tx.py`
+  (system GR + SoapyHackRF), CW: `--offset 0 --dev 0 --off 0 --on 0.5 --vga 0 --amp 0`; cabled via a 1:2 splitter -> never --amp 1.
 - **NEXT (HemP):** the coherence test (manual section 09) with gain 30 / thr 9 and a MODULATED signal (walkie, or the HackRF).
 
 ## STATUS 2026-10-15: **v5 IS ON THE DEVICE (HemP flashed it and ran `rx_channelize_v5` + the operator GUI). Coherence on hardware NOT yet proven: the 10-14 GUI could not show it (see below). Manual: `v5/docs/v5_manual.html`.**

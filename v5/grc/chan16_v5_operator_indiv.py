@@ -94,8 +94,8 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self.bw_khz_a = bw_khz_a = 200
         self.freq_mhz_b = freq_mhz_b = 446.10625
         self.freq_mhz_a = freq_mhz_a = 446.10625
-        self.bw_b = bw_b = bw_khz_b * 1e3 if bw_khz_b < 10000 else bw_khz_b
-        self.bw_a = bw_a = bw_khz_a * 1e3 if bw_khz_a < 10000 else bw_khz_a
+        self.bw_b = bw_b = bw_khz_b * 1e3 if bw_khz_b < 100000 else bw_khz_b
+        self.bw_a = bw_a = bw_khz_a * 1e3 if bw_khz_a < 100000 else bw_khz_a
         self.xs = xs = ''
         self.sw = sw = ''
         self.st = st = 'waiting for the host...'
@@ -1180,45 +1180,45 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self.connect((self.decp_a, 0), (self.flp_a, 0))
         self.connect((self.decp_b, 0), (self.flp_b, 0))
         self.connect((self.deg_ab, 0), (self.phase_view, 0))
-        self.connect((self.deint_a, 8), (self.chsel_a, 8))
-        self.connect((self.deint_a, 10), (self.chsel_a, 10))
-        self.connect((self.deint_a, 15), (self.chsel_a, 15))
-        self.connect((self.deint_a, 4), (self.chsel_a, 4))
-        self.connect((self.deint_a, 3), (self.chsel_a, 3))
+        self.connect((self.deint_a, 9), (self.chsel_a, 9))
         self.connect((self.deint_a, 13), (self.chsel_a, 13))
-        self.connect((self.deint_a, 14), (self.chsel_a, 14))
-        self.connect((self.deint_a, 1), (self.chsel_a, 1))
-        self.connect((self.deint_a, 0), (self.chsel_a, 0))
-        self.connect((self.deint_a, 5), (self.chsel_a, 5))
         self.connect((self.deint_a, 12), (self.chsel_a, 12))
-        self.connect((self.deint_a, 11), (self.chsel_a, 11))
+        self.connect((self.deint_a, 5), (self.chsel_a, 5))
+        self.connect((self.deint_a, 15), (self.chsel_a, 15))
+        self.connect((self.deint_a, 8), (self.chsel_a, 8))
+        self.connect((self.deint_a, 0), (self.chsel_a, 0))
+        self.connect((self.deint_a, 14), (self.chsel_a, 14))
+        self.connect((self.deint_a, 4), (self.chsel_a, 4))
         self.connect((self.deint_a, 2), (self.chsel_a, 2))
+        self.connect((self.deint_a, 11), (self.chsel_a, 11))
+        self.connect((self.deint_a, 3), (self.chsel_a, 3))
         self.connect((self.deint_a, 6), (self.chsel_a, 6))
         self.connect((self.deint_a, 7), (self.chsel_a, 7))
-        self.connect((self.deint_a, 9), (self.chsel_a, 9))
-        self.connect((self.deint_b, 11), (self.chsel_b, 11))
-        self.connect((self.deint_b, 7), (self.chsel_b, 7))
-        self.connect((self.deint_b, 13), (self.chsel_b, 13))
+        self.connect((self.deint_a, 10), (self.chsel_a, 10))
+        self.connect((self.deint_a, 1), (self.chsel_a, 1))
         self.connect((self.deint_b, 2), (self.chsel_b, 2))
-        self.connect((self.deint_b, 15), (self.chsel_b, 15))
-        self.connect((self.deint_b, 8), (self.chsel_b, 8))
+        self.connect((self.deint_b, 11), (self.chsel_b, 11))
         self.connect((self.deint_b, 4), (self.chsel_b, 4))
-        self.connect((self.deint_b, 1), (self.chsel_b, 1))
-        self.connect((self.deint_b, 10), (self.chsel_b, 10))
-        self.connect((self.deint_b, 3), (self.chsel_b, 3))
-        self.connect((self.deint_b, 6), (self.chsel_b, 6))
-        self.connect((self.deint_b, 12), (self.chsel_b, 12))
-        self.connect((self.deint_b, 14), (self.chsel_b, 14))
-        self.connect((self.deint_b, 0), (self.chsel_b, 0))
-        self.connect((self.deint_b, 9), (self.chsel_b, 9))
         self.connect((self.deint_b, 5), (self.chsel_b, 5))
+        self.connect((self.deint_b, 12), (self.chsel_b, 12))
+        self.connect((self.deint_b, 13), (self.chsel_b, 13))
+        self.connect((self.deint_b, 0), (self.chsel_b, 0))
+        self.connect((self.deint_b, 8), (self.chsel_b, 8))
+        self.connect((self.deint_b, 6), (self.chsel_b, 6))
+        self.connect((self.deint_b, 14), (self.chsel_b, 14))
+        self.connect((self.deint_b, 9), (self.chsel_b, 9))
+        self.connect((self.deint_b, 15), (self.chsel_b, 15))
+        self.connect((self.deint_b, 7), (self.chsel_b, 7))
+        self.connect((self.deint_b, 10), (self.chsel_b, 10))
+        self.connect((self.deint_b, 1), (self.chsel_b, 1))
+        self.connect((self.deint_b, 3), (self.chsel_b, 3))
         self.connect((self.deint_x, 0), (self.p_a, 0))
         self.connect((self.deint_x, 1), (self.p_b, 0))
         self.connect((self.deint_x, 0), (self.v5link, 0))
-        self.connect((self.deint_x, 1), (self.xab, 1))
         self.connect((self.deint_x, 0), (self.xab, 0))
-        self.connect((self.deint_x, 1), (self.xcorr, 1))
+        self.connect((self.deint_x, 1), (self.xab, 1))
         self.connect((self.deint_x, 0), (self.xcorr, 0))
+        self.connect((self.deint_x, 1), (self.xcorr, 1))
         self.connect((self.fl_ab, 0), (self.db_ab, 0))
         self.connect((self.floor_a, 0), (self.db_a, 0))
         self.connect((self.floor_b, 0), (self.db_b, 0))
@@ -1301,7 +1301,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
 
     def set_bw_khz_b(self, bw_khz_b):
         self.bw_khz_b = bw_khz_b
-        self.set_bw_b(self.bw_khz_b * 1e3 if self.bw_khz_b < 10000 else self.bw_khz_b)
+        self.set_bw_b(self.bw_khz_b * 1e3 if self.bw_khz_b < 100000 else self.bw_khz_b)
         Qt.QMetaObject.invokeMethod(self._bw_khz_b_line_edit, "setText", Qt.Q_ARG("QString", eng_notation.num_to_str(self.bw_khz_b)))
 
     def get_bw_khz_a(self):
@@ -1309,7 +1309,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
 
     def set_bw_khz_a(self, bw_khz_a):
         self.bw_khz_a = bw_khz_a
-        self.set_bw_a(self.bw_khz_a * 1e3 if self.bw_khz_a < 10000 else self.bw_khz_a)
+        self.set_bw_a(self.bw_khz_a * 1e3 if self.bw_khz_a < 100000 else self.bw_khz_a)
         Qt.QMetaObject.invokeMethod(self._bw_khz_a_line_edit, "setText", Qt.Q_ARG("QString", eng_notation.num_to_str(self.bw_khz_a)))
 
     def get_freq_mhz_b(self):

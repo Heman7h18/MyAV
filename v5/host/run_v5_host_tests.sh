@@ -77,9 +77,15 @@ done <<'EOF'
 --addr 192.168.40.256
 --addr usrp.local
 --addr
+--rate 70e6 --ant 0
+--rate 6e6 --ant 0,2
+--rate 50e6 --ant 0,2 --addr 192.168.40.2 --link 1g
+--rate 66.67e6 --ant 0,2 --addr 192.168.40.2
+--link 5g
 EOF
-for args in "" "--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12" "--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364" "--ant 0 --x-port 5555" "--ant 0,2 --addr 192.168.40.2"; do
-    timeout 5 $H/rx_channelize_v5 --check-args $args > $OUT/s3_ok.log 2>&1; rc=$?
+for args in "" "--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12" "--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364" "--ant 0 --x-port 5555" "--ant 0,2 --addr 192.168.40.2" "--ant 0 --rate 66.67e6 --addr 192.168.40.2" "--ant 0,2 --rate 50e6 --addr 192.168.40.2" "--ant 0,2 --rate 50e6 --link 10g"; do
+    # own ports (65xx): a live host on the default ports must not turn a valid case into exit 4
+    timeout 5 $H/rx_channelize_v5 --check-args --zmq-base 6555 --meta-port 6561 --ctl-port 6560 --sw-port 6570 --x-port 6559 $args > $OUT/s3_ok.log 2>&1; rc=$?
     if [ $rc = 0 ] && grep -q "no device opened" $OUT/s3_ok.log; then say "  PASS  valid options accepted, no device opened: '$args'"
     else say "  FAIL  valid '$args' -> exit $rc"; bad=1; fi
 done

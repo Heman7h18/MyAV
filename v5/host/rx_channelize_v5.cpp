@@ -29,6 +29,8 @@
 // Build + offline tests (rfnoc3 / UHD 3.15, no USRP opened):  bash v5/host/run_v5_host_tests.sh
 // --check-args: parse the options and bind every port, then exit 0 WITHOUT opening the device (tests).
 // --addr: the X310's IPv4 address (default 192.168.10.2 = SFP+ port 0, 1 GbE; port 1, 10 GbE = 192.168.40.2).
+// --link 1g|10g|auto: the rate budget summed over chains (11.9 / 118.7 MS/s); auto = 10g for 192.168.40.x.
+// Rate per chain 100e3..66.67e6: the DDC divides 200 MHz by a whole number >= 3 (the channelizer core takes <= 71.43 MS/s).
 // Not verified yet: two chains on the SAME radio (ports 0 and 1, the 4-chain 2945 setup) -- UHD's own
 // overrun recovery and the per-port control paths must be checked against the 3.15 source first.
 #include <uhd/device3.hpp>
@@ -70,7 +72,12 @@ static const double MASTER_CLOCK = 200e6;
 static const uint32_t RB_NUM_TAPS = 128, RB_FFT_MAX = 137, RB_OVERFLOW = 141;
 static const uint32_t RB_AVG_LEN = 130, RB_STATUS = 131, RB_FRAME_COUNT = 134, RB_INST_ID = 136;
 static const uint32_t SR_THRESH_T = 137, SR_FCAP = 138, SR_SOFT_RESET = 139, SR_WIN_HALF = 140;
-static const double LINK_MAX_SPS = 11.9e6;     // sum of DDC rates: ~80 % of 1 GbE with every channel active
+// sum of DDC rates a link carries: ~80 % of it with every channel active (8 B on the wire per input sample)
+static const double LINK_1G_SPS = 11.9e6, LINK_10G_SPS = 118.7e6;
+static double g_link_sps = LINK_1G_SPS;        // set from --link (auto: 10 GbE when --addr is 192.168.40.x)
+// the DDC divides MASTER_CLOCK by a whole number; 200 MHz / 2 = 100 MS/s would overrun the v5 channelizer core
+// (71.43 MS/s input: ce_clk 214.286 MHz / 3), so the divider never goes below 3 (= 66.67 MS/s)
+static const double DDC_MIN_DECIM = 3.0, CORE_MAX_SPS = 71.43e6;
 
 struct AntMap { const char* radio; size_t rport; const char* ddc; const char* dboard; const char* frontend; };
 static const AntMap ANT[4] = {
@@ -87,6 +94,7 @@ struct Opt {
     double margin_ms = 5, lo_min_ms = 7, sw_settle_ms = 1;
     int auto_max = 10;                         // automatic restarts allowed per minute before giving up
     std::string addr = "192.168.10.2";         // X310 SFP+ port 0 (1 GbE); port 1 (10 GbE) is 192.168.40.2
+    std::string link = "auto";                 // 1g | 10g | auto (10g when addr is 192.168.40.x)
     std::string devargs, sargs;
     bool check_args = false;
 };
@@ -378,8 +386,11 @@ struct Io : v5::GroupIO {
     }
     double set_rate(size_t i, double sps) override {
         Chain& c = *C[i]; double got;
+        const double d = std::max(DDC_MIN_DECIM, std::round(MASTER_CLOCK / sps));
         { std::lock_guard<std::mutex> l(g_ctl);
-          c.ddc->set_arg<double>("output_rate", sps, 0); got = c.ddc->get_arg<double>("output_rate", 0); }
+          c.ddc->set_arg<double>("output_rate", MASTER_CLOCK / d, 0); got = c.ddc->get_arg<double>("output_rate", 0); }
+        if (got > CORE_MAX_SPS)                // never expected (divider >= 3): refuse rather than overrun the core
+            throw std::runtime_error("DDC chose " + std::to_string(got / 1e6) + " MS/s > channelizer core limit 71.43 MS/s");
         c.rate = got;
         { std::lock_guard<std::mutex> l(c.mu); c.rc->set_frame_rate(got / 8.0); }
         return got;
@@ -579,10 +590,10 @@ static std::string exec5(Group& G, const v5::Cmd& c, double t_cmd)
             double rate_val = (r_rx < 0 || int(i) == r_rx) ? c.val : C[i]->rate.load();
             tot += rate_val;
         }
-        if (tot > LINK_MAX_SPS) {
+        if (tot > g_link_sps) {
             char b_err[120];
-            std::snprintf(b_err, sizeof b_err, "ERR bw: total %.2f MS/s > %.1f MS/s (1 GbE with every channel active)",
-                          tot / 1e6, LINK_MAX_SPS / 1e6);
+            std::snprintf(b_err, sizeof b_err, "ERR bw: total %.2f MS/s > %.1f MS/s (%s with every channel active)",
+                          tot / 1e6, g_link_sps / 1e6, g_link_sps > LINK_1G_SPS ? "10 GbE" : "1 GbE");
             return b_err;
         }
         ch.why = "bw"; ch.rate = true; ch.rate_sps = c.val; ch.rate_rx = r_rx;
@@ -679,6 +690,7 @@ static int parse_opts(int argc, char** argv, Opt& o)
             else if (a == "--x-port") o.x_port = inum();
             else if (a == "--log") o.log = nx();
             else if (a == "--addr") o.addr = nx();
+            else if (a == "--link") o.link = nx();
             else if (a == "--devargs") o.devargs = nx();
             else if (a == "--sargs") o.sargs = nx();
             else if (a == "--check-args") o.check_args = true;
@@ -692,8 +704,15 @@ static int parse_opts(int argc, char** argv, Opt& o)
         for (size_t j = i + 1; j < o.rx.size(); ++j) if (o.rx[i] == o.rx[j]) return bad("--ant lists " + std::to_string(o.rx[i]) + " twice");
     }
     if (o.freq < v5::FREQ_MIN || o.freq > v5::FREQ_MAX) return bad("--freq must be 10e6..6e9 Hz");
-    if (o.rate < v5::BW_MIN || o.rate > v5::BW_MAX) return bad("--rate must be 100e3..5e6 S/s");
-    if (o.rate * double(o.rx.size()) > LINK_MAX_SPS) return bad("--rate x chains exceeds 11.9 MS/s (1 GbE with every channel active)");
+    if (o.rate < v5::BW_MIN || o.rate > v5::BW_MAX) return bad("--rate must be 100e3..66.67e6 S/s");
+    if (o.link == "auto") o.link = o.addr.rfind("192.168.40.", 0) == 0 ? "10g" : "1g";
+    if (o.link != "1g" && o.link != "10g") return bad("--link must be 1g, 10g or auto");
+    g_link_sps = o.link == "10g" ? LINK_10G_SPS : LINK_1G_SPS;
+    if (o.rate * double(o.rx.size()) > g_link_sps) {
+        char b[120]; std::snprintf(b, sizeof b, "--rate x chains exceeds %.1f MS/s (%s with every channel active)",
+                                   g_link_sps / 1e6, o.link == "10g" ? "10 GbE" : "1 GbE");
+        return bad(b);
+    }
     if (o.gain < v5::GAIN_MIN || o.gain > v5::GAIN_MAX) return bad("--gain must be 0..31.5 dB");
     if (o.thr_db < v5::THR_MIN || o.thr_db > v5::THR_MAX) return bad("--thresh-db must be 6..24 dB");
     if (o.fcap < 1 || o.fcap > 22) return bad("--fcap must be 1..22");
@@ -767,7 +786,7 @@ static int run_main(int argc, char** argv)
 
     say("\n=== rx_channelize_v5: %zu chain(s), coherent start, antenna switch on DB-15 pin 3 ===\n", N);
     std::string addr = "type=x300,addr=" + o.addr; if (!o.devargs.empty()) addr += "," + o.devargs;
-    say("  device: %s\n", addr.c_str());
+    say("  device: %s  (link %s: rates may sum to %.1f MS/s)\n", addr.c_str(), o.link.c_str(), g_link_sps / 1e6);
     auto dev = uhd::device3::make(uhd::device_addr_t(addr));
     auto tree = dev->get_tree();
     for (size_t k = 0; k < N; ++k) {
