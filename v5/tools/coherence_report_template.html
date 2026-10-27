@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coherent Start on Hardware</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (~70ch) with full-width evidence panels (charts, tables, screenshots). */
+:root{
+  --bg:#f3f5f4; --panel:#ffffff; --ink:#18221f; --muted:#56635e; --rule:#d3dbd8;
+  --accent:#0b6b62; --accent-soft:#dcefeb; --ok:#1d7a3a; --ok-soft:#e0f2e6; --warn:#9a5b00; --warn-soft:#fbefd8;
+  --bad:#a63a1c; --bad-soft:#f8e3da; --meas:#0b6b62; --neg:#b4531f; --code:#eef2f0;
+  --f-display:"Archivo","Segoe UI",system-ui,sans-serif; --f-body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"DejaVu Sans Mono",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1513; --panel:#161e1b; --ink:#e2ebe7; --muted:#9aaba4; --rule:#2a3733; --accent:#5ec9bb; --accent-soft:#163a35;
+  --ok:#6fd38c; --ok-soft:#163222; --warn:#f0b55e; --warn-soft:#3a2b12; --bad:#f39472; --bad-soft:#3b2119; --meas:#5ec9bb; --neg:#f0a070; --code:#1c2622; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --panel:#161e1b; --ink:#e2ebe7; --muted:#9aaba4; --rule:#2a3733; --accent:#5ec9bb; --accent-soft:#163a35;
+  --ok:#6fd38c; --ok-soft:#163222; --warn:#f0b55e; --warn-soft:#3a2b12; --bad:#f39472; --bad-soft:#3b2119; --meas:#5ec9bb; --neg:#f0a070; --code:#1c2622; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 90px}
+main{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.col{max-width:72ch;display:flex;flex-direction:column;gap:12px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.18;margin:0;text-wrap:balance}
+h1{font-size:2.35rem}
+h2{font-size:1.5rem;margin-top:30px;padding-top:18px;border-top:2px solid var(--rule)}
+h3{font-size:1.12rem;margin-top:6px}
+p,ul,ol{margin:0} ul,ol{padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+.kicker{font:600 .76rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:1.13rem;color:var(--muted)}
+code,.mono{font-family:var(--f-mono);font-size:.86em}
+code{background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.verdict{border-left:6px solid var(--ok)}
+.verdict h2{border:0;margin:0;padding:0;font-size:1.35rem}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.stat{background:var(--accent-soft);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat b{font:700 1.35rem var(--f-display);font-variant-numeric:tabular-nums}
+.stat span{font-size:.88rem;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--rule);vertical-align:top;white-space:nowrap}
+td.wrap,th.wrap{white-space:normal}
+th{font:600 .72rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.pill{display:inline-block;font:600 .72rem var(--f-mono);padding:2px 8px;border-radius:99px;letter-spacing:.03em}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.note{border-left:3px solid var(--accent);padding:4px 0 4px 14px}
+.note.warn{border-left-color:var(--warn)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+figcaption{font-size:.93rem;color:var(--muted)}
+.chart{overflow-x:auto} .chart svg{width:100%;min-width:620px;height:auto;color:var(--ink)}
+svg .grid{stroke:var(--rule);stroke-width:1} svg .zero{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:4 3}
+svg .ax{fill:var(--muted);font:12px var(--f-mono)} svg .meas{fill:none;stroke:var(--meas);stroke-width:1.6;opacity:.75}
+svg .neg{fill:none;stroke:var(--neg);stroke-width:1.6;stroke-dasharray:6 4} svg .neglab{fill:var(--neg);font:600 11px var(--f-mono)}
+svg .band{fill:var(--accent-soft)} svg .err{stroke:var(--meas);stroke-width:2} svg .dot{fill:var(--meas)} svg .retune{fill:var(--neg)}
+svg .box{fill:var(--panel);stroke:var(--ink);stroke-width:1.3} svg .box.hl{fill:var(--accent-soft);stroke:var(--accent)}
+svg .bt{fill:var(--ink);font:700 13px var(--f-body)} svg .bs{fill:var(--muted);font:11.5px var(--f-mono)}
+svg .ln{stroke:var(--ink);stroke-width:1.4;fill:none} svg .ln.dash{stroke-dasharray:5 4} svg .arrow{fill:var(--ink)} svg .lab{fill:var(--muted);font:12px var(--f-mono)}
+.shot{border:1px solid var(--rule);border-radius:8px;background:#fff;max-width:100%;height:auto}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.shots figure{min-width:0}
+details{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600} summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font:13px/1.5 var(--f-mono);margin:0}
+.toc{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.92rem} a{color:var(--accent)}
+.foot{font-size:.85rem;color:var(--muted)}
+@media (max-width:560px){h1{font-size:1.85rem}}
+</style>
+</head>
+<body>
+<main>
+<header class="col">
+  <div class="kicker">PFB channelizer v5 &#183; NI USRP-2942 (X310) serial 326CEFE &#183; 10 GbE &#183; 2026-10-27 18:38&#8211;18:41 IST</div>
+  <h1>Coherent start, proven on the hardware</h1>
+  <p class="lede">Both channelizer chains (A = rx0 on SBX A, B = rx2 on SBX B) were restarted {{NRESTART}} times while one radio signal fed both through a power divider. Every time, the host scheduled both radios on the same device tick, both FPGA frame counters agreed, and the received samples of the two chains lined up frame for frame and to within tens of nanoseconds. This page shows each piece of evidence, how it was measured, and what it does and does not prove.</p>
+  <nav class="toc" aria-label="Sections"><a href="#verdict">Verdict</a><a href="#question">The question</a><a href="#setup">Setup</a><a href="#p1">1 Design + simulation</a><a href="#p2">2 One tick T</a><a href="#p3">3 Frame counters</a><a href="#p4">4 Lag scan</a><a href="#p5">5 Sub-frame delay</a><a href="#p6">6 Phase</a><a href="#p7">7 Negative controls</a><a href="#gui">Live GUI</a><a href="#limits">Limits + side findings</a><a href="#repro">Reproduce</a></nav>
+</header>
+
+<section class="panel verdict" id="verdict" aria-label="Verdict">
+  <h2>Verdict: PASS on every restart</h2>
+  <div class="grid4">
+    <div class="stat"><b>{{NRESTART}} / {{NRESTART}}</b><span>restarts (RESYNC &#215;6, STOP&#8594;START &#215;2, LO re-tune &#215;2) gave SAME FRAME (lag 0), first try, 0 overflows</span></div>
+    <div class="stat"><b>identical T_ticks</b><span>both radios scheduled on the same 200 MHz tick in all {{NRESTART}} restarts (host log)</span></div>
+    <div class="stat"><b>{{TAU_M}} &#177; {{TAU_MSE}} ns</b><span>delay of B behind A, weighted mean over 11 segments (1 radio tick = 5 ns)</span></div>
+    <div class="stat"><b>{{PAIRS}}</b><span>frame pairs analysed where both gates were open</span></div>
+  </div>
+  <div class="tbl"><table>
+    <tr><th>step</th><th>what happened</th><th>verdict</th><th>&#961; lag 0</th><th>&#961; next</th><th>&#964; [&#181;s]</th><th>phase</th><th>A / B dBFS</th><th>pairs</th><th>host fc_off</th></tr>
+    {{STEPS}}
+  </table></div>
+  <p class="foot">&#961; = normalised cross-correlation of chain A's and chain B's samples of the same channel; &#964; = sub-frame delay of B relative to A from the cross-spectrum; phase = angle of &#931;A&#183;B*; fc_off = the host's FPGA frame-counter offset. Step 0 is the running state before the test.</p>
+</section>
+
+<h2 id="question">The question, stated exactly</h2>
+<div class="col">
+  <p>"Coherent" here means one precise thing: <strong>sample <i>n</i> of chain A and sample <i>n</i> of chain B were taken by the ADCs at the same instant</strong>, after every start, stop or retune. If that holds, every later stage (DDC, 1:16 polyphase filter bank, gate) processes the two chains in lock-step, and gate frame <i>g</i> of A and gate frame <i>g</i> of B describe the same 40 &#181;s of air.</p>
+  <p>It can fail in three ways, and each proof below targets one of them:</p>
+  <ul>
+    <li><strong>The two radios start on different clock ticks.</strong> Their sample streams are then offset by a whole number of 5 ns ticks: invisible at first, but it shifts which ADC samples land in which frame. Proofs 1, 2 and 5.</li>
+    <li><strong>The two chains number their frames differently.</strong> For example, one channelizer was not reset, or the host re-based one stream. Frame <i>g</i> of A is then not frame <i>g</i> of B. Proofs 3, 4 and 7.</li>
+    <li><strong>It works once but not after a restart.</strong> Hence 10 restarts of three different kinds, and the phase record in proof 6.</li>
+  </ul>
+</div>
+
+<h2 id="setup">Test setup</h2>
+<figure class="panel"><div class="chart">{{DIAG_SETUP}}</div>
+<figcaption>One HackRF One feeds a 1:2 power divider; each output goes by cable to the RX2 connector of one SBX daughterboard. Both chains therefore receive the same waveform, differing only in level, cable length and front-end. The X310 runs the v5 image (4 &#215; DDC + 4 &#215; gated 1:16 channelizer + antenna switch); host <code>rx_channelize_v5 --ant 0,2 --addr 192.168.40.2</code> (10 GbE, run log <code>{{HOSTLOG}}</code>).</figcaption></figure>
+<div class="col">
+  <h3>Why this signal</h3>
+  <p><strong>Narrowband FM with noise modulation</strong> (&#177;2.5 kHz deviation, 3 kHz audio band), keyed <strong>3 s on / 2 s off</strong>, at VGA 10 dB with the HackRF amplifier off. Each choice has a reason:</p>
+  <ul>
+    <li><strong>Modulated, not a plain carrier.</strong> A carrier is the same at every instant, so shifting B by any number of frames still matches. Its lag scan is flat and cannot show timing. The analysis self-test confirms it: a carrier's &#961; varies by only 0.003 over &#177;16 frames, which is why the GUI reports carriers as UNDETERMINED. Noise-modulated FM changes from sample to sample, so it only matches itself at the true alignment.</li>
+    <li><strong>Keyed.</strong> The activity detector learns a steady signal into its noise floor within seconds and closes the gate. Bursts re-open it every 5 s, so pairs keep flowing.</li>
+    <li><strong>Channel 1, not channel 0.</strong> Channel 0 sits on the receiver's DC spur. The HackRF was commanded to 446.12079 MHz: channel 1's centre (USRP LO 446.105006 MHz + 12.5 kHz = 446.117506 MHz) plus the HackRF's own frequency error, measured earlier today at &#8722;3.28 kHz relative to the USRP.</li>
+  </ul>
+  <p>Receiver gain 30 dB, threshold 9 dB. The pair stream was set to channel 1 (<code>xch 1</code>). Both settings were put back afterwards (gain 20, xch 0).</p>
+</div>
+
+<h2 id="p1">Proof 1: by design, both radios count the same clock and start on the same edge</h2>
+<figure class="panel"><div class="chart">{{DIAG_CLOCK}}</div>
+<figcaption>The timing chain of one coherent start, as implemented in the RTL. Solid arrows: clock and data; dashed: the shared sync pulse.</figcaption></figure>
+<div class="col">
+  <p>This is the only proof at single-tick (5 ns) resolution. It is a property of the logic, demonstrated in simulation on the real RTL. The radio measurements below cannot resolve single ticks; they confirm it to within 40 ns on the actual hardware.</p>
+  <ol>
+    <li><strong>One clock.</strong> Both radio cores run on the same <code>radio_clk</code> (200 MHz), so they cannot drift apart.</li>
+    <li><strong>One counter value.</strong> Each radio core has a <code>timekeeper</code> whose 64-bit <code>vita_time</code> advances by 1 per clock (<code>timekeeper.v:70</code>). Both are loaded together by the one shared <code>sync_in</code> pulse (<code>x300_core.v:250, 705, 737</code>; <code>timekeeper.v:51, 66-68</code>). From that edge on, the two counters hold the same value on every clock edge.</li>
+    <li><strong>One start instant.</strong> The host sends every radio a timed start command for the same T. In each <code>rx_control_gen3</code>, <code>time_compare.v:49</code> raises <code>now</code> when <code>vita_time == T</code>. On that edge the state machine goes IDLE&#8594;RUNNING (<code>rx_control_gen3.v:167, 178-186</code>) and captures the first sample and its timestamp (<code>:193-204</code>). Both counters equal T on the same edge, so both first samples are the same ADC instant. A command that arrives after T is refused with ERR_LATECMD (<code>:173-177</code>) instead of starting late, and the host then retries with a doubled margin.</li>
+    <li><strong>Same frame numbering.</strong> Before T the host soft-resets every channelizer (SR 139), and each radio's end-of-burst clears its DDC (<code>noc_block_ddc.v:267</code>, <code>axi_rate_change.v:100</code>, <code>ddc.v:205</code>). Every chain therefore starts from an empty pipeline on the same sample, and its gate frame 0 is the same 8 DDC samples.</li>
+  </ol>
+  <p class="note"><strong>Simulated on the real RTL</strong>, run <code>manual_sim/coherent_start_sim/results/20261023_171936</code>: VERDICT PASS, 0 failed checks. Two Ettus timekeepers, four <code>rx_control_gen3</code> and four v5 <code>chan_top_2x_gated</code> cores were used:</p>
+  <ul>
+    <li>Timed START and STOP+RESYNC, with commands written up to 2003 cycles apart: all channels released their first sample on the same <code>radio_clk</code> edge.</li>
+    <li>The negative controls were caught: an untimed start; a late command (refused); an unsynchronised timekeeper (780-cycle offset).</li>
+    <li>Channelizers given the same samples but started 0, 7 and 300 <code>ce_clk</code> cycles apart produced bit-identical output (6000/6000 records). One sample late differed from record 32 onwards.</li>
+  </ul>
+  <p>The step-by-step walkthrough is in <code>manual_sim/coherent_start_sim/docs/coherent_start_lesson.html</code>. The simulation did not include the DDC, the crossbar or the host. This hardware test covers all three.</p>
+</div>
+
+<h2 id="p2">Proof 2: the host scheduled both radios on one tick, every time</h2>
+<div class="col">
+  <p>For every restart the host writes two kinds of line into its run log, the same file the GUI's Restart line reads:</p>
+  <ul>
+    <li>one <code>R</code> line for the restart;</li>
+    <li>one <code>C</code> line per chain, with that chain's start tick <code>T_ticks</code> (T &#215; 200,000,000) and its first output frame <code>out_frame0</code>.</li>
+  </ul>
+  <p>The table puts chain 0's and chain 2's <code>T_ticks</code> side by side, straight from the log.</p>
+</div>
+<div class="panel"><div class="tbl"><table>
+  <tr><th>#</th><th>why</th><th>T [s, device time]</th><th>T_ticks chain 0</th><th>T_ticks chain 2</th><th>same tick + frame</th><th>tries</th><th>cmd&#8594;T [ms]</th><th>slack [ms]</th><th>fc_off</th></tr>
+  {{HOST}}
+</table></div></div>
+<div class="col">
+  <p><strong>How to read it.</strong></p>
+  <ul>
+    <li><strong>T_ticks identical:</strong> the radios were given the same 5 ns tick. With proof 1, that means their first samples are the same ADC instant.</li>
+    <li><strong>tries = 1:</strong> no radio rejected its command as late.</li>
+    <li><strong>slack:</strong> how long before T the last command had been confirmed. It ranged {{SLACK_MIN}}&#8211;{{SLACK_MAX}} ms, always positive, against a 5 ms margin; a negative slack would mean a late command.</li>
+    <li><strong>cmd&#8594;T:</strong> {{CTT_MIN}}&#8211;{{CTT_MAX}} ms. This is the whole sequence from the button to the start tick: stop, drain, reset, schedule, and on an LO change the re-lock (lock reported 0.22 and 0.31 ms after the tune).</li>
+  </ul>
+</div>
+
+<h2 id="p3">Proof 3: the two FPGA frame counters agree</h2>
+<div class="col">
+  <p>Each channelizer counts its own output frames in hardware (readback 134, <code>RB_FRAME_COUNT</code>). After T the host reads both counters (<code>rx_channelize_v5.cpp</code>, <code>observe()</code>):</p>
+  <ul>
+    <li><code>fc0</code>/<code>fc2</code> is the first non-zero reading. It only proves the counter started. 246 means the host read it 9.84 ms after T; 60 (restart 2) means 2.4 ms after T, because the host simply read sooner.</li>
+    <li><code>fc_offset_frames</code> is the comparison. The host reads B's counter between two reads of A's, interpolates A's value at the moment B was read, takes the median of five such samples, and reports B &#8722; A.</li>
+  </ul>
+  <p><strong>All {{NRESTART}} restarts: 0.0 frames.</strong> The two hardware counters hold the same value at the same moment, so they started together and count at the same rate. Each register read takes tens of microseconds over the network, so this check is good to about one frame (40 &#181;s). The next two proofs are much finer.</p>
+</div>
+
+<h2 id="p4">Proof 4: the received samples line up frame for frame (lag scan)</h2>
+<div class="col">
+  <p><strong>The pair stream.</strong> Inside the host, every gate frame of chain A and chain B is tagged with (restart id, gate frame number <i>g</i>). For the selected channel the host publishes A's and B's sample for the same tag side by side (<code>xpair.hpp</code>, ZMQ :5559). If the chains had started even one frame apart, pair <i>g</i> would hold A's sample from one instant and B's from 40 &#181;s earlier or later.</p>
+  <p><strong>The test.</strong> For every lag L from &#8722;16 to +16 frames:</p>
+  <p>&#961;(L) = |&#931; A[n] &#183; B*[n+L]| / &#8730;(&#931;|A|&#178; &#183; &#931;|B|&#178;)</p>
+  <p>Only frames where both gates were open are used, and each lag is normalised over its own overlap. &#961; = 1 means identical up to a constant gain and phase. If B lags A by d frames, the peak is at L = d. A correct coherent start therefore peaks at L = 0.</p>
+</div>
+<figure class="panel"><div class="chart">{{SVG_LAG}}</div>
+<figcaption>Solid: the lag scans of all 11 measured segments (step 0 plus 10 restarts). They lie on top of each other and every one peaks at L = 0 (&#961; {{RHO_MIN}}&#8211;{{RHO_MAX}}). Dashed: the negative controls of proof 7 (step 9's data with B deliberately shifted by &#177;1 and &#177;2 frames), which peak exactly at their shift.</figcaption></figure>
+<div class="col">
+  <p><strong>Why the peak is broad.</strong> Restart 4's values:</p>
+</div>
+<div class="panel"><div class="tbl"><table><tr><th>L</th><td>&#8722;16</td><td>&#8722;8</td><td>&#8722;4</td><td>&#8722;2</td><td>&#8722;1</td><td><b>0</b></td><td>+1</td><td>+2</td><td>+4</td><td>+8</td><td>+16</td></tr><tr><th>&#961;</th>{{LAGTBL}}</tr></table></div></div>
+<div class="col">
+  <p>A neighbouring frame still matches at 0.977. That is because this FM signal changes slowly from one 40 &#181;s frame to the next: its modulation is band-limited to 3 kHz. So "lag 0 beats lag &#177;1" is a 2 % difference in &#961;, measured on 136,000&#8211;203,000 pairs per restart, with lag 0 the highest on all 11 segments (next best {{NXT_MIN}}&#8211;{{NXT_MAX}}). The software controls in proof 7 show the method moves the peak whenever B really is shifted. The sharper, sub-frame measurement is proof 5.</p>
+</div>
+
+<h2 id="p5">Proof 5: within the frame, B is not delayed (to tens of nanoseconds)</h2>
+<div class="col">
+  <p>Lag 0 only says "the same frame, &#177;20 &#181;s". The <strong>cross-spectrum</strong> resolves much finer:</p>
+  <ul>
+    <li>If B(t) = A(t &#8722; &#964;), then in frequency S<sub>AB</sub>(f) = A(f)&#183;B*(f) = |A(f)|&#178;&#183;e<sup>+j2&#960;f&#964;</sup>. The phase of S<sub>AB</sub> is then a straight line in f with slope 2&#960;&#964;, and its intercept is the constant LO phase difference.</li>
+    <li>The script averages S<sub>AB</sub> over all gate-open blocks of 512 samples (Hann window). It keeps only frequency bins with coherence above 0.9 (median 0.994) and fits the slope, weighted by coherence and power.</li>
+    <li>The method was verified first on synthetic data: injected delays of 0, +5 and &#8722;12 &#181;s came back as +0.00, +4.99 and &#8722;11.99 &#181;s (&#177;0.01).</li>
+  </ul>
+</div>
+<figure class="panel"><div class="chart">{{SVG_TAU}}</div>
+<figcaption>&#964; per segment with &#177;1 standard error; shaded: the weighted mean &#177;1 standard error. Every segment is consistent with 0. Range {{TAU_MIN}} to {{TAU_MAX}} ns, spread {{TAU_SPREAD}} ns; weighted mean <b>{{TAU_M}} &#177; {{TAU_MSE}} ns</b>.</figcaption></figure>
+<div class="col">
+  <p><strong>What it means.</strong></p>
+  <ul>
+    <li>&#964; covers everything from the divider to the host's pairing: the two cables, both SBX front-ends, both ADCs, both DDCs and both channelizers.</li>
+    <li>A start one frame apart would read 40,000 ns. One DDC output sample apart (200 kS/s) would read 5,000 ns. We measure {{TAU_M}} &#177; {{TAU_MSE}} ns.</li>
+    <li>The 95 % interval of the mean is about &#8722;22 to +40 ns. So on the hardware the two chains are aligned to <strong>within 40 ns, under 8 radio-clock ticks</strong>, and consistently so after every kind of restart.</li>
+    <li>A single-tick (5 ns) difference is below this measurement's resolution. That level rests on proof 1 (design + simulation) and proof 2 (identical T_ticks).</li>
+  </ul>
+</div>
+
+<h2 id="p6">Proof 6: the phase relation survives restarts, and only an LO re-lock changes it</h2>
+<figure class="panel"><div class="chart">{{SVG_PHASE}}</div>
+<figcaption>Phase of &#931;A&#183;B* at lag 0 per segment. Steps 0&#8211;8: {{PH_M}}&#176; &#177; {{PH_S}}&#176; through 6 RESYNC, 2 STOP&#8594;START and the first LO re-tune. After the second LO re-tune (step 9): {{PH_R}}&#176;, and it stays there at step 10.</figcaption></figure>
+<div class="col">
+  <p>The phase between A and B mostly reflects the two SBX local oscillators. Each daughterboard has its own synthesizer, and their relative phase is set when they lock.</p>
+  <ul>
+    <li>Across RESYNC and STOP&#8594;START (no re-lock) the phase stayed within &#177;0.12&#176;. The restart touched neither the LOs nor the timing.</li>
+    <li>The second re-tune moved the phase by about 89&#176; while the lag stayed at 0 and &#964; at 0. That is the point: <strong>timing coherence (this report) and LO phase coherence are separate.</strong> A coherent start aligns the samples; it does not and cannot fix the phase between two independent synthesizers.</li>
+    <li>The first re-tune (step 5) happened not to change the phase. Whether a re-tune to the same frequency always re-locks to a new phase was not tested further.</li>
+    <li>Applications that need a fixed phase between channels (direction finding) must calibrate the phase after every re-tune, or use a shared LO.</li>
+  </ul>
+</div>
+
+<h2 id="p7">Proof 7: the method catches a misalignment (negative controls)</h2>
+<div class="col"><p>A test that cannot fail proves nothing. Step 9's recorded pairs were re-analysed with B deliberately delayed by &#177;1 and &#177;2 frames in software, which is what a start one or two frames apart would look like:</p></div>
+<div class="panel"><div class="tbl"><table><tr><th>deliberate misalignment</th><th>peak found at</th><th>&#961; at lag 0</th><th>&#961; at peak</th><th>result</th></tr>{{NEG}}</table></div></div>
+<div class="col"><p>In every case the peak moved to exactly the injected shift, and &#961; at lag 0 dropped. On the hardware the peak never left 0. The same self-test confirmed integer offsets of +1, +3 and &#8722;2 frames on synthetic data, and the simulation's own negative controls (proof 1) failed as required.</p></div>
+
+<h2 id="gui">What the operator GUI showed, live</h2>
+<div class="col">
+  <p>Screenshots were taken every 5.3 s during the test by a <strong>second, hidden instance</strong> of the same <code>chan16_v5_operator_indiv</code> GUI. It was subscribed to the same host streams and drawn off-screen, because a Wayland desktop does not allow scripted screen capture. It sent the host no commands: the host's event count was unchanged by it. Your own GUI showed the same data.</p>
+</div>
+<div class="shots">
+  <figure><img class="shot" src="{{IMG_TAB3_SAME}}" alt="Tab 3 at 18:40:39: lag scan SAME FRAME, lag 0 at 0.0 dB, phase minus 45 degrees, curve peaking at lag 0"><figcaption><b>Tab 3, 18:40:39, 3 s after restart 8 (RESYNC).</b> Label: <code>SAME FRAME (lag 0) | lag 0: -0.0 dB, phase -45 deg | margin 0.19 dB | both open 100%</code>. The curve is the GUI's own lag scan of the last 2048 pairs, peaking at 0 and falling to about &#8722;16 dB at &#177;16 frames. Phase: flat at &#8722;45&#176; during the burst, 0 while both gates are closed. Coherence: 0 dB (= 1) during the burst. The Restart line matches the host's R line for restart 8 to the digit (<code>cmd-&gt;T=20.87ms, slack=4.870ms, fc_off=0.0</code>).</figcaption></figure>
+  <figure><img class="shot" src="{{IMG_TAB3_RETUNE}}" alt="Tab 3 at 18:40:55 after the second LO re-tune: phase minus 133 degrees during bursts, noisy between bursts"><figcaption><b>Tab 3, 18:40:55, after restart 9 (2nd LO re-tune).</b> The Restart line reads <code>R: freq | ok | fc_off=0.0 | cmd-&gt;T=24.76ms | slack=5.586ms</code>. During bursts the phase is flat at <b>&#8722;133&#176;</b>, the new LO relation (proof 6). Between bursts the gates stay open about 1.3 s carrying noise only, so the phase scatters and coherence falls to about &#8722;20 dB. The newest 82 ms window was such a noise window, hence the label NO MATCH. The curve still shown was drawn from an earlier window; plot and label refresh independently.</figcaption></figure>
+  <figure><img class="shot" src="{{IMG_TAB1_TEST}}" alt="Tab 1 at 18:39:56: both chains show the bursts in channel 1; chain A also shows channels 7 to 9 at noise level"><figcaption><b>Tab 1, 18:39:56.</b> Both rasters show the 3 s bursts in channel 1. Status lines: <code>Chain A rx0: ch 1,7-9</code>, <code>Chain B rx2: ch 1</code>. B is about 18 dB weaker (orange vs red), and chain A also opens channels 7&#8211;9 at noise level; see the side findings. Tab 1 is <b>not</b> evidence of alignment: each raster comes from its own separate subscription, so the two can be offset by hundreds of milliseconds on screen. That is why the frame-paired stream of tab 3 exists.</figcaption></figure>
+  <figure><img class="shot" src="{{IMG_TAB1_RETUNE}}" alt="Tab 1 at 18:40:55: bursts in channel 1 on both chains, chain A loudest minus 37 dB, chain B minus 55 dB"><figcaption><b>Tab 1, 18:40:55.</b> <code>Chain A rx0: ch 1,7,8 | loudest ch1 -37 dB</code> and <code>Chain B rx2: ch 1 | loudest ch1 -55 dB</code>. The 18 dB level difference matches the pair-stream measurement (A {{ADB}}, B {{BDB}} dBFS on average). Correlation is normalised, so the difference does not affect any coherence result.</figcaption></figure>
+  <figure><img class="shot" src="{{IMG_TAB3_OFF}}" alt="Tab 3 at 18:39:56: label NO MATCH for a burst-off window, lag plot not yet drawn"><figcaption><b>Tab 3, 18:39:56 (6 s after restart 4): what NO MATCH means.</b> The label describes only the newest 82 ms window, here a burst-off window of noise. Phase still shows &#8722;44&#176; for the preceding burst. Run on the recorded pairs of the same restart, the GUI's own scan code gives SAME FRAME in 69 windows, NO MATCH in 10 (all noise-only, burst off), no signal in 31, and UNDETERMINED in 1. In the hidden instance the lag plot drew its first curve only at 18:40:39; before that it showed its flat start-up line. That is a GUI refresh quirk, listed below.</figcaption></figure>
+</div>
+
+<h2 id="limits">Limits, and what else the test found</h2>
+<div class="col">
+  <h3>What this does not prove</h3>
+  <ul>
+    <li><strong>Single-tick alignment is not measured over the air.</strong> The radio proofs bound the delay to under 40 ns (8 ticks, 95 %). 5 ns rests on the design, the simulation and identical T_ticks (proofs 1&#8211;2).</li>
+    <li><strong>Only two chains were tested</strong> (rx0 on SBX A, rx2 on SBX B) on this 2942. The four-chain 2945 setup puts two chains on one radio; it is untested and needs its own run.</li>
+    <li><strong>Phase coherence is not claimed.</strong> The LO phase changes on re-lock (proof 6).</li>
+    <li><strong>One signal type, one channel</strong> (NBFM in ch 1 at 200 kS/s). Other rates were not run here; the logic is rate-independent, but at 66.67 MS/s the host and GUI throughput is still unmeasured.</li>
+  </ul>
+  <h3>Side findings (not about coherence)</h3>
+  <ul>
+    <li><span class="pill warn">RF</span> <strong>Chain B receives about 18 dB less than chain A</strong> from the same divider (A {{ADB}}, B {{BDB}} dBFS), also after the cable check. Earlier today, at gain 30/31.5, it was 17&#8211;18 dB. Suspects: the divider output, the cable, the SBX B connector or front-end. Swapping the two divider outputs would show which side it follows.</li>
+    <li><span class="pill warn">detector</span> <strong>Chain A opens channels 7&#8211;9 at noise level (about &#8722;80 dB)</strong>; chain B does not. Seen in both tab 1 shots and earlier today. It looks like the detector's floor learning on chain A at the band edges. It does not affect the pair stream, which only uses ch 1 here.</li>
+    <li><span class="pill warn">GUI</span> <strong>The lag-scan label follows the newest 82 ms window.</strong> It flips to NO MATCH whenever a burst ends and the gates still carry noise. That is correct per window but confusing to read; a hold on the last window that had signal would help. In the hidden instance the lag plot also stayed flat for its first 2 minutes.</li>
+    <li><span class="pill ok">host</span> <strong>No overflows, no automatic restarts, no errors</strong> during the test or in the two 30-minute watches before it. Every restart succeeded on the first try.</li>
+  </ul>
+</div>
+
+<h2 id="repro">Reproduce</h2>
+<div class="col"><p>With the host running (<code>./v5/host/rx_channelize_v5 --ant 0,2 --addr 192.168.40.2</code>), from <code>~/MyAV</code>, without conda:</p></div>
+<pre>/usr/bin/python3 v5/tools/coherence_hw_test.py --selftest
+/usr/bin/python3 v5/tools/hackrf_tx.py --freq 446.12079e6 --dev 2500 --on 3 --off 2 --vga 10 --amp 0
+/usr/bin/python3 v5/tools/capture_gui_tabs.py --out v5/docs/coherence_hw_20261027/shots --secs 360 --every 5
+/usr/bin/python3 v5/tools/coherence_hw_test.py --out v5/docs/coherence_hw_20261027/data --xch 1 --gain 30 --plan R,R,SS,R,F,R,SS,R,F,R
+/usr/bin/python3 v5/tools/mk_coherence_report.py v5/docs/coherence_hw_20261027</pre>
+<details><summary>Raw data files and checksums</summary><div class="tbl"><table><tr><th>file</th><th>contents</th><th>md5</th></tr>{{FILES}}</table></div>
+<p class="foot">All 122 screenshots are in <code>shots/</code> (<code>captures.tsv</code> lists times); the five shown are copied to <code>img/</code>. The host run log holds every R, C and E line.</p></details>
+<p class="foot">Generated by <code>v5/tools/mk_coherence_report.py</code> from <code>data/results.json</code>. Every number on this page comes from that file, the host log lines inside it, or the screenshots named. Nothing was flashed; the USRP was only commanded through the running host's control port.</p>
+</main>
+</body>
+</html>

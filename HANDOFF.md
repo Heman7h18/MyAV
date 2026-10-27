@@ -67,7 +67,15 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 - **_indiv GUI** (HemP now edits it in SYSTEM GRC 3.10.12 -> run it with /usr/bin/python3, no conda): chain line lists every received
   channel (`rx0: ch 4,5,9-11 | loudest ch11 -10 dB | GUI 100%`); BW box = kHz below 100000. **HackRF:** `v5/tools/hackrf_tx.py`
   (system GR + SoapyHackRF), CW: `--offset 0 --dev 0 --off 0 --on 0.5 --vga 0 --amp 0`; cabled via a 1:2 splitter -> never --amp 1.
-- **NEXT (HemP):** the coherence test (manual section 09) with gain 30 / thr 9 and a MODULATED signal (walkie, or the HackRF).
+- **COHERENT START PROVEN ON HARDWARE 2026-10-27 18:38-18:41** (report `v5/docs/coherence_hw_20261027/report.html`): HackRF keyed NBFM
+  (ch 1, 446.12079 MHz incl. the HackRF's -3.28 kHz error) via a 1:2 divider into SBX A RX2 / SBX B RX2; 10 restarts (RESYNC x6,
+  STOP->START x2, LO re-tune x2) via the control port: all SAME FRAME (lag 0, rho0 0.998, next 0.977), identical T_ticks per restart,
+  fc_offset 0.0, tries 1, slack 4.53-6.22 ms, 0 overflows; cross-spectrum delay B vs A +8.8 +- 15.9 ns (95 % under 40 ns = 8 ticks);
+  phase -44.5 +- 0.12 deg until the 2nd LO re-tune (-133.4: LO phase is NOT coherent, timing is); software shifts +-1/+-2 frames caught.
+  Tools: `v5/tools/coherence_hw_test.py` (--selftest PASS 12/12), `capture_gui_tabs.py` (hidden GUI copy, 0 host commands),
+  `chan_gain_sweep.py`, `mk_coherence_report.py`. Side findings: chain B ~18 dB weaker than A (RF path B); chain A false-opens ch 7-9
+  at noise level; GUI lag label flips to NO MATCH in burst-off windows. Only 2 chains tested (4-chain 2945 untested).
+- **NEXT (HemP):** find chain B's 18 dB loss (swap the divider outputs); then the 2945 four-chain run.
 
 ## STATUS 2026-10-15: **v5 IS ON THE DEVICE (HemP flashed it and ran `rx_channelize_v5` + the operator GUI). Coherence on hardware NOT yet proven: the 10-14 GUI could not show it (see below). Manual: `v5/docs/v5_manual.html`.**
 
