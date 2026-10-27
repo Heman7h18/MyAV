@@ -1,31 +1,27 @@
 options:
   parameters:
+    alias: ''
     author: Avgarde Systems
     catch_exceptions: 'True'
-    category: '[GRC Hier Blocks]'
-    cmake_opt: ''
     comment: "OPERATOR WINDOW with INDEPENDENT LO & BW per SBX board.\nStart the host\
       \ FIRST (terminal 1):\n  ./v5/host/rx_channelize_v5 --ant 0,2\nthen (terminal\
       \ 2) conda activate sdr_env; python3 v5/grc/chan16_v5_operator_indiv.py\n"
     copyright: ''
     description: Operator window with independent LO and typed BW per SBX board
-    gen_cmake: 'On'
     gen_linking: dynamic
     generate_options: qt_gui
+    generator_class_name: PythonQtGuiGenerator
+    generator_module: gnuradio.grc.workflows.python_qt_gui
     hier_block_src_path: '.:'
     id: chan16_v5_operator_indiv
     max_nouts: '0'
     output_language: python
-    placement: (0,0)
     qt_qss_theme: ''
     realtime_scheduling: ''
     run: 'True'
     run_command: '{python} -u {filename}'
-    run_options: run
-    sizing_mode: fixed
     thread_safe_setters: ''
     title: v5 operator (Individual LO & BW) -- 16-channel PFB x 2 chains
-    window_size: 1800,1050
   states:
     bus_sink: false
     bus_source: false
@@ -247,7 +243,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [840.0, 380.0]
+    coordinate: [720, 392.0]
     rotation: 0
     state: enabled
 - name: bw_a
@@ -278,6 +274,7 @@ blocks:
   id: variable_qtgui_entry
   parameters:
     comment: ''
+    entry_signal: editingFinished
     gui_hint: 5,2,1,2
     label: BW A kHz (Enter)
     type: real
@@ -293,6 +290,7 @@ blocks:
   id: variable_qtgui_entry
   parameters:
     comment: ''
+    entry_signal: editingFinished
     gui_hint: 5,6,1,2
     label: BW B kHz (Enter)
     type: real
@@ -372,6 +370,7 @@ blocks:
   id: variable_qtgui_entry
   parameters:
     comment: ''
+    entry_signal: editingFinished
     gui_hint: 5,0,1,2
     label: LO A MHz (Enter)
     type: real
@@ -387,6 +386,7 @@ blocks:
   id: variable_qtgui_entry
   parameters:
     comment: ''
+    entry_signal: editingFinished
     gui_hint: 5,4,1,2
     label: LO B MHz (Enter)
     type: real
@@ -1688,6 +1688,7 @@ blocks:
     label7: ''
     label8: ''
     label9: ''
+    legend: 'True'
     maxoutbuf: '0'
     minoutbuf: '0'
     name: '''Lag scan: where A and B match best'''
@@ -1972,6 +1973,7 @@ blocks:
     label7: ''
     label8: ''
     label9: ''
+    legend: 'True'
     maxoutbuf: '0'
     minoutbuf: '0'
     name: '''Chain A: power per channel (silent = -130 dBFS)'''
@@ -2045,6 +2047,7 @@ blocks:
     label7: ''
     label8: ''
     label9: ''
+    legend: 'True'
     maxoutbuf: '0'
     minoutbuf: '0'
     name: '''Chain B: power per channel (silent = -130 dBFS)'''
@@ -3125,6 +3128,7 @@ blocks:
     address: data_a
     affinity: ''
     alias: ''
+    bind: 'False'
     comment: 'Chain A: the host''s rebuilt 16-channel stream'
     hwm: '64'
     key: ''
@@ -3147,6 +3151,7 @@ blocks:
     address: data_b
     affinity: ''
     alias: ''
+    bind: 'False'
     comment: 'Chain B: the host''s rebuilt 16-channel stream'
     hwm: '64'
     key: ''
@@ -3169,6 +3174,7 @@ blocks:
     address: pairs
     affinity: ''
     alias: ''
+    bind: 'False'
     comment: A-B pairs of selected channel
     hwm: '64'
     key: ''
@@ -3279,3 +3285,4 @@ connections:
 
 metadata:
   file_format: 1
+  grc_version: 3.10.12.0

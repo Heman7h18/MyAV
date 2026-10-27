@@ -8,42 +8,31 @@
 # Title: v5 operator (Individual LO & BW) -- 16-channel PFB x 2 chains
 # Author: Avgarde Systems
 # Description: Operator window with independent LO and typed BW per SBX board
-# GNU Radio version: 3.10.1.1
-
-from packaging.version import Version as StrictVersion
-
-if __name__ == '__main__':
-    import ctypes
-    import sys
-    if sys.platform.startswith('linux'):
-        try:
-            x11 = ctypes.cdll.LoadLibrary('libX11.so')
-            x11.XInitThreads()
-        except:
-            print("Warning: failed to XInitThreads()")
+# GNU Radio version: 3.10.12.0
 
 from PyQt5 import Qt
-from gnuradio import eng_notation
 from gnuradio import qtgui
-from gnuradio.filter import firdes
-import sip
+from PyQt5 import QtCore
 from gnuradio import blocks
+from gnuradio import eng_notation
 from gnuradio import filter
+from gnuradio import zeromq
+import chan16_v5_operator_indiv_probe_a as probe_a  # embedded python block
+import chan16_v5_operator_indiv_probe_b as probe_b  # embedded python block
+import chan16_v5_operator_indiv_v5link as v5link  # embedded python block
+import chan16_v5_operator_indiv_xcorr as xcorr  # embedded python block
+import sip
+import threading
+import time
 from gnuradio import gr
+from gnuradio.filter import firdes
 from gnuradio.fft import window
 import sys
 import signal
 from argparse import ArgumentParser
 from gnuradio.eng_arg import eng_float, intx
-from gnuradio import zeromq
-from gnuradio.qtgui import Range, RangeWidget
-from PyQt5 import QtCore
-import chan16_v5_operator_indiv_probe_a as probe_a  # embedded python block
-import chan16_v5_operator_indiv_probe_b as probe_b  # embedded python block
-import chan16_v5_operator_indiv_v5link as v5link  # embedded python block
-import chan16_v5_operator_indiv_xcorr as xcorr  # embedded python block
-import time
-import threading
+from gnuradio import eng_notation
+
 
 
 def snipfcn_raster_width(self):
@@ -54,8 +43,6 @@ def snipfcn_raster_width(self):
 def snippets_main_after_init(tb):
     snipfcn_raster_width(tb)
 
-from gnuradio import qtgui
-
 class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
 
     def __init__(self, ctl='tcp://127.0.0.1:5560', data_a='tcp://127.0.0.1:5555', data_b='tcp://127.0.0.1:5556', meta='tcp://127.0.0.1:5561', pairs='tcp://127.0.0.1:5559', rx_a=0, rx_b=2):
@@ -65,8 +52,8 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         qtgui.util.check_set_qss()
         try:
             self.setWindowIcon(Qt.QIcon.fromTheme('gnuradio-grc'))
-        except:
-            pass
+        except BaseException as exc:
+            print(f"Qt GUI: Could not set Icon: {str(exc)}", file=sys.stderr)
         self.top_scroll_layout = Qt.QVBoxLayout()
         self.setLayout(self.top_scroll_layout)
         self.top_scroll = Qt.QScrollArea()
@@ -79,15 +66,15 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self.top_grid_layout = Qt.QGridLayout()
         self.top_layout.addLayout(self.top_grid_layout)
 
-        self.settings = Qt.QSettings("GNU Radio", "chan16_v5_operator_indiv")
+        self.settings = Qt.QSettings("gnuradio/flowgraphs", "chan16_v5_operator_indiv")
 
         try:
-            if StrictVersion(Qt.qVersion()) < StrictVersion("5.0.0"):
-                self.restoreGeometry(self.settings.value("geometry").toByteArray())
-            else:
-                self.restoreGeometry(self.settings.value("geometry"))
-        except:
-            pass
+            geometry = self.settings.value("geometry")
+            if geometry:
+                self.restoreGeometry(geometry)
+        except BaseException as exc:
+            print(f"Qt GUI: Could not restore geometry: {str(exc)}", file=sys.stderr)
+        self.flowgraph_started = threading.Event()
 
         ##################################################
         # Parameters
@@ -156,22 +143,23 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         ##################################################
         # Blocks
         ##################################################
-        self._thr_range = Range(6.0, 24.0, 0.5, 9.0, 110)
-        self._thr_win = RangeWidget(self._thr_range, self.set_thr, "Threshold dB", "counter_slider", float, QtCore.Qt.Horizontal)
+
+        self._thr_range = qtgui.Range(6.0, 24.0, 0.5, 9.0, 110)
+        self._thr_win = qtgui.RangeWidget(self._thr_range, self.set_thr, "Threshold dB", "counter_slider", float, QtCore.Qt.Horizontal)
         self.top_grid_layout.addWidget(self._thr_win, 6, 2, 1, 2)
         for r in range(6, 7):
             self.top_grid_layout.setRowStretch(r, 1)
         for c in range(2, 4):
             self.top_grid_layout.setColumnStretch(c, 1)
-        self._sel_range = Range(0, 15, 1, 0, 110)
-        self._sel_win = RangeWidget(self._sel_range, self.set_sel, "Channel", "counter_slider", int, QtCore.Qt.Horizontal)
+        self._sel_range = qtgui.Range(0, 15, 1, 0, 110)
+        self._sel_win = qtgui.RangeWidget(self._sel_range, self.set_sel, "Channel", "counter_slider", int, QtCore.Qt.Horizontal)
         self.top_grid_layout.addWidget(self._sel_win, 6, 4, 1, 2)
         for r in range(6, 7):
             self.top_grid_layout.setRowStretch(r, 1)
         for c in range(4, 6):
             self.top_grid_layout.setColumnStretch(c, 1)
-        self._gain_range = Range(0, 31.5, 0.5, 30, 110)
-        self._gain_win = RangeWidget(self._gain_range, self.set_gain, "RX gain dB", "counter_slider", float, QtCore.Qt.Horizontal)
+        self._gain_range = qtgui.Range(0, 31.5, 0.5, 30, 110)
+        self._gain_win = qtgui.RangeWidget(self._gain_range, self.set_gain, "RX gain dB", "counter_slider", float, QtCore.Qt.Horizontal)
         self.top_grid_layout.addWidget(self._gain_win, 6, 0, 1, 2)
         for r in range(6, 7):
             self.top_grid_layout.setRowStretch(r, 1)
@@ -181,7 +169,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self._freq_mhz_b_tool_bar.addWidget(Qt.QLabel("LO B MHz (Enter)" + ": "))
         self._freq_mhz_b_line_edit = Qt.QLineEdit(str(self.freq_mhz_b))
         self._freq_mhz_b_tool_bar.addWidget(self._freq_mhz_b_line_edit)
-        self._freq_mhz_b_line_edit.returnPressed.connect(
+        self._freq_mhz_b_line_edit.editingFinished.connect(
             lambda: self.set_freq_mhz_b(eng_notation.str_to_num(str(self._freq_mhz_b_line_edit.text()))))
         self.top_grid_layout.addWidget(self._freq_mhz_b_tool_bar, 5, 4, 1, 2)
         for r in range(5, 6):
@@ -192,7 +180,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self._freq_mhz_a_tool_bar.addWidget(Qt.QLabel("LO A MHz (Enter)" + ": "))
         self._freq_mhz_a_line_edit = Qt.QLineEdit(str(self.freq_mhz_a))
         self._freq_mhz_a_tool_bar.addWidget(self._freq_mhz_a_line_edit)
-        self._freq_mhz_a_line_edit.returnPressed.connect(
+        self._freq_mhz_a_line_edit.editingFinished.connect(
             lambda: self.set_freq_mhz_a(eng_notation.str_to_num(str(self._freq_mhz_a_line_edit.text()))))
         self.top_grid_layout.addWidget(self._freq_mhz_a_tool_bar, 5, 0, 1, 2)
         for r in range(5, 6):
@@ -254,10 +242,11 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
             self.top_grid_layout.setColumnStretch(c, 1)
         self.probe_b = probe_b.blk(name='rx%d' % rx_b, bw=bw_b, keep_n=keep_n_b)
         self.probe_a = probe_a.blk(name='rx%d' % rx_a, bw=bw_a, keep_n=keep_n_a)
-        self.zmq_x = zeromq.sub_source(gr.sizeof_gr_complex, 1, pairs, 100, False, 64, '')
-        self.zmq_b = zeromq.sub_source(gr.sizeof_gr_complex, 1, data_b, 100, False, 64, '')
-        self.zmq_a = zeromq.sub_source(gr.sizeof_gr_complex, 1, data_a, 100, False, 64, '')
+        self.zmq_x = zeromq.sub_source(gr.sizeof_gr_complex, 1, pairs, 100, False, 64, '', False)
+        self.zmq_b = zeromq.sub_source(gr.sizeof_gr_complex, 1, data_b, 100, False, 64, '', False)
+        self.zmq_a = zeromq.sub_source(gr.sizeof_gr_complex, 1, data_a, 100, False, 64, '', False)
         def _xs_probe():
+          self.flowgraph_started.wait()
           while True:
 
             val = self.xcorr.summary()
@@ -354,6 +343,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self.v2s_b = blocks.vector_to_stream(gr.sizeof_float*1, 16)
         self.v2s_a = blocks.vector_to_stream(gr.sizeof_float*1, 16)
         def _sw_probe():
+          self.flowgraph_started.wait()
           while True:
 
             val = self.v5link.switch()
@@ -369,6 +359,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         _sw_thread.daemon = True
         _sw_thread.start()
         def _st_probe():
+          self.flowgraph_started.wait()
           while True:
 
             val = self.v5link.status()
@@ -393,7 +384,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
             None # parent
         )
         self.spec_b.set_update_time(0.25)
-        self.spec_b.set_y_axis(-140, 10)
+        self.spec_b.set_y_axis((-140), 10)
         self.spec_b.set_y_label('Relative Gain', 'dB')
         self.spec_b.set_trigger_mode(qtgui.TRIG_MODE_FREE, 0.0, 0, "")
         self.spec_b.enable_autoscale(False)
@@ -439,7 +430,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
             None # parent
         )
         self.spec_a.set_update_time(0.25)
-        self.spec_a.set_y_axis(-140, 10)
+        self.spec_a.set_y_axis((-140), 10)
         self.spec_a.set_y_label('Relative Gain', 'dB')
         self.spec_a.set_trigger_mode(qtgui.TRIG_MODE_FREE, 0.0, 0, "")
         self.spec_a.enable_autoscale(False)
@@ -478,6 +469,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self.s2v_b = blocks.stream_to_vector(gr.sizeof_gr_complex*1, 16)
         self.s2v_a = blocks.stream_to_vector(gr.sizeof_gr_complex*1, 16)
         def _rs_probe():
+          self.flowgraph_started.wait()
           while True:
 
             val = self.v5link.restart()
@@ -504,7 +496,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         )
 
         self.raster_b.set_update_time(0.10)
-        self.raster_b.set_intensity_range(-130, 0)
+        self.raster_b.set_intensity_range((-130), 0)
         self.raster_b.enable_grid(False)
         self.raster_b.enable_axis_labels(True)
         self.raster_b.set_x_label('channel')
@@ -545,7 +537,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         )
 
         self.raster_a.set_update_time(0.10)
-        self.raster_a.set_intensity_range(-130, 0)
+        self.raster_a.set_intensity_range((-130), 0)
         self.raster_a.enable_grid(False)
         self.raster_a.enable_axis_labels(True)
         self.raster_a.set_x_label('channel')
@@ -575,6 +567,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         for c in range(0, 1):
             self.tabs_grid_layout_0.setColumnStretch(c, 1)
         def _pl_b_probe():
+          self.flowgraph_started.wait()
           while True:
 
             val = self.probe_b.line()
@@ -590,6 +583,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         _pl_b_thread.daemon = True
         _pl_b_thread.start()
         def _pl_a_probe():
+          self.flowgraph_started.wait()
           while True:
 
             val = self.probe_a.line()
@@ -783,7 +777,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
             self.top_grid_layout.setColumnStretch(c, 1)
         self.lag_view = qtgui.vector_sink_f(
             33,
-            -16,
+            (-16),
             1,
             'lag [frames]',
             'match',
@@ -792,12 +786,13 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
             None # parent
         )
         self.lag_view.set_update_time(0.10)
-        self.lag_view.set_y_axis(-40, 3)
+        self.lag_view.set_y_axis((-40), 3)
         self.lag_view.enable_autoscale(False)
         self.lag_view.enable_grid(True)
         self.lag_view.set_x_axis_units('')
         self.lag_view.set_y_axis_units('dB')
         self.lag_view.set_ref_level(0)
+
 
         labels = ['A vs B', '', '', '', '',
             '', '', '', '', '']
@@ -937,12 +932,13 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
             self.tabs_grid_layout_1.setColumnStretch(c, 1)
         self.iir_b = filter.single_pole_iir_filter_ff(0.002, 16)
         self.iir_a = filter.single_pole_iir_filter_ff(0.002, 16)
-        self.flp_b = blocks.add_const_ff(1e-24)
-        self.flp_a = blocks.add_const_ff(1e-24)
+        self.flp_b = blocks.add_const_ff((1e-24))
+        self.flp_a = blocks.add_const_ff((1e-24))
         self.floor_b = blocks.add_const_vff([1e-13] * 16)
         self.floor_a = blocks.add_const_vff([1e-13] * 16)
-        self.fl_ab = blocks.add_const_ff(1e-12)
+        self.fl_ab = blocks.add_const_ff((1e-12))
         def _ev_probe():
+          self.flowgraph_started.wait()
           while True:
 
             val = self.v5link.last_msg()
@@ -964,8 +960,8 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self.decp_b = blocks.keep_one_in_n(gr.sizeof_float*1, avg_n)
         self.decp_a = blocks.keep_one_in_n(gr.sizeof_float*1, avg_n)
         self.dec_ab = blocks.keep_one_in_n(gr.sizeof_gr_complex*1, avg_n)
-        self.dbp_b = blocks.nlog10_ff(-10, 1, 0)
-        self.dbp_a = blocks.nlog10_ff(-10, 1, 0)
+        self.dbp_b = blocks.nlog10_ff((-10), 1, 0)
+        self.dbp_a = blocks.nlog10_ff((-10), 1, 0)
         self.db_b = blocks.nlog10_ff(10, 16, 0)
         self.db_ab = blocks.nlog10_ff(20, 1, 0)
         self.db_a = blocks.nlog10_ff(10, 16, 0)
@@ -1030,7 +1026,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self._bw_khz_b_tool_bar.addWidget(Qt.QLabel("BW B kHz (Enter)" + ": "))
         self._bw_khz_b_line_edit = Qt.QLineEdit(str(self.bw_khz_b))
         self._bw_khz_b_tool_bar.addWidget(self._bw_khz_b_line_edit)
-        self._bw_khz_b_line_edit.returnPressed.connect(
+        self._bw_khz_b_line_edit.editingFinished.connect(
             lambda: self.set_bw_khz_b(eng_notation.str_to_num(str(self._bw_khz_b_line_edit.text()))))
         self.top_grid_layout.addWidget(self._bw_khz_b_tool_bar, 5, 6, 1, 2)
         for r in range(5, 6):
@@ -1041,18 +1037,19 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self._bw_khz_a_tool_bar.addWidget(Qt.QLabel("BW A kHz (Enter)" + ": "))
         self._bw_khz_a_line_edit = Qt.QLineEdit(str(self.bw_khz_a))
         self._bw_khz_a_tool_bar.addWidget(self._bw_khz_a_line_edit)
-        self._bw_khz_a_line_edit.returnPressed.connect(
+        self._bw_khz_a_line_edit.editingFinished.connect(
             lambda: self.set_bw_khz_a(eng_notation.str_to_num(str(self._bw_khz_a_line_edit.text()))))
         self.top_grid_layout.addWidget(self._bw_khz_a_tool_bar, 5, 2, 1, 2)
         for r in range(5, 6):
             self.top_grid_layout.setRowStretch(r, 1)
         for c in range(2, 4):
             self.top_grid_layout.setColumnStretch(c, 1)
-        self.avgp_b = blocks.moving_average_ff(avg_n, 1.0 / avg_n, 4000, 1)
-        self.avgp_a = blocks.moving_average_ff(avg_n, 1.0 / avg_n, 4000, 1)
+        self.avgp_b = blocks.moving_average_ff(avg_n, (1.0 / avg_n), 4000, 1)
+        self.avgp_a = blocks.moving_average_ff(avg_n, (1.0 / avg_n), 4000, 1)
         self.avg_ab = blocks.moving_average_cc(avg_n, 1.0 / avg_n, 4000, 1)
         self.arg_ab = blocks.complex_to_arg(1)
         def _al_probe():
+          self.flowgraph_started.wait()
           while True:
 
             val = self.v5link.alerts()
@@ -1183,45 +1180,45 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
         self.connect((self.decp_a, 0), (self.flp_a, 0))
         self.connect((self.decp_b, 0), (self.flp_b, 0))
         self.connect((self.deg_ab, 0), (self.phase_view, 0))
-        self.connect((self.deint_a, 7), (self.chsel_a, 7))
+        self.connect((self.deint_a, 8), (self.chsel_a, 8))
         self.connect((self.deint_a, 10), (self.chsel_a, 10))
-        self.connect((self.deint_a, 14), (self.chsel_a, 14))
-        self.connect((self.deint_a, 1), (self.chsel_a, 1))
-        self.connect((self.deint_a, 9), (self.chsel_a, 9))
-        self.connect((self.deint_a, 6), (self.chsel_a, 6))
-        self.connect((self.deint_a, 5), (self.chsel_a, 5))
+        self.connect((self.deint_a, 15), (self.chsel_a, 15))
         self.connect((self.deint_a, 4), (self.chsel_a, 4))
         self.connect((self.deint_a, 3), (self.chsel_a, 3))
-        self.connect((self.deint_a, 0), (self.chsel_a, 0))
-        self.connect((self.deint_a, 15), (self.chsel_a, 15))
         self.connect((self.deint_a, 13), (self.chsel_a, 13))
+        self.connect((self.deint_a, 14), (self.chsel_a, 14))
+        self.connect((self.deint_a, 1), (self.chsel_a, 1))
+        self.connect((self.deint_a, 0), (self.chsel_a, 0))
+        self.connect((self.deint_a, 5), (self.chsel_a, 5))
         self.connect((self.deint_a, 12), (self.chsel_a, 12))
-        self.connect((self.deint_a, 2), (self.chsel_a, 2))
-        self.connect((self.deint_a, 8), (self.chsel_a, 8))
         self.connect((self.deint_a, 11), (self.chsel_a, 11))
-        self.connect((self.deint_b, 9), (self.chsel_b, 9))
-        self.connect((self.deint_b, 10), (self.chsel_b, 10))
-        self.connect((self.deint_b, 13), (self.chsel_b, 13))
-        self.connect((self.deint_b, 4), (self.chsel_b, 4))
+        self.connect((self.deint_a, 2), (self.chsel_a, 2))
+        self.connect((self.deint_a, 6), (self.chsel_a, 6))
+        self.connect((self.deint_a, 7), (self.chsel_a, 7))
+        self.connect((self.deint_a, 9), (self.chsel_a, 9))
         self.connect((self.deint_b, 11), (self.chsel_b, 11))
+        self.connect((self.deint_b, 7), (self.chsel_b, 7))
+        self.connect((self.deint_b, 13), (self.chsel_b, 13))
+        self.connect((self.deint_b, 2), (self.chsel_b, 2))
         self.connect((self.deint_b, 15), (self.chsel_b, 15))
         self.connect((self.deint_b, 8), (self.chsel_b, 8))
-        self.connect((self.deint_b, 2), (self.chsel_b, 2))
-        self.connect((self.deint_b, 5), (self.chsel_b, 5))
-        self.connect((self.deint_b, 0), (self.chsel_b, 0))
-        self.connect((self.deint_b, 6), (self.chsel_b, 6))
+        self.connect((self.deint_b, 4), (self.chsel_b, 4))
         self.connect((self.deint_b, 1), (self.chsel_b, 1))
+        self.connect((self.deint_b, 10), (self.chsel_b, 10))
         self.connect((self.deint_b, 3), (self.chsel_b, 3))
-        self.connect((self.deint_b, 14), (self.chsel_b, 14))
-        self.connect((self.deint_b, 7), (self.chsel_b, 7))
+        self.connect((self.deint_b, 6), (self.chsel_b, 6))
         self.connect((self.deint_b, 12), (self.chsel_b, 12))
+        self.connect((self.deint_b, 14), (self.chsel_b, 14))
+        self.connect((self.deint_b, 0), (self.chsel_b, 0))
+        self.connect((self.deint_b, 9), (self.chsel_b, 9))
+        self.connect((self.deint_b, 5), (self.chsel_b, 5))
         self.connect((self.deint_x, 0), (self.p_a, 0))
         self.connect((self.deint_x, 1), (self.p_b, 0))
         self.connect((self.deint_x, 0), (self.v5link, 0))
         self.connect((self.deint_x, 1), (self.xab, 1))
         self.connect((self.deint_x, 0), (self.xab, 0))
-        self.connect((self.deint_x, 0), (self.xcorr, 0))
         self.connect((self.deint_x, 1), (self.xcorr, 1))
+        self.connect((self.deint_x, 0), (self.xcorr, 0))
         self.connect((self.fl_ab, 0), (self.db_ab, 0))
         self.connect((self.floor_a, 0), (self.db_a, 0))
         self.connect((self.floor_b, 0), (self.db_b, 0))
@@ -1250,7 +1247,7 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
 
 
     def closeEvent(self, event):
-        self.settings = Qt.QSettings("GNU Radio", "chan16_v5_operator_indiv")
+        self.settings = Qt.QSettings("gnuradio/flowgraphs", "chan16_v5_operator_indiv")
         self.settings.setValue("geometry", self.saveGeometry())
         self.stop()
         self.wait()
@@ -1677,8 +1674,8 @@ class chan16_v5_operator_indiv(gr.top_block, Qt.QWidget):
     def set_avg_n(self, avg_n):
         self.avg_n = avg_n
         self.avg_ab.set_length_and_scale(self.avg_n, 1.0 / self.avg_n)
-        self.avgp_a.set_length_and_scale(self.avg_n, 1.0 / self.avg_n)
-        self.avgp_b.set_length_and_scale(self.avg_n, 1.0 / self.avg_n)
+        self.avgp_a.set_length_and_scale(self.avg_n, (1.0 / self.avg_n))
+        self.avgp_b.set_length_and_scale(self.avg_n, (1.0 / self.avg_n))
         self.coh_view.set_samp_rate(self.ch_rate_a / self.avg_n)
         self.dec_ab.set_n(self.avg_n)
         self.decp_a.set_n(self.avg_n)
@@ -1718,14 +1715,12 @@ def main(top_block_cls=chan16_v5_operator_indiv, options=None):
     if options is None:
         options = argument_parser().parse_args()
 
-    if StrictVersion("4.5.0") <= StrictVersion(Qt.qVersion()) < StrictVersion("5.0.0"):
-        style = gr.prefs().get_string('qtgui', 'style', 'raster')
-        Qt.QApplication.setGraphicsSystem(style)
     qapp = Qt.QApplication(sys.argv)
 
     tb = top_block_cls(ctl=options.ctl, data_a=options.data_a, data_b=options.data_b, meta=options.meta, pairs=options.pairs, rx_a=options.rx_a, rx_b=options.rx_b)
     snippets_main_after_init(tb)
     tb.start()
+    tb.flowgraph_started.set()
 
     tb.show()
 
