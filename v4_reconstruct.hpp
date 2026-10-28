@@ -95,6 +95,8 @@ public:
         max_gap_f_ = uint64_t(std::ceil(max_gap_s_ * fps));
     }
     void set_fcap(int f) { fcap_ = f; }
+    void set_lag_s(double s) { lag_s_ = s; set_frame_rate(fps_); }   // v5 host 2026-10-28: lag follows the DDC rate
+    void set_max_gap_s(double s) { max_gap_s_ = s; set_frame_rate(fps_); }   // v5 host 2026-10-28: bounded in frames
     void set_strict_short(bool s) { strict_short_ = s; }
     double frame_rate() const { return fps_; }
     uint64_t lag_frames() const { return lag_f_; }
@@ -166,9 +168,16 @@ public:
     }
 
     // Silence pacing: FRAME_COUNT just read (RB 134); emit zero frames up to it minus the lag.
-    void tick(uint32_t fc32, std::vector<uint32_t>& out) { pace_(fc32, lag_f_, out); }
+    // max_frames (v5 host, 2026-10-28): emit at most this many zero frames per call and return how many are still
+    // owed; call again with the SAME fc32 for the rest (d = 0, so nothing else changes). At 40 MS/s one call could
+    // otherwise append 2 s = 10 M frames (640 MB). Default = unlimited = the old behaviour, return 0.
+    uint64_t tick(uint32_t fc32, std::vector<uint32_t>& out, uint64_t max_frames = UINT64_MAX) {
+        return pace_(fc32, lag_f_, out, max_frames);
+    }
     // At a stop, after the drain: nothing more is in flight, fill up to FRAME_COUNT itself.
-    void flush_to(uint32_t fc32, std::vector<uint32_t>& out) { pace_(fc32, 0, out); }
+    uint64_t flush_to(uint32_t fc32, std::vector<uint32_t>& out, uint64_t max_frames = UINT64_MAX) {
+        return pace_(fc32, 0, out, max_frames);
+    }
 
     int64_t emitted() const { return base_ + int64_t(g_emit_); }   // frames output so far
     uint64_t gate_pos() const { return g_emit_; }                  // next gate frame to emit
@@ -189,17 +198,20 @@ private:
         base_ += int64_t(g_emit_); g_emit_ = 0; fc_ = 0; pend_ = 0;
         have_prev_ = false; pend_short_ = false; expect_seq0_ = true;
     }
-    void pace_(uint32_t fc32, uint64_t lag, std::vector<uint32_t>& out) {
+    uint64_t pace_(uint32_t fc32, uint64_t lag, std::vector<uint32_t>& out, uint64_t cap) {
         const int32_t d = int32_t(fc32 - uint32_t(fc_));
         if (d < 0) {                                       // frame counter went backwards: reset
             ++st.fc_backwards; resync_(); expect_new_ep_ = true; fc_ = fc32;
         } else fc_ += uint64_t(d);
-        if (fc_ <= lag) return;
+        if (fc_ <= lag) return 0;
         const uint64_t target = fc_ - lag;
-        if (target <= g_emit_) return;
+        if (target <= g_emit_) return 0;
         const uint64_t n = target - g_emit_;
-        if (n > max_gap_f_) { ++st.gap_resync; skip_to_(target); }
-        else zeros_(n, out);
+        if (n > max_gap_f_) { ++st.gap_resync; skip_to_(target); return 0; }
+        if (cap == 0) cap = 1;                             // 0 would owe the same n forever (review 2026-10-28)
+        const uint64_t k = n < cap ? n : cap;
+        zeros_(k, out);
+        return n - k;
     }
 
     int ant_; double lag_s_, max_gap_s_; int fcap_;

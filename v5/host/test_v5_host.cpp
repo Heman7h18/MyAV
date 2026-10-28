@@ -6,8 +6,12 @@
 #include "coherent.hpp"
 #include "antsw_switch.hpp"
 #include "xpair.hpp"
+#include "v5_emit.hpp"
 #include <cmath>
 #include <cstdio>
+#include <chrono>
+#include <cstring>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -301,8 +305,160 @@ static void test_mondf() {
     CHECK(r.dev_before > 0 && r.T > r.dev_before, "dev_before (tick read before the start command) recorded and < T");
 }
 
+// ---------------------------------------------------------------- 40 MS/s host fixes (v5_emit.hpp, Recon cap), 2026-10-28
+// the pre-2026-10-28 emit()/send() of rx_channelize_v5.cpp, same logic, clock injected (reference for v5::Emitter)
+struct OldEmit {
+    typedef v5::Emitter::clk Ck;
+    std::vector<float> fb; Ck::time_point t_old{};
+    template <class S, class T> void emit(std::vector<uint32_t>& fr, int mp, bool force, Ck::time_point now, S send, T tap) {
+        if (!fr.empty()) {
+            if (fb.empty()) t_old = now;
+            const size_t b = fb.size(); fb.resize(b + fr.size() * 2);
+            for (size_t i = 0; i < fr.size(); ++i) { int16_t re, im; v4::sample(fr[i], mp, re, im); fb[b + 2 * i] = re / 32768.f; fb[b + 2 * i + 1] = im / 32768.f; }
+            tap(fb.data() + b, fr.size() / 16); fr.clear();
+        }
+        while (fb.size() >= 182 * 32) { send(fb.data(), size_t(182 * 32)); fb.erase(fb.begin(), fb.begin() + 182 * 32); t_old = now; }
+        if (!fb.empty() && (force || now - t_old >= std::chrono::milliseconds(10))) { send(fb.data(), fb.size()); fb.clear(); t_old = now; }
+    }
+};
+static void test_emit() {
+    std::printf("-- emit: conversion, message cutting, chunked silence pacing\n");
+    uint32_t s = 12345u; auto rnd = [&]() { s = s * 1664525u + 1013904223u; return s; };
+    // to_floats == the old per-word loop, bit for bit, both mappings, with silent (0) words mixed in
+    for (int mp = 1; mp <= 2; ++mp) {
+        std::vector<uint32_t> w(4096);
+        for (auto& x : w) x = (rnd() % 3 == 0) ? 0u : rnd();
+        w[5] = 0x80000000u; w[6] = 0x00008000u; w[7] = 0x7FFF7FFFu;   // -32768 halves, +32767
+        std::vector<float> a(3, 9.f), b(3, 9.f);                       // something already in the buffer
+        v5::to_floats(w.data(), w.size(), mp, a);
+        b.resize(3 + 2 * w.size());
+        for (size_t i = 0; i < w.size(); ++i) { int16_t re, im; v4::sample(w[i], mp, re, im); b[3 + 2 * i] = re / 32768.f; b[3 + 2 * i + 1] = im / 32768.f; }
+        CHECK(a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0,
+              mp == 1 ? "to_floats bit-identical to the old loop (mapping 1, zeros skipped)" : "to_floats bit-identical (mapping 2)");
+    }
+    // send_whole: the same messages, in the same order, as the old front-erase loop; the remainder stays
+    {
+        const size_t M = 182 * 32;                                     // the old fixed message size
+        std::vector<std::vector<float>> got, want; std::vector<float> fa, fo;
+        for (int r = 0; r < 200; ++r) {
+            const size_t add = rnd() % (3 * M);
+            for (size_t i = 0; i < add; ++i) { const float v = float(rnd() % 1000); fa.push_back(v); fo.push_back(v); }
+            v5::send_whole(fa, M, [&](const float* p, size_t n) { got.emplace_back(p, p + n); });
+            while (fo.size() >= M) { want.emplace_back(fo.begin(), fo.begin() + long(M)); fo.erase(fo.begin(), fo.begin() + long(M)); }
+        }
+        CHECK(got == want && fa == fo && fa.size() < M, "send_whole: same messages + remainder as the old loop (200 random appends)");
+    }
+    // message size: whole frames, 182 frames (the old size) at low rates, 1456 at 40 MS/s
+    CHECK(v5::msg_floats_for(25000.0) == 182 * 32 && v5::msg_floats_for(5e6) == 1456 * 32 && v5::msg_floats_for(625000.0) == 1250 * 32 &&
+          v5::msg_floats_for(0.0) == 182 * 32, "msg_floats_for: 182 frames at 200 kS/s, 1250 at 5 MS/s, 1456 at 40 MS/s");
+    CHECK(v5::msg_floats_for(1e6 / 8.0) == 182 * 32 && v5::msg_floats_for(0.8e6 / 8.0) == 182 * 32 && v5::msg_floats_for(200e6 / 199 / 8.0) == 251 * 32,
+          "msg_floats_for: the old 182 frames at every DDC rate <= 1 MS/s (review cycle 2 #1), 251 at 1.005 MS/s");
+    // automatic silence-pacing lag and UHD frame size (hardware onset test 2026-10-28)
+    {
+        CHECK(v5::auto_lag_s(200e3) == 0.100 && v5::auto_lag_s(1e6) == 0.100 && v5::auto_lag_s(200e6 / 199) == 0.020 &&
+              v5::auto_lag_s(40e6) == 0.020, "auto lag: 100 ms up to 1 MS/s (as before), 20 ms above");
+        v4::Recon r(0, 25000.0, 0.1, 2.0, 22);
+        const uint64_t l0 = r.lag_frames(); r.set_lag_s(0.020); const uint64_t l1 = r.lag_frames(); r.set_frame_rate(5e6);
+        CHECK(l0 == 2500 && l1 == 500 && r.lag_frames() == 100000, "Recon::set_lag_s: lag in frames follows the lag and the frame rate");
+        CHECK(v5::RECV_FRAME_SIZE >= 352 * 4 + 8 && v5::RECV_FRAME_SIZE <= 1472, "recv_frame_size holds the largest gate packet (1416 B)");
+        CHECK(v5::max_gap_for(2.0, 25000.0, 0.1) == 2.0 && std::fabs(v5::max_gap_for(2.0, 6.25e6, 0.02) - 2097152.0 / 6.25e6) < 1e-12 &&
+              v5::max_gap_for(2.0, 6.25e6, 1.0) == 2.0 && v5::max_gap_for(0.5, 6.25e6, 0.02) < 0.5,
+              "max_gap_for: 2 s kept at 200 kS/s, 2^21 frames at 50 MS/s, never below 2.5 x lag, never above --max-gap-s");
+        v4::Recon g(0, 6.25e6, 0.02, 2.0, 22); g.set_max_gap_s(v5::max_gap_for(2.0, 6.25e6, 0.02)); std::vector<uint32_t> go;
+        g.tick(1000000u, go); g.tick(1000000u + 2200000u, go);       // 2.2 M frames later: more than 2^21 -> re-based, not filled
+        CHECK(g.st.gap_resync == 1 && go.size() < 1000000u * 16u, "a gap above 2^21 frames at 50 MS/s re-bases instead of allocating it");
+    }
+    // P-line limit: a full window at once, then nothing until the next second
+    {
+        v5::PLimit pl(50); const v5::Emitter::clk::time_point t0 = v5::Emitter::clk::time_point() + std::chrono::seconds(7);
+        int a = 0; for (int i = 0; i < 200; ++i) a += pl.allow(t0 + std::chrono::milliseconds(i)) ? 1 : 0;
+        int b = 0; for (int i = 0; i < 200; ++i) b += pl.allow(t0 + std::chrono::milliseconds(1000 + i)) ? 1 : 0;
+        CHECK(a == 50 && b == 50, "PLimit: 50 lines in the first second (from the very first packet), 50 in the next");
+    }
+    // pace_steps: a pacing pass stops when asked (the rest is owed); a flush ignores the stop and completes
+    {
+        int calls = 0, emits = 0, forced = 0; uint64_t owed = 5;
+        v5::pace_steps(false, [&]() { ++calls; return --owed; }, [&](bool f) { ++emits; forced += f; }, [&]() { return calls >= 2; });
+        CHECK(calls == 2 && owed == 3 && emits == 2 && forced == 0, "pace_steps: a pacing pass leaves at stop(), the rest stays owed");
+        calls = emits = forced = 0; owed = 5;
+        v5::pace_steps(true, [&]() { ++calls; return --owed; }, [&](bool f) { ++emits; forced += f; }, [&]() { return true; });
+        CHECK(calls == 5 && owed == 0 && forced == 1, "pace_steps: a flush completes regardless of stop(), forcing only the last emit");
+    }
+    // Emitter == the OLD emit() (copied below from rx_channelize_v5.cpp before 2026-10-28, same injected clock) on a
+    // random mix of data frames, zero gaps that cross the 32768-frame step, forced flushes and time steps
+    {
+        typedef v5::Emitter::clk Ck;
+        struct H { uint64_t h = 1469598103934665603ull, n = 0;        // FNV-1a over the float bytes, in order
+            void add(const float* p, size_t k) { const unsigned char* c = reinterpret_cast<const unsigned char*>(p);
+                for (size_t i = 0; i < k * sizeof(float); ++i) { h ^= c[i]; h *= 1099511628211ull; } n += k; } };
+        for (int variant = 0; variant < 2; ++variant) {
+            const size_t msg = variant == 0 ? size_t(182 * 32) : v5::msg_floats_for(5e6);
+            OldEmit o; v5::Emitter e; std::vector<uint32_t> fo, fe;
+            H so, se, to, te; std::vector<std::pair<size_t, uint64_t>> mo, me; bool whole = true;
+            long long io = 0, ie = 0; Ck::time_point t = Ck::time_point() + std::chrono::seconds(100);
+            for (int it = 0; it < 400; ++it) {
+                const uint32_t kind = rnd() % 20;
+                const size_t frames = kind == 0 ? 20000 + rnd() % 60000 : 1 + rnd() % 30;   // 5 %: a long zero gap
+                for (size_t f = 0; f < frames * 16; ++f) { const uint32_t v = (kind == 0 || rnd() % 3 == 0) ? 0u : rnd(); fo.push_back(v); fe.push_back(v); }
+                const bool force = rnd() % 10 == 0; t += std::chrono::microseconds(rnd() % 15000);
+                o.emit(fo, 1, force, t, [&](const float* p, size_t n) { H h; h.add(p, n); mo.emplace_back(n, h.h); so.add(p, n); },
+                       [&](const float* p, size_t nf) { for (size_t f = 0; f < nf; ++f) { long long key = io + (long long)f; to.add(reinterpret_cast<const float*>(&key), 2); to.add(p + 2 * (f * 16 + 3), 2); } io += (long long)nf; });
+                e.emit(fe, 1, msg, force, t, [&](const float* p, size_t n) { H h; h.add(p, n); me.emplace_back(n, h.h); se.add(p, n); if (n % 32) whole = false; },
+                       [&](const float* p, size_t nf) { for (size_t f = 0; f < nf; ++f) { long long key = ie + (long long)f; te.add(reinterpret_cast<const float*>(&key), 2); te.add(p + 2 * (f * 16 + 3), 2); } ie += (long long)nf; });
+            }
+            o.emit(fo, 1, true, t, [&](const float* p, size_t n) { H h; h.add(p, n); mo.emplace_back(n, h.h); so.add(p, n); }, [&](const float*, size_t) {});
+            e.emit(fe, 1, msg, true, t, [&](const float* p, size_t n) { H h; h.add(p, n); me.emplace_back(n, h.h); se.add(p, n); if (n % 32) whole = false; }, [&](const float*, size_t) {});
+            CHECK(so.h == se.h && so.n == se.n && so.n > 0, variant == 0 ? "Emitter: same float stream as the old emit (old message size)" : "Emitter: same float stream as the old emit (40 MS/s message size)");
+            CHECK(to.h == te.h && io == ie, variant == 0 ? "Emitter: same A-B tap (key, value) entries as the old emit" : "Emitter: same tap entries (40 MS/s message size)");
+            CHECK(whole, "Emitter: every message is whole 16-channel frames");
+            if (variant == 0) CHECK(mo == me, "Emitter at the old message size: the very same messages as the old emit");
+            CHECK(e.fb.empty(), "Emitter: nothing left after force");
+        }
+        // a gap fill larger than 4 steps (150,000 frames) in ONE emit: fr's capacity is released (review cycle 2 #2)
+        v5::Emitter e; std::vector<uint32_t> big(150000u * 16u, 0u); size_t got = 0;
+        e.emit(big, 1, v5::msg_floats_for(5e6), true, Ck::time_point(), [&](const float*, size_t n) { got += n; }, [](const float*, size_t) {});
+        CHECK(big.capacity() == 0 && got == 150000u * 32u, "Emitter: a 150,000-frame fill is sent whole and its memory released");
+    }
+    // Recon cap: chunked silence pacing == one unbounded call (words, stats, position); every call <= cap frames
+    {
+        const double fps = 5e6;                                        // 40 MS/s: 2 x 40e6 / 16 frames/s
+        v4::Recon one(0, fps, 0.1, 2.0, 22), chk(0, fps, 0.1, 2.0, 22);
+        std::vector<uint32_t> o1, o2; bool cap_ok = true; int calls = 0;
+        const uint32_t fcs[] = { 1000u, 700000u, 2500000u, 2500000u, 9000000u };
+        for (uint32_t fc : fcs) {
+            one.tick(fc, o1);
+            for (;;) {
+                const size_t b = o2.size(); const uint64_t left = chk.tick(fc, o2, v5::EMIT_CHUNK_FRAMES); ++calls;
+                if (o2.size() - b > v5::EMIT_CHUNK_FRAMES * 16) cap_ok = false;
+                if (!left) break;
+            }
+        }
+        CHECK(o1 == o2 && one.emitted() == chk.emitted() && one.st.zero_frames == chk.st.zero_frames, "chunked tick == unbounded tick (words, frames)");
+        CHECK(cap_ok && calls > 100, "every chunked call appends at most EMIT_CHUNK_FRAMES frames");
+        CHECK(one.st.gap_resync == 0 && chk.st.gap_resync == 0, "no re-base while within max_gap");
+        // a gap larger than max_gap (2 s = 10 M frames) still re-bases at once, nothing is emitted for it
+        const size_t b = o2.size(); const uint64_t left = chk.tick(9000000u + 11000000u, o2, v5::EMIT_CHUNK_FRAMES);
+        CHECK(left == 0 && o2.size() == b && chk.st.gap_resync == 1, "gap > max_gap: re-based, nothing emitted, nothing owed");
+        // flush_to completes the lag in chunks; the default (no cap) is the old single call
+        v4::Recon f1(0, fps, 0.1, 2.0, 22), f2(0, fps, 0.1, 2.0, 22); std::vector<uint32_t> p1, p2;
+        f1.tick(3000000u, p1); f2.tick(3000000u, p2);
+        f1.flush_to(3000000u, p1); while (f2.flush_to(3000000u, p2, 4096)) {}
+        CHECK(p1 == p2 && f1.gate_pos() == 3000000u && f2.gate_pos() == 3000000u, "chunked flush == unbounded flush, ends at FRAME_COUNT");
+        // a halted tick (caller stops early) loses nothing: the next tick with a later counter owes the rest
+        v4::Recon h(0, fps, 0.1, 2.0, 22); std::vector<uint32_t> q;
+        const uint64_t owed = h.tick(1000000u, q, 1000);
+        h.tick(1200000u, q);
+        CHECK(owed == 1000000u - 500000u - 1000u && h.gate_pos() == 1200000u - 500000u && q.size() == (1200000u - 500000u) * 16u,
+              "stopping early owes the rest; the next tick catches up exactly");
+        // cap 0 is treated as 1 (would otherwise owe the same frames forever)
+        v4::Recon z(0, fps, 0.1, 2.0, 22); std::vector<uint32_t> zq; int calls0 = 0;
+        while (z.tick(500010u, zq, 0) && ++calls0 < 100) {}
+        CHECK(calls0 == 9 && z.gate_pos() == 10, "cap 0 behaves as cap 1 (terminates)");
+    }
+}
+
 int main() {
-    test_cmd(); test_restart(); test_switch(); test_xpair(); test_mondf();
+    test_cmd(); test_restart(); test_switch(); test_xpair(); test_mondf(); test_emit();
     std::printf("test_v5_host: %d checks, %d failed -> %s\n", g_pass + g_fail, g_fail, g_fail ? "FAIL" : "PASS");
     return g_fail ? 1 : 0;
 }

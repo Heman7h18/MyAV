@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-28 (MON / DF modes + start telemetry + option D, OFFLINE-verified only), by Claude Code. Licence: HemP says it will be extended.
+Last updated: 2026-10-28 evening (40-50 MS/s host fixes + hardware onset experiment; cycle-3 fixes NOT yet gated/on hardware), by Claude Code. Licence: HemP says it will be extended.
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,31 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-10-28 evening -- 40-50 MS/s per antenna on 10 GbE (HemP: "40MS/s ... full capacity", "full auto pilot")
+- **Report (read first): `v5/docs/rate40_20261028/report.html`** (generated from the files by `v5/tools/mk_rate40_report.py`).
+  Review record `v5/host/REVIEW_20261028_rate40.md` (3 adversarial cycles, single model; cross-model skipped by HemP).
+- **16:57 failure (2 x 40 MS/s):** FPGA fine (5.006 M frames/s), host stuck: quadratic ZMQ send + unbounded silence
+  zero-fill -> 49 "halt timeout", 20 failed restarts, kill -9. **Host-only fixes** (`v5/host/v5_emit.hpp` new:
+  Emitter / PLimit / pace_steps / auto_lag_s / RECV_FRAME_SIZE / max_gap_for; `v4_reconstruct.hpp` additive caps --
+  host_v4 tests byte-identical; P lines limited above 1 MS/s; pad cap max(16384, 50 ms)). Gate bug fixed: `$?` after
+  `$(tail)` let failing unit tests print PASS (steps 2, 7, 8).
+- **Hardware (Claude ran the host, HemP's go; no HackRF -> openings forced by gain steps 0->30 dB,
+  `v5/tools/onset_test.py`; cable `v5/tools/net_traffic.py`):** 2 x 50 MS/s on 10G, all 16 channels open on both chains
+  = ~6.7 Gb/s (1-s readings to 6.85). Openings loss-free: lag 100 + frame 8000: 0/8; lag 20: 6/8; frame 1472: 10/12;
+  **both: 12/12, whole run loss-free (run C, idle PC)**; defaults binary e74e50d9 (saved `v5/host/rx_channelize_v5.e74e50d9_hwtested`):
+  40 MS/s 10/12, 50 MS/s 11/12, both while HemP's file copy loaded the PC (E40: 4,553 NIC ring drops = kernel side).
+  Defaults now: lag 20 ms above 1 MS/s, `recv_frame_size=1472` on 10 GbE.
+- **HemP's MON hardware test (19:12-19:23, binary e74e50d9):** ~330 look hops OK; MON->DF refused a 309,623,054-frame pad
+  (designed WARN); at 19:22:25 rx0 hop START_NOT_SEEN x 11 -> FAULT stop -- while MY offline gate loaded the CPU (likely a
+  start command arriving late; hops do not log late errors). Lesson: never run the gate/bench while a host is live.
+- **NOT DONE:** review-cycle-3 fixes (low-rate behaviour restored, late-read tick skip, socket-empty check, max gap
+  2^21 frames, CLI refusals, onset tool full accounting) are built (on disk: rx_channelize_v5 d19e8581) + 181 unit checks,
+  but gate `results/20261028_192016` FAILED bench B's load checks (run beside the live host) and no hardware run yet.
+- **NEXT:** on a quiet PC with no host running: `bash v5/host/run_v5_host_tests.sh`; then
+  `./v5/host/rx_channelize_v5 --ant 0,2 --addr 192.168.40.2 --rate 40e6` + net_traffic + `onset_test.py --cycles 12`
+  (40 and 50 MS/s); repeat HemP's MON look test with nothing else running. Later: publish from a separate thread; NIC
+  ring/IRQ tuning (sudo); sustained all-open soak.
 
 ## 2026-10-28 -- MON / DF modes, start telemetry, option D (HemP: "go with D + MON + DF using your defaults"): OFFLINE ONLY
 - **Honest status of "same clock edge" (HemP asked, 1 line):** NOT proven on hardware. RTL sim proves the radios start

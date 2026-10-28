@@ -54,6 +54,7 @@
 #include "coherent.hpp"
 #include "antsw_switch.hpp"
 #include "xpair.hpp"
+#include "v5_emit.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -82,6 +83,8 @@ static const uint32_t SR_THRESH_T = 137, SR_FCAP = 138, SR_SOFT_RESET = 139, SR_
 // sum of DDC rates a link carries: ~80 % of it with every channel active (8 B on the wire per input sample)
 static const double LINK_1G_SPS = 11.9e6, LINK_10G_SPS = 118.7e6;
 static double g_link_sps = LINK_1G_SPS;        // set from --link (auto: 10 GbE when --addr is 192.168.40.x)
+static bool g_lag_auto = true;                 // --lag-ms not given: the lag follows the DDC rate (v5::auto_lag_s)
+static double g_lag_ms = 100, g_max_gap_s = 2.0; // copies of --lag-ms / --max-gap-s for set_rate
 // the DDC divides MASTER_CLOCK by a whole number; 200 MHz / 2 = 100 MS/s would overrun the v5 channelizer core
 // (71.43 MS/s input: ce_clk 214.286 MHz / 3), so the divider never goes below 3 (= 66.67 MS/s)
 static const double DDC_MIN_DECIM = 3.0, CORE_MAX_SPS = 71.43e6;
@@ -97,7 +100,8 @@ struct Opt {
     double freq = 446.10625e6, rate = 200e3, gain = 30.0, secs = 0, thr_db = 9.0;
     int fcap = 22, win_half = 818, zbase = 5555, meta_port = 5561, ctl_port = 5560, sw_port = 5570, x_port = 5559;
     std::string log;                           // "" = $HOME/MyAV/v5/runs/rx_v5_<date_time>.log
-    double lag_ms = 100, max_gap_s = 2.0, drain_ms = 200;   // drain ends early after 2 empty 5 ms waits
+    double lag_ms = 100, max_gap_s = 2.0, drain_ms = 200;   // lag_ms is used only when --lag-ms is given (lag_given)
+    bool lag_given = false;                                  // otherwise automatic: v5::auto_lag_s (100 ms <= 1 MS/s, 20 ms above)
     double margin_ms = 5, lo_min_ms = 7, sw_settle_ms = 1;
     int auto_max = 10;                         // automatic restarts allowed per minute before giving up
     std::string addr = "192.168.10.2";         // X310 SFP+ port 0 (1 GbE); port 1 (10 GbE) is 192.168.40.2
@@ -154,7 +158,8 @@ struct Chain {
     std::atomic<uint64_t> drain_cut{0}, stalls{0};
     uint64_t rb141_start = 0;
     int mapping = 0;
-    std::atomic<uint64_t> uhd_ovf{0}, uhd_late{0}, uhd_err{0}, ambiguous{0}, out_frames{0}, zsent{0}, zdrop{0};
+    std::atomic<uint64_t> uhd_ovf{0}, uhd_late{0}, uhd_err{0}, ambiguous{0}, out_frames{0}, zsent{0}, zdrop{0}, p_skip{0};
+    std::atomic<uint64_t> tick_skip{0}, tick_delay_us_max{0};   // pacing ticks skipped (late FRAME_COUNT read), max read delay
     std::mutex rq_mu; std::condition_variable rq_cv; bool rq_halt = false; uint64_t rq_seq = 0, done_seq = 0; std::string rq_res;
     // A-B pair stream tap (chains 0 and 1 only): one entry per OUTPUT frame = {output frame index, channel, sample}
     using XS = v5::XS;
@@ -173,11 +178,11 @@ static void     reg_wr(Chain& C, uint32_t a, uint32_t v) { std::lock_guard<std::
 static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt& o)
 {
     using clk = std::chrono::steady_clock;
-    const size_t MSG_FLOATS = 182 * 32;
     std::vector<std::complex<int16_t>> buf(std::max<size_t>(C.st->get_max_num_samps(), 1024));
     std::vector<uint32_t> w, fr; w.reserve(buf.size()); fr.reserve(16 * 4096);
-    std::vector<float> fb; fb.reserve(MSG_FLOATS * 4);
-    clk::time_point t_old = clk::now();
+    v5::Emitter em;                            // word -> fc32 -> whole-frame ZMQ messages (v5_emit.hpp, tested offline)
+    v5::PLimit plim;                           // P lines: at most v5::P_LINES_PER_S per chain per second (review S7)
+    clk::time_point last_tick = clk::now(), last_ok = clk::now();   // silence pacing: last tick, last accepted packet
     uhd::rx_metadata_t md;
     char line[256];
     // this chain's frame numbering may have slipped: no more A-B pairs from it until the next coherent restart
@@ -193,20 +198,14 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
         if (r != C.rebase_seen) { C.rebase_seen = r; return true; }
         return false;
     };
-    auto send = [&](size_t nfl) {
-        if (zmq_send(C.zs, fb.data(), nfl * sizeof(float), ZMQ_DONTWAIT) < 0) ++C.zdrop; else ++C.zsent;
-        fb.erase(fb.begin(), fb.begin() + long(nfl)); t_old = clk::now();
+    auto zsend = [&](const float* p, size_t nfl) {
+        if (zmq_send(C.zs, p, nfl * sizeof(float), ZMQ_DONTWAIT) < 0) ++C.zdrop; else ++C.zsent;
     };
+    // convert, tap and publish in steps of EMIT_CHUNK_FRAMES frames (v5::Emitter): every message leaves from an offset
+    // (linear, not one front erase per message); message size follows the chain's frame rate (v5::msg_floats_for)
     auto emit = [&](bool force) {
-        if (!fr.empty()) {
-            if (fb.empty()) t_old = clk::now();
-            const size_t b = fb.size(); fb.resize(b + fr.size() * 2);
-            const int mp = (C.mapping == 1 || C.mapping == 2) ? C.mapping : 1;
-            for (size_t i = 0; i < fr.size(); ++i) {
-                int16_t re, im; v4::sample(fr[i], mp, re, im);
-                fb[b + 2 * i] = re / 32768.f; fb[b + 2 * i + 1] = im / 32768.f;
-            }
-            const size_t nf = fr.size() / 16;
+        const int mp = (C.mapping == 1 || C.mapping == 2) ? C.mapping : 1;
+        em.emit(fr, mp, v5::msg_floats_for(C.rate.load() / 8.0), force, clk::now(), zsend, [&](const float* sf, size_t nf) {
             if (C.xtap) {                            // the chosen channel of every output frame, keyed (restart, gate frame)
                 const int ch = g_xch.load();
                 long long rid, f0; { std::lock_guard<std::mutex> l(C.ep_mu); rid = C.ep_rid; f0 = C.ep_frame0; }
@@ -214,16 +213,14 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
                 for (size_t f = 0; f < nf; ++f) {
                     long long g;
                     if (!v5::xs_key(rid, f0, C.out_idx + (long long)f, g)) continue;
-                    const size_t k = b + 2 * (f * 16 + size_t(ch));
-                    C.xq.push_back({ rid, g, ch, std::complex<float>(fb[k], fb[k + 1]) });
+                    const size_t k = 2 * (f * 16 + size_t(ch));
+                    C.xq.push_back({ rid, g, ch, std::complex<float>(sf[k], sf[k + 1]) });
                 }
                 while (C.xq.size() > (1u << 20)) { C.xq.pop_front(); ++C.x_trim; }
             }
             C.out_idx += (long long)nf;
-            C.out_frames += nf; fr.clear();
-        }
-        while (fb.size() >= MSG_FLOATS) send(MSG_FLOATS);
-        if (!fb.empty() && (force || clk::now() - t_old >= std::chrono::milliseconds(10))) send(fb.size());
+            C.out_frames += nf;
+        });
     };
     auto packet = [&](size_t n) {
         if (C.mapping == 0 || C.mapping == 3) {
@@ -238,7 +235,10 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
         bool ok, rb;
         { std::lock_guard<std::mutex> l(C.mu); ok = C.rc->packet(w.data(), n, fr); rb = rebase_check(); }
         if (rb) invalidate("frame numbering re-based (gap / epoch / frame-number jump)");
-        if (n >= 3) {
+        const clk::time_point pn = clk::now();
+        if (ok) last_ok = pn;
+        if (n >= 3 && C.rate.load() > 1e6 && !plim.allow(pn)) ++C.p_skip;   // > 1 MS/s only; counted (S line p_skip=)
+        else if (n >= 3) {
             const int k = v4::popc16(w[0] & 0xFFFFu);
             std::snprintf(line, sizeof line, "P %d %u %u %02x %u %zu %04x %s", C.rx, w[2] >> 24, (w[2] >> 16) & 255u,
                           (w[2] >> 8) & 255u, w[1], k ? (n - 3) / size_t(k) : size_t(0), w[0] & 0xFFFFu, ok ? "ok" : "REJECTED");
@@ -246,12 +246,29 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
         }
         emit(false);
     };
-    auto tick = [&](bool flush) {
+    auto halt_wanted = [&]() { std::lock_guard<std::mutex> l(C.rq_mu); return C.rq_halt; };
+    // silence pacing in steps of EMIT_CHUNK_FRAMES zero frames (v5::pace_steps; at 40 MS/s one unbounded call could
+    // append 2 s = 10 M frames = 640 MB). A pacing tick stops early for a halt request or shutdown: the rest is owed and
+    // goes out at the next tick (Recon recomputes it from the frame counter). A flush (inside halt) always completes.
+    // t_empty = when the socket was last seen empty. The lag protects packets in flight only if FRAME_COUNT is read
+    // soon after that; the read waits on g_ctl (other chain, GUI commands) and the CPU, so a pacing tick whose read
+    // came more than half the lag later is skipped (counted: S line tick_skip=; review 2026-10-28 cycle 3 #2).
+    auto tick = [&](bool flush, clk::time_point t_empty) {
         const uint32_t fc = uint32_t(reg_rd(C, RB_FRAME_COUNT));
-        bool rb;
-        { std::lock_guard<std::mutex> l(C.mu); if (flush) C.rc->flush_to(fc, fr); else C.rc->tick(fc, fr); rb = rebase_check(); }
-        if (rb && !flush) invalidate("frame numbering re-based in silence pacing");
-        emit(flush);
+        last_tick = clk::now();
+        if (!flush) {
+            const double d = std::chrono::duration<double>(last_tick - t_empty).count(), lag = C.rc->lag_frames() / C.rc->frame_rate();
+            const uint64_t us = uint64_t(d * 1e6); if (us > C.tick_delay_us_max) C.tick_delay_us_max = us;
+            if (d > lag / 2) { ++C.tick_skip; return; }
+        }
+        v5::pace_steps(flush, [&]() {
+            bool rb; uint64_t left;
+            { std::lock_guard<std::mutex> l(C.mu);
+              left = flush ? C.rc->flush_to(fc, fr, v5::EMIT_CHUNK_FRAMES) : C.rc->tick(fc, fr, v5::EMIT_CHUNK_FRAMES);
+              rb = rebase_check(); }
+            if (rb && !flush) invalidate("frame numbering re-based in silence pacing");
+            return left;
+        }, emit, [&]() { return !run || halt_wanted(); });
     };
     auto take = [&](size_t n) -> bool {
         using E = uhd::rx_metadata_t;
@@ -274,7 +291,7 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
         }
         const bool cut = idle < 2;
         if (cut) ++C.drain_cut;
-        if (C.running) tick(true);
+        if (C.running) tick(true, clk::now());
         C.running = false; C.armed = false; C.pad_pending = 0;   // a pad not yet taken belongs to the old epoch
         char b[120]; std::snprintf(b, sizeof b, "halted in %.1f ms%s", (host_s() - t0) * 1e3,
                                    cut ? " (drain cut at --drain-ms, packets still arriving)" : "");
@@ -291,7 +308,13 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
         }
         if (C.armed.exchange(false)) {
             const long long p = C.pad_pending.exchange(0);
-            if (p > 0) { fr.resize(fr.size() + size_t(p) * 16u, 0u); C.pad_total += p; emit(false); }
+            if (p > 0) {                             // in steps: a 40 MS/s pad can be ~10^5..10^6 frames
+                C.pad_total += p;
+                for (long long left = p; left > 0; ) {
+                    const long long k = std::min<long long>(left, (long long)v5::EMIT_CHUNK_FRAMES);
+                    fr.resize(fr.size() + size_t(k) * 16u, 0u); left -= k; emit(false);
+                }
+            }
             C.running = true;
         }
         if (!C.running) {
@@ -301,7 +324,17 @@ static void chain_body(Chain& C, MetaQ& meta, std::atomic<bool>& run, const Opt&
             continue;
         }
         const size_t n = C.st->recv(&buf.front(), buf.size(), md, 0.01, true);
-        if (!take(n)) tick(false);
+        // pace on a recv timeout (the socket is empty). Above 1 MS/s also when packets keep coming but none was ACCEPTED
+        // for 10 ms (rejected, stale, ambiguous, UHD errors): otherwise the first accepted packet would fill the whole gap
+        // in one call (review 2026-10-28 cycle 2 #5) -- but only after a non-blocking recv shows the socket empty, so
+        // accepted packets queued behind such a burst are never zero-filled (cycle 3 #3).
+        const clk::time_point tn = clk::now();
+        if (!take(n)) tick(false, tn);
+        else if (C.rate.load() > 1e6 && tn - last_ok >= std::chrono::milliseconds(10) && tn - last_tick >= std::chrono::milliseconds(10)) {
+            const size_t n2 = C.st->recv(&buf.front(), buf.size(), md, 0.0, true);
+            const clk::time_point t2 = clk::now();
+            if (!take(n2)) tick(false, t2);
+        }
     }
     if (C.running) halt();
     emit(true);
@@ -416,7 +449,9 @@ struct Io : v5::GroupIO {
         if (got > CORE_MAX_SPS)                // never expected (divider >= 3): refuse rather than overrun the core
             throw std::runtime_error("DDC chose " + std::to_string(got / 1e6) + " MS/s > channelizer core limit 71.43 MS/s");
         c.rate = got;
-        { std::lock_guard<std::mutex> l(c.mu); c.rc->set_frame_rate(got / 8.0); }
+        { std::lock_guard<std::mutex> l(c.mu);
+          const double lag_s = g_lag_auto ? v5::auto_lag_s(got) : g_lag_ms / 1000.0;
+          c.rc->set_lag_s(lag_s); c.rc->set_max_gap_s(v5::max_gap_for(g_max_gap_s, got / 8.0, lag_s)); c.rc->set_frame_rate(got / 8.0); }
         return got;
     }
     std::string timed_pair(double t0, uint8_t byte) override { return sw.begin_pair(byte, t0); }
@@ -428,14 +463,19 @@ struct Io : v5::GroupIO {
     }
     void run(size_t i, int epoch, double T) override {
         // every chain's gate frame 0 must land on the same OUTPUT frame index: the chains stopped at slightly
-        // different times (untimed stops), so the ones behind get zero frames first (at most 10 s worth)
+        // different times (untimed stops), so the ones behind get zero frames first (capped: see pad_ok)
         long long mx = 0; for (auto& o : C) mx = std::max(mx, o->frame0.load());
         Chain& c = *C[i];
         const long long pad = mx - c.frame0.load();
-        // at most 10 s at this rate AND at most 16384 frames (emitting a pad erases from the front of the float buffer per
-        // message: a huge pad stalls the chain thread for seconds): after MON the chains may have run at very
-        // different rates, and a pad of millions of frames would exhaust memory (review 2026-10-28)
-        const bool pad_ok = pad > 0 && double(pad) <= c.rate.load() / 8.0 * 10.0 && pad <= 16384;
+        // at most max(16384 frames, 50 ms at this rate). 16384 alone (the cap until 2026-10-28) is 3.3 ms at 40 MS/s.
+        // Measured on hardware 2026-10-28 at 40-50 MS/s: pads up to 290,674 frames (46.5 ms at 50 MS/s) after automatic
+        // restarts -- the chains stop untimed and the main loop notices need_resync only every 100 ms. The pad is emitted
+        // in EMIT_CHUNK_FRAMES steps right after the timed start while recv() waits: ~3 ms per 250 k frames with no
+        // subscriber, up to ~35 ms with a busy CPU (bench part A / B). Up to 2.6 MS/s the cap is the old 16384. Larger
+        // offsets are refused with the WARN below, as before (review 2026-10-28 cycle 2 #4, cycle 3 #5: accepted
+        // trade-off; at 66.67 MS/s a pad near the cap can outlast UHD's receive window).
+        const double fps = c.rate.load() / 8.0;
+        const bool pad_ok = pad > 0 && double(pad) <= std::max(16384.0, fps * 0.05);
         c.pad_pending = pad_ok ? pad : 0;
         if (pad_ok) c.frame0 = mx;
         else if (pad > 0) meta.push("E " + std::to_string(c.rx) + " WARN output streams not re-aligned (pad of " + std::to_string(pad) +
@@ -910,7 +950,7 @@ static int parse_opts(int argc, char** argv, Opt& o)
             else if (a == "--thresh-db") o.thr_db = num();
             else if (a == "--fcap") o.fcap = inum();
             else if (a == "--win-half") o.win_half = inum();
-            else if (a == "--lag-ms") o.lag_ms = num();
+            else if (a == "--lag-ms") { o.lag_ms = num(); o.lag_given = true; }
             else if (a == "--max-gap-s") o.max_gap_s = num();
             else if (a == "--drain-ms") o.drain_ms = num();
             else if (a == "--margin-ms") o.margin_ms = num();
@@ -945,6 +985,7 @@ static int parse_opts(int argc, char** argv, Opt& o)
     if (o.link == "auto") o.link = o.addr.rfind("192.168.40.", 0) == 0 ? "10g" : "1g";
     if (o.link != "1g" && o.link != "10g") return bad("--link must be 1g, 10g or auto");
     g_link_sps = o.link == "10g" ? LINK_10G_SPS : LINK_1G_SPS;
+    g_lag_auto = !o.lag_given; g_lag_ms = o.lag_ms; g_max_gap_s = o.max_gap_s;
     if (v5::ddc_rate(o.rate) * double(o.rx.size()) > g_link_sps) {
         char b[120]; std::snprintf(b, sizeof b, "--rate x chains exceeds %.1f MS/s (%s with every channel active)",
                                    g_link_sps / 1e6, o.link == "10g" ? "10 GbE" : "1 GbE");
@@ -954,9 +995,9 @@ static int parse_opts(int argc, char** argv, Opt& o)
     if (o.thr_db < v5::THR_MIN || o.thr_db > v5::THR_MAX) return bad("--thresh-db must be 6..24 dB");
     if (o.fcap < 1 || o.fcap > 22) return bad("--fcap must be 1..22");
     if (o.win_half < 1 || o.win_half > 4095) return bad("--win-half must be 1..4095 ticks");
-    if (o.lag_ms < 20 || o.lag_ms > 2000) return bad("--lag-ms must be 20..2000");
+    if (o.lag_given && !(o.lag_ms >= 20 && o.lag_ms <= 2000)) return bad("--lag-ms must be 20..2000");
     if (o.max_gap_s < 0.5 || o.max_gap_s > 60) return bad("--max-gap-s must be 0.5..60");
-    if (o.lag_ms > o.max_gap_s * 1000.0 / 2.0) return bad("--lag-ms must be at most half of --max-gap-s (else every first packet after silence re-bases the frame numbering)");
+    if ((o.lag_given ? o.lag_ms : 100.0) > o.max_gap_s * 1000.0 / 2.0) return bad("--lag-ms must be at most half of --max-gap-s (else every first packet after silence re-bases the frame numbering)");
     if (o.drain_ms < 5 || o.drain_ms > 2000) return bad("--drain-ms must be 5..2000");
     if (o.margin_ms < 0.5 || o.margin_ms > 200) return bad("--margin-ms must be 0.5..200");
     if (o.lo_min_ms < 0 || o.lo_min_ms > 100) return bad("--lo-min-ms must be 0..100");
@@ -965,6 +1006,11 @@ static int parse_opts(int argc, char** argv, Opt& o)
     if (o.secs < 0) return bad("--secs must be >= 0 (0 = until Ctrl-C)");
     { in_addr ia; if (::inet_pton(AF_INET, o.addr.c_str(), &ia) != 1) return bad("--addr must be an IPv4 address like 192.168.40.2"); }
     // the clock rate and the stream's block are fixed (the tick, UART and graph depend on them); the address comes from --addr
+    {   // a user recv_frame_size must hold the largest gate packet (352 words + 8 B CHDR = 1416 B; review cycle 3 #13)
+        const uhd::device_addr_t da(o.devargs);
+        if (da.has_key("recv_frame_size") && std::atol(da["recv_frame_size"].c_str()) < 1416)
+            return bad("--devargs recv_frame_size must be >= 1416 (the largest v5 gate packet)");
+    }
     for (const char* k : { "master_clock_rate", "addr", "type", "serial", "resource" })
         if (("," + o.devargs).find(std::string(",") + k + "=") != std::string::npos) return bad(std::string("--devargs may not set ") + k);
     for (const char* k : { "block_id", "block_port" })
@@ -988,6 +1034,7 @@ static int run_main(int argc, char** argv)
 
     // every ZMQ socket is bound BEFORE the device is opened: a clash never leaves the USRP half set up
     void* zctx = zmq_ctx_new();
+    zmq_ctx_set(zctx, ZMQ_IO_THREADS, 2);      // 40 MS/s, 2 chains: subscribers got 1.13 GB/s with 2 vs 1.03 with 1 (bench by hand, 2026-10-28)
     int lin = 0;
     std::vector<void*> zs(N, nullptr); void* zm = nullptr; void* zc = nullptr; void* zw = nullptr; void* zx = nullptr;
     auto close_all = [&]() {
@@ -1023,7 +1070,11 @@ static int run_main(int argc, char** argv)
 
     say("\n=== rx_channelize_v5: %zu chain(s), coherent start, antenna switch on DB-15 pin 3 ===\n", N);
     std::string addr = "type=x300,addr=" + o.addr; if (!o.devargs.empty()) addr += "," + o.devargs;
+    if (o.link == "10g" && !uhd::device_addr_t(o.devargs).has_key("recv_frame_size"))   // v5::RECV_FRAME_SIZE (why: v5_emit.hpp);
+        addr += ",recv_frame_size=" + std::to_string(v5::RECV_FRAME_SIZE);                 // on 1 GbE it is UHD's default already
     say("  device: %s  (link %s: rates may sum to %.1f MS/s)\n", addr.c_str(), o.link.c_str(), g_link_sps / 1e6);
+    if (g_lag_auto) say("  silence-pacing lag: automatic (100 ms up to 1 MS/s, 20 ms above; --lag-ms sets it)\n");
+    else say("  silence-pacing lag: %.0f ms (--lag-ms)\n", o.lag_ms);
     auto dev = uhd::device3::make(uhd::device_addr_t(addr));
     auto tree = dev->get_tree();
     for (size_t k = 0; k < N; ++k) {
@@ -1080,7 +1131,8 @@ static int run_main(int argc, char** argv)
         c.rate = c.ddc->get_arg<double>("output_rate", 0);
         const std::string lp = std::string("/mboards/0/dboards/") + ANT[a].dboard + "/rx_frontends/" + ANT[a].frontend + "/sensors/lo_locked";
         if (tree->exists(lp)) c.lock_path = lp;
-        c.rc.reset(new v4::Recon(a, c.rate.load() / 8.0, o.lag_ms / 1000.0, o.max_gap_s, o.fcap));
+        {   const double lag_s = g_lag_auto ? v5::auto_lag_s(c.rate.load()) : o.lag_ms / 1000.0;
+            c.rc.reset(new v4::Recon(a, c.rate.load() / 8.0, lag_s, v5::max_gap_for(o.max_gap_s, c.rate.load() / 8.0, lag_s), o.fcap)); }
         say("  rx%d %s:%zu -> %s -> pfbchannelizer_%d  LO %.6f MHz gain %.1f rate %.0f S/s  lock sensor %s  data :%d\n",
                     a, ANT[a].radio, c.rport, ANT[a].ddc, a, c.lo.load() / 1e6, c.gain.load(), c.rate.load(),
                     c.lock_path.empty() ? "absent (timed wait only)" : "yes", c.port);
@@ -1206,17 +1258,18 @@ static int run_main(int argc, char** argv)
             say(" | rx%d %s %7lld rec/s fc %6lld/s pkt %5lld mask %04llx ovf %llu", a.rx,
                         a.fault ? "FAULT" : (a.running ? "run" : "STOP"), 16 * dfr, dfc, dpk,
                         (unsigned long long)(stv & 0xFFFF), (unsigned long long)a.uhd_ovf.load());
-            char ln[640];
+            char ln[768];
             std::snprintf(ln, sizeof ln, "S %d t=%d running=%d fault=%d rd_err=%d rec_s=%lld fc_s=%lld pkts_s=%lld mask=%04llx "
                 "status=%016llx rb_ovf=%d late=%llu resync=%llu hard_err=%d uhd_ovf=%llu uhd_late=%llu uhd_err=%llu ambiguous=%llu "
-                "rejected=%llu stale=%llu zsend_err=%llu port=%d rate=%.0f lo=%.0f gain=%.1f thr_db=%.2f epoch=%d T=%.9f look=%d/%d",
+                "rejected=%llu stale=%llu zsend_err=%llu port=%d rate=%.0f lo=%.0f gain=%.1f thr_db=%.2f epoch=%d T=%.9f look=%d/%d p_skip=%llu tick_skip=%llu tick_ms_max=%.2f",
                 a.rx, tick / 10, int(a.running.load()), int(a.fault.load()), int(!rd_ok), 16 * dfr, dfc, dpk,
                 (unsigned long long)(stv & 0xFFFF), (unsigned long long)stv, int(rd_ok && ovf && !a.rb141_start),
                 (unsigned long long)s.late_frames, (unsigned long long)s.gap_resync, int(s.hard_errors()),
                 (unsigned long long)a.uhd_ovf.load(), (unsigned long long)a.uhd_late.load(), (unsigned long long)a.uhd_err.load(),
                 (unsigned long long)a.ambiguous.load(), (unsigned long long)s.rejected, (unsigned long long)s.stale,
                 (unsigned long long)a.zdrop.load(), a.port, a.rate.load(), a.lo.load(), a.gain.load(), a.thr_db.load(),
-                a.epoch.load(), a.T.load(), a.look_at.load(), a.look_n.load());
+                a.epoch.load(), a.T.load(), a.look_at.load(), a.look_n.load(), (unsigned long long)a.p_skip.load(),
+                (unsigned long long)a.tick_skip.load(), a.tick_delay_us_max.load() / 1000.0);
             meta.push(ln);
         }
         meta.push(G.g_line(tick / 10) + " xch=" + std::to_string(g_xch.load()) + " x_pairs=" + std::to_string(x_pairs.load()) +

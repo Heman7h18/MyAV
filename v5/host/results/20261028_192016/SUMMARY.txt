@@ -1,0 +1,187 @@
+v5 host + GUI offline tests 2026-10-28 19:20:16
+  PASS  build rx_channelize_v5
+  PASS  no warnings outside the UHD headers
+  PASS  unit tests (-Werror): test_v5_host: 181 checks, 0 failed -> PASS
+  PASS  unit tests under ASan + UBSan: test_v5_host: 181 checks, 0 failed -> PASS
+  PASS  refused before device open (exit 2, 12 ms): --ant 1,1
+  PASS  refused before device open (exit 2, 17 ms): --ant 5
+  PASS  refused before device open (exit 2, 20 ms): --ant 0,2,1,3,0
+  PASS  refused before device open (exit 2, 19 ms): --ant
+  PASS  refused before device open (exit 2, 21 ms): --ant 0,x
+  PASS  refused before device open (exit 2, 22 ms): --rate 50e3
+  PASS  refused before device open (exit 2, 19 ms): --rate 5e6 --ant 0,1,2
+  PASS  refused before device open (exit 2, 31 ms): --freq 1e3
+  PASS  refused before device open (exit 2, 13 ms): --freq 7e9
+  PASS  refused before device open (exit 2, 17 ms): --gain 40
+  PASS  refused before device open (exit 2, 26 ms): --thresh-db 3
+  PASS  refused before device open (exit 2, 20 ms): --fcap 0
+  PASS  refused before device open (exit 2, 21 ms): --fcap 23
+  PASS  refused before device open (exit 2, 19 ms): --win-half 5000
+  PASS  refused before device open (exit 2, 27 ms): --lag-ms 5
+  PASS  refused before device open (exit 2, 29 ms): --drain-ms 1
+  PASS  refused before device open (exit 2, 26 ms): --margin-ms 0
+  PASS  refused before device open (exit 2, 26 ms): --lo-min-ms 500
+  PASS  refused before device open (exit 2, 23 ms): --secs -1
+  PASS  refused before device open (exit 2, 33 ms): --zmq-base 5560
+  PASS  refused before device open (exit 2, 17 ms): --sw-port 5555
+  PASS  refused before device open (exit 2, 19 ms): --meta-port 5560
+  PASS  refused before device open (exit 2, 12 ms): --zmq-base 80
+  PASS  refused before device open (exit 2, 10 ms): --foo
+  PASS  refused before device open (exit 2, 22 ms): --rate abc
+  PASS  refused before device open (exit 2, 22 ms): --fcap 2.5
+  PASS  refused before device open (exit 2, 21 ms): --fcap 1e12
+  PASS  refused before device open (exit 2, 18 ms): --devargs master_clock_rate=184.32e6
+  PASS  refused before device open (exit 2, 11 ms): --devargs num_recv_frames=256,addr=192.168.10.3
+  PASS  refused before device open (exit 2, 33 ms): --sargs block_id=0/DDC_0
+  PASS  refused before device open (exit 2, 29 ms): --x-port 5555
+  PASS  refused before device open (exit 2, 13 ms): --x-port 99999
+  PASS  refused before device open (exit 2, 14 ms): --lag-ms 1000 --max-gap-s 0.5
+  PASS  refused before device open (exit 2, 22 ms): --addr 192.168.40
+  PASS  refused before device open (exit 2, 21 ms): --addr 192.168.40.256
+  PASS  refused before device open (exit 2, 20 ms): --addr usrp.local
+  PASS  refused before device open (exit 2, 21 ms): --addr
+  PASS  refused before device open (exit 2, 25 ms): --rate 70e6 --ant 0
+  PASS  refused before device open (exit 2, 22 ms): --rate 6e6 --ant 0,2
+  PASS  refused before device open (exit 2, 25 ms): --rate 50e6 --ant 0,2 --addr 192.168.40.2 --link 1g
+  PASS  refused before device open (exit 2, 25 ms): --rate 66.67e6 --ant 0,2 --addr 192.168.40.2
+  PASS  refused before device open (exit 2, 23 ms): --link 5g
+  PASS  refused before device open (exit 2, 22 ms): --mode scan
+  PASS  refused before device open (exit 2, 19 ms): --mode
+  PASS  refused before device open (exit 2, 22 ms): --rate 57.2e6 --ant 0,2 --addr 192.168.40.2
+  PASS  refused before device open (exit 2, 44 ms): --lag-ms -5
+  PASS  refused before device open (exit 2, 36 ms): --devargs recv_frame_size=1000
+  PASS  valid options accepted, no device opened: ''
+  PASS  valid options accepted, no device opened: '--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12'
+  PASS  valid options accepted, no device opened: '--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364'
+  PASS  valid options accepted, no device opened: '--ant 0 --x-port 5555'
+  PASS  valid options accepted, no device opened: '--ant 0,2 --addr 192.168.40.2'
+  PASS  valid options accepted, no device opened: '--ant 0 --rate 66.67e6 --addr 192.168.40.2'
+  PASS  valid options accepted, no device opened: '--ant 0,2 --rate 50e6 --addr 192.168.40.2'
+  PASS  valid options accepted, no device opened: '--ant 0,2 --rate 50e6 --link 10g'
+  PASS  valid options accepted, no device opened: '--ant 0,2 --mode mon'
+  PASS  valid options accepted, no device opened: '--ant 0,2 --mode df --freq 446.10625e6 --rate 200e3'
+  PASS  valid options accepted, no device opened: '--ant 0,2 --rate 40e6 --addr 192.168.40.2 --lag-ms 20 --devargs recv_frame_size=1472'
+  PASS  antenna port 7570 in use -> exit 4 before any device open
+  PASS  committed chan16_v5_operator.grc == regenerated
+  PASS  grcc compiles chan16_v5_operator.grc
+        PASS  a constructed (not started) host-link block sends nothing
+        PASS  the link pings the host and sets the pair channel at start (['ping', 'xch 0'])
+        PASS  every toolbar widget visible at 1366 px (hidden: [])
+        PASS  every toolbar widget visible at 1920 px (hidden: [])
+        PASS  gain slider spans 0..31.5 dB (SBX range)
+        PASS  every status label visible with its worst-case (capped, all-M) text at 1366 px (hidden: [], text replaced before the check: [])
+        PASS  no horizontal scroll at 1366 px (scroll range 0 px)
+        PASS  pair stream aligned (fake B = A rotated): SAME FRAME, coherence > -1 dB, phase +30: SAME FRAME (lag 0) | lag 0: 0.0 dB, phase +30 deg | margin 27.60 dB | both open 100%
+        PASS  fake B delayed 3 frames -> OFFSET -3: OFFSET -3 frames | lag 0: -29.7 dB, phase -177 deg | margin 29.71 dB | both open 100%
+        PASS  plain carrier, B 3 frames late -> UNDETERMINED, not lag 0: UNDETERMINED: plain carrier, speak or use DMR | lag 0: -0.0 dB, phase +86 deg | margin 0.00 dB | both open 100%
+        PASS  status line from the host: RUN | rx0 run 400k/s ....4........... | rx2 run 400k/s ....4........... | LO 446.1050 MHz bw 200k gain 30.0 thr 9.00
+        PASS  switch line before any selection: antenna switch: nothing sent yet since the host started; boxes none (byte 00)
+        PASS  restart line: last restart ant: command->T 12.40 ms, slack 1.900 ms, switch 2.90 ms, chain offset 0.5 frames  (restarts 2, auto 0)
+        PASS  controls -> exactly the v5 commands: ['thr all 12.00', 'gain all 20.0', 'bw 400000', 'freq 446200000']
+        PASS  channel slider 5 -> xch 5 (['xch 5'])
+        PASS  antenna boxes 2 then 3 -> ant 2, ant 2,3 (['ant 2', 'ant 2,3'])
+        PASS  switch line follows the host byte: antenna switch: antennas 2,3 -> Y1,Y2 high (byte 06), DB-15 pin 3
+        PASS  random burst of 25 clicks ends on the boxes' state: ant 1,2,7 (sent 2)
+        PASS  host byte == boxes after the burst: antenna switch: antennas 1,2,7 -> Y0,Y1,Y6 high (byte 43), DB-15 pin 3
+        PASS  host byte != boxes -> MISMATCH first: MISMATCH: host has antennas 1,2,7,8 (byte c3), boxes 1,2,7 (byte 43) -- wait, or toggle a box
+        PASS  buttons: resync (2nd press within 1 s ignored), stop, start: ['resync', 'stop', 'start']
+        PASS  last-command line: last: start -> OK start: coherent start at T=12.5 s, command->T 7.10 ms, slack 1.20 ms fc0=25 fc2=25 fc_offset_frames=0.5
+        PASS  GUI receives >= 90 % of the stream: 100 %
+        PASS  alerts: no disagreement: OK -- no errors, GUI controls match the host
+        PASS  chain probes: rx0: loudest ch4 -10 dB | GUI 100% | rx2: loudest ch4 -10 dB | GUI 100%
+        PASS  chain B stopped: chain A still at 100%, B says: rx2: NO DATA from the host
+        PASS  negative control: an over-long chain label IS reported hidden by the visibility check (text replaced before the check: [])
+        PASS  status line fits the label cap (117 chars)
+        PASS  restart line fits the label cap (116 chars)
+        PASS  switch line fits the label cap (70 chars)
+        PASS  alerts line fits the label cap (44 chars)
+        PASS  last_msg line fits the label cap (121 chars)
+      test_v5_gui: 32 checks, 0 failed -> PASS
+  PASS  GUI test: test_v5_gui: 32 checks, 0 failed -> PASS
+  PASS  build_chan16_v5_mondf.py + grcc
+  PASS  committed chan16_v5_mondf.grc == regenerated
+  PASS  B vs A delay self-test: v5_tdelay selftest: PASS
+        PASS  1 a constructed (not started) host-link block sends nothing
+        PASS  1 the started window sends nothing while no control changes (got [])
+        PASS  2 host mode differs from the GUI -> alert (MODE host COH != GUI DF (press APPLY MODE))
+        PASS  2 Mode MON -> 'mode mon' (['mode mon'])
+        PASS  3 MON: LO B -> chain 2 only (['freq 2 433920000'])
+        PASS  3 MON: BW A -> chain 0 only (['bw 0 1000000'])
+        PASS  3 Scan A -> the default look list in Hz:Hz:ms (['look 0 420000000:200000:2000,446006000:200000:2000,450000000:200000:2000,451000000:200000:2000,1090000000:2000000:2000'])
+        PASS  3 a new list while scanning is re-sent (['look 0 446106250:200000:1000'])
+        PASS  3 a list whose scan box is off is NOT sent ([])
+        PASS  3 Scan A off -> 'look 0 off' (['look 0 off'])
+        PASS  2 Mode DF -> 'mode df <LO A> <BW A>' (['mode df 446106250 1000000'])
+        PASS  4 DF: LO A -> every chain (['freq all 446500000'])
+        PASS  4 DF: BW A -> every chain (['bw all 200000'])
+        PASS  4 DF: chain B's LO / BW send nothing ([])
+        PASS  2 APPLY MODE re-sends the mode (['mode df 446500000 200000'])
+        PASS  2 host and GUI in the same mode -> no mode alert
+        PASS  5 no telemetry line is cut by the label cap ([])
+        PASS  5 telemetry line 1: restart number and mode (restart #7  DF  why=resync  tries 1  0 s ago  |  r)
+        PASS  5 telemetry: tick read before the start commands ([FPGA] start commands sent after tick 585,969,437,903 (Radio)
+        PASS  5 telemetry: each radio's read-back tick
+        PASS  5 telemetry: T, margin 809 ticks = 4.045 us after the last read-back, 0 late errors ([CMD] T = tick 585,969,438,829 for all; 809 ticks (4.045 us) spare | [FPGA] late errors: 0)
+        PASS  5 telemetry: frame counters + offset
+        PASS  5 verdict for a good start (VERDICT: same T to all, all in time, counters equal; edge no)
+        PASS  5 the verdict reaches its label on screen
+        PASS  5 negative: a radio read back after T -> NOT PROVEN (VERDICT: NOT PROVEN -- a radio read back AFTER T (late))
+        PASS  5 negative: a late-command error -> NOT PROVEN
+        PASS  5 negative: frame counters 3 frames apart -> NOT PROVEN
+        PASS  5 negative (review B1): chain B never started (ok=0, fc2=0, no offset) -> NOT PROVEN (VERDICT: NOT PROVEN -- start NOT seen on every chain; a frame counter did not start; no fr)
+        PASS  5 a late error from an ABORTED try (tries 2) does not fail the start (VERDICT: same T to all, all in time, counters equa)
+        PASS  5 ... and the T line says the late error came from the aborted try
+        PASS  6 look line from the host's L lines (rx0: no look list  |  rx2 look 2/5 446.006 MHz 200 kHz dwell 2 s)
+        PASS  6 (review S6) a MON hop after the start -> verdict n/a, not PASS (VERDICT: n/a -- rx2 hopped to look 1 after this start (MON): the chain)
+        PASS  6 the next coherent start gives a verdict again
+        PASS  6 (review 2) rx2 restarted alone, its R / L line LOST -> n/a from the S line's T (VERDICT: n/a -- rx2 now runs from another start (T 2931.000000000 s): )
+        PASS  6 (review 2) STOP after the start -> n/a, not PASS (VERDICT: n/a -- rx0 is stopped now (this start is no longer )
+        PASS  6 (review 2) DF start with two different LOs -> NOT PROVEN
+        PASS  7 option D: B delayed +20 ns -> [RF] B vs A delay +20.0 +- 0.0 ns = +4.00 +- 0.00 ticks; 95% in +20..+20 ns; phase -40.1 deg; 389 blk
+        PASS  7 option D: a CW carrier -> UNDETERMINED, never a number (B vs A delay: UNDETERMINED (no common modulated signal on both chains;)
+        PASS  8 every label visible with its worst-case text at 1366 px (hidden [], replaced [])
+        PASS  8 every control widget visible on every tab at 1366 px ([])
+        PASS  8 no horizontal scroll at 1366 px
+        PASS  8 negative control: an over-long telemetry text IS reported hidden
+        PASS  2 DF -> MON re-sends B's own LO and BW (['mode mon', 'freq 2 433920000', 'bw 2 500000'])
+      test_mondf_gui: 43 checks, 0 failed -> PASS
+  PASS  MON/DF GUI test: test_mondf_gui: 43 checks, 0 failed -> PASS
+  PASS  v4 Recon unit tests (shared header): UNIT TESTS: 168 checks, 0 failed -> PASS
+  PASS  bench_v5_emit builds (-Werror)
+      B  2 chains in real time for 10 s, subscribers draining, pair thread, halt + flush + restart every 0.5 s
+           chain 0: 4.369 M frames/s out, behind real time mean 25.2 ms max 65.5 ms, CPU 68 % of one core, halt (drain + flush) max 97.9 ms over 19, tap trimmed 0, re-base 0
+        PASS  no re-base (never 2 s behind)
+        PASS  A-B tap never trimmed (the pair thread kept up)
+           chain 0: 26 loop passes/s, halts served 19 of ~20
+        FAIL  keeps up: mean < 20 ms and max < 500 ms behind real time, >= 30 loop passes/s, every 0.5 s halt served
+        PASS  every halt (drain + flush) done within the host's 3 s wait
+           chain 1: 4.468 M frames/s out, behind real time mean 21.7 ms max 52.1 ms, CPU 67 % of one core, halt (drain + flush) max 79.0 ms over 19, tap trimmed 80024, re-base 0
+        PASS  no re-base (never 2 s behind)
+        FAIL  A-B tap never trimmed (the pair thread kept up)
+           chain 1: 29 loop passes/s, halts served 19 of ~20
+        FAIL  keeps up: mean < 20 ms and max < 500 ms behind real time, >= 30 loop passes/s, every 0.5 s halt served
+        PASS  every halt (drain + flush) done within the host's 3 s wait
+           subscribers received 1.06 GB/s = 94 % of what was published (record only: PUB drops at its high-water mark are silent), pairs 4.36 M/s, resident memory max 71 MB
+        PASS  memory bounded: resident < 1 GB during B
+      C  all 16 channels open, 2 chains at once: unpack + Recon::packet + Emitter + tap + P-line limit + metadata, 3 s
+           chain 0: 975805 packets/s (327.9 M records/s), P lines skipped 2927416; one chain at 40.000 MS/s needs 238095 packets/s
+        PASS  packet path > 2x what one chain needs (UHD recv + pair-thread contention NOT included: hardware only)
+           chain 1: 922028 packets/s (309.8 M records/s), P lines skipped 2766136; one chain at 40.000 MS/s needs 238095 packets/s
+        PASS  packet path > 2x what one chain needs (UHD recv + pair-thread contention NOT included: hardware only)
+           metadata lines published 400 in 3 s (queue drops 0)
+        PASS  P lines limited (v5::PLimit): metadata stays small, no MetaQ drop
+        PASS  onset burst at 40.00 MS/s: median < 15 ms
+        PASS  onset burst at 50.00 MS/s: median < 15 ms
+        PASS  onset burst at 66.67 MS/s: median < 15 ms
+            100000 frames: old    0.239 s   new  0.0012 s   (194x)
+            200000 frames: old    0.506 s   new  0.0026 s   (195x)
+            400000 frames: old    2.492 s   new  0.0056 s   (446x)
+        PASS  old path is quadratic (time x>3 per backlog x2, 200k -> 400k)
+        PASS  new path is linear (time x<2.6 per backlog x2)
+        PASS  new: a 2 s backlog drains in < 2 s
+      bench_v5_emit: FAIL
+  FAIL  bench_v5_emit (2 x 40 MS/s): bench_v5_emit: FAIL (want 0, got 1)
+      B  2 chains in real time for 5 s -- OLD emit + unbounded tick (negative control: must FAIL), subscribers draining, pair thread, halt + flush + restart every 0.5 s
+        PASS  negative control: the old path fails the keeps-up check
+  PASS  negative control: the old host path does not keep up at 40 MS/s
+== RESULT: FAILED

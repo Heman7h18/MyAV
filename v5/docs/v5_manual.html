@@ -366,7 +366,7 @@ then F frames x k samples, channels in ascending order</code></pre>
 <tr><td>chain thread (one per chain)</td><td>receives packets, rebuilds 16-channel frames (<code>v4_reconstruct.hpp</code>), fills silent frames with zeros paced by the frame counter (100 ms behind), publishes on its data port, taps the chosen channel for the pair stream, halts on request</td></tr>
 <tr><td>pairing thread</td><td>every 5 ms matches chain A's and chain B's tapped samples by <b>(restart number, gate frame within that restart)</b> and publishes [A, B] pairs on :5559, as many messages as needed to empty the queues</td></tr>
 <tr><td>control server ×2</td><td>:5560 (v5 commands) and :5570 (the antenna GUI's protocol); both go through one group lock, so restarts never overlap</td></tr>
-<tr><td>metadata publisher</td><td>sends the S / G / R / C / E / P lines on :5561</td></tr>
+<tr><td>metadata publisher</td><td>sends the S / G / R / C / E / T / L / P lines on :5561 (above 1 MS/s at most 50 per-packet P lines per chain per second; the rest are counted as <code>p_skip=</code> in the S line)</td></tr>
 <tr><td>main</td><td>prints the per-second report, runs automatic restarts, runs the stall watchdog</td></tr>
 </table></div>
 
