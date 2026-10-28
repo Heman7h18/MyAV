@@ -84,6 +84,7 @@ struct Record {                                         // one restart, for the 
     double cmd_to_T_ms = 0;                             // host time of the command -> device time T (via one device-time read)
     double slack_ms = 0;                                // T - device time read after the last start ack
     double T = 0, T0 = -1, sw_seen = -1, dev_tune = -1, dev_lock = -1, margin_s = 0;
+    double dev_before = -1;                             // device time read just before the start commands (last try)
     std::vector<int> epochs;
     std::vector<double> lo, rate;
     int lock_state = -1;                                // 1 all locked, 0 timeout, -1 no sensor / no tune
@@ -160,6 +161,7 @@ inline Record restart(GroupIO& io, const Change& c, Timing& tm, double t_cmd = -
         r.reset_ms += ms(t);
         t = io.host_now();
         const double now = io.dev_now();
+        r.dev_before = now;
         r.T = double(ticks(std::max(now + tm.margin_s, floor_T))) / TICK_HZ;   // on a 5 ns tick
         r.margin_s = tm.margin_s;
         for (size_t i = 0; i < N; ++i) io.start_at(i, r.T);

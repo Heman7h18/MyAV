@@ -10,6 +10,7 @@
 #  4 a ZMQ port in use exits 4 before any device open (dummy listener on the LAST port bound, proven bound first)
 #  5 the committed operator GRC == regenerated, and it compiles (grcc)
 #  6 test_v5_gui.py: the real flowgraph (Qt offscreen) against a fake host
+#  7 MON / DF window: regenerated == committed, delay self-test, test_mondf_gui.py (system GNU Radio 3.10.12)
 set -u
 BASE=$HOME/MyAV; H=$BASE/v5/host; G=$BASE/v5/grc
 R=$HOME/miniforge3/envs/rfnoc3; S=$HOME/miniforge3/envs/sdr_env/bin
@@ -82,8 +83,11 @@ done <<'EOF'
 --rate 50e6 --ant 0,2 --addr 192.168.40.2 --link 1g
 --rate 66.67e6 --ant 0,2 --addr 192.168.40.2
 --link 5g
+--mode scan
+--mode
+--rate 57.2e6 --ant 0,2 --addr 192.168.40.2
 EOF
-for args in "" "--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12" "--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364" "--ant 0 --x-port 5555" "--ant 0,2 --addr 192.168.40.2" "--ant 0 --rate 66.67e6 --addr 192.168.40.2" "--ant 0,2 --rate 50e6 --addr 192.168.40.2" "--ant 0,2 --rate 50e6 --link 10g"; do
+for args in "" "--ant 0,2 --rate 1e6 --freq 2.4e9 --gain 10 --thresh-db 12" "--ant 0,1,2,3 --rate 2e6 --devargs num_recv_frames=512 --sargs spp=364" "--ant 0 --x-port 5555" "--ant 0,2 --addr 192.168.40.2" "--ant 0 --rate 66.67e6 --addr 192.168.40.2" "--ant 0,2 --rate 50e6 --addr 192.168.40.2" "--ant 0,2 --rate 50e6 --link 10g" "--ant 0,2 --mode mon" "--ant 0,2 --mode df --freq 446.10625e6 --rate 200e3"; do
     # own ports (65xx): a live host on the default ports must not turn a valid case into exit 4
     timeout 5 $H/rx_channelize_v5 --check-args --zmq-base 6555 --meta-port 6561 --ctl-port 6560 --sw-port 6570 --x-port 6559 $args > $OUT/s3_ok.log 2>&1; rc=$?
     if [ $rc = 0 ] && grep -q "no device opened" $OUT/s3_ok.log; then say "  PASS  valid options accepted, no device opened: '$args'"
@@ -111,5 +115,13 @@ $S/grcc $G/chan16_v5_operator.grc -o $G > $OUT/s5_grcc.log 2>&1; expect "grcc co
 ( cd $G && timeout 180 $S/python test_v5_gui.py > $OUT/s6_gui.log 2>&1 ); rc=$?
 grep -E "PASS|FAIL" $OUT/s6_gui.log | sed 's/^/      /' >> $OUT/SUMMARY.txt
 expect "GUI test: $(tail -1 $OUT/s6_gui.log)" 0 $rc
+# 7 (2026-10-28) MON / DF window, system GNU Radio 3.10.12: committed .grc == regenerated, delay self-test, GUI test
+cp $G/chan16_v5_mondf.grc $OUT/work/mondf_committed.grc
+/usr/bin/python3 $G/build_chan16_v5_mondf.py > $OUT/s7_gen.log 2>&1; expect "build_chan16_v5_mondf.py + grcc" 0 $?
+cmp -s $OUT/work/mondf_committed.grc $G/chan16_v5_mondf.grc; expect "committed chan16_v5_mondf.grc == regenerated" 0 $?
+/usr/bin/python3 $G/v5_tdelay_epy.py > $OUT/s7_tdelay.log 2>&1; expect "B vs A delay self-test: $(tail -1 $OUT/s7_tdelay.log)" 0 $?
+( cd $G && timeout 240 /usr/bin/python3 test_mondf_gui.py > $OUT/s7_gui.log 2>&1 ); rc=$?
+grep -E "PASS|FAIL" $OUT/s7_gui.log | sed 's/^/      /' >> $OUT/SUMMARY.txt
+expect "MON/DF GUI test: $(tail -1 $OUT/s7_gui.log)" 0 $rc
 say "== RESULT: $([ $bad = 0 ] && echo 'ALL EXPECTATIONS MET' || echo 'FAILED')"
 exit $bad

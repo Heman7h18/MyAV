@@ -251,8 +251,58 @@ static void test_xpair() {
     CHECK(v5::xs_key(7, 100, 130, g) && g == 30, "key = output index - gate frame 0's output index");
 }
 
+// ---------------------------------------------------------------- MON / DF commands (2026-10-28)
+static void test_mondf() {
+    using v5::Cmd; using v5::parse_cmd;
+    Cmd c = parse_cmd("mode mon");
+    CHECK(c.t == Cmd::MODE && c.mode == v5::MON, "mode mon");
+    c = parse_cmd("mode coh"); CHECK(c.t == Cmd::MODE && c.mode == v5::COH, "mode coh");
+    c = parse_cmd("mode df"); CHECK(c.t == Cmd::MODE && c.mode == v5::DF && c.lo == 0 && c.val == 0, "mode df keeps chain A's LO/BW");
+    c = parse_cmd("mode df 446.10625e6 200e3 until=99");
+    CHECK(c.t == Cmd::MODE && c.mode == v5::DF && c.lo == 446.10625e6 && c.val == 200e3 && c.until_ms == 99, "mode df <lo> <bw> until=");
+    CHECK(parse_cmd("mode mon 446e6 200e3").t == Cmd::BAD, "mode mon refuses LO/BW");
+    CHECK(parse_cmd("mode df 446e6").t == Cmd::BAD, "mode df needs both LO and BW");
+    CHECK(parse_cmd("mode df 5e6 200e3").t == Cmd::BAD, "mode df LO out of range");
+    CHECK(parse_cmd("mode df 446e6 80e6").t == Cmd::BAD, "mode df BW above 66.67 MHz");
+    CHECK(parse_cmd("mode xx").t == Cmd::BAD && parse_cmd("mode").t == Cmd::BAD, "mode: bad / missing name");
+    c = parse_cmd("look 2 446.10625e6:200e3:1000,433.92e6:1e6:2500");
+    CHECK(c.t == Cmd::LOOK && c.rx == 2 && c.looks.size() == 2 && c.looks[1].lo == 433.92e6 && c.looks[1].bw == 1e6 &&
+          c.looks[1].dwell_s == 2.5, "look: two looks parsed");
+    c = parse_cmd("look 0 446e6:200e3:1000, 450e6:200e3:1000 until=5");
+    CHECK(c.t == Cmd::LOOK && c.looks.size() == 2 && c.until_ms == 5, "look: comma + space separated, until=");
+    c = parse_cmd("look 0 off"); CHECK(c.t == Cmd::LOOK && c.rx == 0 && c.looks.empty(), "look off");
+    CHECK(parse_cmd("look all off").t == Cmd::BAD, "look: one chain at a time");
+    CHECK(parse_cmd("look 0 446e6:200e3:999").t == Cmd::BAD, "look: dwell below 1000 ms refused");
+    CHECK(parse_cmd("look 0 446e6:200e3:600001").t == Cmd::BAD, "look: dwell above 600 s refused");
+    CHECK(parse_cmd("look 0 446e6:200e3").t == Cmd::BAD && parse_cmd("look 0 446e6:200e3:1000:5").t == Cmd::BAD, "look: needs exactly lo:bw:ms");
+    CHECK(parse_cmd("look 0 446e6:90e6:1000").t == Cmd::BAD && parse_cmd("look 0 1e6:200e3:1000").t == Cmd::BAD, "look: BW / LO range");
+    CHECK(parse_cmd("look 0 446e6:x:1000").t == Cmd::BAD, "look: not a number");
+    std::string many; for (int i = 0; i < 65; ++i) many += "446e6:200e3:1000,";
+    CHECK(parse_cmd("look 0 " + many).t == Cmd::BAD, "look: at most 64 looks");
+    // what each mode refuses
+    CHECK(!v5::mode_refuses(v5::DF, parse_cmd("freq 2 450e6")).empty(), "DF refuses a per-chain LO");
+    CHECK(!v5::mode_refuses(v5::DF, parse_cmd("bw 0 1e6")).empty(), "DF refuses a per-chain BW");
+    CHECK(v5::mode_refuses(v5::DF, parse_cmd("freq all 450e6")).empty() && v5::mode_refuses(v5::DF, parse_cmd("bw 1e6")).empty(),
+          "DF allows a common LO / BW");
+    CHECK(v5::mode_refuses(v5::MON, parse_cmd("freq 2 450e6")).empty(), "MON allows a per-chain LO");
+    CHECK(v5::mode_refuses(v5::COH, parse_cmd("freq 2 450e6")).empty(), "COH allows a per-chain LO (as before)");
+    CHECK(!v5::mode_refuses(v5::COH, parse_cmd("look 0 446e6:200e3:1000")).empty() &&
+          !v5::mode_refuses(v5::DF, parse_cmd("look 0 446e6:200e3:1000")).empty(), "look lists: MON only");
+    CHECK(v5::mode_refuses(v5::DF, parse_cmd("look 0 off")).empty(), "look off: any mode");
+    std::vector<v5::Look> L(2); L[0].bw = 1e6; L[1].bw = 5e6;
+    CHECK(v5::peak_rate(L, 200e3) == 5e6 && v5::peak_rate({}, 200e3) == 200e3, "peak rate: widest look, else current");
+    CHECK(std::fabs(v5::ddc_rate(57.2e6) - 200e6 / 3) < 1 && v5::ddc_rate(200e3) == 200e3 && std::fabs(v5::ddc_rate(66.67e6) - 200e6 / 3) < 1,
+          "ddc_rate: the rate the DDC really runs at (57.2 MS/s asked -> 66.67, divider 3)");
+    L[1].bw = 57.2e6; CHECK(std::fabs(v5::peak_rate(L, 0) - 200e6 / 3) < 1, "peak rate uses the real DDC rate (review B2)");
+    // the restart sequence on ONE chain (MON hop = OneIo, n() = 1): one start, one run, nothing for other chains
+    Fake f; f.N = 1; v5::Timing tm; v5::Change ch; ch.why = "look"; ch.tune = true; ch.lo_hz = 433.92e6;
+    v5::Record r = v5::restart(f, ch, tm);
+    CHECK(r.ok && f.starts.size() == 1 && f.runsT.size() == 1 && f.resets == 1, "one-chain restart: one reset, one start, one run");
+    CHECK(r.dev_before > 0 && r.T > r.dev_before, "dev_before (tick read before the start command) recorded and < T");
+}
+
 int main() {
-    test_cmd(); test_restart(); test_switch(); test_xpair();
+    test_cmd(); test_restart(); test_switch(); test_xpair(); test_mondf();
     std::printf("test_v5_host: %d checks, %d failed -> %s\n", g_pass + g_fail, g_fail, g_fail ? "FAIL" : "PASS");
     return g_fail ? 1 : 0;
 }

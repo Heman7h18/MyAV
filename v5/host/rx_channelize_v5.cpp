@@ -22,6 +22,13 @@
 // are guaranteed to be the same frames (two separate ZMQ subscriptions in a GUI start at unrelated frames). A chain
 // whose frame numbering may have slipped (UHD overflow, a reconstruction re-base) stops pairing at once and asks
 // for a coherent restart (xpair.hpp).
+// Modes (2026-10-28, HemP; command "mode", option --mode): COH = as before (default); MON = each chain its own LO and
+// BW, a per-chain change restarts THAT chain only (the others keep streaming, no A-B pairs), look lists ("look <rx>
+// lo:bw:ms,...", dwell >= 1 s) hopped by the host; DF = one LO and one BW for every chain, every start coherent.
+// After every coherent start a "T" metadata line gives the start telemetry read from the device: the Radio_0 tick read
+// just before the start commands left, each radio's timekeeper read back after its start command, the radios' late-
+// command errors and the channelizer frame counters. T itself is the COMMANDED tick: no register latches the actual
+// first-sample tick in this image (that is option C, a later FPGA build).
 // Log: every run writes v5/runs/rx_v5_<date_time>.log (everything printed + the R / C / E metadata lines).
 // Exit: 0 ok, 1 runtime failure / V5 VERDICT FAIL, 2 bad arguments (before any device open),
 //       3 RX frontend absent / wrong image, 4 a ZMQ port is in use, 5 no fp_uart in the image.
@@ -97,6 +104,7 @@ struct Opt {
     std::string link = "auto";                 // 1g | 10g | auto (10g when addr is 192.168.40.x)
     std::string devargs, sargs;
     bool check_args = false;
+    int mode = v5::COH;                        // --mode coh|mon|df (also live: command "mode")
 };
 
 static std::mutex g_ctl;                       // every control-plane call THIS program makes (UHD's own overrun handling inside recv() runs outside it)
@@ -118,7 +126,7 @@ static long long unix_ms() { return std::chrono::duration_cast<std::chrono::mill
 struct MetaQ {
     std::mutex mu; std::condition_variable cv; std::deque<std::string> q; uint64_t dropped = 0;
     void push(const std::string& s) {
-        if (g_log && !s.empty() && (s[0] == 'R' || s[0] == 'C' || s[0] == 'E')) {
+        if (g_log && !s.empty() && (s[0] == 'R' || s[0] == 'C' || s[0] == 'E' || s[0] == 'T' || s[0] == 'L')) {
             std::lock_guard<std::mutex> l(g_log_mu); std::fprintf(g_log, "META %s\n", s.c_str()); std::fflush(g_log);
         }
         { std::lock_guard<std::mutex> l(mu); if (q.size() >= 20000) { ++dropped; return; } q.push_back(s); }
@@ -138,7 +146,7 @@ struct Chain {
     void* zs = nullptr;
     std::mutex mu; std::unique_ptr<v4::Recon> rc;          // mu guards rc
     std::atomic<bool> running{false}, armed{false}, fault{false}, need_resync{false};
-    std::atomic<double> rate{0}, thr_db{9.0}, gain{0}, lo{0};
+    std::atomic<double> rate{0}, thr_db{9.0}, gain{0}, lo{0}, lo_req{0};   // lo = achieved, lo_req = asked for
     std::atomic<int> epoch{-1};
     std::atomic<double> T{0};
     std::atomic<long long> frame0{0};          // output frame index of gate frame 0 of this epoch (equal on every chain)
@@ -155,6 +163,8 @@ struct Chain {
     std::mutex ep_mu; long long ep_rid = -1, ep_frame0 = 0;    // pair key of this epoch (set by Io::run); -1 = no pairs
     uint64_t rebase_seen = 0;                  // Recon re-base counters already acted on (chain thread, under mu)
     std::atomic<uint64_t> invalidations{0};
+    std::vector<v5::Look> looks; int look_idx = -1; double look_next = 0;   // MON look list (guarded by Group::mu)
+    std::atomic<int> look_n{0}, look_at{-1};   // copies of looks.size() / look_idx for the status lines
 };
 
 static uint64_t reg_rd(Chain& C, uint32_t a) { std::lock_guard<std::mutex> l(g_ctl); return C.chan->user_reg_read64(a); }
@@ -332,15 +342,21 @@ struct Io : v5::GroupIO {
         : C(c), r0(r), tree(t), sw(s), meta(m) {}
     size_t n() const override { return C.size(); }
     std::string halt_all() override {
+        std::vector<size_t> all(C.size()); for (size_t i = 0; i < C.size(); ++i) all[i] = i;
+        return halt_set(all);
+    }
+    // MON: halt one chain; the others keep streaming. Its frames no longer pair with anyone's (pairs off for all).
+    std::string halt_one(size_t k) { return halt_set({ k }); }
+    std::string halt_set(const std::vector<size_t>& set) {
         // no pair key while stopping: frames of an aborted (late) start or of the old epoch's tail must never pair
         for (auto& c : C) { std::lock_guard<std::mutex> l(c->ep_mu); c->ep_rid = -1; }
         std::vector<uint64_t> my(C.size());
         std::string err;
-        for (size_t i = 0; i < C.size(); ++i) {           // every live chain is halted, even if another is in FAULT
+        for (size_t i : set) {                            // every live chain is halted, even if another is in FAULT
             if (C[i]->fault) { err += "rx" + std::to_string(C[i]->rx) + " is in FAULT; "; continue; }
             std::lock_guard<std::mutex> l(C[i]->rq_mu); C[i]->rq_halt = true; my[i] = ++C[i]->rq_seq; C[i]->rq_cv.notify_all();
         }
-        for (size_t i = 0; i < C.size(); ++i) {
+        for (size_t i : set) {
             if (C[i]->fault) continue;
             std::unique_lock<std::mutex> l(C[i]->rq_mu);
             if (!C[i]->rq_cv.wait_for(l, std::chrono::seconds(3), [&] { return C[i]->done_seq >= my[i]; }))
@@ -365,19 +381,27 @@ struct Io : v5::GroupIO {
         return -1;
     }
     double dev_now() override { std::lock_guard<std::mutex> l(g_ctl); return r0->get_time_now().get_real_secs(); }
-    double dev_now_all() override {
-        double t = -1; std::vector<uhd::rfnoc::radio_ctrl*> seen;
-        for (auto& c : C) {
-            if (std::find(seen.begin(), seen.end(), c->radio.get()) != seen.end()) continue;
-            seen.push_back(c->radio.get());
-            std::lock_guard<std::mutex> l(g_ctl); t = std::max(t, c->radio->get_time_now().get_real_secs());
+    // device time read back through every radio of `set` (all chains if empty), latest returned; each radio's own
+    // reading is kept in `reads` (its 64-bit timekeeper, in ticks) for the T telemetry line
+    std::vector<std::pair<std::string, long long>> reads;
+    double dev_now_set(const std::vector<size_t>& set) {
+        double t = -1; std::vector<uhd::rfnoc::radio_ctrl*> seen; reads.clear();
+        for (size_t i = 0; i < C.size(); ++i) {
+            if (!set.empty() && std::find(set.begin(), set.end(), i) == set.end()) continue;
+            Chain& c = *C[i];
+            if (std::find(seen.begin(), seen.end(), c.radio.get()) != seen.end()) continue;
+            seen.push_back(c.radio.get());
+            uhd::time_spec_t ts; { std::lock_guard<std::mutex> l(g_ctl); ts = c.radio->get_time_now(); }
+            reads.emplace_back(c.radio->get_block_id().get_local(), ts.to_ticks(v5::TICK_HZ));
+            t = std::max(t, ts.get_real_secs());
         }
         return t;
     }
+    double dev_now_all() override { return dev_now_set({}); }
     double host_now() override { return host_s(); }
     double tune(size_t i, double hz) override {
         Chain& c = *C[i]; std::lock_guard<std::mutex> l(g_ctl);
-        const double f = c.radio->set_rx_frequency(hz, c.rport); c.lo = f; return f;
+        const double f = c.radio->set_rx_frequency(hz, c.rport); c.lo = f; c.lo_req = hz; return f;
     }
     int lo_locked(size_t i) override {
         Chain& c = *C[i]; if (c.lock_path.empty()) return -1;
@@ -408,7 +432,10 @@ struct Io : v5::GroupIO {
         long long mx = 0; for (auto& o : C) mx = std::max(mx, o->frame0.load());
         Chain& c = *C[i];
         const long long pad = mx - c.frame0.load();
-        const bool pad_ok = pad > 0 && double(pad) <= c.rate.load() / 8.0 * 10.0;
+        // at most 10 s at this rate AND at most 16384 frames (emitting a pad erases from the front of the float buffer per
+        // message: a huge pad stalls the chain thread for seconds): after MON the chains may have run at very
+        // different rates, and a pad of millions of frames would exhaust memory (review 2026-10-28)
+        const bool pad_ok = pad > 0 && double(pad) <= c.rate.load() / 8.0 * 10.0 && pad <= 16384;
         c.pad_pending = pad_ok ? pad : 0;
         if (pad_ok) c.frame0 = mx;
         else if (pad > 0) meta.push("E " + std::to_string(c.rx) + " WARN output streams not re-aligned (pad of " + std::to_string(pad) +
@@ -418,22 +445,52 @@ struct Io : v5::GroupIO {
         c.epoch = epoch; c.T = T; c.need_resync = false; c.armed = true;
         { std::lock_guard<std::mutex> l(c.rq_mu); } c.rq_cv.notify_all();
     }
+    // MON: chain k restarted on its own -- no re-alignment pad against the others, no A-B pairs
+    void run_alone(size_t k, int epoch, double T) {
+        Chain& c = *C[k];
+        c.pad_pending = 0;
+        { std::lock_guard<std::mutex> l(c.ep_mu); c.ep_rid = -1; }
+        c.epoch = epoch; c.T = T; c.need_resync = false; c.armed = true;
+        { std::lock_guard<std::mutex> l(c.rq_mu); } c.rq_cv.notify_all();
+    }
     void sleep_s(double s) override { std::this_thread::sleep_for(std::chrono::duration<double>(s)); }
+};
+
+// MON: the restart sequence of coherent.hpp applied to ONE chain (index k); the other chains are not touched
+struct OneIo : v5::GroupIO {
+    Io& io; size_t k;
+    OneIo(Io& i, size_t kk) : io(i), k(kk) {}
+    size_t n() const override { return 1; }
+    std::string halt_all() override { return io.halt_one(k); }
+    int soft_reset(size_t) override { return io.soft_reset(k); }
+    double dev_now() override { return io.dev_now_set({ k }); }      // this chain's own radio
+    double dev_now_all() override { return io.dev_now_set({ k }); }
+    double host_now() override { return host_s(); }
+    double tune(size_t, double hz) override { return io.tune(k, hz); }
+    int lo_locked(size_t) override { return io.lo_locked(k); }
+    double set_rate(size_t, double sps) override { return io.set_rate(k, sps); }
+    std::string timed_pair(double, uint8_t) override { return "the antenna switch is common to all chains (group restart only)"; }
+    std::string pair_done() override { return ""; }
+    void start_at(size_t, double T) override { io.start_at(k, T); }
+    void run(size_t, int epoch, double T) override { io.run_alone(k, epoch, T); }
+    void sleep_s(double s) override { io.sleep_s(s); }
 };
 
 // ------------------------------------------------------------------------------------------ the group
 struct Group {
     std::vector<std::unique_ptr<Chain>>& C; Io& io; v5::Switch& sw; MetaQ& meta; const Opt& o;
-    v5::Timing tm;
+    v5::Timing tm, tm_hop;                        // tm_hop: MON single-chain restarts (their late retries do not touch tm)
     std::mutex mu;                               // one group operation at a time (both control ports, auto-resync)
     std::atomic<bool> running{false}, want{false};   // want: the operator asked for streaming (auto recovery)
     std::atomic<int> restarts{0}, failures{0}, autos{0};
+    std::atomic<int> mode{v5::COH};              // COH / MON / DF (v5_cmd.hpp); changed only under mu
     std::deque<double> auto_times;
     v5::Series s_cmd_T, s_slack, s_halt, s_lock, s_sw, s_off;
     std::string last_R = "no restart yet";
     Group(std::vector<std::unique_ptr<Chain>>& c, Io& i, v5::Switch& s, MetaQ& m, const Opt& op)
         : C(c), io(i), sw(s), meta(m), o(op) {
         tm.margin_s = o.margin_ms / 1e3; tm.lo_min_s = o.lo_min_ms / 1e3; tm.sw_settle_s = o.sw_settle_ms / 1e3;
+        tm_hop = tm;
     }
 
     // after T: frame counters running? and the frame-counter offset of every chain against chain 0
@@ -466,6 +523,95 @@ struct Group {
         return os.str();
     }
 
+    std::string cline(Chain& cp, const v5::Record& r) {
+        char b[220]; std::snprintf(b, sizeof b, "C %d epoch=%d T=%.9f T_ticks=%lld rate=%.0f lo=%.0f out_frame0=%lld",
+            cp.rx, cp.epoch.load(), r.T, v5::ticks(r.T), cp.rate.load(), cp.lo.load(), cp.frame0.load());
+        return b;
+    }
+    std::string rline(const v5::Record& r, bool start, bool ok, const std::string& obs, const std::string& extra) {
+        char b[800];
+        std::snprintf(b, sizeof b, "R why=%s ok=%d tries=%d start=%d halt_ms=%.2f rate_ms=%.2f tune_ms=%.2f lock_ms=%.2f lock=%d "
+            "reset_ms=%.2f sw_ms=%.2f sched_ms=%.2f cmd_to_T_ms=%.2f slack_ms=%.3f margin_ms=%.1f T=%.9f T0=%.9f mode=%s%s%s%s%s",
+            r.why.c_str(), int(ok), r.tries, int(start), r.halt_ms, r.rate_ms, r.tune_ms, r.lock_ms, r.lock_state, r.reset_ms,
+            r.sw_ms, r.sched_ms, r.cmd_to_T_ms, r.slack_ms, r.margin_s * 1e3, r.T, r.T0, v5::mode_name(mode), extra.c_str(), obs.c_str(),
+            r.err.empty() ? "" : " err=", r.err.c_str());
+        return b;
+    }
+    uint64_t late_sum() { uint64_t n = 0; for (auto& c : C) n += c->uhd_late.load(); return n; }
+
+    // MON, chain k alone after its start: its frame counter must run (the others are not touched)
+    std::string observe_one(size_t k, const v5::Record& r, bool& ok) {
+        const double wait = r.T - io.dev_now() + 0.001;
+        if (wait > 0 && wait < 1.0) io.sleep_s(wait);
+        const double t0 = host_s(); uint64_t fc = 0;
+        while ((fc = reg_rd(*C[k], RB_FRAME_COUNT)) == 0 && host_s() - t0 < 0.05) io.sleep_s(0.0002);
+        std::ostringstream os; os << " fc" << C[k]->rx << "=" << fc;
+        if (fc == 0) { ok = false; C[k]->need_resync = true; os << " START_NOT_SEEN_rx" << C[k]->rx; }
+        return os.str();
+    }
+    // MON: restart chain k alone (same sequence as the group restart, coherent.hpp, on one chain); mu held
+    std::string hop_locked(size_t k, v5::Change c, double t_cmd) {
+        Chain& ck = *C[k];
+        if (mode != v5::MON) {                         // the mode changed meanwhile (e.g. to DF): never restart one chain alone
+            if (running && c.start) ck.need_resync = true;   // -> the main loop does a coherent restart of all
+            return "ERR the mode is " + std::string(v5::mode_name(mode)) + " now: single-chain restarts are MON only";
+        }
+        c.sw = false; c.rate_rx = -1; c.tune_rx = -1;   // OneIo holds one chain
+        c.start = c.start && (running || want);
+        OneIo one(io, k);
+        v5::Record r; std::string obs; bool ok = true;
+        try {
+            r = v5::restart(one, c, tm_hop, t_cmd);
+            if (r.ok && c.start) obs = observe_one(k, r, ok);
+        } catch (const std::exception& e) {
+            r.ok = false; r.why = c.why; r.err = std::string("exception: ") + e.what();
+            try { io.halt_one(k); } catch (...) {}
+        }
+        ++restarts; if (!r.ok || !ok) ++failures;
+        if ((!r.ok || !ok) && running && c.start) ck.need_resync = true;   // retried by the main loop (automatic-restart budget)
+        if (r.ok && c.start) {
+            s_cmd_T.add(r.cmd_to_T_ms); s_slack.add(r.slack_ms); s_halt.add(r.halt_ms);
+            if (r.lock_ms >= 0) s_lock.add(r.lock_ms);
+            meta.push(cline(ck, r));
+        }
+        const std::string b = rline(r, c.start, r.ok && ok, obs, " chain=rx" + std::to_string(ck.rx));
+        last_R = b; meta.push(b); say("  %s\n", b.c_str());
+        if (!r.ok) return "ERR " + r.err;
+        char s[260];
+        if (!c.start) std::snprintf(s, sizeof s, "OK %s rx%d applied (group stopped: no stream started)", c.why.c_str(), ck.rx);
+        else std::snprintf(s, sizeof s, "OK %s rx%d: restarted alone at T=%.6f s (others untouched), command->T %.2f ms, slack %.2f ms%s",
+                           c.why.c_str(), ck.rx, r.T, r.cmd_to_T_ms, r.slack_ms, obs.c_str());
+        return s;
+    }
+    std::string hop(size_t k, const v5::Change& c, double t_cmd, long long until_ms = 0) {
+        std::lock_guard<std::mutex> l(mu);
+        const std::string ex = v5::expired(until_ms, unix_ms());
+        if (!ex.empty()) return ex;
+        return hop_locked(k, c, t_cmd);
+    }
+    // MON look lists: hop every chain whose dwell is over to its next look (called every 20 ms)
+    void scan_tick() {
+        std::lock_guard<std::mutex> l(mu);
+        if (mode != v5::MON || !running) return;
+        for (size_t k = 0; k < C.size(); ++k) {
+            Chain& c = *C[k];
+            if (c.looks.empty() || c.fault || host_s() < c.look_next) continue;
+            const size_t idx = size_t(c.look_idx + 1) % c.looks.size();
+            const v5::Look L = c.looks[idx];
+            if (c.looks.size() == 1 && c.look_idx == 0) { c.look_next = host_s() + L.dwell_s; continue; }   // one look: stay
+            v5::Change ch; ch.why = "look"; ch.tune = true; ch.lo_hz = L.lo;
+            const double d = std::max(DDC_MIN_DECIM, std::round(MASTER_CLOCK / L.bw));
+            if (std::fabs(MASTER_CLOCK / d - c.rate.load()) > 0.5) { ch.rate = true; ch.rate_sps = L.bw; }
+            const std::string rp = hop_locked(k, ch, host_s());
+            const bool ok = rp.compare(0, 2, "OK") == 0 && rp.find("START_NOT_SEEN") == std::string::npos;
+            if (ok) { c.look_idx = int(idx); c.look_at = int(idx); c.look_next = host_s() + L.dwell_s; }
+            else c.look_next = host_s() + 1.0;          // failed: the SAME look again in 1 s (index not advanced)
+            char b[300]; std::snprintf(b, sizeof b, "L %d idx=%zu n=%zu lo=%.0f rate=%.0f dwell_ms=%.0f T=%.9f ok=%d",
+                c.rx, idx, c.looks.size(), c.lo.load(), c.rate.load(), L.dwell_s * 1e3, c.T.load(), int(ok));
+            meta.push(b);
+        }
+    }
+
     bool observe_ok = true;
     std::string go(v5::Change c, double t_cmd, long long until_ms = 0) {
         std::lock_guard<std::mutex> l(mu);
@@ -474,8 +620,11 @@ struct Group {
         if (c.why == "start") want = true;
         c.start = c.start && (running || want);
         v5::Record r; std::string obs;
+        const uint64_t late0 = late_sum();
+        std::vector<std::pair<std::string, long long>> reads;
         try {
             r = v5::restart(io, c, tm, t_cmd);
+            reads = io.reads;                          // each radio's timekeeper, read back after the last start command
             observe_ok = true;
             if (r.ok && c.start) obs = observe(r);
         } catch (const std::exception& e) {            // a UHD error mid-restart: never leave a partial group
@@ -489,20 +638,27 @@ struct Group {
             s_cmd_T.add(r.cmd_to_T_ms); s_slack.add(r.slack_ms); s_halt.add(r.halt_ms);
             if (r.lock_ms >= 0) s_lock.add(r.lock_ms);
             if (r.T0 >= 0) s_sw.add(r.sw_ms);
-            for (auto& cp : C) {
-                char b[200]; std::snprintf(b, sizeof b, "C %d epoch=%d T=%.9f T_ticks=%lld rate=%.0f lo=%.0f out_frame0=%lld",
-                    cp->rx, cp->epoch.load(), r.T, v5::ticks(r.T), cp->rate.load(), cp->lo.load(), cp->frame0.load());
-                meta.push(b);
-            }
+            for (auto& cp : C) meta.push(cline(*cp, r));
         }
-        char b[700];
-        std::snprintf(b, sizeof b, "R why=%s ok=%d tries=%d start=%d halt_ms=%.2f rate_ms=%.2f tune_ms=%.2f lock_ms=%.2f lock=%d "
-            "reset_ms=%.2f sw_ms=%.2f sched_ms=%.2f cmd_to_T_ms=%.2f slack_ms=%.3f margin_ms=%.1f T=%.9f T0=%.9f%s%s%s",
-            r.why.c_str(), int(r.ok && observe_ok), r.tries, int(c.start), r.halt_ms, r.rate_ms, r.tune_ms, r.lock_ms, r.lock_state, r.reset_ms,
-            r.sw_ms, r.sched_ms, r.cmd_to_T_ms, r.slack_ms, r.margin_s * 1e3, r.T, r.T0, obs.c_str(),
-            r.err.empty() ? "" : " err=", r.err.c_str());
+        if (r.ok && c.start) {
+            // start telemetry, every value read from the device except T (commanded): the tick read through Radio_0
+            // just before the start commands left the host, each radio's timekeeper read back AFTER its start command
+            // (same control path, so the command was queued by then), late-command errors the radios sent back, and
+            // the channelizer frame counters (RB 134) once every chain runs
+            std::ostringstream t;
+            t << "T rid=" << io.rid << " ok=" << int(observe_ok) << " mode=" << v5::mode_name(mode) << " why=" << r.why << " tries=" << r.tries
+              << " T_ticks=" << v5::ticks(r.T) << " sent_after_tick=" << v5::ticks(r.dev_before) << " in_radio_by=";
+            for (size_t k = 0; k < reads.size(); ++k) t << (k ? "," : "") << reads[k].first << ":" << reads[k].second;
+            t << " late_err=" << (late_sum() - late0) << " lo=";
+            for (size_t k = 0; k < C.size(); ++k) t << (k ? "," : "") << "rx" << C[k]->rx << ":" << (long long)std::llround(C[k]->lo.load());
+            t << " rate=";
+            for (size_t k = 0; k < C.size(); ++k) t << (k ? "," : "") << "rx" << C[k]->rx << ":" << (long long)std::llround(C[k]->rate.load());
+            t << obs;
+            meta.push(t.str()); say("  %s\n", t.str().c_str());
+        }
+        const std::string b = rline(r, c.start, r.ok && observe_ok, obs, "");
         last_R = b; meta.push(b);
-        say("  %s\n", b);
+        say("  %s\n", b.c_str());
         if (!r.ok) return "ERR " + r.err;
         char s[220];
         if (!c.start) std::snprintf(s, sizeof s, "OK %s applied (group stopped: no stream started)", c.why.c_str());
@@ -522,8 +678,8 @@ struct Group {
     std::string g_line(int t) {                         // the per-second group line, read under the group lock
         std::lock_guard<std::mutex> l(mu);
         char g[700];
-        std::snprintf(g, sizeof g, "G t=%d running=%d want=%d sw=%s sw_byte=%s restarts=%d failures=%d autos=%d margin_ms=%.1f cmd_to_T=[%s] off=[%s]",
-            t, int(running.load()), int(want.load()), sw.known ? antsw::mask_name(sw.cur_byte).c_str() : "unknown",
+        std::snprintf(g, sizeof g, "G t=%d mode=%s running=%d want=%d sw=%s sw_byte=%s restarts=%d failures=%d autos=%d margin_ms=%.1f cmd_to_T=[%s] off=[%s]",
+            t, v5::mode_name(mode), int(running.load()), int(want.load()), sw.known ? antsw::mask_name(sw.cur_byte).c_str() : "unknown",
             sw.known ? antsw::hex32(sw.cur_byte).substr(6).c_str() : "--", restarts.load(), failures.load(), autos.load(),
             tm.margin_s * 1e3, s_cmd_T.text("ms").c_str(), s_off.text("frames").c_str());
         return g;
@@ -547,11 +703,76 @@ static std::string exec5(Group& G, const v5::Cmd& c, double t_cmd)
     if (c.t == Cmd::PING) return "OK pong";
     if (c.t == Cmd::STATUS) {
         std::lock_guard<std::mutex> gl(G.mu);
-        std::ostringstream os; os << "OK running=" << G.running.load() << " sw=" << G.sw.describe() << ";";
+        std::ostringstream os; os << "OK mode=" << v5::mode_name(G.mode) << " running=" << G.running.load() << " sw=" << G.sw.describe() << ";";
         for (auto& a : C) os << " rx" << a->rx << " running=" << a->running.load() << " rate=" << a->rate.load()
                              << " lo=" << a->lo.load() << " gain=" << a->gain.load() << " thr_db=" << a->thr_db.load()
-                             << " epoch=" << a->epoch.load() << " frames_out=" << a->out_frames.load() << ";";
+                             << " epoch=" << a->epoch.load() << " frames_out=" << a->out_frames.load()
+                             << " look=" << a->look_at.load() << "/" << a->look_n.load() << ";";
         return os.str();
+    }
+    { const std::string no = v5::mode_refuses(G.mode, c); if (!no.empty()) return no; }
+    auto link_err = [&](double tot) -> std::string {
+        if (tot <= g_link_sps) return "";
+        char e[160]; std::snprintf(e, sizeof e, "total %.2f MS/s > %.1f MS/s (%s with every channel active)",
+                                   tot / 1e6, g_link_sps / 1e6, g_link_sps > LINK_1G_SPS ? "10 GbE" : "1 GbE");
+        return e;
+    };
+    auto idx_of = [&](int rx) -> int { for (size_t i = 0; i < C.size(); ++i) if (C[i]->rx == rx) return int(i); return -1; };
+    auto any_scan = [&]() { for (auto& a : C) if (a->look_n.load() > 0) return true; return false; };
+    if (c.t == Cmd::MODE) {
+        if (c.mode == v5::DF) {
+            v5::Change ch; ch.why = "mode_df";
+            ch.tune = true; ch.tune_rx = -1; ch.lo_hz = c.lo > 0 ? c.lo : C[0]->lo_req.load();
+            ch.rate = true; ch.rate_rx = -1; ch.rate_sps = c.val > 0 ? c.val : C[0]->rate.load();
+            const std::string le = link_err(v5::ddc_rate(ch.rate_sps) * double(C.size()));
+            if (!le.empty()) return "ERR mode df: " + le;
+            int old_mode; std::vector<std::vector<v5::Look>> old_looks;
+            { std::lock_guard<std::mutex> l(G.mu);
+              old_mode = G.mode;
+              for (auto& a : C) { old_looks.push_back(a->looks); a->looks.clear(); a->look_idx = -1; a->look_n = 0; a->look_at = -1; }
+              G.mode = v5::DF; }
+            const std::string r = G.go(ch, t_cmd, c.until_ms);
+            if (r.compare(0, 2, "OK") != 0) {          // not applied: back to the previous mode and look lists
+                std::lock_guard<std::mutex> l(G.mu);
+                G.mode = old_mode;
+                // the failed restart may already have set the DF rate on every chain: the old look lists come back only
+                // if they still fit the link next to the chains' CURRENT rates (review 2, 2026-10-28)
+                double tot = 0;
+                for (size_t i = 0; i < C.size(); ++i) tot += v5::peak_rate(old_looks[i], C[i]->rate.load());
+                const bool fit = tot <= g_link_sps;
+                for (size_t i = 0; i < C.size(); ++i) { if (fit) C[i]->looks = old_looks[i]; C[i]->look_idx = -1; C[i]->look_next = 0;
+                    C[i]->look_n = int(C[i]->looks.size()); C[i]->look_at = -1; }
+                const std::string why = fit ? "" : "; look lists dropped (they no longer fit the link at the chains' current rates)";
+                G.meta.push(std::string("E all ERR mode DF not applied, back to ") + v5::mode_name(old_mode) + why + ": " + r);
+                return r + " (mode stays " + v5::mode_name(old_mode) + why + "; LO/BW may already be DF's: check status)";
+            }
+            G.meta.push("E all mode DF: every chain on one LO and one BW, every start coherent (look lists cleared)");
+            return r;
+        }
+        { std::lock_guard<std::mutex> l(G.mu);
+          G.mode = c.mode;
+          if (c.mode == v5::COH) for (auto& a : C) { a->looks.clear(); a->look_idx = -1; a->look_n = 0; a->look_at = -1; } }
+        const std::string m = c.mode == v5::MON ? "mode MON: each chain its own LO and BW; a per-chain change restarts that chain only; look lists allowed"
+                                                : "mode COH: every change is a coherent restart of all chains (look lists cleared)";
+        G.meta.push("E all " + m); return "OK " + m;
+    }
+    if (c.t == Cmd::LOOK) {
+        const int k = idx_of(c.rx);
+        if (k < 0) return "ERR look: rx" + std::to_string(c.rx) + " is not streamed by this host (--ant)";
+        std::lock_guard<std::mutex> l(G.mu);
+        if (c.looks.empty()) {
+            C[k]->looks.clear(); C[k]->look_idx = -1; C[k]->look_n = 0; C[k]->look_at = -1;
+            G.meta.push("E " + std::to_string(c.rx) + " look off"); return "OK look rx" + std::to_string(c.rx) + " off (stays on its last look)";
+        }
+        if (G.mode != v5::MON) return "ERR look: MON mode only ('mode mon' first)";
+        double tot = v5::peak_rate(c.looks, 0);
+        for (size_t i = 0; i < C.size(); ++i) if (int(i) != k) tot += v5::peak_rate(C[i]->looks, C[i]->rate.load());
+        const std::string le = link_err(tot);
+        if (!le.empty()) return "ERR look: the widest looks together need " + le;
+        double cyc = 0; for (const auto& L : c.looks) cyc += L.dwell_s;
+        C[k]->looks = c.looks; C[k]->look_idx = -1; C[k]->look_next = 0; C[k]->look_n = int(c.looks.size()); C[k]->look_at = -1;
+        char b[200]; std::snprintf(b, sizeof b, "look rx%d: %zu looks, cycle %.1f s (first hop now)", c.rx, c.looks.size(), cyc);
+        G.meta.push(std::string("E ") + std::to_string(c.rx) + " " + b); return std::string("OK ") + b;
     }
     std::vector<Chain*> tg;
     for (auto& a : C) if (c.rx < 0 || a->rx == c.rx) tg.push_back(a.get());
@@ -585,11 +806,12 @@ static std::string exec5(Group& G, const v5::Cmd& c, double t_cmd)
             for (size_t i = 0; i < C.size(); ++i) if (C[i]->rx == c.rx) r_rx = int(i);
             if (r_rx < 0) return "ERR bw: chain rx" + std::to_string(c.rx) + " not in active group";
         }
+        if (G.mode == v5::MON && r_rx < 0 && any_scan()) return "ERR bw all: a chain is scanning a look list ('look <rx> off' first)";
         double tot = 0;
-        for (size_t i = 0; i < C.size(); ++i) {
-            double rate_val = (r_rx < 0 || int(i) == r_rx) ? c.val : C[i]->rate.load();
-            tot += rate_val;
-        }
+        { std::lock_guard<std::mutex> l(G.mu);        // look lists are guarded by the group lock
+          for (size_t i = 0; i < C.size(); ++i)
+              tot += (r_rx < 0 || int(i) == r_rx) ? v5::ddc_rate(c.val)
+                   : (G.mode == v5::MON ? v5::peak_rate(C[i]->looks, C[i]->rate.load()) : C[i]->rate.load()); }
         if (tot > g_link_sps) {
             char b_err[120];
             std::snprintf(b_err, sizeof b_err, "ERR bw: total %.2f MS/s > %.1f MS/s (%s with every channel active)",
@@ -601,6 +823,15 @@ static std::string exec5(Group& G, const v5::Cmd& c, double t_cmd)
     if (c.t == Cmd::FREQ) { ch.why = "freq"; ch.tune = true; ch.lo_hz = c.val;
         ch.tune_rx = -1; if (c.rx >= 0) for (size_t i = 0; i < C.size(); ++i) if (C[i]->rx == c.rx) ch.tune_rx = int(i); }
     if (c.t == Cmd::ANT) { ch.why = "ant"; ch.sw = true; ch.sw_byte = c.mask; }
+    if (G.mode == v5::MON && (c.t == Cmd::FREQ || c.t == Cmd::BW)) {
+        if (c.rx < 0 && c.t == Cmd::FREQ && any_scan()) return "ERR freq all: a chain is scanning a look list ('look <rx> off' first)";
+        if (c.rx >= 0) {                              // MON: this chain alone; the others keep streaming
+            const int k = idx_of(c.rx);
+            if (C[k]->look_n.load() > 0) return "ERR rx" + std::to_string(c.rx) + " is scanning a look list ('look " + std::to_string(c.rx) + " off' first)";
+            ch.why = c.t == Cmd::FREQ ? "freq_rx" + std::to_string(c.rx) : "bw_rx" + std::to_string(c.rx);
+            return G.hop(size_t(k), ch, t_cmd, c.until_ms);
+        }
+    }
     const std::string r = G.go(ch, t_cmd, c.until_ms);
     if (c.t != Cmd::ANT) return r;
     std::lock_guard<std::mutex> gl(G.mu);
@@ -626,7 +857,7 @@ static std::string exec_sw(Group& G, const antsw::Cmd& c, double t_cmd)
 
 static void serve(void* zc, std::atomic<bool>& run, const std::function<std::string(const std::string&, double)>& fn)
 {
-    char b[512];
+    char b[8192];                                  // a 64-item look list is ~1.7 kB
     while (run) {
         zmq_pollitem_t it{ zc, 0, ZMQ_POLLIN, 0 };
         if (zmq_poll(&it, 1, 200) <= 0) continue;
@@ -636,7 +867,10 @@ static void serve(void* zc, std::atomic<bool>& run, const std::function<std::str
         b[std::min(n, int(sizeof b - 1))] = 0;
         int more = 0; size_t ml = sizeof more; zmq_getsockopt(zc, ZMQ_RCVMORE, &more, &ml);
         std::string rep;
-        if (more) {
+        if (n > int(sizeof b - 1)) {               // zmq_recv truncated it: never act on a cut command
+            rep = "ERR command longer than " + std::to_string(sizeof b - 1) + " bytes: ignored";
+            if (more) { char junk[512]; do { zmq_recv(zc, junk, sizeof junk, 0); zmq_getsockopt(zc, ZMQ_RCVMORE, &more, &ml); } while (more); }
+        } else if (more) {
             char junk[512];
             do { zmq_recv(zc, junk, sizeof junk, 0); zmq_getsockopt(zc, ZMQ_RCVMORE, &more, &ml); } while (more);
             rep = "ERR multipart requests are not supported";
@@ -694,6 +928,9 @@ static int parse_opts(int argc, char** argv, Opt& o)
             else if (a == "--devargs") o.devargs = nx();
             else if (a == "--sargs") o.sargs = nx();
             else if (a == "--check-args") o.check_args = true;
+            else if (a == "--mode") { const std::string m = nx();
+                if (m == "coh") o.mode = v5::COH; else if (m == "mon") o.mode = v5::MON; else if (m == "df") o.mode = v5::DF;
+                else throw std::runtime_error("--mode must be coh, mon or df"); }
             else { say("  unknown option %s\n", a.c_str()); return 2; }
         } catch (const std::exception& e) { say("  %s\n", e.what()); return 2; }
     }
@@ -708,7 +945,7 @@ static int parse_opts(int argc, char** argv, Opt& o)
     if (o.link == "auto") o.link = o.addr.rfind("192.168.40.", 0) == 0 ? "10g" : "1g";
     if (o.link != "1g" && o.link != "10g") return bad("--link must be 1g, 10g or auto");
     g_link_sps = o.link == "10g" ? LINK_10G_SPS : LINK_1G_SPS;
-    if (o.rate * double(o.rx.size()) > g_link_sps) {
+    if (v5::ddc_rate(o.rate) * double(o.rx.size()) > g_link_sps) {
         char b[120]; std::snprintf(b, sizeof b, "--rate x chains exceeds %.1f MS/s (%s with every channel active)",
                                    g_link_sps / 1e6, o.link == "10g" ? "10 GbE" : "1 GbE");
         return bad(b);
@@ -862,6 +1099,8 @@ static int run_main(int argc, char** argv)
     MetaQ meta; std::atomic<bool> run{true}, run_aux{true}, run_srv{true};
     Io io(C, r0, tree, sw, meta);
     Group G(C, io, sw, meta, o);
+    G.mode = o.mode;                               // DF from the command line: every chain already has --freq and --rate
+    for (auto& c : C) c->lo_req = o.freq;
     std::thread tm([&] {
         for (;;) {
             std::deque<std::string> batch;
@@ -898,6 +1137,7 @@ static int run_main(int argc, char** argv)
         }
         if (zx) zmq_close(zx);
     });
+    std::thread tsch([&] { while (run_aux) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); G.scan_tick(); } });
     std::thread tc([&] { serve(zc, run_srv, [&](const std::string& s, double t) { return exec5(G, v5::parse_cmd(s), t); }); });
     std::thread tw([&] { serve(zw, run_srv, [&](const std::string& s, double t) { return exec_sw(G, antsw::parse_cmd(s), t); }); });
     say("  control REP :%d (v5 commands)   antenna REP :%d (antsw protocol)   metadata PUB :%d   A-B pairs PUB :%d (xch %d)\n",
@@ -911,9 +1151,13 @@ static int run_main(int argc, char** argv)
     const double t0 = host_s(); int tick = 0;
     while (!g_stop && (o.secs <= 0 || host_s() - t0 < o.secs)) {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        std::string why;
+        std::string why; std::vector<size_t> mon_k;     // MON: only the chains that asked are restarted (alone)
         bool fault = false;
-        for (auto& c : C) { if (c->need_resync && G.running) why = "auto_rx" + std::to_string(c->rx); fault = fault || c->fault; }
+        for (size_t k = 0; k < C.size(); ++k) {
+            auto& c = C[k];
+            if (c->need_resync && G.running) { why = "auto_rx" + std::to_string(c->rx); mon_k.push_back(k); }
+            fault = fault || c->fault;
+        }
         if (fault && G.want) {                     // a dead chain thread cannot be restarted: stop the whole group
             say("  *** a chain thread is in FAULT: the whole group is stopped (restart the program)\n");
             meta.push("E all FAULT a chain thread failed: group stopped, restart rx_channelize_v5");
@@ -928,9 +1172,19 @@ static int run_main(int argc, char** argv)
                 meta.push("E all FAULT too many automatic restarts: stopped");
                 G.stop(); for (auto& c : C) c->need_resync = false;
             } else {
-                G.auto_times.push_back(now); ++G.autos;
-                for (auto& c : C) c->need_resync = false;
-                v5::Change ch; ch.why = why; G.go(ch, now);
+                if (G.mode == v5::MON && !mon_k.empty()) {
+                    for (size_t k : mon_k) {               // one budget entry per single-chain restart (review 2)
+                        if (int(G.auto_times.size()) >= o.auto_max) break;   // the rest is caught on the next pass
+                        C[k]->need_resync = false; v5::Change ch; ch.why = "auto_rx" + std::to_string(C[k]->rx);
+                        G.auto_times.push_back(now); ++G.autos;
+                        const std::string rp = G.hop(k, ch, now);
+                        if (rp.compare(0, 12, "ERR the mode") == 0) { G.auto_times.pop_back(); --G.autos; }   // refused: not a restart
+                    }
+                } else {
+                    G.auto_times.push_back(now); ++G.autos;
+                    for (auto& c : C) c->need_resync = false;
+                    v5::Change ch; ch.why = why; G.go(ch, now);
+                }
             }
         }
         if (++tick % 10) continue;
@@ -955,14 +1209,14 @@ static int run_main(int argc, char** argv)
             char ln[640];
             std::snprintf(ln, sizeof ln, "S %d t=%d running=%d fault=%d rd_err=%d rec_s=%lld fc_s=%lld pkts_s=%lld mask=%04llx "
                 "status=%016llx rb_ovf=%d late=%llu resync=%llu hard_err=%d uhd_ovf=%llu uhd_late=%llu uhd_err=%llu ambiguous=%llu "
-                "rejected=%llu stale=%llu zsend_err=%llu port=%d rate=%.0f lo=%.0f gain=%.1f thr_db=%.2f epoch=%d T=%.9f",
+                "rejected=%llu stale=%llu zsend_err=%llu port=%d rate=%.0f lo=%.0f gain=%.1f thr_db=%.2f epoch=%d T=%.9f look=%d/%d",
                 a.rx, tick / 10, int(a.running.load()), int(a.fault.load()), int(!rd_ok), 16 * dfr, dfc, dpk,
                 (unsigned long long)(stv & 0xFFFF), (unsigned long long)stv, int(rd_ok && ovf && !a.rb141_start),
                 (unsigned long long)s.late_frames, (unsigned long long)s.gap_resync, int(s.hard_errors()),
                 (unsigned long long)a.uhd_ovf.load(), (unsigned long long)a.uhd_late.load(), (unsigned long long)a.uhd_err.load(),
                 (unsigned long long)a.ambiguous.load(), (unsigned long long)s.rejected, (unsigned long long)s.stale,
                 (unsigned long long)a.zdrop.load(), a.port, a.rate.load(), a.lo.load(), a.gain.load(), a.thr_db.load(),
-                a.epoch.load(), a.T.load());
+                a.epoch.load(), a.T.load(), a.look_at.load(), a.look_n.load());
             meta.push(ln);
         }
         meta.push(G.g_line(tick / 10) + " xch=" + std::to_string(g_xch.load()) + " x_pairs=" + std::to_string(x_pairs.load()) +
@@ -973,7 +1227,7 @@ static int run_main(int argc, char** argv)
     run_srv = false; tc.join(); tw.join();         // no new command can arrive during the shutdown
     G.stop();
     run = false; for (auto& t : th) t.join();
-    run_aux = false; tm.join(); tx.join();
+    run_aux = false; tm.join(); tx.join(); tsch.join();
 
     say("\n=== SUMMARY (v5) ===\n");
     bool all_ok = G.failures == 0;
