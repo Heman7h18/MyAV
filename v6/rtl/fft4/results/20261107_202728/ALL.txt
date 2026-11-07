@@ -1,0 +1,37 @@
+fft4 unit gate 20261107_202728
+md5 fft4.v 60eaae3afc026a17629e934766556fdd  tb 16faf63841387bc07554a78b08aadc55  model 2d0dafd64a0cd438eb64f24e11fb055e  xdc e4299ef9601cab430c428535762c767f
+PASS  model selftest (3 checks OK)
+PASS  compile fft4.v + tb (xvlog + xelab, 0 warnings)
+PASS  case full_ready: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 0, latency 6..6 clk
+PASS  case full_randstall: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 34362, latency 6..33 clk
+PASS  case full_stall37: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 46976, latency 10..47 clk
+PASS  case rand_ready: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 0, latency 6..6 clk
+PASS  case rand_randstall: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 27, latency 6..25 clk
+PASS  case half_ready: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 0, latency 6..6 clk
+PASS  case half_stall37: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 39986, latency 6..43 clk
+PASS  case burst_ready: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 0, latency 6..6 clk
+PASS  case burst_randstall: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 32288, latency 6..35 clk
+PASS  case sparse_stall37: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 948, latency 6..43 clk
+PASS  case seed2_full_randstall: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5145, 5088, 8548, 1219]; in_stall 34362, latency 6..33 clk
+PASS  case seed2_burst_stall37: compared 80000 words in 1 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5145, 5088, 8548, 1219]; in_stall 45154, latency 6..47 clk
+PASS  case tl_missing (tlast inverted at word 1003, RMODE 0): events unexpected 0 missing 1, data bit-exact
+PASS  case tl_extra (tlast inverted at word 1001, RMODE 0): events unexpected 1 missing 0, data bit-exact
+PASS  case tl_extra_word0 (tlast inverted at word 0, RMODE 0): events unexpected 1 missing 0, data bit-exact
+PASS  case tl_missing_then_extra (tlast inverted at words 1003 and 1004, RMODE 0): events unexpected 1 missing 1, data bit-exact
+PASS  case tl_missing_stalled (tlast inverted at word 1003, RMODE 2): events unexpected 0 missing 1, data bit-exact
+PASS  case reset_full (aresetn low 3 clk at clock 5001, VMODE 0 RMODE 0): RESET 1250, compared 79991 words in 2 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]
+PASS  case reset_stalled (aresetn low 3 clk at clock 7777, VMODE 0 RMODE 2): RESET 1226, compared 79987 words in 2 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]
+PASS  case reset_burst (aresetn low 3 clk at clock 12345, VMODE 3 RMODE 1): RESET 1598, compared 79987 words in 2 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]
+PASS  case reset_half (aresetn low 3 clk at clock 2222, VMODE 2 RMODE 2): RESET 224, compared 79984 words in 2 segment(s), 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]
+PASS  negative control halfdown (round half DOWN instead of to even) caught by: model-mismatch
+PASS  negative control halfup (round half UP instead of to even) caught by: model-mismatch
+PASS  negative control forward (forward DFT (X1 and X3 swapped)) caught by: model-mismatch
+PASS  negative control expmin (never chooses e = 1) caught by: model-mismatch
+PASS  negative control slots (5 frames into 4 buffer slots) caught by: model-mismatch
+PASS  negative control stallfull (only 2 slots: refuses input at full rate) caught by: in_stall=39996
+PASS  negative control unstable (output data changes while stalled) caught by: model-mismatch axi_err=46980
+PASS  negative control noreset (full_cnt not cleared by reset) caught by: watchdog model-mismatch
+PASS  OOC synthesis + implementation at 214.286 MHz, all ports timed: WNS 0.920 ns, WHS 0.111 ns; SliceLUTs 888, SliceRegisters 1004, SliceRegisters 1004, BlockRAMTile 0, DSPs 0, 
+----
+PASS 32  FAIL 0
+ALL EXPECTATIONS MET

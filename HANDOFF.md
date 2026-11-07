@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-10-28 evening (40-50 MS/s host fixes + hardware onset experiment; cycle-3 fixes NOT yet gated/on hardware), by Claude Code. Licence: HemP says it will be extended.
+Last updated: 2026-11-07 evening (v6 = four 1:4 channelizers: build plan rev 2 final, block 1 fft4 DONE offline), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,29 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-07 -- v6 started: four FIXED 1:4 channelizers (new project, built block by block like the 1:16). OFFLINE ONLY
+- **Plan (read first): `v6/BUILD_PLAN.md` rev 2** (page `v6/docs/build_plan.html`, published privately:
+  https://claude.ai/artifact/AhBNbM25kWWHxaLf67jdMJ ; block diagrams `v6/docs/diagrams/`). Lane = Radio -> DDC (/N) ->
+  NEW resampler (x r, any BW ~0.1..100 MS/s) -> NEW sync gate -> 1:4 PFB -> NEW fft4 -> detector + gate -> 10 GbE.
+  Packet (HemP accepted): W0 {A5, antenna, 16 bits open}, W1 LO/2 Hz, W2 4 channel slots (FF = empty), IQ <= 349 words;
+  no frame counter. DF = one group released on one ce_clk edge; MON = each lane its own group.
+  **HemP 2026-11-07: the sync timeout starts on the first ready of ANY group lane** (never a fixed lane, never at arm).
+- **Reviews:** plan rev 1 -> 18 findings (fresh context, single model), 13 changed the plan (e.g. v5 gate would send
+  22-frame packets: fcap -> 9 bit reset 349; gate `exp_ch` wraps at 16 -> every M=4 frame an order error; at M=4
+  exp_shifter HEAD_ROOM 2 gives 12 dB fewer output codes than the 1:16, kept as HemP asked; ch2 = band edge).
+- **S2 (earlier, `v6/sim/s2_pfb4/README.md`): unmodified theseus PFB at M=4 = FAIL with gaps / >= 3 clk per sample**
+  -> block 2 (PFB gap fix) is mandatory before any resampler is connected (draft floor rule).
+- **Block 1 fft4 DONE: `v6/rtl/fft4/`** (src, tb, model, constr, scripts, Vivado project `project/v6_fft4.xpr`, README).
+  Gate `results/20261107_202728` **ALL EXPECTATIONS MET 32/0**: 12 rate x stall cases (2 seeds) x 80,000 words
+  bit-exact vs model, 5 tlast cases, 4 mid-stream resets, AXI stability, in_stall 0 + latency 6 clk at full rate,
+  8 negative controls caught; OOC with every port timed WNS +0.920 / WHS +0.111 ns, 888 LUT, 1,004 FF, 0 BRAM/DSP.
+  fft4 review: no RTL defect; evidence gaps closed (port timing found a real -1.151 ns aresetn -> s_tready path,
+  s_tready now registered). Real xfft cannot be compared at 4 points (smallest length 8).
+- **Open (HemP):** (1) W0[15:0] = 0 or {epoch, flags} (recommended); (2) approve `v6/CONSTRAINTS_v6_draft.md`
+  before block 2 (CONSTRAINTS.md itself untouched); (3) `uhd_usrp_probe`: "SBX/CBX RX" (40 MHz) or "SBX-120 RX".
+- **NEXT:** block 2 = root cause + fix of the M=4 PFB gap failure (`pfb_2x` part advances every clock, part only on
+  valid), in `v6/rtl/` copies named `v6_*`. Schedule in the plan (image build week of 12-05, licence 04-Jan-2027).
 
 ## 2026-10-28 evening -- 40-50 MS/s per antenna on 10 GbE (HemP: "40MS/s ... full capacity", "full auto pilot")
 - **Report (read first): `v5/docs/rate40_20261028/report.html`** (generated from the files by `v5/tools/mk_rate40_report.py`).

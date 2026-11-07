@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 870" role="img" aria-label="Inside one v6 channelizer lane" style="font-family:'IBM Plex Sans',Arial,sans-serif">
+<title>Inside one v6 channelizer lane</title><desc>DDC output, resampler, sync gate, input_buffer, pfb_2x M=4, circ_buffer, fft4, exp_shifter, downselect, packet gate, output FIFO. The sync controller talks to the sync gate; the detector taps the fft4 output and sends the open-channel mask to the packet gate.</desc>
+<defs><marker id="ar-870" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="680" height="870" fill="#FFFFFF"/>
+<rect x="180" y="40" width="260" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+<text x="310" y="58" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">From DDC (crossbar)</text>
+<text x="310" y="77" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">sc16, 200/N MS/s</text>
+<rect x="180" y="112" width="260" height="52" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.75"/>
+<text x="310" y="130" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#712B13">Resampler × r</text>
+<text x="310" y="149" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#993C1D">32-bit phase step · block 5</text>
+<rect x="180" y="184" width="260" height="52" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.75"/>
+<text x="310" y="202" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#712B13">Sync gate + hold FIFO</text>
+<text x="310" y="221" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#993C1D">waits for release · block 6</text>
+<rect x="180" y="256" width="260" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+<text x="310" y="274" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">input_buffer</text>
+<text x="310" y="293" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">unchanged</text>
+<rect x="180" y="328" width="260" height="52" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.75"/>
+<text x="310" y="346" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#3C3489">pfb_2x, M = 4</text>
+<text x="310" y="365" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">128 taps, gap fix · blocks 2, 3</text>
+<rect x="180" y="400" width="260" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+<text x="310" y="418" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">circ_buffer</text>
+<text x="310" y="437" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">unchanged</text>
+<rect x="180" y="472" width="260" height="52" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.75"/>
+<text x="310" y="490" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#712B13">fft4 (replaces xfft)</text>
+<text x="310" y="509" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#993C1D">BFP, tuser bin + BLK_EXP · block 1</text>
+<rect x="180" y="544" width="260" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+<text x="310" y="562" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">exp_shifter</text>
+<text x="310" y="581" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">unchanged</text>
+<rect x="180" y="616" width="260" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+<text x="310" y="634" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">downselect</text>
+<text x="310" y="653" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">unchanged</text>
+<rect x="180" y="688" width="260" height="52" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.75"/>
+<text x="310" y="706" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#3C3489">Packet gate</text>
+<text x="310" y="725" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">W0 W1 W2 + ≤349 IQ · block 4</text>
+<rect x="180" y="760" width="260" height="52" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+<text x="310" y="778" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">Output FIFO → noc_shell</text>
+<text x="310" y="797" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#5F5E5A">to crossbar, 10 GbE</text>
+<rect x="490" y="184" width="150" height="52" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.75"/>
+<text x="565" y="202" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#712B13">Sync controller</text>
+<text x="565" y="221" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#993C1D">shared by 4 lanes</text>
+<rect x="490" y="544" width="150" height="52" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.75"/>
+<text x="565" y="562" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#3C3489">Detector</text>
+<text x="565" y="581" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#534AB7">4 ch · block 4</text>
+<line x1="310" y1="92" x2="310" y2="110" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="310" y1="164" x2="310" y2="182" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="310" y1="236" x2="310" y2="254" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="310" y1="308" x2="310" y2="326" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="310" y1="380" x2="310" y2="398" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="310" y1="452" x2="310" y2="470" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="310" y1="524" x2="310" y2="542" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="310" y1="596" x2="310" y2="614" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="310" y1="668" x2="310" y2="686" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="310" y1="740" x2="310" y2="758" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<line x1="442" y1="210" x2="488" y2="210" stroke="#5F5E5A" stroke-width="1.25" marker-start="url(#ar-870)" marker-end="url(#ar-870)"/>
+<path d="M442 498 L565 498 L565 542" fill="none" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<path d="M565 596 L565 714 L442 714" fill="none" stroke="#5F5E5A" stroke-width="1.25" marker-end="url(#ar-870)"/>
+<text x="575" y="660" text-anchor="start" font-size="12" fill="#5F5E5A">open mask</text>
+<rect x="180" y="836" width="12" height="12" rx="2" fill="#FAECE7" stroke="#993C1D" stroke-width="0.75"/>
+<text x="200" y="846" font-size="12" fill="#5F5E5A">new</text>
+<rect x="244" y="836" width="12" height="12" rx="2" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.75"/>
+<text x="264" y="846" font-size="12" fill="#5F5E5A">edited copy</text>
+<rect x="372" y="836" width="12" height="12" rx="2" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+<text x="392" y="846" font-size="12" fill="#5F5E5A">unchanged</text>
+</svg>

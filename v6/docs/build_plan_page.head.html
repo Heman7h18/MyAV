@@ -1,0 +1,37 @@
+<title>v6 Channelizer Plan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#F4F5F7;--surf:#FFFFFF;--ink:#1C222C;--mut:#59616F;--rule:#D9DCE2;--acc:#993C1D;--accbg:#FAECE7;
+--n-f:#FAECE7;--n-s:#993C1D;--n-t:#712B13;--n-u:#993C1D;--e-f:#EEEDFE;--e-s:#534AB7;--e-t:#3C3489;--e-u:#534AB7;
+--u-f:#F1EFE8;--u-s:#5F5E5A;--u-t:#2C2C2A;--u-u:#5F5E5A;--warnbg:#FFF6E5;--warn:#7A4A00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151B;--surf:#1A1E26;--ink:#E3E6EB;--mut:#9AA2AF;--rule:#2D333D;--acc:#F0997B;--accbg:#3A1E14;
+--n-f:#4A1B0C;--n-s:#F0997B;--n-t:#FAECE7;--n-u:#F5C4B3;--e-f:#26215C;--e-s:#AFA9EC;--e-t:#EEEDFE;--e-u:#CECBF6;
+--u-f:#2C2C2A;--u-s:#B4B2A9;--u-t:#F1EFE8;--u-u:#D3D1C7;--warnbg:#2E2410;--warn:#F2C46B}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151B;--surf:#1A1E26;--ink:#E3E6EB;--mut:#9AA2AF;--rule:#2D333D;--acc:#F0997B;--accbg:#3A1E14;
+--n-f:#4A1B0C;--n-s:#F0997B;--n-t:#FAECE7;--n-u:#F5C4B3;--e-f:#26215C;--e-s:#AFA9EC;--e-t:#EEEDFE;--e-u:#CECBF6;
+--u-f:#2C2C2A;--u-s:#B4B2A9;--u-t:#F1EFE8;--u-u:#D3D1C7;--warnbg:#2E2410;--warn:#F2C46B}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 'IBM Plex Sans',system-ui,sans-serif;padding:0 16px}
+main{max-width:920px;margin:0 auto;padding-block:32px 64px}
+h1{font-size:28px;font-weight:600;margin:0 0 6px;text-wrap:balance}
+h2{font-size:19px;font-weight:600;margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--rule)}
+p,li{max-width:70ch}
+code,.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.88em}
+.meta{color:var(--mut);margin:0 0 18px}
+.chip{display:inline-block;font:500 12px/1 'IBM Plex Mono',monospace;letter-spacing:.04em;background:var(--accbg);color:var(--acc);padding:6px 9px;border-radius:4px;margin-right:6px}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:var(--surf);font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;color:var(--mut);font-size:12.5px;letter-spacing:.03em}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+figure{margin:16px 0;background:var(--surf);border:1px solid var(--rule);border-radius:8px;padding:12px}
+figcaption{color:var(--mut);font-size:13px;margin-top:6px}
+.dg{width:100%;height:auto;max-width:680px;display:block;margin:0 auto;font-family:'IBM Plex Sans',sans-serif}
+.dg .bn rect{fill:var(--n-f);stroke:var(--n-s);stroke-width:.75}.dg .bn .t1{fill:var(--n-t)}.dg .bn .t2{fill:var(--n-u)}
+.dg .be rect{fill:var(--e-f);stroke:var(--e-s);stroke-width:.75}.dg .be .t1{fill:var(--e-t)}.dg .be .t2{fill:var(--e-u)}
+.dg .bu rect{fill:var(--u-f);stroke:var(--u-s);stroke-width:.75}.dg .bu .t1{fill:var(--u-t)}.dg .bu .t2{fill:var(--u-u)}
+.dg .t1{font-size:14px;font-weight:500}.dg .t2{font-size:12px}.dg .ln{stroke:var(--mut)}.dg .tx{fill:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.note{background:var(--warnbg);color:var(--warn);border-left:3px solid var(--warn);padding:10px 14px;margin:12px 0;border-radius:0}
+.note b{font-weight:600}
+ul{padding-left:20px}
+</style>
