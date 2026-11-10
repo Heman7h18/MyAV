@@ -1,0 +1,423 @@
+<title>PFB Phase-Tag Fix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{--paper:#F3F5F6;--surf:#FFFFFF;--surf2:#E9EEF0;--ink:#15191C;--ink2:#465158;--ink3:#76828A;--rule:#D3DADE;
+--acc:#0B6E8F;--accs:#E1EFF4;--bad:#B23A2E;--bads:#FBE7E4;--good:#2A6B45;--goods:#E3F1E8;--hl:#9A5B00;--hls:#FCF0DC;
+--wave:#0B6E8F;--band:#F6F8F9;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#0F1315;--surf:#161B1E;--surf2:#1D2428;
+--ink:#E5EBEE;--ink2:#A3AFB5;--ink3:#76838A;--rule:#2A3338;--acc:#5BBBD9;--accs:#11272F;--bad:#EC877C;--bads:#2E1714;--good:#7FC99A;
+--goods:#142A1D;--hl:#E5AE55;--hls:#2C2111;--wave:#5BBBD9;--band:#13181B}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#0F1315;--surf:#161B1E;--surf2:#1D2428;--ink:#E5EBEE;--ink2:#A3AFB5;--ink3:#76838A;
+--rule:#2A3338;--acc:#5BBBD9;--accs:#11272F;--bad:#EC877C;--bads:#2E1714;--good:#7FC99A;--goods:#142A1D;--hl:#E5AE55;--hls:#2C2111;
+--wave:#5BBBD9;--band:#13181B}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:17px/1.65 "Source Serif 4",Georgia,serif;padding:0 16px;-webkit-font-smoothing:antialiased}
+main{max-width:980px;margin:0 auto;padding-block:40px 120px}
+.prose{max-width:72ch}
+h1,h2,h3,h4{font-family:"IBM Plex Sans",system-ui,sans-serif;text-wrap:balance;line-height:1.2}
+h1{font-size:clamp(30px,4.5vw,44px);margin:0 0 14px;letter-spacing:-.015em}
+h2{font-size:clamp(22px,2.8vw,28px);margin:72px 0 12px;padding-top:22px;border-top:1px solid var(--rule)}
+h3{font-size:19px;margin:38px 0 10px}
+h4{font-size:16px;margin:24px 0 6px}
+p{margin:0 0 14px} ul,ol{margin:0 0 14px;padding-left:1.3em} li{margin-bottom:6px}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.86em}
+p code,li code,td code{background:var(--surf2);padding:.08em .32em;border-radius:3px}
+.kicker{font:600 12px/1 "IBM Plex Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 14px}
+.lede{font-size:19px;color:var(--ink2);max-width:66ch}
+.meta{font:12.5px "IBM Plex Mono",monospace;color:var(--ink3);margin-top:18px}
+.part{font:600 12px "IBM Plex Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin:88px 0 -50px}
+nav.toc{background:var(--surf);border:1px solid var(--rule);border-radius:8px;padding:16px 20px;margin:28px 0}
+nav.toc ol{columns:2;column-gap:32px;margin:0;font:14px/1.5 "IBM Plex Sans",sans-serif}
+nav.toc a{color:var(--ink);text-decoration:none} nav.toc a:hover{color:var(--acc)}
+@media (max-width:680px){nav.toc ol{columns:1}}
+a{color:var(--acc)}
+.box{border-radius:8px;padding:14px 18px;margin:18px 0;max-width:76ch}
+.box p:last-child{margin-bottom:0}
+.key{background:var(--accs);border:1px solid color-mix(in srgb,var(--acc) 35%,var(--rule))}
+.warn{background:var(--hls);border:1px solid color-mix(in srgb,var(--hl) 35%,var(--rule))}
+.bad{background:var(--bads);border:1px solid color-mix(in srgb,var(--bad) 35%,var(--rule))}
+.good{background:var(--goods);border:1px solid color-mix(in srgb,var(--good) 35%,var(--rule))}
+.box b.t{display:block;font:600 12px "IBM Plex Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;background:var(--surf);font:13.5px/1.45 "IBM Plex Sans",sans-serif;width:100%}
+th,td{border-bottom:1px solid var(--rule);padding:7px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--ink2);font-size:12px;letter-spacing:.03em;background:var(--surf2)}
+td{font-variant-numeric:tabular-nums}
+table.trace td,table.trace th{white-space:nowrap;font-family:"IBM Plex Mono",monospace;font-size:12.5px}
+table.trace tr.r-take td{background:var(--accs)}
+table.trace tr.r-bad td{background:var(--bads);color:var(--bad)}
+table.trace tr.r-good td{background:var(--goods);color:var(--good)}
+.mut{color:var(--ink3)}
+figure{margin:22px 0;background:var(--surf);border:1px solid var(--rule);border-radius:8px;padding:14px}
+figcaption{font:14px/1.5 "IBM Plex Sans",sans-serif;color:var(--ink2);margin-top:10px}
+svg{display:block;max-width:100%;height:auto}
+svg.td{min-width:760px;font-family:"IBM Plex Mono",monospace}
+.td .edge{stroke:var(--rule);stroke-width:1}
+.td .e-take{stroke:var(--acc);stroke-width:2}
+.td .e-key{stroke:var(--hl);stroke-width:1.5;stroke-dasharray:4 3}
+.td .elab{font-size:11px;fill:var(--ink3)} .td .elab-k{fill:var(--ink);font-weight:600}
+.td .cap{font-size:11px;fill:var(--ink3);text-anchor:end}
+.td .rlab{font-size:12px;fill:var(--ink2)}
+.td .band{fill:var(--band)}
+.td .wave{fill:none;stroke:var(--wave);stroke-width:2}
+.td .bus{fill:var(--surf);stroke:var(--ink3);stroke-width:1}
+.td .b-w{fill:var(--accs);stroke:var(--acc)}
+.td .b-step{fill:var(--hls);stroke:var(--hl);stroke-width:2}
+.td .b-bad{fill:var(--bads);stroke:var(--bad);stroke-width:2}
+.td .b-good{fill:var(--goods);stroke:var(--good);stroke-width:2}
+.td .bv{font-size:12px;fill:var(--ink)}
+.td .chip{fill:var(--accs);stroke:var(--acc)}
+.td .chip-bad{fill:var(--bads);stroke:var(--bad);stroke-width:2}
+.td .chip-good{fill:var(--goods);stroke:var(--good);stroke-width:2}
+.td .cv{font-size:11px;fill:var(--ink);font-weight:600}
+.dg text{font-family:"IBM Plex Sans",sans-serif;fill:var(--ink)}
+.dg .s{font-size:12px;fill:var(--ink2)} .dg .l{font-size:14px;font-weight:600}
+.dg .bx{fill:var(--surf);stroke:var(--ink3);stroke-width:1}
+.dg .hi{fill:var(--accs);stroke:var(--acc);stroke-width:1.5}
+.dg .bd{fill:var(--bads);stroke:var(--bad);stroke-width:1.5}
+.dg .gd{fill:var(--goods);stroke:var(--good);stroke-width:1.5}
+.dg .ar{stroke:var(--ink3);stroke-width:1.5;fill:none}
+.dg .ac{stroke:var(--acc);stroke-width:2;fill:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.step{counter-increment:st;position:relative;padding-left:40px;margin:14px 0}
+.step:before{content:counter(st);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--acc);
+color:var(--paper);font:600 13px/26px "IBM Plex Sans",sans-serif;text-align:center}
+.steps{counter-reset:st;max-width:76ch}
+pre{background:var(--surf);border:1px solid var(--rule);border-left:3px solid var(--acc);border-radius:4px;padding:12px 14px;
+overflow-x:auto;font:13px/1.55 "IBM Plex Mono",monospace;margin:14px 0}
+details{background:var(--surf);border:1px solid var(--rule);border-radius:6px;padding:10px 14px;margin:10px 0;max-width:76ch}
+summary{cursor:pointer;font:600 15px "IBM Plex Sans",sans-serif}
+details[open] summary{margin-bottom:8px}
+dl.gl dt{font:600 15px "IBM Plex Sans",sans-serif;margin-top:12px} dl.gl dd{margin:2px 0 0 0;max-width:72ch}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font:13px "IBM Plex Sans",sans-serif;color:var(--ink2);margin:6px 0 2px}
+.legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:1px solid var(--ink3)}
+.lg-w:before{background:var(--accs)!important;border-color:var(--acc)!important}
+.lg-s:before{background:var(--hls)!important;border-color:var(--hl)!important}
+.lg-b:before{background:var(--bads)!important;border-color:var(--bad)!important}
+.lg-g:before{background:var(--goods)!important;border-color:var(--good)!important}
+</style>
+<main>
+<p class="kicker">v6 block 2 · lesson · 2026-11-10</p>
+<h1>The PFB phase-tag fix, from zero</h1>
+<p class="lede">What was simulated, what the waveform in your Vivado window means signal by signal, why the theseus PFB corrupted a frame at every pause in its input, why changing one number fixed it, and how the fix was proven. Every waveform value on this page comes from the simulator, not from memory.</p>
+<p class="meta">source: v6/rtl/pfb/ · traces: docs/trace/trace_orig.csv, trace_fix.csv (same run as your Vivado window) · gate results/20261110_112838 · 65 PASS / 0 FAIL</p>
+
+<nav class="toc"><ol>
+<li><a href="#map">How to read this page</a></li>
+<li><a href="#where">Where block 2 sits in v6</a></li>
+<li><a href="#what">What the PFB does, at M = 4</a></li>
+<li><a href="#clock">Clock, edge, register</a></li>
+<li><a href="#hs">valid, ready and "a take"</a></li>
+<li><a href="#pipe">Pipelines: per-clock and per-sample</a></li>
+<li><a href="#ruler">tvalid_d: the 8-bit ruler</a></li>
+<li><a href="#tag">The phase tag and circ_buffer</a></li>
+<li><a href="#life">The life of one sample</a></li>
+<li><a href="#bug">The bug, on the real trace</a></li>
+<li><a href="#damage">What a wrong tag does downstream</a></li>
+<li><a href="#fix">The fix, on the real trace</a></li>
+<li><a href="#found">How it was found</a></li>
+<li><a href="#proof">How the fix was proven (the gate)</a></li>
+<li><a href="#notcovered">What is not covered yet</a></li>
+<li><a href="#vivado">Reading your Vivado waveform</a></li>
+<li><a href="#v5">What it means for v5</a></li>
+<li><a href="#files">Files and commands</a></li>
+<li><a href="#quiz">Check yourself</a></li>
+<li><a href="#gloss">Glossary</a></li>
+</ol></nav>
+
+<h2 id="map">1. How to read this page</h2>
+<div class="prose">
+<p>Read sections 2 to 8 once, slowly: they are the ground everything else stands on (what the block does, what a clock edge is, what "valid/ready" means, what a pipeline is). Sections 9 to 12 are the bug and the fix, worked out clock by clock on real simulator values. Sections 13 to 15 are how it was found and proven. Section 16 tells you exactly where to zoom in your Vivado window and what you should see on every signal. Section 19 lets you test yourself.</p>
+<p>Notation used throughout: <b>T</b> is the rising clock edge at which one particular sample is taken; <b>T+3</b> is the third rising edge after that; "<b>held after edge T+7</b>" means the value a register holds from just after edge T+7 until edge T+8 — the value something reading at edge T+8 will see.</p>
+</div>
+
+<h2 id="where">2. Where block 2 sits in v6</h2>
+<div class="prose"><p>Each of the four v6 lanes is a chain of blocks clocked by <code>ce_clk</code> (214.286 MHz in the chip; the testbench uses 4.666 ns). Block 2 is about the three blocks in the middle: <code>input_buffer</code> → PFB (<code>pfb_2x</code>) → <code>circ_buffer</code>. They feed the FFT (block 1, <code>fft4</code>).</p></div>
+<figure><svg class="dg" viewBox="0 0 900 150" role="img" aria-label="One v6 lane: resampler, sync gate, input_buffer, PFB, circ_buffer, fft4, exp_shifter and gate; block 2 covers input_buffer, PFB and circ_buffer">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="currentColor" stroke-width="1.5"/></marker></defs>
+<g style="color:var(--ink3)">
+<rect class="bx" x="10" y="45" width="100" height="56" rx="7"/><text class="l" x="60" y="70" text-anchor="middle">resampler</text><text class="s" x="60" y="88" text-anchor="middle">block 5</text>
+<rect class="bx" x="128" y="45" width="100" height="56" rx="7"/><text class="l" x="178" y="70" text-anchor="middle">sync gate</text><text class="s" x="178" y="88" text-anchor="middle">block 6</text>
+<rect x="246" y="22" width="402" height="102" rx="10" fill="none" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text class="s" x="447" y="16" text-anchor="middle" style="fill:var(--acc)">block 2 = these three, ce_clk</text>
+<rect class="bx" x="258" y="45" width="112" height="56" rx="7"/><text class="l" x="314" y="70" text-anchor="middle">input_buffer</text><text class="s" x="314" y="88" text-anchor="middle">unchanged</text>
+<rect class="hi" x="390" y="45" width="112" height="56" rx="7"/><text class="l" x="446" y="70" text-anchor="middle">PFB</text><text class="s" x="446" y="88" text-anchor="middle">v6_pfb_2x (fixed)</text>
+<rect class="bx" x="522" y="45" width="112" height="56" rx="7"/><text class="l" x="578" y="70" text-anchor="middle">circ_buffer</text><text class="s" x="578" y="88" text-anchor="middle">unchanged</text>
+<rect class="bx" x="664" y="45" width="100" height="56" rx="7"/><text class="l" x="714" y="70" text-anchor="middle">fft4</text><text class="s" x="714" y="88" text-anchor="middle">block 1</text>
+<rect class="bx" x="782" y="45" width="108" height="56" rx="7"/><text class="l" x="836" y="70" text-anchor="middle">exp_shifter …</text><text class="s" x="836" y="88" text-anchor="middle">gate, 10 GbE</text>
+<path class="ar" d="M110 73H124" marker-end="url(#ah)"/><path class="ar" d="M228 73H254" marker-end="url(#ah)"/><path class="ar" d="M370 73H386" marker-end="url(#ah)"/>
+<path class="ar" d="M502 73H518" marker-end="url(#ah)"/><path class="ar" d="M634 73H660" marker-end="url(#ah)"/><path class="ar" d="M764 73H778" marker-end="url(#ah)"/>
+</g></svg>
+<figcaption>One lane. The resampler (block 5) will deliver samples at an irregular rhythm — sometimes back to back, sometimes with pauses. Block 2 had to make the PFB give the same answer whatever that rhythm is.</figcaption></figure>
+
+<h2 id="what">3. What the PFB does, at M = 4</h2>
+<div class="prose">
+<p>A channelizer cuts the band it receives into equal slices. In v6 every lane has a bandwidth B (for example 80 MS/s → 80 MHz of spectrum) and cuts it into <b>M = 4 channels</b>, each B/4 wide, in natural FFT order: ch0 at the centre, ch1 at +B/4, ch2 at ±B/2 (the band edge), ch3 at −B/4.</p>
+<p>It does it in two steps. The <b>polyphase filter bank (PFB)</b> is a set of 4 small filters ("arms" or "phases"), each 32 taps long, all running from the same input. The <b>FFT</b> then combines the 4 arm outputs into the 4 channels. This design is "2× oversampled" (theseus calls it M/2): for every input sample the PFB produces <b>two</b> output words, so each channel comes out at B/2 samples per second and adjacent channels overlap a little, which is what makes a signal sitting between two channels still clean.</p>
+<p>Concretely: every 2 input samples, <code>input_buffer</code> hands the PFB a <b>frame of 4 words</b>, one per phase, phases 0, 1, 2, 3. The PFB runs each word through the filter of its phase and passes it on, still labelled with its phase. <code>circ_buffer</code> collects one word of each phase into a frame of 4 and hands that frame to the FFT.</p>
+</div>
+<figure><svg class="dg" viewBox="0 0 900 170" role="img" aria-label="Spectrum of bandwidth B cut into four channels: ch2 at minus B over 2, ch3 at minus B over 4, ch0 at the centre, ch1 at plus B over 4, ch2 again at plus B over 2">
+<line x1="40" y1="120" x2="860" y2="120" stroke="var(--ink3)"/>
+<g>
+<rect class="bx" x="70" y="50" width="95" height="70"/><text class="l" x="117" y="90" text-anchor="middle">ch2</text>
+<rect class="bx" x="165" y="50" width="190" height="70"/><text class="l" x="260" y="90" text-anchor="middle">ch3</text>
+<rect class="hi" x="355" y="50" width="190" height="70"/><text class="l" x="450" y="90" text-anchor="middle">ch0</text>
+<rect class="bx" x="545" y="50" width="190" height="70"/><text class="l" x="640" y="90" text-anchor="middle">ch1</text>
+<rect class="bx" x="735" y="50" width="95" height="70"/><text class="l" x="782" y="90" text-anchor="middle">ch2</text>
+</g>
+<text class="s" x="70" y="142" text-anchor="middle">−B/2</text><text class="s" x="260" y="142" text-anchor="middle">−B/4</text>
+<text class="s" x="450" y="142" text-anchor="middle">0 (LO)</text><text class="s" x="640" y="142" text-anchor="middle">+B/4</text><text class="s" x="830" y="142" text-anchor="middle">+B/2</text>
+<text class="s" x="450" y="30" text-anchor="middle">one lane, bandwidth B, cut into M = 4 channels of B/4</text>
+</svg><figcaption>ch2 is one channel whose two halves sit at the two band edges (the "band edge" channel of the plan).</figcaption></figure>
+
+<h2 id="clock">4. Clock, edge, register</h2>
+<div class="prose">
+<p>Everything in this design happens on the <b>rising edge</b> of the clock — the instant <code>clk</code> goes from 0 to 1. Between edges nothing is stored; a <b>register</b> (a flip-flop, written in Verilog as <code>x &lt;= y</code> inside <code>always @(posedge clk)</code>) takes the value of <code>y</code> at an edge and holds it until the next edge.</p>
+<p>So when this page says "<b>the value of x held after edge T+7</b>", it means: x was loaded at edge T+7, and anything that reads x at edge T+8 sees exactly that value. The traces on this page were sampled 1 ns after every rising edge, so every row is "the value held after that edge".</p>
+<div class="box key"><b class="t">The one rule to keep</b><p>A register that reads another register at edge E sees the value that register held <i>before</i> E, never the value it gets <i>at</i> E. All of the bug is a question of which edge loaded which value.</p></div>
+</div>
+
+<h2 id="hs">5. valid, ready and "a take"</h2>
+<div class="prose">
+<p>Blocks pass words to each other with two wires (AXI-stream). The sender drives <code>tvalid = 1</code> when it is offering a word; the receiver drives <code>tready = 1</code> when it can accept one. A word moves — this page calls it <b>a take</b> — at a rising edge where both were 1. Inside the PFB the take is the wire <code>s_axis_tvalid &amp; ~almost_full</code> (<code>pfb_2x…v:101</code>).</p>
+<ul>
+<li><b>Back to back</b>: takes on consecutive edges (one word every clock). This is what <code>input_buffer</code> does inside a frame and while input keeps coming at full rate.</li>
+<li><b>A gap</b>: one or more edges without a take. On hardware there is a gap after every network packet; with the v6 resampler there will be gaps almost everywhere.</li>
+</ul>
+<p>In your waveform the take into the PFB is <code>buffer_tvalid</code> and <code>buffer_tready</code> both high.</p>
+</div>
+
+<h2 id="pipe">6. Pipelines: per-clock and per-sample</h2>
+<div class="prose">
+<p>A filter with 32 taps cannot finish in one clock, so the PFB is a <b>pipeline</b>: each sample's work is spread over many edges, and while one sample is half-way through, the next ones are already following. Inside <code>pfb_2x</code> there are two kinds of pipeline stage, and the whole story is about mixing them:</p>
+<div class="cols">
+<div class="box key"><b class="t">per-clock stage</b><p>Moves on <b>every</b> edge, sample or no sample: <code>x_d1 &lt;= x;</code>. It is a fixed delay of N clocks. Examples: <code>tvalid_d</code>, <code>wr_addr_d[*]</code>, <code>phase_d[0..2]</code>, <code>input_sig_d0..2</code>, the 3-clock read latency of every RAM.</p></div>
+<div class="box key"><b class="t">per-sample stage</b><p>Moves <b>only when a sample passes</b>: <code>if (enable) x_d1 &lt;= x;</code> (a clock enable). It counts samples, not clocks. Examples: <code>rd_addr</code>, <code>wr_addr</code>, the DSP multiply-add chain (its <code>ce</code> pin), <code>tvalid_pipe</code>, <code>tlast_d</code>, and the tag chain <code>phase_d[3..38]</code>.</p></div>
+</div>
+<p>Mixing them is fine — as long as every per-sample stage that belongs to one sample moves on <b>the same edge</b> relative to that sample's take. If two of them move on different edges, then whether a <i>neighbouring</i> sample's step lands in between depends on how far apart the samples arrived. That is exactly the bug.</p>
+</div>
+
+<h2 id="ruler">7. tvalid_d: the 8-bit ruler</h2>
+<div class="prose">
+<p><code>tvalid_d</code> is an 8-bit per-clock shift register (<code>pfb_2x…v:273</code>): at every edge the take goes into bit 0 and every bit moves one place up. So after edge T+k the take of edge T sits in bit k, and logic that reads bit k acts at the <b>next</b> edge, T+k+1. In one line: <b>logic gated by bit k acts k+1 edges after the take</b>. The PFB uses individual bits as "it is now N clocks after this sample's take" signals:</p>
+<ul>
+<li><code>tvalid_d[2]</code> → edge T+3: the read/write addresses <code>rd_addr</code>, <code>wr_addr</code> step (<code>:303-335</code>)</li>
+<li><code>tvalid_d[5]</code> → edge T+6: <b>(original)</b> the tag chain <code>phase_d[3..38]</code> steps (<code>:287</code>)</li>
+<li><code>tvalid_d[6]</code> → edge T+7: the multiply-add data steps (<code>ce</code> of every DSP, <code>:432</code>); also <code>tvalid_pipe</code> and <code>tlast_d</code> (<code>:235, :246</code>)</li>
+<li><code>tvalid_d[7]</code> → edge T+8: the output FIFO writes data + tag (<code>fifo_tvalid</code>, <code>:104</code>)</li>
+</ul>
+<p>Here is the ruler on the real trace, around the last sample before the first gap of your run. Before it, samples came every clock, so all bits are 1; after it, the ones drain out one bit per clock:</p>
+</div>
+<!--RULER-->
+
+<h2 id="tag">8. The phase tag and circ_buffer</h2>
+<div class="prose">
+<p>Each word leaves the PFB with a 4-bit label, <code>phase_out</code>, saying which phase (0, 1, 2 or 3 at M = 4) it belongs to. Inside the PFB that label travels down a chain of 36 registers, <code>phase_d[3]</code> … <code>phase_d[38]</code>, so that it comes out at the same moment as the multiply-add result of the same sample. At the output, the FIFO stores <code>{pouti, poutq, phase_d[38]}</code> together (<code>:106</code>).</p>
+<p><code>circ_buffer</code> trusts that label completely (<code>circ_buffer.v:180-224</code>). It fills one of two frame buffers ("side 0" and "side 1", a ping-pong):</p>
+<ul>
+<li>on side 0 a word goes to slot <code>phase</code>; on side 1 to slot <code>(phase + M/2) mod M</code> — that half-frame rotation is what the 2× oversampled design needs on every other frame;</li>
+<li>a side is declared <b>full when a word labelled M−1 arrives</b> (3 at M = 4, 15 at M = 16); then writing switches to the other side and the full side is read out to the FFT.</li>
+</ul>
+<div class="box warn"><b class="t">So a wrong tag does damage in two ways</b><p>(a) the word lands in the wrong slot of the frame; (b) if the wrong tag happens to be M−1, the frame is closed early and the ping-pong goes out of step, so every following frame gets the wrong half-frame rotation. Section 11 shows both.</p></div>
+</div>
+
+<h2 id="life">9. The life of one sample</h2>
+<div class="prose"><p>Take one sample, taken into the PFB at edge T. Here is what happens to it, edge by edge, in the original theseus PFB:</p></div>
+<div class="tw"><table>
+<thead><tr><th>edge</th><th>enable bit</th><th>what moves</th><th>signals / source</th></tr></thead>
+<tbody>
+<tr><td>T</td><td>(the take)</td><td>the word enters; its phase arrives on the <code>phase</code> port</td><td><code>s_axis_tvalid &amp; ~almost_full</code> (:101)</td></tr>
+<tr><td>T+3</td><td><code>tvalid_d[2]</code></td><td>read/write addresses for this sample: offset + phase</td><td><code>rd_addr</code>, <code>wr_addr</code>, <code>sig</code> (:303-335)</td></tr>
+<tr><td>T+4…T+6</td><td>per clock</td><td>the read address goes through the RAM read pipeline; <code>rd_addr</code> also enters the per-clock tag delay <code>phase_d[0]→[1]→[2]</code></td><td>RAM 3-clock latency; :125-127</td></tr>
+<tr><td>T+6</td><td><code>tvalid_d[5]</code></td><td><b>original: the tag chain steps</b> — <code>phase_d[3] ← phase_d[2]</code>, …, <code>phase_d[38] ← phase_d[37]</code></td><td>:287 (original)</td></tr>
+<tr><td>T+7</td><td><code>tvalid_d[6]</code></td><td>the multiply-add data steps (every DSP <code>ce</code>); RAM writes; <code>tvalid_pipe</code>, <code>tlast_d</code></td><td>:372, :432-490, :235, :246</td></tr>
+<tr><td>T+8</td><td><code>tvalid_d[7]</code></td><td>the FIFO writes <code>{pouti, poutq, phase_d[38]}</code> — the values <b>held after edge T+7</b></td><td><code>fifo_tvalid</code>, <code>fifo_tdata</code> (:104-106)</td></tr>
+</tbody></table></div>
+<div class="prose">
+<p>Look at the last three rows. The data took its step at T+7, the tag at T+6, and the FIFO reads both as they stand after T+7. What else can change the tag between T+6 and the read? <b>The next sample's own tag step.</b></p>
+<ul>
+<li>If the next sample was taken at <b>T+1</b> (back to back), its tag step is at <b>T+7</b> — inside the window. So the tag the FIFO reads has had <i>one extra step</i>. The theseus designers sized the chain (36 stages) for this: back to back, the tag comes out right.</li>
+<li>If there is a <b>gap after T</b>, there is no step at T+7. The tag has had one step fewer — it is <b>the previous word's tag</b>.</li>
+</ul>
+<p>The data does not have this problem: its step is at T+7 and the next sample's data step is at T+8, the same edge as the read, so the read never sees it. Only the tag reads a neighbour's step. That is why, in every comparison, the data was identical and only the tag differed.</p>
+</div>
+
+<h2 id="bug">10. The bug, on the real trace</h2>
+<div class="prose"><p>This is the original theseus PFB in exactly the run your Vivado window shows (M = 4, input in bursts of 364 samples with 200 idle clocks). The last sample before the first gap is taken at edge T = 10,664.143 ns. Every column is one clock; the row values are what the registers held after that edge.</p>
+<p><b>How to read an enable line here:</b> a register gated by an enable acts at an edge where the enable was 1 <i>just before</i> that edge. So the last edge at which <code>tvalid_d[5]</code> moves anything is the edge where its line drops to 0 — T+6 — and likewise T+7 for <code>tvalid_d[6]</code> and T+8 for <code>tvalid_d[7]</code> (the dashed lines). The small boxes in the bottom row sit on the edge at which the FIFO stores that tag.</p></div>
+<div class="legend"><span class="lg-w">value the FIFO stores (fifo_tvalid = 1)</span><span class="lg-s">last step of phase_d[3]</span><span class="lg-b">the wrong tag</span></div>
+<figure><div class="tw"><!--SVG:orig--></div>
+<figcaption>Original PFB. phase_d[3] takes its last step at T+6 (tvalid_d[5]). At T+7 there is no take behind it any more, so nothing pushes the chain again. The FIFO, writing at T+8, stores tag 3 for the last word — the same as the word before it. The correct value continues the 0, 1, 2, 3 cycle: 0.</figcaption></figure>
+<!--TABLE:orig-->
+<div class="prose">
+<p>Read it row by row. Up to T+6, writes go 0, 1, 2, 3, 0, 1, 2, 3 … — one per clock, correct, because takes were back to back. The last write (row T+7, written at edge T+8) is the word that the take at T pushes out of the pipeline (its tag and data entered the chains 36 samples earlier). Its tag must continue the cycle: <b>0</b>. The original stores <b>3</b>, the previous word's tag. The data next to it (<code>pouti</code> = −1088) is the same in both versions, as are all the data values.</p>
+</div>
+
+<h2 id="damage">11. What a wrong tag does downstream</h2>
+<div class="prose">
+<p>In this run the wrong tag is 3, and 3 is M−1 at M = 4. Following the rules of section 8, circ_buffer:</p>
+<ol>
+<li>puts the word into slot 3 instead of slot 0 — overwriting the real phase-3 word of that frame;</li>
+<li>because the tag is 3, declares the frame <b>full</b> and switches side: a frame goes to the FFT that is part new, part stale — an extra, corrupt frame;</li>
+<li>the ping-pong is now one side out of step, so every following frame gets the wrong half-frame rotation (in the channel outputs: alternate frames multiplied by −1, the "parity flip" S2 measured) until the next error.</li>
+</ol>
+<p>At M = 16 the wrong tag after a gap is usually not 15, so only effect (a) happens: two words of one frame in the wrong place, the FFT turns that into one bad frame of 16 channels. That is <b>C21</b>, measured on the v5 1:16 core since 2026-09-28: "one bad frame per input gap". At 3 or more clocks per sample, <code>input_buffer</code> hands the PFB one frame and then pauses — a gap after every frame — so every frame's last word is wrong: that is <b>C20</b>.</p>
+</div>
+<div class="tw"><table>
+<thead><tr><th>numbers from the gate (original PFB, 8,000 input samples)</th><th>M = 4</th><th>M = 16</th></tr></thead>
+<tbody>
+<tr><td>wrong tags at the PFB output, 3 clocks per sample</td><td>3,990 of 15,965 (one per 4-word burst)</td><td>997 of 15,965 (one per 16-word burst)</td></tr>
+<tr><td>bad frames against the model, 364-sample bursts</td><td>2,028 (plus repeated frames)</td><td>20 (= C21: about one per gap)</td></tr>
+<tr><td>bad frames, 3 clocks per sample or random rhythm</td><td>every frame</td><td>every frame</td></tr>
+</tbody></table></div>
+
+<h2 id="fix">12. The fix, on the real trace</h2>
+<div class="prose">
+<p>The tag chain must step on the same edge as the data. One token in <code>v6_pfb_2x.v:307</code>:</p>
+<pre>    if (tvalid_d[5] == 1'b1) begin          // original (theseus pfb_2x line 287)
+    if (tvalid_d[6] == 1'b1) begin          // v6_pfb_2x: same edge as the DSP ce
+        for (n=3; n&lt;39; n=n+1) begin
+            phase_d[n] &lt;= phase_d[n - 1];</pre>
+<p>Now the tag of sample T steps at T+7 and the next sample's tag at T+8 or later — never inside the window the FIFO reads. Back to back or with a gap, the FIFO sees the same thing. And the values still line up: at edge T+7, <code>phase_d[3]</code> loads <code>phase_d[2]</code> as held after T+6, which is <code>rd_addr[3:0]</code> as held after T+3 — the address this very sample set at T+3, i.e. its own phase. That one-step-later load replaces the extra step the back-to-back case used to provide, so with back-to-back input the output is identical to the original's (proven below).</p>
+</div>
+<div class="legend"><span class="lg-w">value the FIFO stores</span><span class="lg-s">last step of phase_d[3]</span><span class="lg-g">the corrected tag</span></div>
+<figure><div class="tw"><!--SVG:fix--></div>
+<figcaption>Fixed PFB, same run, same edges. phase_d[3] takes its last step at T+7 together with tvalid_d[6]. The FIFO stores tag 0 for the last word: the 0, 1, 2, 3 cycle continues. Everything before T+7 is identical to the original.</figcaption></figure>
+<!--TABLE:fix-->
+
+<h2 id="found">13. How it was found</h2>
+<div class="prose">
+<p>The method is the one used for the 2026-09-17 circ_buffer defect: <b>record every word that passes a boundary, then compare a run with gaps against a run without</b>. A correct pipeline produces the same sequence of words whatever the rhythm of its input — only the clock times change. The first boundary whose sequence differs is where the fault is.</p>
+<p><code>diag/tb_pfb_stages.v</code> (a copy of the S2 testbench) writes every take at three boundaries: input_buffer → PFB (<code>.buf</code>), PFB → circ_buffer (<code>.pfb</code>), circ_buffer → FFT (the capture). <code>diag/cmp_stages.py</code> compares each with the back-to-back run (1 clock per sample, the reference).</p>
+</div>
+<div class="tw"><table>
+<thead><tr><th>original PFB, M = 4</th><th>input_buffer → PFB</th><th>PFB → circ_buffer</th><th>circ_buffer out</th></tr></thead>
+<tbody>
+<tr><td>2 clocks per sample</td><td>identical</td><td>identical</td><td>identical</td></tr>
+<tr><td>3 clocks per sample</td><td>identical</td><td>first difference at word 4: <b>tag</b> 0 → 3, data the same; 3,990 of 15,965 differ</td><td>23,948 words instead of 15,968</td></tr>
+<tr><td>bursts 364 / 200</td><td>identical</td><td>first difference at word 692: <b>tag</b> 0 → 3; 21 differ (one per gap)</td><td>15,276 of 15,968 differ</td></tr>
+</tbody></table></div>
+<div class="prose">
+<p>Three conclusions came straight out of this table: input_buffer is innocent (identical at every rhythm); the fault is in the PFB; and it touches the <i>tag</i>, not the data, exactly once per burst — at the end of it. Reading which registers carry the tag (<code>phase_d</code>) and on which enable they move (<code>tvalid_d[5]</code>) against the data (<code>tvalid_d[6]</code>) gave the cause; the gate then had to prove it.</p>
+</div>
+
+<h2 id="proof">14. How the fix was proven (the gate)</h2>
+<div class="prose">
+<p><code>bash v6/rtl/pfb/scripts/run_pfb.sh</code> runs everything below and prints one line per check; the verdict is <b>ALL EXPECTATIONS MET: 65 PASS / 0 FAIL</b> (<code>results/20261110_112838/ALL.txt</code>). Each kind of check proves a different thing:</p>
+</div>
+<div class="tw"><table>
+<thead><tr><th>check</th><th>what it proves</th><th>result</th></tr></thead>
+<tbody>
+<tr><td>diff against the theseus file</td><td>the change is exactly the one line, nothing slipped in</td><td>1 line differs</td></tr>
+<tr><td>full chain, 8 input rhythms × M = 4 and 16</td><td>the output no longer depends on the rhythm: 1, 2, 3, 4 clocks per sample, bursts 364/200 and 364/833, three random rhythms</td><td>all three boundaries identical to the back-to-back run, every case</td></tr>
+<tr><td>independent model (<code>chk_s2.py</code>)</td><td>the output is not only self-consistent but right: a separate Python model of the filter bank, built from the same taps, compared frame by frame</td><td>M = 4: 3,925 frames OK, 80.6 dB; M = 16: 931 OK, 79.7 dB; 0 bad at every rhythm</td></tr>
+<tr><td>model rejects the original</td><td>the model is able to see the fault (a check that cannot fail proves nothing)</td><td>2,028 / 20 bad frames</td></tr>
+<tr><td>back to back, fix vs original</td><td>v5's normal behaviour is unchanged</td><td>identical except the very last word of the run (end of input is also a gap: the original mis-tags it)</td></tr>
+<tr><td>PFB alone, gaps anywhere + output stalls</td><td>in the full chain gaps only fall between frames; here the PFB alone gets pauses inside frames (up to 13,143) and its output is stalled until it refuses input (up to 48,355 clocks)</td><td>all 15,965 output words identical, M = 4 and 16</td></tr>
+<tr><td>negative controls</td><td>the original (<code>tvalid_d[5]</code>) and a deliberately wrong mutant (<code>tvalid_d[7]</code>, one edge late) must both FAIL — proof the gate can catch this class of fault</td><td>caught in every gapped case</td></tr>
+<tr><td>out-of-context timing, 214.286 MHz, every port timed</td><td>the fixed PFB fits the real clock. WNS = worst setup slack (must be ≥ 0), WHS = worst hold slack</td><td>WNS +0.104 ns, WHS +0.033 ns; 426 LUT, 2,114 FF, 34 BRAM tiles, 66 DSP</td></tr>
+</tbody></table></div>
+<div class="box key"><b class="t">Why "identical to back-to-back" is the strongest check here</b><p>An SNR figure can hide a single bad frame among thousands. "Every word at every boundary is bit-for-bit the same as the back-to-back run" hides nothing: one wrong bit anywhere fails it. The model check then guards against the possibility that the back-to-back run itself is wrong.</p></div>
+<div class="prose"><p>A fresh reviewer, given only the code and the evidence, traced the same edge chain independently and found <b>no defect in the change</b>. Its 11 findings were about the evidence (for example: gaps inside frames had not been tested, the warning check failed for a harmless reason) and were fixed in the gate before the final run.</p></div>
+
+<h2 id="notcovered">15. What is not covered yet</h2>
+<div class="prose"><ul>
+<li><b>Restart history.</b> <code>sync_reset</code> does not clear the sample RAMs or the DSP registers. After a mid-stream reset the first output frames still contain old samples, and how many depends on the rhythm. Block 6's 128-zero flush after every release overwrites all of that history; block 6's gate must prove a restart is rhythm-independent.</li>
+<li><b>End of input.</b> The DSP chain only moves when samples arrive, so about 35 samples stay inside the PFB when input stops. Every v6 stop is followed by a reset, which discards them.</li>
+<li><b>Tap loading.</b> After power-up <code>mem_ctrl</code> copies the 512 tap words in about 512 clocks; block 6 waits for that before the first arm.</li>
+<li><b>circ_buffer must never be stalled.</b> Its own 2026-09-17 defect (it drops words when its output stalls) is untouched; block 3 must prove nothing below it stalls.</li>
+<li><b>Hardware.</b> All of this is simulation. The fixed PFB has never run on the board.</li>
+</ul></div>
+
+<h2 id="vivado">16. Reading your Vivado waveform</h2>
+<div class="prose">
+<p>The window shows the <b>fixed</b> PFB in this same run (the trace tables in sections 10 and 12 are from it and from the original). To reopen it later:</p>
+<pre>source ~/xilinx_shim/Vivado/2018.3/settings64.sh
+cd ~/MyAV/v6/rtl/pfb/build &amp;&amp; vivado -mode gui -source ../scripts/open_gui.tcl</pre>
+</div>
+<h3>The signals, top to bottom</h3>
+<div class="tw"><table>
+<thead><tr><th>signal</th><th>what it is</th><th>what to look for</th></tr></thead>
+<tbody>
+<tr><td><code>clk</code></td><td>ce_clk of the testbench (4.666 ns)</td><td>every value change of a register lines up with a rising edge</td></tr>
+<tr><td><code>buffer_tvalid / buffer_tready</code></td><td>the hand-over input_buffer → PFB; both 1 = a take</td><td>long stretches of 1, then a low stretch of ~200 clocks: that low stretch is an input gap</td></tr>
+<tr><td><code>buffer_tlast</code></td><td>marks the last word of each 4-word frame</td><td>1 on every 4th take</td></tr>
+<tr><td><code>buffer_phase</code></td><td>the phase of the word being offered</td><td>counts 0, 1, 2, 3, 0 …</td></tr>
+<tr><td><code>u_pfb/tvalid_d</code></td><td>the 8-bit ruler of section 7 (shown in binary)</td><td>11111111 during bursts; after the last take: 11111110, 11111100 … 10000000, 00000000</td></tr>
+<tr><td><code>u_pfb/rd_addr</code></td><td>read address: {offset (2 bits), phase (4 bits)}; steps at T+3</td><td>stops changing 3 clocks after the last take</td></tr>
+<tr><td><code>u_pfb/phase_d[2]</code></td><td>the tag after the per-clock delay</td><td>follows rd_addr 3 clocks later</td></tr>
+<tr><td><code>u_pfb/phase_d[3]</code></td><td>first stage of the per-sample tag chain</td><td><b>its last step is at the same edge as the last 1 leaving tvalid_d[6]</b> — the fix in one picture</td></tr>
+<tr><td><code>u_pfb/phase_d[38]</code></td><td>end of the tag chain = the tag written to the FIFO</td><td>0, 1, 2, 3 … and the last one before the gap continues the cycle</td></tr>
+<tr><td><code>u_pfb/pouti, poutq</code></td><td>the multiply-add results (I and Q), signed</td><td>change only on edges where tvalid_d[6] was 1</td></tr>
+<tr><td><code>u_pfb/fifo_tvalid</code></td><td>FIFO write enable (tvalid_d[7] and the pipeline is primed)</td><td>1 during bursts, drops 8 clocks after the last take</td></tr>
+<tr><td><code>pfb_tvalid / pfb_tready / pfb_tlast / pfb_phase / pfb_tdata_s</code></td><td>the PFB output (after its small FIFO) into circ_buffer</td><td><code>pfb_phase</code> counts 0, 1, 2, 3 in every frame, also across gaps</td></tr>
+<tr><td><code>circ_tvalid / circ_tlast / circ_phase / circ_tdata</code></td><td>circ_buffer output, where the FFT takes it</td><td>frames of 4 with circ_tlast on the 4th</td></tr>
+<tr><td><code>sent / out_frames / bad_frames</code></td><td>testbench counters</td><td><code>bad_frames</code> stays 0 for the whole run (the final value was 0, 1,991 frames)</td></tr>
+</tbody></table></div>
+<h3>A guided walk through the first gap</h3>
+<div class="steps">
+<p class="step">In the waveform window click the <b>Zoom Fit</b> button, then use the zoom box (or type in the time field) to show <b>10,600 ns to 10,730 ns</b>. You are now looking at the end of the first burst at the PFB input.</p>
+<p class="step">Find the last clock where <code>buffer_tvalid</code> and <code>buffer_tready</code> are both 1 — just before 10,664 ns. The rising edge at <b>10,664.14 ns</b> is edge T: the last take. Put a marker there (right-click on the time ruler → Add Marker).</p>
+<p class="step">Follow <code>tvalid_d</code> to the right: one zero enters per clock — <code>11111110</code> after T+1, <code>11111100</code>, <code>11111000</code> … until <code>00000000</code> after T+8 (10,701.47 ns). That is the ruler of section 7.</p>
+<p class="step">Look at <code>phase_d[3]</code>: its last change is to <b>3</b>, at the edge where <code>tvalid_d</code> goes from <code>11000000</code> to <code>10000000</code> — edge T+7, 10,696.81 ns. That is the edge where bit 6 (tvalid_d[6]) was still 1. In the original it would have stopped one edge earlier, at 2.</p>
+<p class="step">Look at <code>phase_d[38]</code> and <code>fifo_tvalid</code>: the last cycle with <code>fifo_tvalid = 1</code> (after T+7) holds <code>phase_d[38] = 0</code> — the cycle 1, 2, 3, <b>0</b> continues. In the original this was 3 (section 10).</p>
+<p class="step">Look at <code>pfb_phase</code> a few clocks later: 1, 2, 3, <b>0</b> leaving the FIFO. circ_buffer receives a correct tag, and <code>bad_frames</code> stays 0.</p>
+<p class="step">Find the next gap yourself: scroll right until <code>buffer_tvalid</code> drops for a long stretch again, and repeat steps 2 to 6. Every gap looks the same.</p>
+</div>
+
+<h2 id="v5">17. What it means for v5</h2>
+<div class="prose">
+<p>The v5 image on your 2942 uses the original theseus PFB at M = 16. On hardware its input comes in network packets — a gap after every packet — so it loses one frame per packet (C21: about 2.2 % of frames; one bad sample in ~45 per channel). DMR survived it thanks to its error correction; anything measuring signal quality or comparing antennas sample by sample does not.</p>
+<p>A v5 rebuild with <code>v6_pfb_2x.v</code> in place of the theseus file would remove it. That is your decision; nothing in <code>v5/</code> or the theseus tree was changed.</p>
+</div>
+
+<h2 id="files">18. Files and commands</h2>
+<div class="tw"><table>
+<thead><tr><th>path (under v6/rtl/pfb/)</th><th>what</th></tr></thead>
+<tbody>
+<tr><td><code>src/v6_pfb_2x.v</code></td><td>the fixed PFB (theseus copy, one line changed, header explains it)</td></tr>
+<tr><td><code>diag/tb_pfb_stages.v</code></td><td>full-chain testbench: input_buffer → PFB → circ_buffer, records all three boundaries</td></tr>
+<tr><td><code>diag/tb_pfb_only.v</code></td><td>PFB alone, gaps at any position + output stalls</td></tr>
+<tr><td><code>diag/cmp_stages.py</code>, <code>cmp_beats.py</code></td><td>compare word sequences</td></tr>
+<tr><td><code>scripts/run_pfb.sh</code></td><td>the gate (65 checks)</td></tr>
+<tr><td><code>scripts/create_project.tcl</code>, <code>run_ooc.tcl</code>, <code>wave_pfb.tcl</code>, <code>open_gui.tcl</code></td><td>the Vivado project, timing runs, waveform set, GUI opener</td></tr>
+<tr><td><code>docs/trace/run_trace.sh</code>, <code>trace.tcl</code></td><td>made the two real traces on this page</td></tr>
+<tr><td><code>docs/mk_lesson.py</code>, <code>lesson_template.html</code></td><td>build this page from the traces</td></tr>
+<tr><td><code>README.md</code></td><td>the short version, with all results</td></tr>
+</tbody></table></div>
+<pre>bash ~/MyAV/v6/rtl/pfb/scripts/run_pfb.sh        # the whole gate, ~30 min
+bash ~/MyAV/v6/rtl/pfb/docs/trace/run_trace.sh   # remake the two traces, ~2 min
+python3 -I ~/MyAV/v6/rtl/pfb/docs/mk_lesson.py   # rebuild this page</pre>
+
+<h2 id="quiz">19. Check yourself</h2>
+<details><summary>1. A sample is taken at edge T. On which edge does its multiply-add data step, and on which does the FIFO write it?</summary><p>Data at T+7 (<code>tvalid_d[6]</code>, the DSP <code>ce</code>); the FIFO writes at T+8 (<code>tvalid_d[7]</code>), storing what was held after T+7.</p></details>
+<details><summary>2. In the original, why was the tag right when samples came back to back?</summary><p>The tag stepped at T+6. The next sample, taken at T+1, stepped the tag chain again at T+7 — inside the window the FIFO reads. The 36-stage chain was sized for that extra step, so the result matched.</p></details>
+<details><summary>3. Why is the data never wrong, only the tag?</summary><p>The data steps at T+7 and the next sample's data at T+8 — the same edge as the FIFO read, so the read never sees it. Only the tag, which steps one edge earlier, can be reached by a neighbour's step.</p></details>
+<details><summary>4. tvalid_d reads 11100000. When was the last take?</summary><p>The lowest 1 is bit 5: the register was loaded 5 edges after the last take, and logic reading bit 5 at the next edge acts 6 edges after it (bit k → k+1 edges after the take). In the original that next edge is where the tag chain stepped (tvalid_d[5]).</p></details>
+<details><summary>5. Why did the original cause extra frames at M = 4 but only one bad frame per gap at M = 16?</summary><p>circ_buffer closes a frame when it sees tag M−1. At M = 4 the repeated wrong tag after a gap was 3 = M−1, so a frame closed early and the ping-pong went out of step. At M = 16 the wrong tag was usually not 15: the word only landed in the wrong slot — one bad frame.</p></details>
+<details><summary>6. What is a negative control, and which two did the gate use?</summary><p>A deliberately broken version that the tests must catch; if it passes, the tests prove nothing. Here: the original (tag on <code>tvalid_d[5]</code>) and the mutant d7 (tag on <code>tvalid_d[7]</code>, one edge late). Both failed every case with gaps.</p></details>
+<details><summary>7. Why was the PFB-alone bench needed if the full chain already passed at random rhythms?</summary><p>In the full chain, input_buffer releases whole frames and circ_buffer never stalls the PFB, so every gap fell between frames. The PFB alone was driven with pauses inside frames and with its output stalled until it refused input — positions the full chain never produced.</p></details>
+<details><summary>8. Does the fix make v6 safe after a restart?</summary><p>Not by itself. Reset does not clear the PFB's RAMs, so old samples leak into the first frames, by an amount that depends on the rhythm. Block 6's 128-zero flush and its gate have to close that.</p></details>
+
+<h2 id="gloss">20. Glossary</h2>
+<dl class="gl">
+<dt>AXI-stream (valid / ready)</dt><dd>The two-wire hand-shake between blocks; a word moves at an edge where both are 1.</dd>
+<dt>back to back</dt><dd>A take on every edge — no pause between samples.</dd>
+<dt>BLK_EXP / BFP</dt><dd>Not used in this lesson; the FFT's block exponent (block 1).</dd>
+<dt>C20 / C21</dt><dd>The project's names for "output depends on input rhythm" (3+ clocks per sample) and "one bad frame per input gap". Both are this bug.</dd>
+<dt>ce (clock enable)</dt><dd>A register input that makes it load only on edges where ce = 1; it turns a per-clock stage into a per-sample stage.</dd>
+<dt>circ_buffer</dt><dd>Collects one word of each phase into a frame, with the half-frame rotation needed every other frame; trusts the tag.</dd>
+<dt>edge T, T+k</dt><dd>The rising clock edge of a sample's take, and the k-th edge after it.</dd>
+<dt>gap</dt><dd>One or more edges without a take.</dd>
+<dt>M</dt><dd>Number of channels and of PFB phases: 4 in v6, 16 in v5.</dd>
+<dt>negative control</dt><dd>A deliberately wrong design the tests must reject.</dd>
+<dt>OOC (out of context)</dt><dd>Synthesis and place-and-route of one block alone, with its clock and port timing constrained; a check that it fits the clock before the full chip is built.</dd>
+<dt>phase / phase tag</dt><dd>Which of the M filter arms a word belongs to; travels with the word as <code>phase_out</code>.</dd>
+<dt>pipeline</dt><dd>Work spread over several clock edges so a new sample can start every clock.</dd>
+<dt>take</dt><dd>A word moving between blocks at an edge (valid = ready = 1).</dd>
+<dt>tvalid_d</dt><dd>The PFB's 8-bit shift register of takes; bit k = a take k+1 edges ago.</dd>
+<dt>WNS / WHS</dt><dd>Worst negative (setup) and hold slack after place-and-route; both ≥ 0 means the design meets the clock.</dd>
+</dl>
+</main>
