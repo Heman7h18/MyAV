@@ -1,0 +1,447 @@
+<title>The 1:4 Core, Traced</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{--paper:#F3F5F6;--surf:#FFFFFF;--surf2:#E9EEF0;--ink:#15191C;--ink2:#465158;--ink3:#76828A;--rule:#D3DADE;
+--acc:#0B6E8F;--accs:#E1EFF4;--bad:#B23A2E;--bads:#FBE7E4;--good:#2A6B45;--goods:#E3F1E8;--hl:#9A5B00;--hls:#FCF0DC;
+--wave:#0B6E8F;--band:#F6F8F9;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#0F1315;--surf:#161B1E;--surf2:#1D2428;
+--ink:#E5EBEE;--ink2:#A3AFB5;--ink3:#76838A;--rule:#2A3338;--acc:#5BBBD9;--accs:#11272F;--bad:#EC877C;--bads:#2E1714;--good:#7FC99A;
+--goods:#142A1D;--hl:#E5AE55;--hls:#2C2111;--wave:#5BBBD9;--band:#13181B}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#0F1315;--surf:#161B1E;--surf2:#1D2428;--ink:#E5EBEE;--ink2:#A3AFB5;--ink3:#76838A;
+--rule:#2A3338;--acc:#5BBBD9;--accs:#11272F;--bad:#EC877C;--bads:#2E1714;--good:#7FC99A;--goods:#142A1D;--hl:#E5AE55;--hls:#2C2111;
+--wave:#5BBBD9;--band:#13181B}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:17px/1.65 "Source Serif 4",Georgia,serif;padding:0 16px;-webkit-font-smoothing:antialiased}
+main{max-width:980px;margin:0 auto;padding-block:40px 120px}
+.prose{max-width:72ch}
+h1,h2,h3,h4{font-family:"IBM Plex Sans",system-ui,sans-serif;text-wrap:balance;line-height:1.2}
+h1{font-size:clamp(30px,4.5vw,44px);margin:0 0 14px;letter-spacing:-.015em}
+h2{font-size:clamp(22px,2.8vw,28px);margin:72px 0 12px;padding-top:22px;border-top:1px solid var(--rule)}
+h3{font-size:19px;margin:38px 0 10px}
+h4{font-size:16px;margin:24px 0 6px}
+p{margin:0 0 14px} ul,ol{margin:0 0 14px;padding-left:1.3em} li{margin-bottom:6px}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.86em}
+p code,li code,td code{background:var(--surf2);padding:.08em .32em;border-radius:3px}
+.kicker{font:600 12px/1 "IBM Plex Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 14px}
+.lede{font-size:19px;color:var(--ink2);max-width:66ch}
+.meta{font:12.5px "IBM Plex Mono",monospace;color:var(--ink3);margin-top:18px}
+.part{font:600 12px "IBM Plex Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin:88px 0 -50px}
+nav.toc{background:var(--surf);border:1px solid var(--rule);border-radius:8px;padding:16px 20px;margin:28px 0}
+nav.toc ol{columns:2;column-gap:32px;margin:0;font:14px/1.5 "IBM Plex Sans",sans-serif}
+nav.toc a{color:var(--ink);text-decoration:none} nav.toc a:hover{color:var(--acc)}
+@media (max-width:680px){nav.toc ol{columns:1}}
+a{color:var(--acc)}
+.box{border-radius:8px;padding:14px 18px;margin:18px 0;max-width:76ch}
+.box p:last-child{margin-bottom:0}
+.key{background:var(--accs);border:1px solid color-mix(in srgb,var(--acc) 35%,var(--rule))}
+.warn{background:var(--hls);border:1px solid color-mix(in srgb,var(--hl) 35%,var(--rule))}
+.bad{background:var(--bads);border:1px solid color-mix(in srgb,var(--bad) 35%,var(--rule))}
+.good{background:var(--goods);border:1px solid color-mix(in srgb,var(--good) 35%,var(--rule))}
+.box b.t{display:block;font:600 12px "IBM Plex Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;background:var(--surf);font:13.5px/1.45 "IBM Plex Sans",sans-serif;width:100%}
+th,td{border-bottom:1px solid var(--rule);padding:7px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--ink2);font-size:12px;letter-spacing:.03em;background:var(--surf2)}
+td{font-variant-numeric:tabular-nums}
+table.trace td,table.trace th{white-space:nowrap;font-family:"IBM Plex Mono",monospace;font-size:12.5px}
+table.trace tr.r-take td{background:var(--accs)}
+table.trace tr.r-bad td{background:var(--bads);color:var(--bad)}
+table.trace tr.r-good td{background:var(--goods);color:var(--good)}
+.mut{color:var(--ink3)}
+figure{margin:22px 0;background:var(--surf);border:1px solid var(--rule);border-radius:8px;padding:14px}
+figcaption{font:14px/1.5 "IBM Plex Sans",sans-serif;color:var(--ink2);margin-top:10px}
+svg{display:block;max-width:100%;height:auto}
+svg.td{min-width:760px;font-family:"IBM Plex Mono",monospace}
+.td .edge{stroke:var(--rule);stroke-width:1}
+.td .e-take{stroke:var(--acc);stroke-width:2}
+.td .e-key{stroke:var(--hl);stroke-width:1.5;stroke-dasharray:4 3}
+.td .elab{font-size:11px;fill:var(--ink3)} .td .elab-k{fill:var(--ink);font-weight:600}
+.td .cap{font-size:11px;fill:var(--ink3);text-anchor:end}
+.td .rlab{font-size:12px;fill:var(--ink2)}
+.td .band{fill:var(--band)}
+.td .wave{fill:none;stroke:var(--wave);stroke-width:2}
+.td .bus{fill:var(--surf);stroke:var(--ink3);stroke-width:1}
+.td .b-w{fill:var(--accs);stroke:var(--acc)}
+.td .b-step{fill:var(--hls);stroke:var(--hl);stroke-width:2}
+.td .b-bad{fill:var(--bads);stroke:var(--bad);stroke-width:2}
+.td .b-good{fill:var(--goods);stroke:var(--good);stroke-width:2}
+.td .bv{font-size:12px;fill:var(--ink)}
+.td .chip{fill:var(--accs);stroke:var(--acc)}
+.td .chip-bad{fill:var(--bads);stroke:var(--bad);stroke-width:2}
+.td .chip-good{fill:var(--goods);stroke:var(--good);stroke-width:2}
+.td .cv{font-size:11px;fill:var(--ink);font-weight:600}
+.dg text{font-family:"IBM Plex Sans",sans-serif;fill:var(--ink)}
+.dg .s{font-size:12px;fill:var(--ink2)} .dg .l{font-size:14px;font-weight:600}
+.dg .bx{fill:var(--surf);stroke:var(--ink3);stroke-width:1}
+.dg .hi{fill:var(--accs);stroke:var(--acc);stroke-width:1.5}
+.dg .bd{fill:var(--bads);stroke:var(--bad);stroke-width:1.5}
+.dg .gd{fill:var(--goods);stroke:var(--good);stroke-width:1.5}
+.dg .ar{stroke:var(--ink3);stroke-width:1.5;fill:none}
+.dg .ac{stroke:var(--acc);stroke-width:2;fill:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.step{counter-increment:st;position:relative;padding-left:40px;margin:14px 0}
+.step:before{content:counter(st);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--acc);
+color:var(--paper);font:600 13px/26px "IBM Plex Sans",sans-serif;text-align:center}
+.steps{counter-reset:st;max-width:76ch}
+pre{background:var(--surf);border:1px solid var(--rule);border-left:3px solid var(--acc);border-radius:4px;padding:12px 14px;
+overflow-x:auto;font:13px/1.55 "IBM Plex Mono",monospace;margin:14px 0}
+details{background:var(--surf);border:1px solid var(--rule);border-radius:6px;padding:10px 14px;margin:10px 0;max-width:76ch}
+summary{cursor:pointer;font:600 15px "IBM Plex Sans",sans-serif}
+details[open] summary{margin-bottom:8px}
+dl.gl dt{font:600 15px "IBM Plex Sans",sans-serif;margin-top:12px} dl.gl dd{margin:2px 0 0 0;max-width:72ch}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font:13px "IBM Plex Sans",sans-serif;color:var(--ink2);margin:6px 0 2px}
+.legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:1px solid var(--ink3)}
+.lg-w:before{background:var(--accs)!important;border-color:var(--acc)!important}
+.lg-s:before{background:var(--hls)!important;border-color:var(--hl)!important}
+.lg-b:before{background:var(--bads)!important;border-color:var(--bad)!important}
+.lg-g:before{background:var(--goods)!important;border-color:var(--good)!important}
+.pl{min-width:820px;font-family:"IBM Plex Mono",monospace}
+.pl .rl{font:12px "IBM Plex Sans",sans-serif;fill:var(--ink2)}
+.pl .tl{font-size:11px;fill:var(--ink3)}
+.pl .on{fill:var(--surf2);stroke:var(--ink3);stroke-width:.6}
+.pl .hit{fill:var(--accs);stroke:var(--acc);stroke-width:1.5}
+table.mono td{white-space:nowrap} table.mono td.sans{white-space:normal;min-width:150px;font-family:"IBM Plex Sans",sans-serif}
+.eq{font:14px/1.7 "IBM Plex Mono",monospace;background:var(--surf);border:1px solid var(--rule);border-radius:6px;padding:12px 16px;margin:14px 0;max-width:76ch;overflow-x:auto;white-space:pre}
+</style>
+<main>
+<p class="kicker">v6 block 3 · lesson · 2026-11-10</p>
+<h1>The 1:4 channelizer core, from zero</h1>
+<p class="lede">Block 3 is the complete 1:4 core, <code>v6_chan_top</code>. This page follows one real frame from the PFB output to the core output, stage by stage, with the arithmetic done by hand. It answers why <code>circ_tdata</code> never looks like <code>pfb_tdata_s</code>, shows what the gate proved, and tells you where to zoom in your Vivado window. Every value comes from the simulator; the generator checks each one against the gate's models before it writes the page.</p>
+<p class="meta">source: v6/rtl/core/ · trace: docs/trace/trace_core.csv (the same stimulus and rhythm as your Vivado window) · gate results/20261110_151850 · 34 PASS / 0 FAIL</p>
+
+<nav class="toc"><ol>
+<li><a href="#map">How to read this page</a></li>
+<li><a href="#where">What block 3 is</a></li>
+<li><a href="#rate">Rates: 1 sample in, 2 records out</a></li>
+<li><a href="#layout">Where I and Q sit in each word</a></li>
+<li><a href="#pipe">The pipeline, clock by clock</a></li>
+<li><a href="#frame">One frame through every stage</a></li>
+<li><a href="#circ">circ_buffer: ping-pong and rotation</a></li>
+<li><a href="#why">Why the rotation is needed</a></li>
+<li><a href="#fft">fft4: the butterflies, by hand</a></li>
+<li><a href="#shift">exp_shifter: from BLK_EXP to the output</a></li>
+<li><a href="#tail">downselect, count_cycle, the flags</a></li>
+<li><a href="#proof">How the core was proven (the gate)</a></li>
+<li><a href="#findings">Findings, and what is still open</a></li>
+<li><a href="#vivado">Reading your Vivado waveform</a></li>
+<li><a href="#cmp">1:4 next to 1:16</a></li>
+<li><a href="#files">Files and commands</a></li>
+<li><a href="#quiz">Check yourself</a></li>
+<li><a href="#gloss">Glossary</a></li>
+</ol></nav>
+
+<h2 id="map">1. How to read this page</h2>
+<div class="prose">
+<p>Sections 2 to 5 cover the ground: what the core is, how fast data moves, how the words are laid out, and how long each stage takes. Section 6 is the core of the page: one frame, followed through six places in the hardware. Sections 7 to 10 work through each stage's arithmetic on that frame. Sections 12 and 13 cover what the gate proved and what it found. Section 14 is your Vivado guide.</p>
+<p>Notation is the same as in the block 2 lesson. A <b>take</b> is a clock edge where valid and ready are both 1. A word is <b>on the wires</b> from the edge that puts it there until the next edge. Complex numbers are written <code>re + j im</code>. Hex words are 32 bits, written high half first.</p>
+<p>Block 2's lesson (the PFB phase tag) is the companion to this one. Block 3 assumes the PFB and its tags are right, which block 2 proved.</p>
+</div>
+
+<h2 id="where">2. What block 3 is</h2>
+<div class="prose">
+<p>v6 has four lanes; each lane carries one channelizer core. Block 3 builds that core: it takes one complex sample stream and splits it into 4 channels. It is the v5 1:16 core top (theseus <code>chan_top_2x_2048M_16iw_16ow_32tps.v</code>, GATING = 0 path) with M = 4. Blocks 1 and 2 are plugged in, and the constants are changed. The core's own logic is not rewritten.</p>
+</div>
+<figure><div class="tw">
+<svg class="dg" viewBox="0 0 980 190" role="img" aria-label="The v6_chan_top chain: input_buffer, v6_pfb_2x, the I/Q swap, circ_buffer, fft4, exp_shifter, downselect, count_cycle">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<rect x="8" y="22" width="964" height="112" rx="10" fill="none" stroke="var(--acc)" stroke-dasharray="5 4"/>
+<text x="20" y="16" class="s">v6_chan_top (block 3) -- one per lane, ce_clk 214.286 MHz</text>
+<g style="color:var(--ink3)">
+<rect class="bx" x="20" y="44" width="112" height="60" rx="6"/><text class="l" x="76" y="70" text-anchor="middle">input_buffer</text><text class="s" x="76" y="88" text-anchor="middle">theseus</text>
+<rect class="hi" x="158" y="44" width="112" height="60" rx="6"/><text class="l" x="214" y="70" text-anchor="middle">v6_pfb_2x</text><text class="s" x="214" y="88" text-anchor="middle">block 2</text>
+<rect class="bx" x="296" y="44" width="112" height="60" rx="6"/><text class="l" x="352" y="70" text-anchor="middle">circ_buffer</text><text class="s" x="352" y="88" text-anchor="middle">theseus</text>
+<rect class="hi" x="434" y="44" width="112" height="60" rx="6"/><text class="l" x="490" y="70" text-anchor="middle">fft4</text><text class="s" x="490" y="88" text-anchor="middle">block 1</text>
+<rect class="bx" x="572" y="44" width="112" height="60" rx="6"/><text class="l" x="628" y="70" text-anchor="middle">exp_shifter</text><text class="s" x="628" y="88" text-anchor="middle">HEAD_ROOM 2</text>
+<rect class="bx" x="710" y="44" width="112" height="60" rx="6"/><text class="l" x="766" y="70" text-anchor="middle">downselect</text><text class="s" x="766" y="88" text-anchor="middle">mask FFFF</text>
+<rect class="bd" x="848" y="44" width="112" height="60" rx="6"/><text class="l" x="904" y="70" text-anchor="middle">count_cycle</text><text class="s" x="904" y="88" text-anchor="middle">temporary</text>
+<line class="ar" x1="132" y1="74" x2="156" y2="74" marker-end="url(#ah)"/>
+<line class="ac" x1="270" y1="74" x2="294" y2="74" marker-end="url(#ah)" style="color:var(--acc)"/>
+<line class="ar" x1="408" y1="74" x2="432" y2="74" marker-end="url(#ah)"/>
+<line class="ar" x1="546" y1="74" x2="570" y2="74" marker-end="url(#ah)"/>
+<line class="ar" x1="684" y1="74" x2="708" y2="74" marker-end="url(#ah)"/>
+<line class="ar" x1="822" y1="74" x2="846" y2="74" marker-end="url(#ah)"/>
+</g>
+<text class="s" x="282" y="124" text-anchor="middle">I/Q swap :137</text>
+<text class="s" x="558" y="124" text-anchor="middle">swap :138</text>
+<text class="s" x="76" y="160" text-anchor="middle">2 new + 2 old</text>
+<text class="s" x="214" y="160" text-anchor="middle">4 arms, 32 taps</text>
+<text class="s" x="352" y="160" text-anchor="middle">rotate by 2</text>
+<text class="s" x="490" y="160" text-anchor="middle">inverse DFT4, BFP</text>
+<text class="s" x="628" y="160" text-anchor="middle">x 2^(e-2)</text>
+<text class="s" x="766" y="160" text-anchor="middle">all 4 pass</text>
+<text class="s" x="904" y="160" text-anchor="middle">block 4 replaces</text>
+<text class="s" x="904" y="178" text-anchor="middle">tlast every 352</text>
+</svg></div>
+<figcaption>The chain inside <code>v6_chan_top.v</code>. Blue boxes are v6 blocks 1 and 2. The red box is the temporary packetiser that block 4's gate replaces. Labels under the boxes say what each stage does at M = 4.</figcaption></figure>
+<div class="tw"><table>
+<thead><tr><th>item</th><th>v5 (1:16)</th><th>v6 block 3 (1:4)</th></tr></thead>
+<tbody>
+<tr><td>FFT</td><td><code>xfft</code> 16-point IP</td><td><code>fft4</code> (block 1), same ports and tuser layout</td></tr>
+<tr><td>PFB</td><td>theseus <code>pfb_2x</code></td><td><code>v6_pfb_2x</code> (tag on <code>tvalid_d[6]</code>, block 2)</td></tr>
+<tr><td><code>nfft</code> / <code>fft_size_s</code></td><td><code>5'b00100</code> / 16</td><td><code>5'b00010</code> / 4 (<code>v6_chan_top.v:164</code>)</td></tr>
+<tr><td><code>FFT_MAX</code>, <code>NUM_TAPS</code></td><td>16, 512</td><td>4, 128 (4 arms x 32 taps)</td></tr>
+<tr><td>tap ROM</td><td>theseus M = 16 ROM</td><td><code>v6_tap_rom_m4</code>, read by <code>v6_mem_ctrl_pfb</code></td></tr>
+<tr><td>new output</td><td>--</td><td><code>frame_err</code>: sticky, fft4 saw a frame that was not 4 words</td></tr>
+</tbody></table></div>
+
+<h2 id="rate">3. Rates: 1 sample in, 2 records out</h2>
+<div class="prose">
+<p>This is an <b>M/2 PFB</b>: a new frame of 4 channel outputs starts after every <b>2</b> (= M/2) new input samples, not every 4. So each input sample produces 2 output records. That is the same rule as at 1:16: 16 outputs per 8 new samples.</p>
+<p>The trace shows it directly. In steady state the input pattern repeats every 12 clocks: 6 takes, then 6 clocks with <code>in_ready</code> low. In those 12 clocks the core emits 3 frames = 12 records, one per clock, which is the core's limit. Each frame needs 2 new samples, and 3 frames x 2 = 6 takes.</p>
+<p>Where do the other two words of each frame come from? <code>input_buffer</code> builds every 4-word frame from the 2 new samples plus the 2 samples of the frame before. The trace shows this: phases 2 and 3 of each frame are exactly phases 0 and 1 of the previous frame. So inside a burst the core runs at its limit, one output record per clock, and the input is throttled to one sample every 2 clocks on average.</p>
+</div>
+
+<h2 id="layout">4. Where I and Q sit in each word</h2>
+<div class="prose">
+<p>This is the first thing that makes the waveform confusing. The theseus PFB puts <b>I in [31:16]</b> and Q in [15:0]. The Xilinx FFT layout, which fft4 copies, wants <b>re in [15:0]</b> and im in [31:16]. So <code>v6_chan_top.v:137</code> exchanges the two halves on the wire between the PFB and circ_buffer:</p>
+</div>
+<pre>assign pfb_tdata = {pfb_tdata_s[LOWER_IDX:0], pfb_tdata_s[UPPER_IDX:HALF_IDX]};   // :137  PFB -> circ_buffer
+assign fft_tdata = {fft_tdata_s[LOWER_IDX:0], fft_tdata_s[UPPER_IDX:HALF_IDX]};   // :138  fft4 -> exp_shifter</pre>
+<div class="tw"><table>
+<thead><tr><th>signal</th><th>[31:16]</th><th>[15:0]</th></tr></thead>
+<tbody>
+<tr><td><code>pfb_tdata_s</code> (PFB output)</td><td>I</td><td>Q</td></tr>
+<tr><td><code>pfb_tdata</code>, <code>circ_tdata</code> (into and out of circ_buffer)</td><td>im</td><td>re</td></tr>
+<tr><td><code>fft_tdata_s</code> (fft4 output)</td><td>im</td><td>re</td></tr>
+<tr><td><code>fft_tdata</code>, <code>shift_tdata</code>, <code>m_axis_tdata</code></td><td>re</td><td>im</td></tr>
+</tbody></table></div>
+<div class="box key"><b class="t">So</b><p>Comparing <code>pfb_tdata_s</code> with <code>circ_tdata</code> by eye, every word looks different. The first reason is that the halves are always exchanged; that is wiring, on every frame. The second reason is the rotation in section 7, which happens on every other frame. Neither changes a number; they only move the numbers.</p></div>
+
+<h2 id="pipe">5. The pipeline, clock by clock</h2>
+<div class="prose">
+<p>The picture shows the <b>valid strobe</b> of five stages over the 70 traced clocks. A filled cell means the stage put a word on its output at that clock. The blue cells are the four words of the one frame followed on this page. Every stage runs at one word per clock without a break, so the core is running flat out here.</p>
+</div>
+<figure><div class="tw">{{PIPE}}</div>
+<figcaption>Real trace, {{WIN_A}} to {{WIN_B}} ns. The same frame (blue) appears at each stage after a fixed delay. Counted from its first PFB word: circ_buffer +{{LAT_CIRC}} clocks, fft4 +{{LAT_FFT}}, exp_shifter +{{LAT_SHF}}, core output +{{LAT_OUT}}.</figcaption></figure>
+<div class="prose">
+<p>Where the {{LAT_OUT}} clocks go:</p>
+<ul>
+<li><b>circ_buffer, {{LAT_CIRC}} clocks.</b> It reads a side only once that side is full (the read state machine waits for <code>full0</code> / <code>full1</code>). On side 1, slot 0 is filled by the <i>third</i> word of the frame (section 7). Its read pipeline and output FIFO add the rest.</li>
+<li><b>fft4, {{FFTLAT}} clocks</b> from the last input word of the frame to the first output word. That matches the 6 clocks measured in block 1's own gate.</li>
+<li><b>exp_shifter, {{LAT_SHF}} - {{LAT_FFT}} = 8 clocks</b>: its pipeline plus its internal FIFO.</li>
+<li><b>downselect + count_cycle, {{LAT_OUT}} - {{LAT_SHF}} = 14 clocks</b>.</li>
+</ul>
+<p>All of this is about 0.2 µs at 214 MHz. It is fixed and the same for every frame; nothing on the host depends on it.</p>
+</div>
+
+<h2 id="frame">6. One frame through every stage</h2>
+<div class="prose">
+<p>This is the frame whose circ_buffer read starts at {{T_CIRC}} ns. It is on side {{SIDE}} of the ping-pong, so you see the rotation. Below each hex word is what it means. The script that made this table checked three things before writing it. Each circ word equals the swapped PFB word from slot (k + 2) & 3. The fft4 words equal the block 1 bit-exact model applied to the circ words. The exp_shifter and output words equal the gate's exp_shifter model applied to the fft4 words.</p>
+</div>
+{{STAGES}}
+<div class="prose">
+<p>Read it as a story. The PFB produces four filtered arm outputs, tags 0 to 3. The wire swaps their halves. circ_buffer reads them out in the order 2, 3, 0, 1. fft4 turns the 4 arm values into 4 channel values, which here need no scaling (BLK_EXP {{E}}). exp_shifter divides by 4 (shift {{SHIFT}}). The core outputs the 4 channels in order, with the channel number in <code>tuser[3:0]</code>.</p>
+</div>
+
+<h2 id="circ">7. circ_buffer: ping-pong and rotation</h2>
+<div class="prose">
+<p>circ_buffer has two RAM halves, <b>side 0</b> and <b>side 1</b>. It writes one frame into one side while it reads the previous frame out of the other. That is the ping-pong. The write process (<code>circ_buffer.v:200-229</code>) picks the RAM address, the <b>slot</b>, from the PFB's phase tag:</p>
+</div>
+<pre>side 0:  next_wr_ptr0 <= phase_s;                               // :214   slot = phase
+side 1:  next_wr_ptr1 = (phase_s + wr_half) &amp; wr_full_slice;   // :223   slot = (phase + M/2) &amp; (M-1)
+both:    if (phase_s == wr_full_slice) next_wr_side = ~side;   // :216, :225   tag M-1 closes the side</pre>
+<div class="prose">
+<p>At M = 4, <code>wr_half</code> = 2 and <code>wr_full_slice</code> = 3. The read process then reads slots 0, 1, 2, 3 in order, and <code>circ_phase</code> shows the slot being read. So on side 0 the FFT gets the arms in the order 0, 1, 2, 3. On side 1 slot k holds arm (k + 2) &amp; 3, so the FFT gets the order 2, 3, 0, 1. Here are the two neighbouring frames from the trace, the frame before starting at {{T_PREV}} ns and this one at {{T_CIRC}} ns:</p>
+</div>
+{{ROTTAB}}
+<div class="box key"><b class="t">Your question, answered</b><p>You remembered correctly from 1:16: circ_buffer does something only on every <i>other</i> frame. It rotates the order of the words by M/2, and it never touches the I/Q content of a word. The halves in <code>circ_tdata</code> look exchanged against <code>pfb_tdata_s</code> on <i>every</i> frame, because of the wire at <code>v6_chan_top.v:137</code> (section 4). That wire sits outside circ_buffer. In the 1:16 core it is the same wire with the same swap. The rotation there is by 8.</p></div>
+<div class="prose">
+<p>This holds on every frame, not only on this one. In the S2 run of your window, all 3,991 frames follow exactly "side 0: swap(phase k); side 1: swap(phase (k + 2) &amp; 3)". The gate's rhythm check showed that circ_buffer's output is identical at all 7 input rhythms.</p>
+</div>
+
+<h2 id="why">8. Why the rotation is needed</h2>
+<div class="prose">
+<p>The FFT assumes the 4 arm values it gets all refer to one fixed starting point in time. In an M/2 PFB that starting point moves by 2 samples every frame, which is half of M. From the DFT's point of view, the input is shifted circularly by half its length every frame.</p>
+<p>A DFT has one exact rule for a circular shift: shifting the input by s positions multiplies output bin k by e^(j·2π·k·s/M). With s = M/2 that factor is e^(j·π·k) = (−1)^k: +1 for even channels, −1 for odd ones. Uncorrected, an odd channel would be multiplied by +1, −1, +1, −1 on successive frames. That flips its sign on every other frame, and moves the signal in that channel by half its output rate. circ_buffer undoes the half-length shift on every other frame, so the factor never appears.</p>
+<p>You can check this on the real frame. Compute the 4-point transform once on the words as circ_buffer delivered them, and once with the rotation undone. Divide the second by the first, channel by channel:</p>
+</div>
+<div class="eq">{{ROT}}</div>
+<div class="prose">
+<p>The magnitudes are the same; only the odd channels flip sign. Exactly (−1)^k. The M = 16 core works the same way: <code>wr_half</code> = 8, and the factor is again (−1)^k, because s = M/2 for any M. It is the same module with the same rule. Only the address width differs.</p>
+</div>
+
+<h2 id="fft">9. fft4: the butterflies, by hand</h2>
+<div class="prose">
+<p>fft4 is an inverse 4-point DFT without the 1/N, built from two stages of additions (<code>fft4.v:112-134</code>). There are no multipliers: the only twiddle factors at N = 4 are 1, −1, j and −j, and multiplying by j just swaps re and im and flips one sign. Here are the four words circ_buffer delivered, read as re + j im (re in [15:0]):</p>
+</div>
+<div class="eq">x0 = {{X0}}
+x1 = {{X1}}
+x2 = {{X2}}
+x3 = {{X3}}
+
+stage S2 (fft4.v:117-120)
+A = x0 + x2 = {{A}}
+B = x1 + x3 = {{B}}
+C = x0 - x2 = {{C}}
+D = x1 - x3 = {{D}}
+
+stage S3 (fft4.v:131-134)
+X0 = A + B  = {{XX0}}
+X1 = C + jD = {{XX1}}
+X2 = A - B  = {{XX2}}
+X3 = C - jD = {{XX3}}</div>
+<div class="prose">
+<p>For X1, multiplying by j turns D = Dr + j Di into −Di + j Dr. So X1 = (Cr − Di) + j(Ci + Dr), which is <code>v[2] &lt;= cr - di; v[3] &lt;= ci + dr</code> at line 132. Try it with the numbers above. It gives exactly X1.</p>
+<p><b>Block floating point (BFP).</b> Four 16-bit inputs can add up to 18 bits. fft4 picks the smallest exponent e from 0 to 3 for which every re and im of X0 to X3, divided by 2^e with round-half-to-even, fits in signed 16 bits. Here the largest magnitude is {{MAXABS}}, which already fits, so <b>BLK_EXP = {{E}}</b> and the output is the full-precision value. BLK_EXP travels in <code>fft_tuser_raw[12:8]</code> and the channel number in <code>[3:0]</code>. Block 1 tested e = 1, 2, 3 and the overflow corner. Section 12 shows a loud input reaching e = 2 inside the core.</p>
+</div>
+
+<h2 id="shift">10. exp_shifter: from BLK_EXP to the output</h2>
+<div class="prose">
+<p>exp_shifter turns the block exponent back into a plain scale. It computes <code>shift_val &lt;= sub_out - HEAD_ROOM</code> (<code>exp_shifter_2048Mmax_16iw_256avg_len.v:123</code>). With <code>avg_len</code> = 0 that is shift = BLK_EXP − 2. Then it picks a 16-bit window out of a 48-bit word:</p>
+</div>
+<pre>pcorr = { {16{x[15]}}, x, {16{x[0]}} };    // :102-103   bits [47:32] sign, [31:16] x, [15:0] copies of x[0]
+shift  0 -> pcorr[31:16]  = x
+shift -1 -> pcorr[32:17]  = x &gt;&gt; 1          // :201-202
+shift -2 -> pcorr[33:18]  = x &gt;&gt; 2          // :206-207   (this frame)
+shift +s -> pcorr[31-s:16-s]  = x &lt;&lt; s, low bits filled with x[0], NO saturation</pre>
+<div class="prose">
+<p>For this frame shift = {{SHIFT}}, so each value is divided by 4, rounding toward minus infinity (an arithmetic shift):</p>
+</div>
+<div class="eq">ch0: {{XR0}}  / 4  ->  {{OUT0}}
+ch1: {{XR1}}  / 4  ->  {{OUT1}}
+ch2: {{XR2}}  / 4  ->  {{OUT2}}
+ch3: {{XR3}}  / 4  ->  {{OUT3}}</div>
+<div class="prose">
+<p>Note −2719 / 4 = −679.75 becomes <b>−680</b>, not −679: a right shift floors. Also note the halves in <code>shift_tdata</code> are now re high, im low, because of the swap at <code>:138</code>.</p>
+<p><b>What the whole chain does to the scale.</b> BFP divides by 2^e, and exp_shifter multiplies by 2^(e − 2). So the output is always the transform divided by 4, at any input level. The gate checks exactly this against an independent full-precision transform. A tone that sits in one channel adds up coherently over the 4 arms: X ≈ 4 × its amplitude, so the output ≈ 1 × its amplitude. At 1:16 the same rule gives X ≈ 16 × the amplitude, and X / 4 = 4 × the amplitude. That factor of 4 is 12 dB: the 1:16 shows a weak signal with 12 dB more output codes. It also wraps on strong signals (C19), and the 1:4 does not. This is finding 1 in section 13. HEAD_ROOM 2 stays as it is, HemP's decision.</p>
+</div>
+
+<h2 id="tail">11. downselect, count_cycle, the flags</h2>
+<div class="prose">
+<ul>
+<li><b>downselect</b> passes every channel whose mask bit is 1. The mask is FFFF at reset, so all 4 channels pass and it only adds delay. It is kept so the core matches the v5 structure.</li>
+<li><b>count_cycle</b> (<code>count_cycle_cw16_65</code>) sets <code>m_axis_tlast</code> every 352 records = 88 frames. That is the v3 packetiser, kept <b>only until block 4</b>. It has a rhythm defect (finding 3), so the gate leaves its tlast out of the rhythm comparison. In the waveform, <code>m_user</code> bit 23 marks the last channel of each frame (<code>800003</code>), and <code>m_last</code> marks the packet end. They are different signals.</li>
+<li><b>up_stall</b> is sticky. It goes to 1 if circ_buffer, fft4 or exp_shifter ever had their output refused. A refusal there would corrupt frames, so it must stay 0. <b>frame_err</b> is new in v6 and also sticky. It goes to 1 if fft4 saw a frame from circ_buffer that was not exactly 4 words. Only <code>hard_reset</code> clears either flag. The gate forced both to 1 and showed that a soft reset keeps them and a hard reset clears them.</li>
+</ul>
+</div>
+
+<h2 id="proof">12. How the core was proven (the gate)</h2>
+<div class="prose">
+<p><code>bash scripts/run_core.sh</code> runs 34 checks in about 40 minutes. Each check compares the RTL against something written independently of it. The comparisons are against models, against the same run at another rhythm, against the unmodified v5 core as a control, and against broken copies that must fail.</p>
+</div>
+<div class="tw"><table>
+<thead><tr><th>check</th><th>v6 (M = 4)</th><th>v5 control (M = 16)</th></tr></thead>
+<tbody>
+<tr><td>fft4 in place vs its bit-exact model</td><td>0 of 15,964 words differ, every rhythm</td><td>--</td></tr>
+<tr><td>exp_shifter vs transcribed model</td><td>0 differ</td><td>0 differ</td></tr>
+<tr><td>exp_shifter vs independent exact transform / 4</td><td>all OK, 0 wraps (loud input reaches BLK_EXP 2)</td><td>loud: 972 wraps (C19)</td></tr>
+<tr><td>7 input rhythms (1 to 4 clocks/sample, bursts, 2 random)</td><td>circ, fft, shift and output identical to back-to-back</td><td>--</td></tr>
+<tr><td>output error vs the filter model</td><td>≤ 0.49 LSB rms per component</td><td>0.51 / 0.57 LSB</td></tr>
+<tr><td>50 % FS tone</td><td>no wrap, SNR 95.2 dB, other channels below one LSB (−84.3 dBc)</td><td>964 words wrap, SNR 0 dB</td></tr>
+<tr><td>0.97 FS steady tone</td><td>no wrap, 0.00 LSB error, 0 bad frames</td><td>--</td></tr>
+<tr><td>soft reset mid-stream</td><td>both segments pass, restart at ch0 with whole frames</td><td>--</td></tr>
+<tr><td>flags</td><td>output stalled → up_stall 1; forced misframe → frame_err 1; only hard reset clears</td><td>--</td></tr>
+<tr><td>negative controls</td><td>theseus PFB (differs at 3 clocks/sample), forward fft4, HEAD_ROOM 1: all caught</td><td>--</td></tr>
+<tr><td>OOC at 214.286 MHz, every port timed</td><td>WNS +0.151 ns, WHS +0.049 ns; 2,100 LUT, 4,480 FF, 38 BRAM, 69 DSP</td><td>v5 per core: 2,787 LUT, 6,283 FF, 40 BRAM, 75 DSP</td></tr>
+</tbody></table></div>
+<div class="box warn"><b class="t">Why negative controls</b><p>A test that cannot fail proves nothing. Each control is a deliberately wrong core that the gate must reject. The theseus PFB with its tag bug is wrong only when there are gaps, so the gate must catch it at 3 clocks per sample and pass it back to back. The forward fft4 puts every channel in the mirror position. HEAD_ROOM 1 makes the output twice too large, and both the transcribed check and the independent check caught it.</p></div>
+
+<h2 id="findings">13. Findings, and what is still open</h2>
+<div class="prose">
+<ol>
+<li><b>Weak signals get 12 dB fewer output codes than at 1:16</b> (section 10). HEAD_ROOM 2 is kept by HemP. The options are recorded in the plan.</li>
+<li><b>The PFB output can wrap near full scale.</b> <code>dsp48_pfb_rnd.v:10</code> does <code>p = p_s[39:24]</code> with no saturation, and v5 is identical. A steady tone is safe up to full scale (arm gain 1.0002). Any input is only guaranteed safe below 14,205 = 43.4 % FS = −7.3 dBFS (worst-case arm gain 2.307). The gate measured it: a 0.97 FS tone plus noise destroyed 8 of 3,925 frames.</li>
+<li><b>count_cycle's tlast depends on input rhythm</b> (<code>count_cycle_cw16_65.v:159-160</code>). After a pause a packet can be 256 records instead of 352. The block 4 gate replaces it and must have tlast that is the same at every rhythm. This is also the cause of the old 2026-09-18 "256-record packets" note.</li>
+<li><b>A sample can be lost on the first reset clock</b> (<code>count_cycle_cw16_8.v:91-92</code>: <code>s_axis_tready</code> is not gated by reset). The sync gate in block 6 must not send during reset.</li>
+<li><b>The old −31 dBc isolation does not reproduce.</b> With a 12 % FS tone, every other channel is at or below one output LSB (v6 −75 dBc, v5 −87 dBc). The likely cause of the old figure is the 2026-09-07 configuration: the 2048-point core, taps loaded at run time, and avg_len 128. That is not proven.</li>
+</ol>
+<p>Not covered by block 3: packets (block 4), the resampler (block 5), the sync gate (block 6), the RFNoC wrapper and four lanes (block 7), hardware.</p>
+</div>
+
+<h2 id="vivado">14. Reading your Vivado waveform</h2>
+<div class="prose">
+<p>The window runs the same stimulus and rhythm as the trace on this page: S2 noise and tones, bursts of 364 samples with gaps of 200 clocks. To reopen it later:</p>
+</div>
+<pre>source ~/xilinx_shim/Vivado/2018.3/settings64.sh
+cd ~/MyAV/v6/rtl/core/build &amp;&amp; vivado -mode gui -source ../scripts/open_gui.tcl</pre>
+<h3>The signals, top to bottom (<code>scripts/wave_core.tcl</code>)</h3>
+<div class="tw"><table>
+<thead><tr><th>signal</th><th>what it is</th><th>what to look for</th></tr></thead>
+<tbody>
+<tr><td><code>clk</code></td><td>ce_clk of the testbench, period 4.667 ns</td><td>every register changes on a rising edge</td></tr>
+<tr><td><code>in_valid / in_ready / in_data</code></td><td>the host's samples into the core (I [31:16], Q [15:0])</td><td>in a burst: 6 takes, 6 clocks of <code>in_ready</code> = 0, repeating (section 3)</td></tr>
+<tr><td><code>buffer_tvalid / buffer_tready / buffer_phase</code></td><td>input_buffer → PFB</td><td>phase 0, 1, 2, 3 every 4 clocks, without a break during a burst</td></tr>
+<tr><td><code>pfb_tvalid / pfb_tlast / pfb_phase</code></td><td>PFB → circ_buffer; the tag from block 2</td><td>0, 1, 2, 3 in every frame, also after the gaps</td></tr>
+<tr><td><code>circ_tvalid / circ_tready / circ_tlast / circ_tdata</code></td><td>circ_buffer → fft4, re [15:0]</td><td>tlast on every 4th word; <code>circ_tready</code> stays 1</td></tr>
+<tr><td><code>fft_tvalid / fft_tready / fft_tlast</code>, <code>fft_tdata_s</code>, <code>fft_tuser_raw</code></td><td>fft4 output; tuser [3:0] channel, [12:8] BLK_EXP</td><td>tuser <code>0000 0001 0002 0003</code> while BLK_EXP = 0; <code>01xx</code> or <code>02xx</code> on loud frames</td></tr>
+<tr><td><code>u_shifter/shift_val</code> (decimal)</td><td>BLK_EXP − 2</td><td>−2 on this stimulus</td></tr>
+<tr><td><code>shift_tvalid / shift_tdata / shift_tuser</code></td><td>exp_shifter output, re [31:16]</td><td>the values divided by 4</td></tr>
+<tr><td><code>m_valid / m_ready / m_last / m_data / m_user</code></td><td>core output</td><td><code>m_user</code> 000000, 000001, 000002, 800003; <code>m_last</code> only every 352 records</td></tr>
+<tr><td><code>up_stall</code>, the two <code>almost_full</code>, <code>sent</code>, <code>n_out</code></td><td>monitors and counters</td><td><code>up_stall</code> and both <code>almost_full</code> stay 0 for the whole run</td></tr>
+</tbody></table></div>
+<h3>A guided walk through this frame</h3>
+<div class="steps">
+<p class="step">Zoom to <b>{{WIN_A}} ns to {{WIN_B}} ns</b>: type the times into the zoom fields or drag on the time ruler. That is the window of the picture in section 5.</p>
+<p class="step">Add two signals the script does not show. In the <b>Scope</b> panel select <code>dut</code>. In <b>Objects</b> drag <code>pfb_tdata_s</code> next to <code>pfb_phase</code>. Then select <code>dut/u_circ_buffer</code> and drag <code>phase_out</code> next to <code>circ_tdata</code>. Set both to hex (right-click → Radix → Hexadecimal).</p>
+<p class="step">At <b>{{T_PFB}} ns</b> the PFB puts out phases 0 to 3: <code>{{PFB0}} {{PFB1}} {{PFB2}} {{PFB3}}</code>. This is the frame on side 1.</p>
+<p class="step">At <b>{{T_CIRC}} ns</b> <code>circ_tdata</code> reads <code>{{CIRC0}} {{CIRC1}} {{CIRC2}} {{CIRC3}}</code>. The first word is the PFB's <i>phase 2</i> word with its halves exchanged: {{PFB2}} → {{CIRC0}}. The third word is phase 0: {{PFB0}} → {{CIRC2}}. That is the rotation plus the wire swap, as in the table of section 7. The frame before it, at {{T_PREV}} ns, is on side 0: the same order as the PFB, only swapped.</p>
+<p class="step">At <b>{{T_FFT}} ns</b> fft4 puts out the 4 channels. The first is <code>{{FFT0}}</code> with <code>fft_tuser_raw = 0000</code>. Read it as im <code>{{FFT0}}</code>[31:16] and re [15:0], and compare with X0 in section 9.</p>
+<p class="step">At <b>{{T_SHF}} ns</b> <code>shift_val</code> is −2 and <code>shift_tdata</code> starts with <code>{{SHF0}}</code> = X0 / 4, now re high. At <b>{{T_OUT}} ns</b> the same four words leave the core on <code>m_data</code>, with <code>m_user</code> 000000 to 800003.</p>
+<p class="step">Pick any other frame and check the same two rules. On alternate frames circ_buffer's order is 0, 1, 2, 3 and then 2, 3, 0, 1. In each frame the output equals the fft4 output divided by 2^(2 − BLK_EXP). Every frame in the run follows both rules.</p>
+</div>
+
+<h2 id="cmp">15. 1:4 next to 1:16</h2>
+<div class="tw"><table>
+<thead><tr><th></th><th>v5 1:16</th><th>v6 1:4</th></tr></thead>
+<tbody>
+<tr><td>channels, frame length</td><td>16</td><td>4</td></tr>
+<tr><td>channel spacing</td><td>fs / 16</td><td>fs / 4</td></tr>
+<tr><td>new samples per frame, records per sample</td><td>8, 2</td><td>2, 2</td></tr>
+<tr><td>taps</td><td>16 arms x 32 = 512</td><td>4 arms x 32 = 128</td></tr>
+<tr><td>circ_buffer rotation on alternate frames</td><td>by 8</td><td>by 2</td></tr>
+<tr><td>FFT</td><td>xfft IP, 16-point, BFP</td><td>fft4, 4-point, BFP, same layout</td></tr>
+<tr><td>output scale</td><td>X / 4 = 4 x a tone's amplitude (wraps, C19)</td><td>X / 4 = 1 x (no wrap)</td></tr>
+<tr><td>per core: LUT / FF / BRAM / DSP</td><td>2,787 / 6,283 / 40 / 75</td><td>2,100 / 4,480 / 38 / 69</td></tr>
+</tbody></table></div>
+<div class="prose">
+<p>The resource figures are OOC results for one core each. Four 1:4 cores therefore use somewhat less than the four 1:16 cores the flashed v5 image already holds.</p>
+</div>
+
+<h2 id="files">16. Files and commands</h2>
+<div class="tw"><table>
+<thead><tr><th>file</th><th>what</th></tr></thead>
+<tbody>
+<tr><td><code>v6/rtl/core/src/v6_chan_top.v</code></td><td>the core; its header lists every change and the integration obligations</td></tr>
+<tr><td><code>v6/rtl/core/tb/tb_v6_core.v</code></td><td>testbench: rhythms, resets, flags, stage dumps <code>.circ .fft .shf</code></td></tr>
+<tr><td><code>v6/rtl/core/model/chk_core.py</code></td><td>stimulus generator and all checks</td></tr>
+<tr><td><code>v6/rtl/core/scripts/run_core.sh</code></td><td>the gate (34 checks)</td></tr>
+<tr><td><code>v6/rtl/core/scripts/wave_core.tcl</code>, <code>open_gui.tcl</code></td><td>your waveform window</td></tr>
+<tr><td><code>v6/rtl/core/docs/trace/run_trace.sh</code></td><td>writes the trace this page uses</td></tr>
+<tr><td><code>v6/rtl/core/docs/mk_lesson.py</code></td><td>builds this page from the trace and checks every value against the models</td></tr>
+<tr><td><code>v6/rtl/core/README.md</code></td><td>results, findings, reviews</td></tr>
+</tbody></table></div>
+<pre>cd ~/MyAV/v6/rtl/core &amp;&amp; bash scripts/run_core.sh                       # the gate, ~40 min
+cd ~/MyAV/v6/rtl/core/docs &amp;&amp; bash trace/run_trace.sh                   # the trace
+~/miniforge3/envs/sdr_env/bin/python -I mk_lesson.py                     # this page</pre>
+
+<h2 id="quiz">17. Check yourself</h2>
+<details><summary>1. How many output records does one input sample produce, and why?</summary><p>Two. A new frame of 4 outputs starts every M/2 = 2 new samples (M/2 PFB). input_buffer makes each frame from 2 new samples and the 2 of the previous frame.</p></details>
+<details><summary>2. circ_tdata and pfb_tdata_s look different on every frame. Name the two reasons and say which one is in circ_buffer.</summary><p>The halves are exchanged on every frame by the wire at <code>v6_chan_top.v:137</code>, which is outside circ_buffer. On every other frame circ_buffer also rotates the order by M/2 = 2 (<code>circ_buffer.v:223</code>). Neither changes a value.</p></details>
+<details><summary>3. What would the odd channels do without the rotation?</summary><p>Their sign would flip on every other frame, a factor (−1)^k per frame. That moves the signal in those channels by half the output rate. It comes from the DFT shift rule with a shift of M/2.</p></details>
+<details><summary>4. X0 = 6388 − j2719 and BLK_EXP = 0. What does the core output for ch0?</summary><p>Shift = 0 − 2 = −2, so each part is divided by 4 with floor: 1597 and −680. The word is <code>063dfd58</code>, re in [31:16].</p></details>
+<details><summary>5. Why does the 1:4 core not wrap where the 1:16 core does (C19)?</summary><p>Both output X / 4. A coherent tone gives X ≈ M × amplitude, so the output is about the amplitude at M = 4 but 4 × the amplitude at M = 16. The 16-point output can exceed 16 bits, the 4-point one cannot. The cost is 12 dB fewer codes for weak signals.</p></details>
+<details><summary>6. Why can fft4 work without multipliers?</summary><p>At N = 4 the only twiddle factors are ±1 and ±j. Multiplying by j is a swap of re and im with one sign change, so the whole transform is additions.</p></details>
+<details><summary>7. m_user shows 800003 but m_last is 0. Is that a fault?</summary><p>No. Bit 23 of m_user is the FFT's last-channel marker (one per frame). m_last is count_cycle's packet end, every 352 records. Block 4 replaces the packetiser.</p></details>
+<details><summary>8. Which input level is guaranteed safe from the PFB wrap, and which is safe for a steady tone?</summary><p>Any input below 14,205 = 43.4 % FS (−7.3 dBFS). A steady tone up to full scale (arm gain 1.0002). Above 43.4 % FS, arbitrary signals can wrap at <code>dsp48_pfb_rnd.v:10</code>.</p></details>
+
+<h2 id="gloss">18. Glossary</h2>
+<dl class="gl">
+<dt>arm / phase</dt><dd>One of the M filter branches of the PFB. Its output is tagged 0 to M−1.</dd>
+<dt>BFP / BLK_EXP</dt><dd>Block floating point: one exponent per frame, chosen so all 4 outputs fit 16 bits. It is carried in tuser [12:8].</dd>
+<dt>C19</dt><dd>The v5 output wrap on strong signals (exp_shifter's left shift has no saturation).</dd>
+<dt>circ_buffer</dt><dd>The ping-pong frame buffer between the PFB and the FFT. It applies the M/2 rotation on every other frame.</dd>
+<dt>dBc / dBFS</dt><dd>dB relative to the carrier, and dB relative to full scale (32,767).</dd>
+<dt>HEAD_ROOM</dt><dd>exp_shifter parameter. Shift = BLK_EXP − HEAD_ROOM. It is 2 here, and stays 2 by HemP's decision.</dd>
+<dt>LSB</dt><dd>One step of the 16-bit output.</dd>
+<dt>M/2 PFB (2x oversampled)</dt><dd>A PFB that starts a frame every M/2 samples, so each channel's output rate is 2 fs / M.</dd>
+<dt>negative control</dt><dd>A deliberately wrong design the tests must reject.</dd>
+<dt>OOC</dt><dd>Out-of-context synthesis and place-and-route of one block with its clock constrained.</dd>
+<dt>ping-pong</dt><dd>Two buffers: write one, read the other, swap.</dd>
+<dt>side 0 / side 1</dt><dd>The two halves of circ_buffer. Side 1 stores slot (phase + M/2) &amp; (M−1).</dd>
+<dt>take</dt><dd>A clock edge where valid and ready are both 1.</dd>
+<dt>up_stall / frame_err</dt><dd>Sticky monitors: an output was refused inside the core / a frame into fft4 was not 4 words. Only hard reset clears them.</dd>
+<dt>WNS / WHS</dt><dd>Worst setup and hold slack after place-and-route. Both ≥ 0 means the design meets the clock.</dd>
+</dl>
+</main>
