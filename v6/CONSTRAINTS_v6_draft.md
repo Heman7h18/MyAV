@@ -1,4 +1,4 @@
-# DRAFT -- v6 section for CONSTRAINTS.md (not yet in CONSTRAINTS.md; HemP approves before block 2)
+# v6 section for CONSTRAINTS.md -- APPROVED by HemP 2026-11-10 and copied into CONSTRAINTS.md (that copy is the one in force)
 
 Drafted 2026-11-07 with block 1. New rules only: nothing in CONSTRAINTS.md is loosened. On approval this text is
 appended to `CONSTRAINTS.md` as "Enforced with numbers -- v6 (four 1:4 channelizers)" and the header line is updated.

@@ -1,8 +1,8 @@
 # v6 build plan -- four 1:4 channelizers with exact bandwidth, synchronised start, new packet
 
 Saved 2026-11-07, **revision 2** (same day): after an adversarial review of revision 1 (18 findings, all checked
-against the source and folded in -- section I). **Status: block 1 (fft4) DONE (gate 32/0, OOC timing met); nothing
-else built, nothing flashed.** Diagrams: `docs/diagrams/` (`python3 -I mk_diagrams.py`). Page: `docs/build_plan.html`
+against the source and folded in -- section I). **Status: block 1 (fft4) DONE (gate 32/0); block 2 (PFB fix) DONE
+2026-11-10 (gate 65/0); nothing else built, nothing flashed.** Diagrams: `docs/diagrams/` (`python3 -I mk_diagrams.py`). Page: `docs/build_plan.html`
 (`python3 -I docs/mk_build_plan_page.py`).
 
 ## Block diagrams
@@ -44,7 +44,7 @@ Inside the CHDR payload: 3 header words, then IQ.
 
 | word | bits | content |
 |---|---|---|
-| W0 | [31:24] / [23:16] / [15:0] | 0xA5 marker / antenna number / **open: 0 (HemP) or {epoch, flags} (recommended, section H)** |
+| W0 | [31:24] / [23:16] / [15:0] | 0xA5 marker / antenna number (RF lane 0..3) / **0** (HemP 2026-11-10: kept empty) |
 | W1 | [31:0] | LO frequency / 2, in Hz (0..8.59 GHz, +/-1 Hz). 446,105,006 Hz -> 223,052,503 = 0x0D4B82D7 |
 | W2 | 4 x [7:0] | active channel numbers in order, 0xFF = empty slot (e.g. 01 03 FF FF) |
 | IQ | [31:16] I, [15:0] Q | signed 16, frame-interleaved, as v5 |
@@ -67,7 +67,7 @@ has_time 0, eob 0 -- `noc_block_channelizer.v:192`; seq 12 bit, length 1416; SID
 3. Every block passes one gate: HemP's Vivado project (sources, constraints, sim set, runs) + unit testbench with a
    bit-exact Python model + negative controls (deliberately broken copies must FAIL) + OOC synthesis and
    implementation at 214.286 MHz (WNS >= 0) + fresh-context review + local commit.
-4. CONSTRAINTS.md v6 section: drafted with block 1 (section H), **HemP approves it before block 2**.
+4. CONSTRAINTS.md v6 section: **approved by HemP 2026-11-10 and added to CONSTRAINTS.md**.
 5. Vivado licence ends **04-Jan-2027** (58 days on 2026-11-07). Schedule in section G.
 
 ## D. Build order
@@ -75,11 +75,11 @@ has_time 0, eob 0 -- `noc_block_channelizer.v:192`; seq 12 bit, length 1416; SID
 | # | block | work | done when |
 |---|---|---|---|
 | 1 | **fft4** (new) -- **DONE 2026-11-07, gate `results/20261107_202728` ALL EXPECTATIONS MET 32/0** | `v6/rtl/fft4/`: 4-point inverse DFT, BFP, convergent rounding, 1 word/clk, back-pressure safe, registered s_tready, all xfft ports (config/status/events tied off) so the chan_top instance only changes its module name; Vivado project `project/v6_fft4.xpr` | 12 rate/stall cases (2 seeds) x 80,000 words bit-exact; 5 tlast-error cases; 4 mid-stream resets; AXI output stability; in_stall 0 + latency 6 clk at full rate; 8 negative controls caught; OOC with every port timed WNS +0.920 / WHS +0.111 ns, 888 LUT, 1,004 FF, 0 BRAM, 0 DSP; 2 fresh-context reviews (no RTL defect; evidence gaps closed). Note: the real xfft cannot be compared at 4 points (its smallest length is 8, `xfft.xml`) |
-| 2 | **PFB gap fix** | prove the root cause of S2 (part of `pfb_2x` advances every clock: `wr_addr_d`, `phase_d[0..2]`, `tlast_d[6:0]`; part only on valid: `rd_addr_d`, `phase_d[3..38]`), then fix in `v6_pfb_2x` | M=4 PASS at 2, 3, 4 clk/sample, random irregular, 364-sample bursts: 0 bad / 0 extra frames, no parity flip, SNR as gap-free; M=16 control passes |
+| 2 | **PFB gap fix** -- **DONE 2026-11-10, `v6/rtl/pfb/`, gate `results/20261110_112838` ALL EXPECTATIONS MET 65/0** | root cause: the output phase tag `phase_d[3..38]` shifted on `tvalid_d[5]` while the MAC data advances on `tvalid_d[6]` and the FIFO samples both after edge T+7 -- the last word before every input gap left with the previous word's phase (= C20 and C21, also in v5). Fix `v6_pfb_2x`: one token, shift on `tvalid_d[6]` | full chain identical to back-to-back at 8 cadences x M=4/16; model 80.6 / 79.7 dB, 0 bad frames at every cadence; PFB alone with gaps inside frames + output stalls identical; original + d7 mutant caught; OOC WNS +0.104 ns (worst path = unchanged tap-load path) |
 | 3 | **v6_chan_top** | PFB + circ_buffer + fft4 + exp_shifter (unchanged) + downselect; M=4 ROM (512-word layout, phases 4..15 zero, `sim/s2_pfb4/gen_taps.py`) | full-core model INCLUDING exp_shifter and the 16-bit output; continuous / burst / irregular input at up to 1 sample per 2 clk; idle-channel and low-level SNR at M=4 vs the M=16 control; -31 dBc isolation measured at M=4. From the fft4 review: (a) fft4 back-pressure now reaches circ_buffer after about 17 words of downstream stall (circ_buffer drops samples under short stalls, HANDOFF 09-17) -> prove exp_shifter almost_full never asserts at the core's maximum input rate, and keep the v4.5 sticky `up_stall` flag wired; (b) list and change every M=16 constant in chan_top (nfft 5'b00100 `:232,253`, FFT_MAX 16, payload 352 = 16 x 22, circ_buffer FFT_SIZE_WIDTH 5, fft_size_s 16); (c) detector THRESH_T 2033 and floors re-checked at M=4 levels |
 | 4 | **v6 detector + gate** | detector: `chan_activity_det.v:111` c4 == 3, `:136` m0 = (4-k)&3, `:133,134,225,229` ek < 4, `:217` tickp 4 bits, arrays 0..3. Gate: `chan_pkt_gate.v:197` exp_ch wraps at 4 (`s_ch + 1` mod 4, else ord_err `:124` every frame), masks 4 bit, fcap 9 bit reset 349, header W0/W1/W2 with LO + antenna latched on a `release` input (stubbed in its TB until block 6) | gate unit test + full-core lockstep, headers word by word, negative control (wrong wrap / wrong frame cap must FAIL) |
 | 5 | **resampler** (new) | polyphase, 32-bit phase step, taps reloadable per r, delay line + phase cleared at arm, irregular output cadence | bit-exact vs model for r = 0.70 / 0.765 / 0.8 / 0.9 / 1.0; two lanes fed the same input give identical output |
-| 6 | **sync release** (new) | per-lane sync gate + 2048 hold FIFO + 128-zero flush; controller: per-lane arm + group mask, registered AND, K, timeout started by the first ready of ANY group lane (OR over the group's ready bits), 3/4-full release, 64-bit counter, proof latches incl. first-packet vita_time | one-edge release; timeout case with each of the 4 lanes as the first-ready lane in turn; timeout never runs before a ready (arm + 200 ms idle -> no release, no late flag); FIFO-fill case; two MON lanes armed together; DF group; negative controls: lane forced late is caught, timeout started at arm FAILS, timeout tied to lane 0 only FAILS |
+| 6 | **sync release** (new) | per-lane sync gate + 2048 hold FIFO + 128-zero flush; controller: per-lane arm + group mask, registered AND, K, timeout started by the first ready of ANY group lane (OR over the group's ready bits), 3/4-full release, 64-bit counter, proof latches incl. first-packet vita_time | one-edge release; timeout case with each of the 4 lanes as the first-ready lane in turn; **restart cadence-independence: a soft reset in mid-stream followed by the 128-zero flush gives output bit-identical across input cadences (the PFB sample RAMs / DSP registers are not cleared by reset -- block 2 review #4)**; arm waits for the tap load after the first reset (mem_ctrl S_CONFIG ~512 clk, #8); when input stops ~35 samples stay inside the PFB -- a restart discards them (#6); timeout never runs before a ready (arm + 200 ms idle -> no release, no late flag); FIFO-fill case; two MON lanes armed together; DF group; negative controls: lane forced late is caught, timeout started at arm FAILS, timeout tied to lane 0 only FAILS |
 | 7 | **noc_block_channelizer_v6** | new register map (LO, antenna, resampler step + taps, arm/group/K/timeout, fcap, proof readbacks), new NOC_ID, block XML | wrapper TB register write/readback; negative control: v5 NOC_ID / unknown register read gives the default |
 | 8 | **top level** | `rfnoc_ce_auto_inst_x310_v6.v`: 4 DDC + 4 channelizer_v6 + sync controller; fp_uart kept | elaborates; negative control: a missing lane port fails elaboration check |
 | 9 | **system sims** | copy `manual_sim/coherent_start_sim` to `v6/sim/coherent_v6/` (v5 evidence untouched) + v6 lanes: DF all lanes, MON one lane retunes while others stream, timeout | same-edge release, same first ADC sample (vita_time), proof latches agree |
@@ -90,9 +90,10 @@ has_time 0, eob 0 -- `noc_block_channelizer.v:192`; seq 12 bit, length 1416; SID
 
 2945 run (4 lanes, TwinRX) after row 13. Block 5 needs block 2.
 
-**Why block 2 is not optional (S2):** the unmodified PFB is correct at M=4 only with gap-free input at 1 or 2
-clk/sample; at 3 or 4 every frame is bad, with packet gaps it inserts frames and flips the parity. The resampler
-feeds it an irregular cadence at almost every bandwidth.
+**Why block 2 was not optional (S2):** the unmodified PFB is correct at M=4 only with gap-free input; at 3 or 4
+clk/sample every frame is bad, with packet gaps it inserts frames and flips the parity. The resampler feeds it an
+irregular cadence at almost every bandwidth. **Fixed 2026-11-10** (`v6/rtl/pfb/README.md`); the same fix would cure
+C20/C21 in the v5 1:16 core (v5 not changed; HemP decides).
 
 ## E. Load and link budget
 
@@ -110,7 +111,8 @@ feeds it an irregular cadence at almost every bandwidth.
   fft4 (block 1): bit-exact to its model under every rate and stall pattern tested.
 - **Different by design:** output scale (A, exp_shifter row): same input tone -> 12 dB fewer output codes than the
   1:16; no C19 wrap except the e = 3 corner. Block 3 measures what this does to idle channels and weak signals.
-- **Not yet like the 1:16:** the PFB with gaps (block 2). New code: fft4 (done), resampler, sync release.
+- **Better than the 1:16 now in one place:** the PFB is bit-exact at any input cadence (block 2); v5 still loses one
+  frame per input gap (C21). New code: fft4 (done), resampler, sync release.
 - **Still open from the 1:16:** the -31 dBc isolation floor (measured at M=4 in block 3), detector floor absorption
   on continuous carriers (FROZEN_DESIGN_v4.md:42).
 
@@ -118,7 +120,7 @@ feeds it an irregular cadence at almost every bandwidth.
 
 | week of | blocks |
 |---|---|
-| 2026-11-07 | 1 (done 11-07), CONSTRAINTS v6 approval, 2 |
+| 2026-11-07 | 1 (done 11-07), CONSTRAINTS v6 approval (11-10), 2 (done 11-10) |
 | 2026-11-14 | 3, 4 |
 | 2026-11-21 | 5, 6 |
 | 2026-11-28 | 7, 8, 9 |
@@ -126,16 +128,16 @@ feeds it an irregular cadence at almost every bandwidth.
 | 2026-12-12 | 11, 12 (host + GUI, written during 10 where possible) |
 | 2026-12-19 | 13 hardware; slack to 04-Jan for a second build |
 
-## H. Open (HemP decides)
+## H. Decided (HemP 2026-11-10) and still open
 
-1. **W0[15:0]: keep 0, or {epoch[7:0], flags[7:0]}?** Recommended: epoch + flags, same packet size. Without epoch,
-   after a MON bandwidth-only change (same LO) old-bandwidth packets still in flight look valid (v5 drops them by
-   epoch, `rx_channelize_v5.cpp:286`); without flags, gate faults (overflow / order / up_stall) no longer reach the
-   host in-band.
-2. Antenna number in W0: RF lane (0..3) or the antenna-switch byte? Assumed **lane**.
-3. Boards: `uhd_usrp_probe` names "SBX/CBX RX" (40 MHz SBX) or "SBX-120 RX" (120 MHz). With SBX, 80/100 MS/s on
-   the 2942 tests only the digital path; real 80 MHz RF needs the 2945 (TwinRX).
-4. CONSTRAINTS.md v6 section (draft in `v6/CONSTRAINTS_v6_draft.md`): approve before block 2.
+1. **W0[15:0] = 0 (empty), decided.** Accepted consequences: after a MON bandwidth-only change (same LO), old-bandwidth
+   packets still in flight cannot be told apart in-band (v5 dropped them by epoch, `rx_channelize_v5.cpp:286`) -- the
+   host must drain the lane (halt + drain, as v5 does) before it re-arms; gate faults (overflow / order / up_stall)
+   reach the host only through the readback registers, not in-band.
+2. Antenna number in W0 = RF lane (0..3) (assumed, not contradicted).
+3. **Hardware for now: the 2942** (2 x SBX, lanes 0 and 2). Board variant not checked: `uhd_usrp_probe` names
+   "SBX/CBX RX" (40 MHz SBX) or "SBX-120 RX"; with the 40 MHz SBX, 80/100 MS/s on the 2942 tests the digital path only.
+4. **CONSTRAINTS.md v6 section approved and added (2026-11-10).**
 
 ## I. Review record
 
@@ -155,3 +157,8 @@ mid-stream reset cases, more tlast cases, second seed, warning = FAIL, mutant la
 proves the in_stall check can fail (3 slots was not a fault: a slot is held 11 clocks). Moved to block 3:
 back-pressure reaching circ_buffer, chan_top M=16 constants, detector thresholds at M=4 levels. Not doable: a
 4-point comparison with the real xfft (smallest length 8).
+
+Block 2 (PFB, 2026-11-10): fresh-context review of the fix (single model; cross-model skipped per HemP's standing
+preference): no defect in the change; 11 findings on the evidence, all fixed in the gate or moved to the block that
+owns them (block 6: restart flush, tap-load wait, input tail; block 3: circ_buffer never stalled; block 10: fanout of
+tvalid_d[6]) -- `v6/rtl/pfb/README.md`.

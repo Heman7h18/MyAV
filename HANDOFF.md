@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-07 evening (v6 = four 1:4 channelizers: build plan rev 2 final, block 1 fft4 DONE offline), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-10 (v6 block 2: PFB phase-tag fix = root cause of C20/C21, gate 65/0; HemP's decisions recorded), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,26 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-10 -- v6 block 2 DONE: the PFB phase-tag defect (= ROOT CAUSE OF C20 + C21, also in v5). OFFLINE ONLY
+- **HemP decided:** W0[15:0] stays 0 (no epoch/flags in-band: host must halt + drain before re-arming a lane);
+  CONSTRAINTS v6 section APPROVED and added to `CONSTRAINTS.md`; hardware for now = the 2942.
+- **Defect (theseus `pfb_2x_2048Mmax_16iw_16ow_32tps.v:287`):** the output phase tag `phase_d[3..38]` shifts on
+  `tvalid_d[5]`, the MAC data on `tvalid_d[6]`, the FIFO (`tvalid_d[7]`, `:104-106`) takes both as held after edge T+7.
+  Back-to-back, the next sample's tag shift lands at T+7 too; after a gap it does not -> the last word before every
+  input gap leaves with the previous word's phase; circ_buffer misfiles it. Found by recording every beat at
+  input_buffer -> PFB -> circ_buffer (`v6/rtl/pfb/diag/`): input_buffer identical at every cadence, the PFB first differs
+  in the TAG (M=4 3,990 / M=16 997 of 15,965 wrong at 3 clk/sample = one per input burst).
+- **Fix `v6/rtl/pfb/src/v6_pfb_2x.v`: one token (`tvalid_d[5]` -> `[6]`).** Gate `v6/rtl/pfb/results/20261110_112838`
+  **ALL EXPECTATIONS MET 65/0**: all 3 stages bit-identical to back-to-back at 8 cadences (bursts 364/200 + 364/833,
+  1-4 clk/sample, 3 random) x M=4/16; model 80.6 / 79.7 dB, 0 bad frames everywhere (original: 2,028 / 20 bad);
+  PFB alone with up to 13,143 gaps INSIDE frames + output stalls (48,355 refused clocks) identical; original + d7 mutant
+  caught; OOC 214.286 MHz all ports timed WNS +0.104 / WHS +0.033 ns. Fresh-context review: no defect in the change;
+  11 evidence findings fixed or moved to blocks 3/6/10. Vivado project `v6/rtl/pfb/project/v6_pfb.xpr`.
+- **v5 consequence (NOT changed):** the flashed v5 1:16 image has this defect -> C21 (~2.2 % frames, one per packet gap)
+  and C20. A v5 rebuild with `v6_pfb_2x` would remove it -- HemP decides.
+- **NEXT:** block 3 = `v6_chan_top` (PFB + circ_buffer + fft4 + exp_shifter + downselect at M=4; every M=16 constant;
+  prove circ_buffer is never stalled; idle/weak-signal SNR vs M=16).
 
 ## 2026-11-07 -- v6 started: four FIXED 1:4 channelizers (new project, built block by block like the 1:16). OFFLINE ONLY
 - **Plan (read first): `v6/BUILD_PLAN.md` rev 2** (page `v6/docs/build_plan.html`, published privately:
