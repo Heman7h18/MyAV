@@ -18,33 +18,41 @@ bad()  { fail=$((fail+1)); note "FAIL  $*"; }
 note "v6 PFB gate $STAMP"
 note "md5 v6_pfb_2x.v $(md5sum < $F/src/v6_pfb_2x.v | cut -c1-32)  original pfb_2x $(md5sum < $R/pfb_2x_2048Mmax_16iw_16ow_32tps.v | cut -c1-32)  tb $(md5sum < $F/diag/tb_pfb_stages.v | cut -c1-32)"
 
-# ---- 1. the fix is exactly one token against the original (+ module name, + header comment)
+# ---- 1. the fix is exactly two lines against the original: the tag edge and the mem_ctrl instance name (+ module name, + header comment)
 D=$(diff <(sed 's/module pfb_2x_2048Mmax_16iw_16ow_32tps/module v6_pfb_2x/' $R/pfb_2x_2048Mmax_16iw_16ow_32tps.v) \
          <(awk 'f||/^$/{f=1; print}' $F/src/v6_pfb_2x.v) | grep '^[<>]')
-[ "$D" = "$(printf '%s\n%s' "<     if (tvalid_d[5] == 1'b1) begin" ">     if (tvalid_d[6] == 1'b1) begin          // v6: was tvalid_d[5] (see header)")" ] \
-  && ok "v6_pfb_2x differs from theseus pfb_2x in exactly one line: tvalid_d[5] -> tvalid_d[6] (phase_d shift)" \
-  || bad "diff against the original is not the single expected line: $D"
+[ "$D" = "$(printf '%s\n%s\n%s\n%s' "<     if (tvalid_d[5] == 1'b1) begin" ">     if (tvalid_d[6] == 1'b1) begin          // v6: was tvalid_d[5] (see header)" \
+               "< mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps tap_ctrl" "> v6_mem_ctrl_pfb tap_ctrl                      // v6: renamed copy that reads the M=4 ROM v6_tap_rom_m4")" ] \
+  && ok "v6_pfb_2x differs from theseus pfb_2x in exactly two lines: tvalid_d[5] -> tvalid_d[6] (phase_d shift) and the mem_ctrl instance name (v6_mem_ctrl_pfb)" \
+  || bad "diff against the original is not the two expected lines: $D"
 
 # ---- 2. compile: orig, fix, mutant d7, for M=4 (v6 ROM) and M=16 (v5 ROM)
 $PY -I $F/scripts/mk_mutants.py $F/src/v6_pfb_2x.v $B > $RES/mutants.txt 2>&1 || bad "mutant: $(cat $RES/mutants.txt)"
-RTL="$R/input_buffer.v $R/circ_buffer.v $R/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v \
+RTL="$R/input_buffer.v $R/circ_buffer.v \
      $R/dp_block_read_first_ram.v $R/dp_block_write_first_ram.v $R/dsp48_pfb_mac_0.v $R/dsp48_pfb_mac.v $R/dsp48_pfb_rnd.v \
      $R/axi_fifo_3.v $R/axi_fifo_19.v $R/count_cycle_cw16_8.v $R/count_cycle_cw16_18.v $R/axi_fifo_18.v"
 GLBL=/tools/Xilinx/Vivado/2018.3/data/verilog/src/glbl.v
 build() {  # variant M
-  local V=$1 M=$2 ROM=$S2/gen/rom_m4.v DEF="" EXTRA=$R/pfb_2x_2048Mmax_16iw_16ow_32tps.v
+  # orig: theseus pfb_2x + theseus mem_ctrl + a ROM with the theseus module name (S2's M=4 ROM / the v5 M=16 ROM).
+  # fix/d7: v6_pfb_2x + v6_mem_ctrl_pfb + v6_tap_rom_m4 at M=4; at M=16 a TEST-ONLY v6_mem_ctrl_pfb that reads the
+  # v5 M=16 ROM (theseus mem_ctrl renamed, made below) so the M=16 control runs the same PFB file.
+  local V=$1 M=$2 ROM=$S2/gen/rom_m4.v DEF="" EXTRA="$R/pfb_2x_2048Mmax_16iw_16ow_32tps.v $R/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v"
   [ $M = 16 ] && ROM=$R/pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom.v
-  [ $V = fix ] && { DEF="-d V6_PFB"; EXTRA=$F/src/v6_pfb_2x.v; }
-  [ $V = d7 ]  && { DEF="-d V6_PFB"; EXTRA=$B/v6_pfb_2x_d7.v; }
+  local MC=$F/src/v6_mem_ctrl_pfb.v; [ $M = 4 ] && ROM6=$F/src/v6_tap_rom_m4.v || { MC=$B/v6_mem_ctrl_pfb_m16.v; ROM6=$ROM; }
+  [ $V = fix ] && { DEF="-d V6_PFB"; EXTRA="$F/src/v6_pfb_2x.v $MC"; ROM=$ROM6; }
+  [ $V = d7 ]  && { DEF="-d V6_PFB"; EXTRA="$B/v6_pfb_2x_d7.v $MC"; ROM=$ROM6; }
   ( cd $B && rm -rf xsim.dir/s_$V$M &&
     xvlog --relax $DEF -work w_$V$M $RTL $EXTRA $ROM $F/diag/tb_pfb_stages.v $GLBL > xvlog_$V$M.log 2>&1 &&
     xelab --relax --debug off -L unisims_ver -L w_$V$M -generic_top M=$M -s s_$V$M w_$V$M.tb_pfb_stages w_$V$M.glbl > xelab_$V$M.log 2>&1 &&
-    xvlog --relax $DEF -work q_$V$M $EXTRA $R/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v $R/dp_block_read_first_ram.v $R/dp_block_write_first_ram.v \
+    xvlog --relax $DEF -work q_$V$M $EXTRA $R/dp_block_read_first_ram.v $R/dp_block_write_first_ram.v \
           $R/dsp48_pfb_mac_0.v $R/dsp48_pfb_mac.v $R/dsp48_pfb_rnd.v $R/axi_fifo_3.v $ROM $F/diag/tb_pfb_only.v $GLBL > xvlog_po_$V$M.log 2>&1 &&
     xelab --relax --debug off -L unisims_ver -L q_$V$M -generic_top M=$M -s po_$V$M q_$V$M.tb_pfb_only q_$V$M.glbl > xelab_po_$V$M.log 2>&1 )
 }
+sed 's/^module mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps/module v6_mem_ctrl_pfb/' $R/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v > $B/v6_mem_ctrl_pfb_m16.v
 for V in orig fix d7; do for M in 4 16; do build $V $M || bad "compile $V M=$M (build/xvlog_$V$M.log)"; done; done
 norm() { grep -h "^WARNING" "$@" | sed -e "s#$R/pfb_2x_2048Mmax_16iw_16ow_32tps.v#PFB#g; s#$F/src/v6_pfb_2x.v#PFB#g; s#$B/v6_pfb_2x_d7.v#PFB#g" \
+         -e "s#$R/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.v#MEMC#g; s#$F/src/v6_mem_ctrl_pfb.v#MEMC#g; s#$R/pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom.v#ROM#g; s#$S2/gen/rom_m4.v#ROM#g; s#$F/src/v6_tap_rom_m4.v#ROM#g" \
+         -e 's/mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps/MEMCMOD/g; s/v6_mem_ctrl_pfb/MEMCMOD/g; s/pfb_2x_2048Mmax_16iw_16ow_32tps_dp_rom/ROMMOD/g; s/v6_tap_rom_m4/ROMMOD/g' \
          -e 's/pfb_2x_2048Mmax_16iw_16ow_32tps/PFBMOD/g; s/v6_pfb_2x/PFBMOD/g; s/Line [0-9]*/Line N/g; s/:[0-9]*\]/:N]/g' | sort; }
 if diff <(norm $B/xvlog_orig4.log $B/xelab_orig4.log) <(norm $B/xvlog_fix4.log $B/xelab_fix4.log) > $RES/warn_diff.txt; then
   ok "compile: the fix adds no warning (same $(norm $B/xvlog_fix4.log $B/xelab_fix4.log | wc -l) warnings as the original build, names and lines normalised; XSIM 43-4099 'no timescale' is in the original too)"
@@ -149,8 +157,8 @@ done; done
 
 # ---- 8. out-of-context synthesis + implementation of v6_pfb_2x (M=4 ROM), every port timed
 if [ "${1:-}" != noooc ]; then
-  [ -f $F/project/v6_pfb.xpr ] || ( cd $B && vivado -mode batch -nojournal -log create_project.log -source $F/scripts/create_project.tcl > /dev/null 2>&1 )
-  ( cd $B && vivado -mode batch -nojournal -log $RES/ooc_vivado.log -source $F/scripts/run_ooc.tcl -tclargs $RES/ooc > /dev/null 2>&1 )
+  ( cd $B && vivado -mode batch -nojournal -log $RES/create_project.log -source $F/scripts/create_project.tcl -tclargs $RES/ooc_project > /dev/null 2>&1 )
+  ( cd $B && vivado -mode batch -nojournal -log $RES/ooc_vivado.log -source $F/scripts/run_ooc.tcl -tclargs $RES/ooc_project/v6_pfb.xpr $RES/ooc > /dev/null 2>&1 )
   L=$(grep "^OOC_DONE wns=[-0-9]" $RES/ooc_vivado.log | tail -1)
   wns=$(echo "$L" | sed -n 's/.*wns=\([-0-9.]*\).*/\1/p'); whs=$(echo "$L" | sed -n 's/.*whs=\([-0-9.]*\).*/\1/p')
   unc=$(grep -E "There are [1-9][0-9]* (input|output) ports with no (input|output) delay|There are [1-9][0-9]* register/latch pins with no clock" $RES/ooc/check_timing.rpt 2>/dev/null | head -2)

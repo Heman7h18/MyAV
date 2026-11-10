@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-10 (v6 block 2: PFB phase-tag fix = root cause of C20/C21, gate 65/0; HemP's decisions recorded), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-10 evening (v6 block 3 DONE: v6_chan_top, the 1:4 core, gate 34/0; blocks 1-2 done), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,23 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-10 evening -- v6 block 3 DONE: `v6_chan_top`, the whole 1:4 core. OFFLINE ONLY
+- **`v6/rtl/core/`** (README = results + findings): input_buffer -> v6_pfb_2x -> circ_buffer -> fft4 -> exp_shifter (HEAD_ROOM 2)
+  -> downselect -> count_cycle (temporary; block 4's gate replaces it). Every M=16 constant changed; new sticky `frame_err`.
+  Gate `results/20261110_151850` **ALL EXPECTATIONS MET 34/0**: stages bit-exact at 7 input rhythms, independent scale check,
+  output error 0.49 LSB vs filter model (v5 control 0.51-0.57), isolation = model (leakage <= 1 output LSB, -84 dBc at 50 % FS),
+  50 % FS tone clean (v5 wraps: C19), soft/hard reset + both flags proven, 3 negative controls, OOC WNS +0.151 ns, 2,100 LUT,
+  38 BRAM, 69 DSP. Vivado project `v6/rtl/core/project/v6_core.xpr`. 2 fresh-context review cycles, all fixed.
+- **v6 names:** tap ROM is `v6_tap_rom_m4`, read by `v6_mem_ctrl_pfb` -> `v6_pfb_2x` now differs from theseus in 2 lines
+  (block 2 gate re-run `v6/rtl/pfb/results/20261110_145715` 65/0). The block 2 GUI project is stale until regenerated.
+- **Findings (not changed):** (1) weak signals 12 dB fewer codes than v5 (HEAD_ROOM 2): 60-LSB tone SNR 38.8 vs 49.9 dB;
+  (2) PFB output WRAPS without saturation (theseus `dsp48_pfb_rnd.v:10`, v5 too): steady tone safe to full scale, any input
+  safe only below -7.3 dBFS; (3) theseus count_cycle tlast depends on input rhythm (`count_cycle_cw16_65.v:159-160`; root
+  cause of the 09-18 "256-record packets"); (4) a sample on the first reset clock can be acknowledged and dropped
+  (obligation: sync gate never sends during reset); (5) the old -31 dBc isolation does NOT reproduce in today's cores.
+- **Open (HemP):** HEAD_ROOM 2 / 1 / 0; PFB output saturation (saturating v6 copy) or keep; v5 rebuild with v6_pfb_2x (C21).
+- **NEXT:** block 4 = M=4 detector + packet gate (replaces count_cycle; packet tlast must become rhythm-invariant).
 
 ## 2026-11-10 -- v6 block 2 DONE: the PFB phase-tag defect (= ROOT CAUSE OF C20 + C21, also in v5). OFFLINE ONLY
 - **HemP decided:** W0[15:0] stays 0 (no epoch/flags in-band: host must halt + drain before re-arming a lane);

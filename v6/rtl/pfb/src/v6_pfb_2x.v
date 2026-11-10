@@ -1,4 +1,4 @@
-// v6_pfb_2x.v -- v6 block 2: copy of theseus pfb_2x_2048Mmax_16iw_16ow_32tps.v with ONE change.
+// v6_pfb_2x.v -- v6 block 2: copy of theseus pfb_2x_2048Mmax_16iw_16ow_32tps.v with TWO changes (the second is a name).
 //
 // Defect (C20/C21 at the PFB, found 2026-11-10 with v6/rtl/pfb/diag): the phase tag that leaves with
 // every output word (phase_out = phase_d[38]) was shifted on tvalid_d[5] (line 287 of the original file,
@@ -17,6 +17,8 @@
 // v6/rtl/pfb/README.md. Not covered by this fix (by design, unchanged from the original): the sample RAMs,
 // sample_delay and the DSP registers are not cleared by sync_reset, and ~35 samples stay inside the
 // pipeline when input stops -- v6 restarts flush them (block 6).
+// Second change (names only, 2026-11-10, CONSTRAINTS v6 floor rule): the tap memory controller instance uses
+// v6_mem_ctrl_pfb (renamed copy, reads the M=4 ROM v6_tap_rom_m4) instead of mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps.
 //
 
 //     Licensed to the Apache Software Foundation (ASF) under one
@@ -355,7 +357,7 @@ begin
     end
 end
 
-mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps tap_ctrl
+v6_mem_ctrl_pfb tap_ctrl                      // v6: renamed copy that reads the M=4 ROM v6_tap_rom_m4
 (
   .clk(clk),
   .sync_reset(sync_reset),

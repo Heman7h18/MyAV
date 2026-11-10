@@ -23,7 +23,10 @@ the end of every input burst (= C20). At M=4 the same error also inserts frames 
 
 Shift `phase_d[3..38]` on `tvalid_d[6]`, the edge the data uses. `phase_d[3]` then loads `phase_d[2]` = `rd_addr[3:0]`
 held during T+3 = this sample's own read address, whatever the cadence -- the value the back-to-back pipeline
-produced. One token; module renamed `v6_pfb_2x`; nothing else changed.
+produced. One token; module renamed `v6_pfb_2x`. Second change (2026-11-10, names only, CONSTRAINTS v6 floor rule):
+the tap memory controller instance is `v6_mem_ctrl_pfb` (renamed copy of theseus `mem_ctrl`, reads the M=4 ROM
+`v6_tap_rom_m4`), so the file differs from theseus in exactly two lines. Gate re-run with the renamed set:
+`results/20261110_134903` ALL EXPECTATIONS MET 65/0 (same numbers).
 
 ## How it was found (`diag/`)
 
@@ -37,6 +40,7 @@ run 3; M=16 beat 12: 12 / 11), exactly one tag per input burst (3,990 of 15,965 
 | path | what |
 |---|---|
 | `src/v6_pfb_2x.v` | the fixed PFB |
+| `src/v6_mem_ctrl_pfb.v`, `src/v6_tap_rom_m4.v` | tap memory controller (renamed theseus copy) and the M=4 tap ROM |
 | `constr/v6_pfb_ooc.xdc` | ce_clk 214.286 MHz, every port timed |
 | `diag/` | stage-recording testbench, comparator, first diagnostic runner + results |
 | `scripts/run_pfb.sh` | the gate (below) |

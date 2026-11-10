@@ -1,8 +1,8 @@
 # v6 build plan -- four 1:4 channelizers with exact bandwidth, synchronised start, new packet
 
 Saved 2026-11-07, **revision 2** (same day): after an adversarial review of revision 1 (18 findings, all checked
-against the source and folded in -- section I). **Status: block 1 (fft4) DONE (gate 32/0); block 2 (PFB fix) DONE
-2026-11-10 (gate 65/0); nothing else built, nothing flashed.** Diagrams: `docs/diagrams/` (`python3 -I mk_diagrams.py`). Page: `docs/build_plan.html`
+against the source and folded in -- section I). **Status: blocks 1 (fft4), 2 (PFB fix) and 3 (v6_chan_top, the 1:4 core)
+DONE offline 2026-11-10; nothing else built, nothing flashed.** Diagrams: `docs/diagrams/` (`python3 -I mk_diagrams.py`). Page: `docs/build_plan.html`
 (`python3 -I docs/mk_build_plan_page.py`).
 
 ## Block diagrams
@@ -25,7 +25,8 @@ level, wired into each block by new ports.
 | bandwidth | N = largest DDC decimation the Ettus DDC can do (CIC 1..255 x halfbands 1/2/4/8) with 200/N >= BW; r = BW / (200/N), in (2/3, 1] for BW <= 100 MS/s. Range about 0.1 .. 100 MS/s |
 | rate ceiling | fft4 takes 1 word/clk (block 1: proven) and the PFB 1 sample per 2 ce_clk (S2) -> 107.14 MS/s by sim. The v5 host limit 71.43 MS/s (`rx_channelize_v5.cpp:89-90`, ce_clk/3) came from the theseus TB's 2/3 duty, not from the RTL; no hardware has run above 66.67 MS/s. Block 3 sims the full core at 1 sample/2 clk; row 13 tests 80 and 100 MS/s |
 | fft4 | inverse DFT4, BFP (BLK_EXP 0..3), convergent rounding; overflow corner = option A (as 1:16) |
-| exp_shifter | unchanged, HEAD_ROOM 2 as in the 1:16 (HemP: do not touch the scaling). Effect at M=4: output = X/4, i.e. a tone comes out at about its input amplitude (12 dB fewer output codes than the 1:16 for the same input); wrap (C19) only at the e = 3 corner |
+| exp_shifter | unchanged, HEAD_ROOM 2 as in the 1:16 (HemP: do not touch the scaling). Effect at M=4: output = X/4, i.e. a tone comes out at about its input amplitude (12 dB fewer output codes than the 1:16 for the same input); wrap (C19) only at the e = 3 corner. **Measured (block 3):** a 50 % FS tone no longer wraps (v5 wraps 964 words); a weak tone (60 LSB in 6-LSB noise) gets 38.8 dB SNR against v5's 49.9 dB, same 16-bit output floor |
+| input level | **the PFB output wraps without saturation** (theseus `dsp48_pfb_rnd.v:10`, v5 identical): a steady tone is safe to full scale (arm gain 1.0002); any input is guaranteed safe only below 14,205 = 43.4 % FS (-7.3 dBFS). 0.97 FS tone + noise: 8 of 3,925 frames destroyed in v6 (v5: all, with C19). Gain plans should keep peaks below -7.3 dBFS, or a saturating v6 copy (HemP decides) |
 | sync | arm per lane, only after halt + drain + soft reset. ready = the lane's first resampled sample in its hold FIFO. A lane releases when every lane of its group is ready, K = 8 clocks later (register 5..10), one ce_clk edge for the whole group |
 | sync timeout | **starts on the first ready report from ANY lane of the group** -- whichever lane it is, never a fixed lane, and never at arm (revision 1 started it at arm; the host schedules T 5..200 ms ahead, so every DF start would have timed out). Runs 65,536 ce_clk (306 us, register), or until any group lane's hold FIFO is 3/4 full, whichever is first -> release the group anyway; a lane not ready by then is flagged late. All lanes ready first -> normal release K clocks later, timeout cleared |
 | hold FIFO | 2048 samples per lane (2 x RAMB36). Never overflows: the 3/4-full release above fires first |
@@ -75,12 +76,12 @@ has_time 0, eob 0 -- `noc_block_channelizer.v:192`; seq 12 bit, length 1416; SID
 | # | block | work | done when |
 |---|---|---|---|
 | 1 | **fft4** (new) -- **DONE 2026-11-07, gate `results/20261107_202728` ALL EXPECTATIONS MET 32/0** | `v6/rtl/fft4/`: 4-point inverse DFT, BFP, convergent rounding, 1 word/clk, back-pressure safe, registered s_tready, all xfft ports (config/status/events tied off) so the chan_top instance only changes its module name; Vivado project `project/v6_fft4.xpr` | 12 rate/stall cases (2 seeds) x 80,000 words bit-exact; 5 tlast-error cases; 4 mid-stream resets; AXI output stability; in_stall 0 + latency 6 clk at full rate; 8 negative controls caught; OOC with every port timed WNS +0.920 / WHS +0.111 ns, 888 LUT, 1,004 FF, 0 BRAM, 0 DSP; 2 fresh-context reviews (no RTL defect; evidence gaps closed). Note: the real xfft cannot be compared at 4 points (its smallest length is 8, `xfft.xml`) |
-| 2 | **PFB gap fix** -- **DONE 2026-11-10, `v6/rtl/pfb/`, gate `results/20261110_112838` ALL EXPECTATIONS MET 65/0** | root cause: the output phase tag `phase_d[3..38]` shifted on `tvalid_d[5]` while the MAC data advances on `tvalid_d[6]` and the FIFO samples both after edge T+7 -- the last word before every input gap left with the previous word's phase (= C20 and C21, also in v5). Fix `v6_pfb_2x`: one token, shift on `tvalid_d[6]` | full chain identical to back-to-back at 8 cadences x M=4/16; model 80.6 / 79.7 dB, 0 bad frames at every cadence; PFB alone with gaps inside frames + output stalls identical; original + d7 mutant caught; OOC WNS +0.104 ns (worst path = unchanged tap-load path) |
-| 3 | **v6_chan_top** | PFB + circ_buffer + fft4 + exp_shifter (unchanged) + downselect; M=4 ROM (512-word layout, phases 4..15 zero, `sim/s2_pfb4/gen_taps.py`) | full-core model INCLUDING exp_shifter and the 16-bit output; continuous / burst / irregular input at up to 1 sample per 2 clk; idle-channel and low-level SNR at M=4 vs the M=16 control; -31 dBc isolation measured at M=4. From the fft4 review: (a) fft4 back-pressure now reaches circ_buffer after about 17 words of downstream stall (circ_buffer drops samples under short stalls, HANDOFF 09-17) -> prove exp_shifter almost_full never asserts at the core's maximum input rate, and keep the v4.5 sticky `up_stall` flag wired; (b) list and change every M=16 constant in chan_top (nfft 5'b00100 `:232,253`, FFT_MAX 16, payload 352 = 16 x 22, circ_buffer FFT_SIZE_WIDTH 5, fft_size_s 16); (c) detector THRESH_T 2033 and floors re-checked at M=4 levels |
-| 4 | **v6 detector + gate** | detector: `chan_activity_det.v:111` c4 == 3, `:136` m0 = (4-k)&3, `:133,134,225,229` ek < 4, `:217` tickp 4 bits, arrays 0..3. Gate: `chan_pkt_gate.v:197` exp_ch wraps at 4 (`s_ch + 1` mod 4, else ord_err `:124` every frame), masks 4 bit, fcap 9 bit reset 349, header W0/W1/W2 with LO + antenna latched on a `release` input (stubbed in its TB until block 6) | gate unit test + full-core lockstep, headers word by word, negative control (wrong wrap / wrong frame cap must FAIL) |
+| 2 | **PFB gap fix** -- **DONE 2026-11-10, `v6/rtl/pfb/`, gate `results/20261110_112838` ALL EXPECTATIONS MET 65/0** | root cause: the output phase tag `phase_d[3..38]` shifted on `tvalid_d[5]` while the MAC data advances on `tvalid_d[6]` and the FIFO samples both after edge T+7 -- the last word before every input gap left with the previous word's phase (= C20 and C21, also in v5). Fix `v6_pfb_2x`: one token, shift on `tvalid_d[6]` (+ a second, name-only line: its tap controller is the renamed `v6_mem_ctrl_pfb` reading `v6_tap_rom_m4`; gate re-run 65/0) | full chain identical to back-to-back at 8 cadences x M=4/16; model 80.6 / 79.7 dB, 0 bad frames at every cadence; PFB alone with gaps inside frames + output stalls identical; original + d7 mutant caught; OOC WNS +0.104 ns (worst path = unchanged tap-load path) |
+| 3 | **v6_chan_top** -- **DONE 2026-11-10, `v6/rtl/core/`, gate ALL EXPECTATIONS MET (README)** | input_buffer -> v6_pfb_2x -> circ_buffer -> fft4 -> exp_shifter (HEAD_ROOM 2) -> downselect -> count_cycle (temporary); every M=16 constant changed; new sticky `frame_err` | each stage bit-exact vs its model at 7 input rhythms, output data rhythm-invariant; independent scale check; output error vs filter model 0.49 LSB (v5 control 0.51-0.57); isolation agrees with the model, leakage at or below one output LSB (-84 dBc at 50 % FS); soft/hard reset and both flags proven; 3 negative controls; OOC WNS +0.151 ns, 2,100 LUT, 38 BRAM, 69 DSP. Findings in section F |
+| 4 | **v6 detector + gate** | detector: `chan_activity_det.v:111` c4 == 3, `:136` m0 = (4-k)&3, `:133,134,225,229` ek < 4, `:217` tickp 4 bits, arrays 0..3. Gate: `chan_pkt_gate.v:197` exp_ch wraps at 4 (`s_ch + 1` mod 4, else ord_err `:124` every frame), masks 4 bit, fcap 9 bit reset 349, header W0/W1/W2 with LO + antenna latched on a `release` input (stubbed in its TB until block 6) | gate unit test + full-core lockstep, headers word by word, negative control (wrong wrap / wrong frame cap must FAIL); **the gate replaces count_cycle, so packet boundaries (tlast) must now be rhythm-invariant too** (block 3 excluded count_cycle's tlast: theseus defect, README finding 3) |
 | 5 | **resampler** (new) | polyphase, 32-bit phase step, taps reloadable per r, delay line + phase cleared at arm, irregular output cadence | bit-exact vs model for r = 0.70 / 0.765 / 0.8 / 0.9 / 1.0; two lanes fed the same input give identical output |
-| 6 | **sync release** (new) | per-lane sync gate + 2048 hold FIFO + 128-zero flush; controller: per-lane arm + group mask, registered AND, K, timeout started by the first ready of ANY group lane (OR over the group's ready bits), 3/4-full release, 64-bit counter, proof latches incl. first-packet vita_time | one-edge release; timeout case with each of the 4 lanes as the first-ready lane in turn; **restart cadence-independence: a soft reset in mid-stream followed by the 128-zero flush gives output bit-identical across input cadences (the PFB sample RAMs / DSP registers are not cleared by reset -- block 2 review #4)**; arm waits for the tap load after the first reset (mem_ctrl S_CONFIG ~512 clk, #8); when input stops ~35 samples stay inside the PFB -- a restart discards them (#6); timeout never runs before a ready (arm + 200 ms idle -> no release, no late flag); FIFO-fill case; two MON lanes armed together; DF group; negative controls: lane forced late is caught, timeout started at arm FAILS, timeout tied to lane 0 only FAILS |
-| 7 | **noc_block_channelizer_v6** | new register map (LO, antenna, resampler step + taps, arm/group/K/timeout, fcap, proof readbacks), new NOC_ID, block XML | wrapper TB register write/readback; negative control: v5 NOC_ID / unknown register read gives the default |
+| 6 | **sync release** (new) | per-lane sync gate + 2048 hold FIFO + 128-zero flush; controller: per-lane arm + group mask, registered AND, K, timeout started by the first ready of ANY group lane (OR over the group's ready bits), 3/4-full release, 64-bit counter, proof latches incl. first-packet vita_time | one-edge release; timeout case with each of the 4 lanes as the first-ready lane in turn; **restart cadence-independence: a soft reset in mid-stream followed by the 128-zero flush gives output bit-identical across input cadences (the PFB sample RAMs / DSP registers are not cleared by reset -- block 2 review #4)**; arm waits for the tap load after the first reset (mem_ctrl S_CONFIG ~512 clk, #8); when input stops ~35 samples stay inside the PFB -- a restart discards them (#6); **never send while the core is in reset**: input_buffer's tready is not gated by reset, a sample on the first reset clock can be acknowledged and dropped (block 3 finding 4); timeout never runs before a ready (arm + 200 ms idle -> no release, no late flag); FIFO-fill case; two MON lanes armed together; DF group; negative controls: lane forced late is caught, timeout started at arm FAILS, timeout tied to lane 0 only FAILS |
+| 7 | **noc_block_channelizer_v6** | new register map (LO, antenna, resampler step + taps, arm/group/K/timeout, fcap, proof readbacks; up_stall + frame_err in a status readback), new NOC_ID, block XML; tie the settings-bus side of SR 131-134 ready (the v5 top's always-ready reload/select outputs are gone) | wrapper TB register write/readback; negative control: v5 NOC_ID / unknown register read gives the default |
 | 8 | **top level** | `rfnoc_ce_auto_inst_x310_v6.v`: 4 DDC + 4 channelizer_v6 + sync controller; fp_uart kept | elaborates; negative control: a missing lane port fails elaboration check |
 | 9 | **system sims** | copy `manual_sim/coherent_start_sim` to `v6/sim/coherent_v6/` (v5 evidence untouched) + v6 lanes: DF all lanes, MON one lane retunes while others stream, timeout | same-edge release, same first ADC sample (vita_time), proof latches agree |
 | 10 | **image build** | separate Ettus tree copy; budget first (v5: 183k LUT, 578 BRAM, 739 DSP; v6 removes 4 x xfft, adds 4 x resampler + FIFOs); full implementation, closure re-route if needed (v5 needed it: -0.168 -> +0.016 ns); verify_image, netlist check, archive by md5 | timing met on every clock; .bin archived |
@@ -113,15 +114,18 @@ C20/C21 in the v5 1:16 core (v5 not changed; HemP decides).
   1:16; no C19 wrap except the e = 3 corner. Block 3 measures what this does to idle channels and weak signals.
 - **Better than the 1:16 now in one place:** the PFB is bit-exact at any input cadence (block 2); v5 still loses one
   frame per input gap (C21). New code: fft4 (done), resampler, sync release.
-- **Still open from the 1:16:** the -31 dBc isolation floor (measured at M=4 in block 3), detector floor absorption
-  on continuous carriers (FROZEN_DESIGN_v4.md:42).
+- **Measured in block 3 (`v6/rtl/core/README.md`):** output error vs the filter model 0.49 LSB rms (v5 0.51-0.57);
+  isolation = model, leakage at or below one output LSB (v6 -75 dBc at 12 % FS, -84 dBc at 50 % FS; v5 -87 dBc).
+  **The old -31 dBc does not reproduce in today's cores** (it was measured 2026-09-07 on the old 2048-point core with
+  run-time-loaded taps and avg_len 128 -- likely cause, not proven).
+- **Still open from the 1:16:** detector floor absorption on continuous carriers (FROZEN_DESIGN_v4.md:42).
 
 ## G. Schedule (licence ends 04-Jan-2027)
 
 | week of | blocks |
 |---|---|
 | 2026-11-07 | 1 (done 11-07), CONSTRAINTS v6 approval (11-10), 2 (done 11-10) |
-| 2026-11-14 | 3, 4 |
+| 2026-11-14 | 3 (done 11-10), 4 |
 | 2026-11-21 | 5, 6 |
 | 2026-11-28 | 7, 8, 9 |
 | 2026-12-05 | 10 (image build, closure) |
@@ -138,6 +142,11 @@ C20/C21 in the v5 1:16 core (v5 not changed; HemP decides).
 3. **Hardware for now: the 2942** (2 x SBX, lanes 0 and 2). Board variant not checked: `uhd_usrp_probe` names
    "SBX/CBX RX" (40 MHz SBX) or "SBX-120 RX"; with the 40 MHz SBX, 80/100 MS/s on the 2942 tests the digital path only.
 4. **CONSTRAINTS.md v6 section approved and added (2026-11-10).**
+5. **Open (block 3): HEAD_ROOM** -- keep 2 (no wrap to full scale, weak signals 12 dB closer to the 16-bit floor),
+   1 (+6 dB codes, wraps above ~50 % FS) or 0 (v5's level, wraps above ~25 % FS = C19).
+6. **Open (block 3): PFB output saturation** -- keep theseus (wraps when an arm output passes 16 bits: guaranteed safe
+   below -7.3 dBFS) or a saturating v6 copy of `dsp48_pfb_rnd` (a third changed PFB file; v5 not affected).
+7. **Open: v5 rebuild with `v6_pfb_2x`** (removes C21 from the flashed 1:16 image).
 
 ## I. Review record
 
@@ -162,3 +171,12 @@ Block 2 (PFB, 2026-11-10): fresh-context review of the fix (single model; cross-
 preference): no defect in the change; 11 findings on the evidence, all fixed in the gate or moved to the block that
 owns them (block 6: restart flush, tap-load wait, input tail; block 3: circ_buffer never stalled; block 10: fanout of
 tvalid_d[6]) -- `v6/rtl/pfb/README.md`.
+
+Block 3 (core, 2026-11-10): 2 fresh-context review cycles (single model; cross-model skipped per HemP's preference).
+Cycle 1: 3 blockers -- count_cycle's rhythm-dependent tlast (accepted as temporary, excluded from the rhythm comparison,
+block 4 must make the gate's tlast invariant), an origpfb negative control that could not build yet "passed" (fixed), the
+tap ROM kept a theseus name (fixed: v6_mem_ctrl_pfb + v6_tap_rom_m4, block 2 re-run 65/0) -- and 8 should-fix items, all
+fixed. Cycle 2: 0 blockers; loud-input wrap was hidden behind PASS lines (now an explicit limit + a gated steady-tone
+case), frame_err never proven to fire (forced misframe/stall test added), checks passing on empty files (guard added),
+stale GUI projects (regenerated), v5 comparison not gated (relative bar added), weak reset/isolation/control tests
+(strengthened); BLK_EXP 3 is reachable only at the corner (fft4 unit gate covers it). Stopped after cycle 2 (bounded).

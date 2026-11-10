@@ -1,6 +1,6 @@
 # v6 block 2 -- Vivado project for v6_pfb_2x (the PFB with the phase-tag fix).
 # Creates v6/rtl/pfb/project/v6_pfb.xpr:
-#   sources_1 : v6_pfb_2x.v (top) + the UNCHANGED theseus modules it uses (read in place) + the M=4 tap ROM
+#   sources_1 : v6_pfb_2x.v (top) + v6_mem_ctrl_pfb.v + v6_tap_rom_m4.v + the UNCHANGED theseus modules it uses (in place)
 #   constrs_1 : v6_pfb_ooc.xdc (214.286 MHz, every port timed), synthesis out-of-context
 #   sim_1     : diag/tb_pfb_stages.v with input_buffer + v6_pfb_2x + circ_buffer at M=4, 364-sample bursts
 #               (the case that broke the original); waveform set scripts/wave_pfb.tcl
@@ -9,12 +9,14 @@ set F    [file normalize [file dirname [info script]]/..]
 set MYAV [file normalize $F/../../..]
 set R    $MYAV/theseus-cores-master/theseus-cores-master/fpga-src/axi_m2_channelizer/src/verilog
 set S2   $MYAV/v6/sim/s2_pfb4
-create_project v6_pfb $F/project -part xc7k410tffg900-2 -force
+# optional argument: target folder (the gates make a fresh private project per run, so an open GUI project is never touched)
+if {$argc > 0} { set P [lindex $argv 0] } else { set P $F/project }
+create_project v6_pfb $P -part xc7k410tffg900-2 -force
 set_property target_language Verilog [current_project]
 set deps {}
-foreach f {mem_ctrl_pfb_2x_2048Mmax_16iw_16ow_32tps dp_block_read_first_ram dp_block_write_first_ram
+foreach f {dp_block_read_first_ram dp_block_write_first_ram
            dsp48_pfb_mac_0 dsp48_pfb_mac dsp48_pfb_rnd axi_fifo_3} { lappend deps $R/$f.v }
-add_files -norecurse [concat [list $F/src/v6_pfb_2x.v $S2/gen/rom_m4.v] $deps]
+add_files -norecurse [concat [list $F/src/v6_pfb_2x.v $F/src/v6_mem_ctrl_pfb.v $F/src/v6_tap_rom_m4.v] $deps]
 set_property top v6_pfb_2x [get_filesets sources_1]
 add_files -fileset constrs_1 -norecurse $F/constr/v6_pfb_ooc.xdc
 set_property -name {STEPS.SYNTH_DESIGN.ARGS.MORE OPTIONS} -value {-mode out_of_context} -objects [get_runs synth_1]

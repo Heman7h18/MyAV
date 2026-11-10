@@ -1,0 +1,26 @@
+PASS data every stage file holds >= 4000 words and every segment >= 64
+PASS shift 15952 exp_shifter words vs transcribed model: 0 differ; BLK_EXP histogram 0..7 = [15888, 64, 0, 0, 0, 0, 0, 0]
+PASS scale exp_shifter output vs the exact transform of its circ_buffer frame / 4 (sees nothing before circ_buffer): 15952 OK, 0 WRAP (only where |X/4| > 16 bit), 0 ERR
+PASS out 15952 output records == exp_shifter records: 0 differ; channel order 0..15 from the first record of every segment: yes; every packet whole frames <= 352: yes
+MODEL M=16 frames 997 (checked 64..994) channel order 0..15 in every frame: yes
+MODEL total SNR 70.6 dB, worst single frame error -69.6 dB
+MODEL ch0  SNR   -8.0 dB   error 0.51 LSB rms   output level   -3.0 dB (re of 16-bit words)
+MODEL ch1  SNR   -2.3 dB   error 0.40 LSB rms   output level   -3.0 dB (re of 16-bit words)
+MODEL ch2  SNR   -4.8 dB   error 0.54 LSB rms   output level   -0.0 dB (re of 16-bit words)
+MODEL ch3  SNR   -5.0 dB   error 0.58 LSB rms   output level   -0.0 dB (re of 16-bit words)
+MODEL ch4  SNR   -0.9 dB   error 0.36 LSB rms   output level   -3.0 dB (re of 16-bit words)
+MODEL ch5  SNR   80.1 dB   error 0.56 LSB rms   output level   78.1 dB (re of 16-bit words)
+MODEL ch6  SNR   80.5 dB   error 0.53 LSB rms   output level   78.1 dB (re of 16-bit words)
+MODEL ch7  SNR  -26.7 dB   error 0.72 LSB rms   output level    0.0 dB (re of 16-bit words)
+MODEL ch8  SNR  -23.4 dB   error 0.50 LSB rms   output level   -3.0 dB (re of 16-bit words)
+MODEL ch9  SNR   -7.1 dB   error 0.66 LSB rms   output level    1.8 dB (re of 16-bit words)
+MODEL ch10 SNR   -6.5 dB   error 0.61 LSB rms   output level    1.8 dB (re of 16-bit words)
+MODEL ch11 SNR  -20.8 dB   error 0.74 LSB rms   output level    0.0 dB (re of 16-bit words)
+MODEL ch12 SNR  -18.3 dB   error 0.55 LSB rms   output level   -3.0 dB (re of 16-bit words)
+MODEL ch13 SNR   -7.3 dB   error 0.42 LSB rms   output level   -3.0 dB (re of 16-bit words)
+MODEL ch14 SNR  -12.4 dB   error 0.75 LSB rms   output level    0.0 dB (re of 16-bit words)
+MODEL ch15 SNR  -12.0 dB   error 0.81 LSB rms   output level    0.0 dB (re of 16-bit words)
+ERRLSB max 0.81
+BADFRAMES 0 of 931 frames with error above -40 dB
+TONE strongest ch6; per channel RTL dBc / model dBc: ch0 -81.1/-88.9 ch1 -81.1/-85.2 ch2 -78.1/-85.2 ch3 -78.1/-84.8 ch4 -81.1/-84.8 ch5 -0.0/-0.0 ch7 -78.1/-104.5 ch8 -81.1/-104.5 ch9 -76.3/-85.8 ch10 -76.3/-85.8 ch11 -78.1/-98.5 ch12 -81.1/-98.5 ch13 -81.1/-89.9 ch14 -78.1/-89.9 ch15 -78.1/-88.9; one output LSB = -78.1 dBc; AGREE
+RESULT M=16 SNR_TOTAL=70.6 WORST_FRAME=-69.6 ORDER=ok STAGES=PASS
