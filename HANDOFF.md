@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-10 night (v6 block 4 DONE: M=4 detector + packet gate, gate 50/0; blocks 1-3 done), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-10 late night (v6 block 5 DONE: resampler, gate 54/0; block 6 design rev 2 in review; blocks 1-4 done), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,24 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-10 late night -- v6 block 5 DONE: `v6_resampler` (x r, r in (2/3, 1]). OFFLINE ONLY
+- **`v6/rtl/resamp/`** (DESIGN rev 3 = contract + limits + obligations, README = results + reviews). 257 x 32 polyphase rows,
+  25-bit taps (unit 2^-22) on the DSP's 25-bit port, linear interpolation between phases, 32-bit step latched at clear,
+  1 output / 2 clk, saturates (never wraps). Taps writable only from a clear until the first sample (tw_cnt / tw_sum /
+  tw_err readback); bitstream INIT = identity (an unloaded lane passes through). Model `model/resamp_model.py`.
+- Gate `results/20261110_213206` **ALL EXPECTATIONS MET 54/0**: bit-exact at 9 r x 3 rhythm pairs, two lanes identical;
+  identity, power-up INIT, ties, random + extreme taps (every adder at its width limit), hot clear, write boundary, sat_cnt
+  incl. its 65535 stop; quality on the RTL output 0.33-0.50 LSB rms (ideal-float floor 0.51 at r 0.99), SNR >= 87.3 dB,
+  stopband -85 dBc; 23 mutants each caught by a real check failure; OOC WNS +0.569 ns, 3,771 LUT, 16 BRAM, 70 DSP.
+  2 fresh-context reviews (design + RTL), all acted on. My test slips caught by the gate: a checker crash on X output
+  was counted as a mutant catch (now a FAIL), a capped model count, a signed step print.
+- **Limits recorded:** worst-case gain 2.24 -> any-input safe level ~-14.2 dBFS at r 0.99 (plan A "input level"); tap load
+  ~77 ms per lane (block 7 broadcast write); odd N has no DDC halfband. Obligations O1-O3 (blocks 6 / 7 / host).
+- **Block 6 (sync release):** design rev 2 `v6/rtl/sync/DESIGN.md` after review 1 (3 blockers: stale packets after the arm
+  -> a vita_time gate before the resampler, x[0] = first packet with time >= T; ready / release only for ARMED lanes;
+  masks latched per arm) -- review cycle 2 running. No RTL yet.
+- **NEXT:** block 6 RTL + gate after review 2.
 
 ## 2026-11-10 night -- v6 block 4 DONE: M = 4 activity detector + packet gate in the core. OFFLINE ONLY
 - **`v6/rtl/gate/`** (README = results, findings, reviews). `v6_chan_activity_det` = v5 detector with the channel count a
