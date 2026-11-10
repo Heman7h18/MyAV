@@ -1,0 +1,53 @@
+v6 core gate 20261110_193720
+md5 v6_chan_top.v e3abd481ec021eac9bc2f27893b50906
+md5 v6_pfb_2x.v ba6abc288313934e37fb40a6d5bfa654
+md5 v6_mem_ctrl_pfb.v b3eeaecc321d736ac1c38a314968d53e
+md5 v6_tap_rom_m4.v 49c412c22151aeb26fa567ade1da2580
+md5 fft4.v 60eaae3afc026a17629e934766556fdd
+md5 tb_v6_core.v 62416069b00ce824936465339976b56a
+md5 chk_core.py 18375b18e678c37a9e292657895b1270
+PASS  compile: v6 core + v5 control core + 3 mutants build; no warning points into a v6 file (apart from 3 x XSIM 43-4099 'no timescale', which every theseus file also gets)
+PASS  v6 s2 cad1: data / fft4 / exp_shifter / scale / output checks 5/5; circ, fft, shift and output data identical to back-to-back; up_stall, frame_err, almost_full 0; 45 packets (whole frames)
+PASS  v6 s2 cad2: data / fft4 / exp_shifter / scale / output checks 5/5; circ, fft, shift and output data identical to back-to-back; up_stall, frame_err, almost_full 0; 45 packets (whole frames)
+PASS  v6 s2 cad3: data / fft4 / exp_shifter / scale / output checks 5/5; circ, fft, shift and output data identical to back-to-back; up_stall, frame_err, almost_full 0; 61 packets (whole frames)
+PASS  v6 s2 cad4: data / fft4 / exp_shifter / scale / output checks 5/5; circ, fft, shift and output data identical to back-to-back; up_stall, frame_err, almost_full 0; 61 packets (whole frames)
+PASS  v6 s2 burst200: data / fft4 / exp_shifter / scale / output checks 5/5; circ, fft, shift and output data identical to back-to-back; up_stall, frame_err, almost_full 0; 45 packets (whole frames)
+PASS  v6 s2 rand3: data / fft4 / exp_shifter / scale / output checks 5/5; circ, fft, shift and output data identical to back-to-back; up_stall, frame_err, almost_full 0; 54 packets (whole frames)
+PASS  v6 s2 rand7: data / fft4 / exp_shifter / scale / output checks 5/5; circ, fft, shift and output data identical to back-to-back; up_stall, frame_err, almost_full 0; 60 packets (whole frames)
+PASS  v6_s2_cad1: stage checks 5/5; output error vs model max 0.49 LSB rms per component (bar 1.0); total SNR 68.9 dB, worst single frame error -60.7 dB
+PASS  v6_weak: stage checks 5/5; output error vs model max 0.49 LSB rms per component (bar 1.0); total SNR 32.9 dB, worst single frame error -28.4 dB
+PASS  v5_s2: stage checks 4/4; output error vs model max 0.51 LSB rms per component (bar 1.0); total SNR 74.8 dB, worst single frame error -70.0 dB
+PASS  v5_weak: stage checks 4/4; output error vs model max 0.57 LSB rms per component (bar 1.0); total SNR 37.8 dB, worst single frame error -35.0 dB
+PASS  v6 weak signal: output identical at random rhythm and back-to-back
+PASS  quality vs the v5 control: v6_s2_cad1 output error 0.49 LSB <= v5_s2 0.51 LSB + 0.05
+PASS  quality vs the v5 control: v6_weak output error 0.49 LSB <= v5_weak 0.57 LSB + 0.05
+PASS  v6_loud: stage checks 5/5; BLK_EXP histogram 0..7 = [128, 44, 15792, 0, 0, 0, 0, 0]
+INFO  v6_loud (0.97 FS tone + noise): filter model total SNR 26.6 dB, worst single frame error 0.2 dB; BADFRAMES 8 of 3925 frames with error above -40 dB -- PFB output wrap at noise peaks (finding 2)
+PASS  v5_loud: stage checks 4/4; BLK_EXP histogram 0..7 = [480, 32, 0, 48, 15392, 0, 0, 0]
+INFO  v5_loud (0.97 FS tone + noise): filter model total SNR -1.2 dB, worst single frame error 2.8 dB; BADFRAMES 931 of 931 frames with error above -40 dB -- PFB output wrap at noise peaks (finding 2)
+PASS  v6 loud input (BLK_EXP 2): output identical at random rhythm and back-to-back
+PASS  v6 0.97 FS steady tone (no noise): no wrap anywhere, output error 0.00 LSB, 0 bad frames (BLK_EXP histogram 0..7 = [128, 28, 15808, 0, 0, 0, 0, 0])
+PASS  v6_tone_0 (tone 0 channel off centre): stage checks 5/5; strongest ch1; per channel RTL dBc / model dBc: ch0 -inf/-147.0 ch2 -inf/-147.0 ch3 -inf/-142.6; one output LSB = -72.0 dBc; AGREE
+PASS  v5_tone_0 (tone 0 channel off centre): stage checks 4/4; strongest ch5; per channel RTL dBc / model dBc: ch0 -inf/-161.6 ch1 -inf/-90.4 ch2 -inf/-150.3 ch3 -inf/-154.6 ch4 -inf/-154.3 ch6 -inf/-154.3 ch7 -inf/-154.6 ch8 -inf/-150.3 ch9 -84.1/-86.8 ch10 -inf/-161.6 ch11 -inf/-154.6 ch12 -inf/-170.1 ch13 -77.1/-79.5 ch14 -inf/-170.1 ch15 -inf/-154.6; one output LSB = -84.1 dBc; AGREE
+PASS  v6_tone_0.25 (tone 0.25 channel off centre): stage checks 5/5; strongest ch1; per channel RTL dBc / model dBc: ch0 -75.1/-90.4 ch2 -75.0/-86.8 ch3 -75.1/-79.5; one output LSB = -72.0 dBc; AGREE
+PASS  v5_tone_0.25 (tone 0.25 channel off centre): stage checks 4/4; strongest ch5; per channel RTL dBc / model dBc: ch0 -87.1/-98.8 ch1 -inf/-95.4 ch2 -87.1/-103.8 ch3 -87.1/-87.7 ch4 -90.1/-97.8 ch6 -90.1/-90.6 ch7 -90.1/-107.1 ch8 -90.1/-92.2 ch9 -inf/-96.5 ch10 -inf/-105.4 ch11 -inf/-99.8 ch12 -90.1/-94.5 ch13 -87.1/-88.7 ch14 -84.1/-91.2 ch15 -85.3/-86.0; one output LSB = -84.1 dBc; AGREE
+PASS  v6_tone_0.5 (tone 0.5 channel off centre): stage checks 5/5; strongest ch1; per channel RTL dBc / model dBc: ch0 -inf/-82.5 ch2 0.0/-0.0 ch3 -inf/-82.5; one output LSB = -66.0 dBc; AGREE
+PASS  v5_tone_0.5 (tone 0.5 channel off centre): stage checks 4/4; strongest ch6; per channel RTL dBc / model dBc: ch0 -81.1/-88.9 ch1 -81.1/-85.2 ch2 -78.1/-85.2 ch3 -78.1/-84.8 ch4 -81.1/-84.8 ch5 -0.0/-0.0 ch7 -78.1/-104.5 ch8 -81.1/-104.5 ch9 -76.3/-85.8 ch10 -76.3/-85.8 ch11 -78.1/-98.5 ch12 -81.1/-98.5 ch13 -81.1/-89.9 ch14 -78.1/-89.9 ch15 -78.1/-88.9; one output LSB = -78.1 dBc; AGREE
+PASS  v6 50 % full-scale tone: no wrap (total SNR 95.2 dB), identical with bursts
+PASS  v6 isolation at 50 % FS (output LSB LSB = -84.3 dBc): strongest ch1; per channel RTL dBc / model dBc: ch0 -inf/-108.6 ch2 -inf/-103.7 ch3 -inf/-99.2; one output LSB = -84.3 dBc; AGREE
+INFO  v5 control, same 50 % FS tone: 964 WRAP output words wrapped (C19: BLK_EXP histogram 0..7 = [496, 16, 16, 15424, 0, 0, 0, 0] -> left shift +1 overflows); total SNR -0.0 dB
+PASS  soft reset in mid-stream (input paused during reset): data / stage checks 5/5 in both segments, output restarts at channel 0 with whole frames, up_stall/frame_err 0
+INFO  soft reset with the input NOT paused: 0 samples acknowledged while in reset in this run (input_buffer's s_axis_tready = ~almost_full is not gated by reset, count_cycle_cw16_8.v:91-92, while take_data excludes sync_reset: a sample can be acknowledged and dropped on the first reset clock) -> integration obligation: the v6 sync gate must not send during reset (v5: in_block)
+PASS  stall monitor: core output stalled (ready low 6 in 10) -> up_stall = 1; hard reset clears it (up_stall_after 0, frame_err_after 0)
+PASS  flags: forced misframe + fft4 stall -> frame_err 1 and up_stall 1; a later soft reset does NOT clear them; hard reset alone clears both
+PASS  negative control origpfb (theseus PFB inside the v6 core): back-to-back identical to v6 except one extra end-of-input frame (15968 vs 15964 words; the build is valid), different at 3 clk/sample (the defect is caught)
+PASS  negative control fftfwd (forward DFT in fft4): 15964 FFT words vs fft4 model of the circ frames: 7976 differ (1 segmen
+PASS  negative control hr1 (exp_shifter HEAD_ROOM 1): caught by the transcribed model AND the independent scale check (15905 ERR)
+INFO  per channel SNR dB / error LSB:  v6 s2: ch0 70.3/0.48 ch1 70.3/0.49 ch2 63.8/0.48 ch3 68.5/0.49 
+INFO                                    v5 s2: ch0 81.5/0.49 ch1 69.1/0.49 ch2 69.7/0.50 ch3 69.5/0.49 ch4 81.8/0.47 ch5 69.0/0.51 ch6 69.4/0.49 ch7 69.3/0.51 ch8 70.2/0.47 ch9 69.3/0.49 ch10 69.3/0.51 ch11 69.3/0.50 ch12 79.6/0.47 ch13 69.4/0.50 ch14 69.1/0.49 ch15 69.2/0.50 
+INFO                                  v6 weak: ch0 15.7/0.49 ch1 38.8/0.49 ch2 15.8/0.48 ch3 15.7/0.48 
+INFO                                  v5 weak: ch0 20.6/0.55 ch1 20.7/0.55 ch2 20.7/0.55 ch3 20.5/0.55 ch4 49.9/0.54 ch5 20.1/0.57 ch6 20.3/0.56 ch7 20.5/0.56 ch8 20.8/0.55 ch9 20.6/0.55 ch10 20.7/0.55 ch11 20.6/0.55 ch12 20.3/0.55 ch13 20.6/0.56 ch14 20.5/0.56 ch15 20.7/0.56 
+PASS  OOC v6_chan_top at 214.286 MHz, all ports timed: WNS 0.233 ns, WHS 0.051 ns; SliceLUTs 2103, SliceRegisters 4488, BlockRAMTile 38, DSPs 69, 
+----
+PASS 34  FAIL 0
+ALL EXPECTATIONS MET

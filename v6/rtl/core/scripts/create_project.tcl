@@ -18,6 +18,7 @@ foreach l [split [read $fh] "\n"] { if {$l ne "" && [string index $l 0] ne "#"} 
 close $fh
 add_files -norecurse $src
 set_property top v6_chan_top [get_filesets sources_1]
+set_property generic {GATING=0} [get_filesets sources_1]   ;# block 3 = the count_cycle path (block 4 adds the gate)
 add_files -fileset constrs_1 -norecurse $F/constr/v6_core_ooc.xdc
 set_property -name {STEPS.SYNTH_DESIGN.ARGS.MORE OPTIONS} -value {-mode out_of_context} -objects [get_runs synth_1]
 set fs [get_filesets sim_1]

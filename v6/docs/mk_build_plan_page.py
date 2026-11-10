@@ -59,7 +59,7 @@ def convert(md):
 
 md = open(os.path.join(HERE, '..', 'BUILD_PLAN.md'), encoding='utf-8').read()
 head = open(os.path.join(HERE, 'build_plan_page.head.html'), encoding='utf-8').read()
-chips = '<p><span class="chip">PLAN REV 2</span><span class="chip">BLOCKS 1-3 DONE</span></p>'
+chips = '<p><span class="chip">PLAN REV 2</span><span class="chip">BLOCKS 1-4 DONE</span></p>'
 page = head + '<main>\n' + chips + '\n' + convert(md) + '\n</main>\n'
 open(os.path.join(HERE, 'build_plan.html'), 'w', encoding='utf-8').write(page)
 print('wrote build_plan.html', len(page), 'bytes')

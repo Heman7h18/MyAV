@@ -1,5 +1,6 @@
 `timescale 1ns / 1ps
-// v6_chan_top.v -- v6 block 3: the 1:4 channelizer core (M = 4 phases, 4 channels, 2x oversampled).
+// v6_chan_top.v -- v6 blocks 3 + 4: the 1:4 channelizer core (M = 4 phases, 4 channels, 2x oversampled), with the
+// M = 4 activity detector and packet gate (block 4, GATING = 1).
 //
 // Derived from the v5 core top theseus chan_top_2x_2048M_16iw_16ow_32tps.v (v4.5, GATING=0 path). Kept line for line:
 // the reset sequencing (reset_cnt / reset_int / async_reset), the FFT config handshake, the I/Q half swaps (:198-199),
@@ -15,13 +16,18 @@
 //   tap ROM                                          -> v6_tap_rom_m4 (M = 4 taps), read by v6_mem_ctrl_pfb, both
 //                                                       instantiated inside v6_pfb_2x (v6/rtl/pfb/src; v6 floor rule:
 //                                                       every v6 module has a v6_* name, no theseus name is reused)
-//   detector + packet gate (:449-528)                -> not here: block 4 adds their M = 4 versions. The v3
-//                                                       count_cycle path (GATING=0) packetises the output meanwhile.
-//   payload 352 records = 16 x 22 frames             -> 352 = 4 x 88 frames (1416-byte CHDR). TEMPORARY: theseus
-//                                                       count_cycle_cw16_65 clears its high count digit on clock time
+//   detector + packet gate (:449-528)                -> v6 block 4 (GATING = 1, the default): v6_chan_activity_det
+//                                                       (M = 4) on the fft4 output, v6_chan_pkt_gate after downselect
+//                                                       (v6 packet: W0 {A5, ant, 0}, W1 LO/2, W2 channel slots), both in
+//                                                       v6/rtl/gate/src. Both sit inside the GATING generate;
+//                                                       in v5 only the gate did (its detector also ran at GATING = 0).
+//                                                       So GATING = 0 is exactly the block 3 core, kept for block 3's
+//                                                       regression gate.
+//   GATING = 0: payload 352 records = 4 x 88 frames  -> v3 count_cycle path (block 3). Theseus count_cycle_cw16_65
+//                                                       clears its high count digit on clock time
 //                                                       (count_cycle_cw16_65.v:159-160), so after an input pause a packet
-//                                                       can be 256 records instead of 352 (still whole frames). Block 4
-//                                                       replaces it with the packet gate.
+//                                                       can be 256 records instead of 352 (still whole frames). The
+//                                                       gate (GATING = 1) packetises by record count only.
 //   new: frame_err                                   -> sticky OR of fft4's event_tlast_unexpected / _missing: a frame
 //                                                       from circ_buffer that is not exactly 4 words (lost or extra word)
 // Not changed (evidence in v6/rtl/core/README.md): exp_shifter HEAD_ROOM 2 (HemP), circ_buffer, input_buffer,
@@ -31,7 +37,22 @@
 // reset (count_cycle_cw16_8.v:91-92) while take_data excludes sync_reset, so a sample offered on the first reset clock
 // can be acknowledged and dropped -- the v6 sync gate must not send during reset (v5 did this with
 // chan_top_2x_gated's in_block); fft_size_s is set only by reset, so the core needs one reset at start.
-module v6_chan_top
+// Block 4 obligations (GATING = 1), for blocks 6 / 7:
+//   gate_hold must hold the core INPUT (v5: chan_top_2x_gated, core_s_tvalid & ~hold); without it sustained output
+//     back-pressure ends in whole-packet discards (gate_flags[3], must never happen);
+//   hard_reset drops the gate's reader in the middle of a packet: whatever follows the core (FIFO, CHDR framer) must
+//     be cleared by the same reset, or it sees a packet without tlast (v5 chan_pkt_gate.v:24-25);
+//   frame_err is not in gate_flags: the wrapper must report it (v5 RB 141 ORed every fault flag);
+//   the gate checks the channel order on tuser[1:0] only (downselect at M = 4 never sets [3:2]);
+//   frame_count wraps after 2^32 frames = 86 s at 100 MS/s (50 M frames/s at M = 4): the host pacing must handle it;
+//   a sync_release on the same clock as hard_reset is lost; a packet that opens on the release clock carries the old
+//     lo / ant -- the sync gate releases data only after the release pulse (block 6).
+module v6_chan_top #(
+    parameter GATING      = 1,      // 1: detector + packet gate (v6); 0: count_cycle path (block 3)
+    parameter TICK_LOG2   = 18,     // detector tick = 2^18 ce_clk = 1.2233 ms (v5)
+    parameter HANG_TICKS  = 286,    // 350 ms (v5)
+    parameter WARM_FRAMES = 256     // (v5)
+)
 (
     input clk,
     input sync_reset,
@@ -54,8 +75,24 @@ module v6_chan_top
     output up_stall,              // sticky: something refused circ_buffer / fft4 / exp_shifter output (must stay 0)
     output frame_err,             // sticky: fft4 saw a frame that was not exactly 4 words (must stay 0)
 
+    // v6 block 4 detector / gate controls and status (all ce_clk; GATING = 0: inputs unused, outputs 0)
+    input  [15:0] thr_t,          // threshold, 8.8 linear power ratio (v5 SR 137, reset 2033)
+    input   [8:0] fcap,           // frames per packet cap (v6: 9 bit, reset 349)
+    input  [11:0] win_half,       // noise-floor half window, ticks (v5 SR 140, reset 818)
+    input         sync_release,   // 1-clock pulse from the sync gate (block 6): latch lo_half / ant for the packets
+    input  [31:0] lo_half,        // LO frequency / 2, Hz -> W1
+    input   [7:0] ant,            // antenna number (RF lane) -> W0[23:16]
+    output  [3:0] det_mask,
+    output  [2:0] det_occupancy,
+    output  [3:0] gate_mask_open,
+    output  [7:0] gate_seq,
+    output  [7:0] gate_flags,     // [0] cap hit, [1] order error, [3] packet discarded, [4] up_stall (v5 layout)
+    output [31:0] frame_count,
+    output        gate_hold,      // gate backlog high: hold the core input (wrapper / sync gate, block 6-7)
+
     output m_axis_tvalid,
-    // Real in [31:16], Imag in [15:0]; tuser [3:0] = channel, [20:16] = BLK_EXP
+    // Real in [31:16], Imag in [15:0]. GATING = 0: tuser [3:0] = channel, [20:16] = BLK_EXP, tlast every 352;
+    // GATING = 1: packets W0 W1 W2 + whole frames of the open channels, tlast on the last word, tuser 0
     output [31:0] m_axis_tdata,
     output [23:0] m_axis_tuser,
     output m_axis_tlast,
@@ -362,27 +399,109 @@ always @(posedge clk)
         frame_err_r <= 1'b1;
 assign frame_err = frame_err_r;
 
-// v3 output path (GATING=0) until block 4 adds the M = 4 detector + packet gate
-count_cycle_cw16_65 #(
-    .DATA_WIDTH(32),
-    .TUSER_WIDTH(24))
-u_final_cnt
-(
-    .clk(clk),
-    .sync_reset(reset_int),
-    .s_axis_tvalid(down_sel_tvalid),
-    .s_axis_tdata(down_sel_tdata),
-    .cnt_limit(payload_length_m1),
-    .s_axis_tuser(down_sel_tuser),
-    .s_axis_tlast(down_sel_tlast),
-    .s_axis_tready(down_sel_tready),
-    .m_axis_tvalid(m_axis_tvalid),
-    .m_axis_tdata(m_axis_tdata),
-    .m_axis_final_cnt(m_axis_tlast),
-    .m_axis_tuser(m_axis_tuser),
-    .count(),
-    .m_axis_tlast(),
-    .m_axis_tready(m_axis_tready)
-);
+generate if (GATING) begin : g_gate
+    // ------------------------------------------------------------ v6 block 4: control inputs, registered once
+    // The detector / gate use win_half, fcap combinationally (win_eff compare, fcap clamp); straight from a port they
+    // failed the OOC check with every port timed (block 4 gate 20261110_175421: win_half -> u_det/wcnt, 8 levels,
+    // WNS -0.525 ns). One register here gives them a full clock. sync_release, lo_half and ant go through the same
+    // stage, so a release and its values stay together; every host setting takes effect one clock later.
+    reg [15:0] thr_r = 16'd2033; reg [8:0] fcap_r = 9'd349; reg [11:0] win_r = 12'd818;
+    reg        rel_r = 1'b0;     reg [31:0] lo_r = 32'd0;   reg [7:0]  ant_r = 8'd0;
+    always @(posedge clk) begin
+        thr_r <= thr_t; fcap_r <= fcap; win_r <= win_half; rel_r <= sync_release; lo_r <= lo_half; ant_r <= ant;
+    end
+
+    // ------------------------------------------------------------ v6 block 4: activity detector (M = 4)
+    // Pure observer of the accepted fft4 output beats (pre exp_shifter, BLK_EXP in [20:16]); unchanged wiring from v5.
+    reg [TICK_LOG2-1:0] tick_cnt;
+    reg                 det_tick;
+    always @(posedge clk) begin
+        if (reset_int) begin
+            tick_cnt <= {TICK_LOG2{1'b0}};
+            det_tick <= 1'b0;
+        end else begin
+            tick_cnt <= tick_cnt + 1'b1;
+            det_tick <= &tick_cnt;
+        end
+    end
+
+    v6_chan_activity_det #(
+        .M(4),
+        .HANG_TICKS(HANG_TICKS),
+        .WARM_FRAMES(WARM_FRAMES))
+    u_det (
+        .clk(clk),
+        .rst(reset_int),
+        .tick(det_tick),
+        .s_valid(fft_tvalid & fft_tready),
+        .s_data(fft_tdata),
+        .s_user(fft_tuser),
+        .thr_t(thr_r),
+        .win_half(win_r),
+        .mask(det_mask),
+        .occupancy(det_occupancy),
+        .mask_update()
+    );
+
+    // ------------------------------------------------------------ v6 block 4: packet gate (replaces count_cycle)
+    // s_ready is constant 1 (v4.5 zero-stall), so downselect is never back-pressured; m_axis_tready reaches only the
+    // gate's reader.
+    wire [7:0] g_flags;
+    v6_chan_pkt_gate u_gate (
+        .clk(clk),
+        .rst(reset_int),
+        .hard_rst(hard_reset),
+        .s_valid(down_sel_tvalid),
+        .s_data(down_sel_tdata),
+        .s_ch(down_sel_tuser[1:0]),
+        .s_ready(down_sel_tready),
+        .mask_in(det_mask),
+        .fcap(fcap_r),
+        .sync_release(rel_r),
+        .lo_in(lo_r),
+        .ant_in(ant_r),
+        .m_valid(m_axis_tvalid),
+        .m_data(m_axis_tdata),
+        .m_last(m_axis_tlast),
+        .m_ready(m_axis_tready),
+        .frame_count(frame_count),
+        .seq(gate_seq),
+        .flags_sticky(g_flags),
+        .mask_open(gate_mask_open),
+        .backlog_hold(gate_hold)
+    );
+    assign gate_flags = {g_flags[7:5], up_stall_r, g_flags[3:0]};
+    assign m_axis_tuser = 24'd0;
+end else begin : g_v3
+    // v3 output path (block 3)
+    count_cycle_cw16_65 #(
+        .DATA_WIDTH(32),
+        .TUSER_WIDTH(24))
+    u_final_cnt
+    (
+        .clk(clk),
+        .sync_reset(reset_int),
+        .s_axis_tvalid(down_sel_tvalid),
+        .s_axis_tdata(down_sel_tdata),
+        .cnt_limit(payload_length_m1),
+        .s_axis_tuser(down_sel_tuser),
+        .s_axis_tlast(down_sel_tlast),
+        .s_axis_tready(down_sel_tready),
+        .m_axis_tvalid(m_axis_tvalid),
+        .m_axis_tdata(m_axis_tdata),
+        .m_axis_final_cnt(m_axis_tlast),
+        .m_axis_tuser(m_axis_tuser),
+        .count(),
+        .m_axis_tlast(),
+        .m_axis_tready(m_axis_tready)
+    );
+    assign det_mask       = 4'd0;
+    assign det_occupancy  = 3'd0;
+    assign frame_count    = 32'd0;
+    assign gate_seq       = 8'd0;
+    assign gate_flags     = {3'd0, up_stall_r, 4'd0};
+    assign gate_mask_open = 4'd0;
+    assign gate_hold      = 1'b0;
+end endgenerate
 
 endmodule

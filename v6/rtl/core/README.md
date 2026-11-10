@@ -24,6 +24,9 @@ theseus module name; review cycle 1 rejected that, so the ROM is `v6_tap_rom_m4`
 copy of theseus `mem_ctrl`), and `v6_pfb_2x` differs from theseus `pfb_2x` in two lines (the phase-tag edge, block 2, and
 this instance name). `scripts/files_theseus.txt` lists exactly the unchanged theseus files a v6 core uses.
 
+**Block 4 (2026-11-10):** `v6_chan_top` now has `GATING` (default 1 = detector + packet gate, `v6/rtl/gate/`). This block's
+testbench and project use `GATING = 0`, which is exactly the core above; regression `results/20261110_193720` 34/0.
+
 **New output `frame_err`**: sticky, fft4 saw a frame from circ_buffer that was not exactly 4 words. Cleared by
 hard_reset only, like `up_stall`.
 

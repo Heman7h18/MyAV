@@ -76,7 +76,7 @@ wire frame_err = 1'b0;                          // the v5 top has no frame_err
 localparam MCH = 16;
 `else
 wire up_stall, frame_err;
-v6_chan_top dut (
+v6_chan_top #(.GATING(0)) dut (   // block 3 = the count_cycle path (block 4 gate: v6/rtl/gate)
     .clk(clk), .sync_reset(sync_reset), .hard_reset(hard_reset),
     .s_axis_tvalid(in_valid), .s_axis_tdata(in_data), .s_axis_tready(in_ready),
     .eob_tag(eob),

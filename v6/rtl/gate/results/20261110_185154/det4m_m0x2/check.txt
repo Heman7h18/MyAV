@@ -1,0 +1,10 @@
+  PASS  log covers the run  last tick 1799
+  PASS  I1 ch0 +50 dB on within 5 ticks of 200  first 200
+  FAIL  I2 ch2 +35 dB (15 dB below ch0; ch2 is its own mirror) on within 5 ticks of 200  first None
+  PASS  I3 ch3 +50 dB on within 5 ticks of 1000  first 1000
+  PASS  I4 ch1 (the -20 dB image of ch3) never on  
+  PASS  release ch0 within +/-50 ms of model  off 891, model 891.5, error -0.5 ticks
+  FAIL  release ch2 within +/-50 ms of model  off 600, model 889.7, error -289.7 ticks
+  PASS  release ch3 within +/-50 ms of model  off 1691, model 1691.5, error -0.5 ticks
+  PASS  F  no other channel ever on  stray []
+  VERDICT: FAIL

@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-10 evening (v6 block 3 DONE: v6_chan_top, the 1:4 core, gate 34/0; blocks 1-2 done), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-10 night (v6 block 4 DONE: M=4 detector + packet gate, gate 50/0; blocks 1-3 done), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,27 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-10 night -- v6 block 4 DONE: M = 4 activity detector + packet gate in the core. OFFLINE ONLY
+- **`v6/rtl/gate/`** (README = results, findings, reviews). `v6_chan_activity_det` = v5 detector with the channel count a
+  parameter M (only the 16/15/4-bit lines changed); `v6_chan_pkt_gate` = v5 gate at M = 4 with the v6 packet (W0 {A5, ant,
+  0}, W1 LO/2, W2 channel slots ascending, FF empty), fcap 9 bit 1..349, lo/ant latched on `sync_release` (`release` is a
+  Verilog keyword) and carried per packet. `v6_chan_top`: GATING = 1 (default) = detector + gate, control inputs registered
+  once (OOC fix); GATING = 0 = exactly block 3 (block 3's testbench / project now pass GATING = 0).
+- Gate `results/20261110_185154` **ALL EXPECTATIONS MET 50/0**: gate bit-exact vs a spec model at 12 rhythm/back-pressure
+  runs (identical output, 12 different clock counts), both overload paths whole-packet only, hard reset under load;
+  detector at M = 16 == v5 on every clock (6.4 M clocks, 0 mismatches); M = 4 scenarios H4/L4/Q4/P4/I4; whole core with
+  the detector live == model word by word at 5 rhythms; forced-mask output identical at every rhythm (tlast invariant);
+  17 negative controls; OOC WNS +0.149 ns, 4,215 LUT, 39 BRAM, 75 DSP. Project `v6/rtl/gate/project/v6_gate.xpr`.
+  Block 3 regression with GATING = 0: `v6/rtl/core/results/20261110_193720` ALL EXPECTATIONS MET 34/0 (OOC WNS +0.233 ns).
+- **My testbench slip, caught by the gate itself:** plusarg variables had declaration initialisers that raced the initial
+  block, so the first run tested every rhythm at the default. Fixed; every run now prints its effective config and the
+  gate checks it.
+- **Findings (not changed):** a hard switch-on opens the spectral neighbours for one hang (v5 the same, worse);
+  fcap 349 = up to 348 frames onset wait + open packet lost at halt (v5 used 22); header-queue headroom at fcap 1;
+  obligations for blocks 6/7: consume `gate_hold`, clear FIFO/framer with hard_reset, report `frame_err`.
+- **Open (HemP):** fcap default (plan H.8); onset rule in the detector or keep (H.9); plus H.5-7 from block 3.
+- **NEXT:** block 5 = resampler (x r).
 
 ## 2026-11-10 evening -- v6 block 3 DONE: `v6_chan_top`, the whole 1:4 core. OFFLINE ONLY
 - **`v6/rtl/core/`** (README = results + findings): input_buffer -> v6_pfb_2x -> circ_buffer -> fft4 -> exp_shifter (HEAD_ROOM 2)

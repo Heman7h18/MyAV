@@ -1,0 +1,12 @@
+  PASS  log covers the run  last tick 2199
+  PASS  A  ticks 150-195 mask == 0 (DC spur in ch0 and ch2 carrier present from reset absorbed BY DESIGN)  mask@150=0
+  PASS  B1 ch1 +50 dB on within 5 ticks of 200  first 200
+  PASS  B2 ch0 / ch2 leakage (-31 dBc) and ch3 image (-20 dB) never on while ch1 is on  
+  PASS  release ch1 within +/-50 ms of model  off 891, model 891.5, error -0.5 ticks
+  PASS  D1 ch3 DMR 25/25 on within 5 ticks of 1000 and held through every gap  first 1000, gaps []
+  PASS  release ch3 within +/-50 ms of model  off 2063, model 2063.5, error -0.5 ticks
+  PASS  E1 ch1 +5 dB (1000-1800) never on  
+  PASS  E2 ch0 spur never on  
+  PASS  E3 ch2 carrier present from reset never on (absorbed BY DESIGN)  
+  PASS  F  no other channel ever on  stray []
+  VERDICT: PASS
