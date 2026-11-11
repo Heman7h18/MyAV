@@ -87,6 +87,7 @@ class Scn:
             self.stim[SAT0 + k] = pack(v, v)
         self.lines = []
         self.nstat = {0: 0, 2: 0}
+        self.nrel = {0: 0, 2: 0}          # accepted arms since the start (each scenario releases every accepted arm it checks)
         self.L = {0: Lane(0), 2: Lane(2)}
         self.reads = []                  # one entry per R / RS op, in script order
         self.checks = {}
@@ -133,6 +134,12 @@ class Scn:
                                load=load, step=L.reg['step']))
             L.reg['t_lo'] = L.reg['t_hi'] = 0xFFFFFFFF
             L.t_lo_w = L.t_hi_w = 0
+            self.nrel[l] += 1
+
+    def run_check(self, key, group, K=8, **kw):
+        """the run just proven: per lane its accepted-arm index and its run number (the bench counts core releases)"""
+        self.checks[key] = dict(group=list(group), K=K, ai={str(l): len(self.L[l].arms) - 1 for l in group},
+                                rn={str(l): self.nrel[l] for l in group}, **kw)
 
     def rd(self, l, name, exp=None, mask=ONES64, desc=''):
         self.op('R', l, RB[name])
@@ -249,7 +256,7 @@ def scn_df(s, K2=10):
     s.op('C', 3000)
     for l in lanes:
         s.op('QUIET', l)
-    s.checks['run1'] = dict(group=[0, 2], K=8)
+    s.run_check('run1', [0, 2], K=8)
     for l in lanes:
         prove(s, l)
     # run 2: halt, drain, K on lane 0, re-arm (T must be written again)
@@ -272,7 +279,7 @@ def scn_df(s, K2=10):
     s.op('C', 3000)
     for l in lanes:
         s.op('QUIET', l)
-    s.checks['run2'] = dict(group=[0, 2], K=K2)
+    s.run_check('run2', [0, 2], K=K2)
     for l in lanes:
         prove(s, l)
         s.op('STAT', l)
@@ -432,7 +439,7 @@ def scn_bp(s):
         s.rd(l, 'fault', 0)
         s.rd(l, 'sync', 1 << SYNC_BITS.index('ffull'), mask=1 << SYNC_BITS.index('ffull'), desc='hold FIFO was full')
         prove(s, l)
-    s.checks['run1'] = dict(group=[0, 2], K=8)
+    s.run_check('run1', [0, 2], K=8)
     s.checks['packets'] = [0, 2]
     s.checks['ghold'] = [0, 2]
     s.op('X')
@@ -447,7 +454,7 @@ def scn_clr(s):
     l = 0
     s.op('C', 1500)
     s.rd(l, 'sync2', None, desc='counters before')
-    s.q(l, 1, 0, T - 3_000_000 + 1, 1000, OLD0)      # 1,000 samples: the bus brings them faster than the lane takes them
+    s.q(l, 1, 0, T - 3_000_000 + 1, 3000, OLD0)      # 3,000 samples: the bus brings them faster than the lane takes them
     s.op('CLR', l, 700)
     s.op('E', l); s.op('C', 1500)
     s.rd(l, 'sync2', None, desc='after the clear on an IDLE lane')
@@ -456,7 +463,7 @@ def scn_clr(s):
     s.burst(l, T + 1, N, S_PK, 8, NEW0)
     s.op('E', l); s.op('QUIET', l)
     prove(s, l)
-    s.checks['run1'] = dict(group=[0], K=8)
+    s.run_check('run1', [0], K=8)
     s.checks['clr_a'] = 1
     # (b) clear in RUN
     s.op('CLR', l, 10)
@@ -521,7 +528,7 @@ def scn_rst(s):
         s.op('QUIET', l)
     for l in lanes:
         prove(s, l)
-    s.checks['run1'] = dict(group=[0, 2], K=8, after_reset=1)
+    s.run_check('run1', [0, 2], K=8, after_reset=1)
     s.op('X')
 
 
@@ -594,7 +601,7 @@ def scn_tap(s):
         s.op('QUIET', l)
     for l in (0, 2):
         prove(s, l)
-    s.checks['run1'] = dict(group=[0, 2], K=8, sat=1)
+    s.run_check('run1', [0, 2], K=8, sat=1)
     s.checks['packets'] = [0, 2]
     s.op('X')
 
@@ -820,16 +827,17 @@ def check_special(e, got, ev, cfg, rep):
             % (tm, rd))
     if 'clr_a' in c:
         tx = evs('CLRTX', 0)
-        hb = [t for t in evs('HOLDBEAT', 0) if tx and t >= tx[-1 - (1 if len(tx) > 1 else 0)]]
-        w = [r for r in e['reads'] if r['name'] == 'sync2' and r['l'] == 0]
+        cb = evs('CLRBEAT', 0)
+        de = [(t, int(args[1])) for t, kind, args in ev if kind == 'DFEMPTY' and int(args[0]) == 0]
         v = got[(0, 'sync2')]
         b, a_ = sync2(v[0]), sync2(v[1])
-        L = (max(hb) - tx[0]) if hb and tx else None
-        rep('clr_hold_beats', hb and L is not None and 0 <= L < 64,
-            'old beats taken during the hold: %d, the last %s clocks after clear_tx_seqnum (hold 64; mutant hold = min(4, L))'
-            % (len(hb), L))
+        D = [d for t, d in de if tx and t > tx[1] and t < tx[1] + 1000][:1] if len(tx) > 1 else []
+        rep('clr_no_beat', len(tx) > 1 and len(cb) == 0, 'deframer beats taken within 64 clocks of a clear: %d (must be 0: '
+            'the hold keeps the deframer\'s half-line state at 0)' % len(cb))
+        rep('clr_fifo_reset', D and 0 < D[0] < 48, 'after the clear on an IDLE lane with an old packet inside the deframer, '
+            'its FIFO reset emptied it %s clocks after clear_tx_seqnum (hold 64)' % D)
         rep('clr_counts', a_['tx'] - b['tx'] == 1 and a_['rx'] - b['rx'] == 1 and a_['bad'] == 0,
-            'one UHD clear on a quiet IDLE lane: clr_tx_cnt %d -> %d, clr_rx_cnt %d -> %d, clr_bad %d'
+            'one UHD connect on a quiet IDLE lane: clr_tx_cnt %d -> %d, clr_rx_cnt %d -> %d, clr_bad %d'
             % (b['tx'], a_['tx'], b['rx'], a_['rx'], a_['bad']))
     if 'clr_e' in c:
         v = got[(0, 'sync2')]
@@ -862,10 +870,9 @@ def check_runs(e, d, got, ev, stim, rep, stat):
         c = e['checks'][rk]
         trs, firstrdy = [], {}
         for l in c['group']:
-            ai = len(e['lanes'][str(l)]['arms']) - (len([k for k in ('run1', 'run2') if k in e['checks']]) - ri)
+            ai, rn = c['ai'][str(l)], c['rn'][str(l)]
             exp, info = model_core_in(e, l, stim, ai)
             runs = core_in(d, l)
-            rn = (sorted(runs)[-1] - (len([k for k in ('run1', 'run2') if k in e['checks']]) - 1 - ri)) if runs else 0
             gotc = runs.get(rn, [])
             bad = next((i for i, (u, v) in enumerate(zip(gotc, exp)) if u != v), None)
             rep('%s_corein_%d' % (rk, l), gotc == exp, 'lane %d run %d: %d core input words, model %d (128 zeros + '
@@ -903,10 +910,10 @@ def check_runs(e, d, got, ev, stim, rep, stat):
                 if c.get('sat'):
                     rep('%s_sat_%d' % (rk, l), (rsw >> 16) & 0xFFFF == info['nsat'] and info['nsat'] > 0,
                         'resampler sat_cnt %d == model %d (the full-scale step through the real taps)' % ((rsw >> 16) & 0xFFFF, info['nsat']))
-            npk = len([1 for rr, _ in core_out_packets(d, l)[0] if (rr == rn if c.get('after_reset') else rr <= rn)])
-            op_ = sync2(got[(l, 'sync2')][ri])['out_pkts']
-            rep('%s_outpkts_%d' % (rk, l), op_ == npk % 65536, 'out_pkts %d == packets the core handed to the framer up '
-                'to this run %d' % (op_, npk))
+            if ri < len(ps):
+                op_ = sync2(got[(l, 'sync2')][ri])['out_pkts']
+                rep('%s_outpkts_%d' % (rk, l), op_ == stat[l][ps[ri]][13] % 65536, 'out_pkts %d == the packets the bench '
+                    'saw the core hand to the framer since the last reset, %d' % (op_, stat[l][ps[ri]][13]))
             tr, tgo = got[(l, 't_rel')][ri], got[(l, 't_go')][ri]
             relev = [t for t in rels.get(l, []) if t > arms[l][ai if not c.get('after_reset') else -1] - 0] if l in arms else []
             rep('%s_trel_%d' % (rk, l), tr in rels.get(l, []) and tgo == tr + 1,

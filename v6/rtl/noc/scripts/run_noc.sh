@@ -55,9 +55,9 @@ for d in $RES/s/*/ $RES/ip/clr/; do
 done
 [ -z "$badl" ] && ok "scenarios: all $n PASS ($nc checks: identity + constants, every register field + the value at the lane / controller ports, unknown addresses, flags made 1 and 0, T rules, shadows, faults, tap broadcast + collision, end-to-end DF pairs (core input == model, every CHDR packet == the core beats, header fields, release edge), back-pressure, clears (also on the real FIFO IP), reset of both clocks)" \
   || bad "scenarios:$badl"
-L1=$(grep -h "clr_hold_beats" $RES/s/clr/check.txt | grep -o "the last [0-9]* clocks" | grep -o "[0-9]*")
-L2=$(grep -h "clr_hold_beats" $RES/ip/clr/check.txt | grep -o "the last [0-9]* clocks" | grep -o "[0-9]*")
-note "INFO  clear on an IDLE lane: the last old beat entered the lane ${L1:-?} clocks after clear_tx_seqnum (Ettus behavioural FIFO), ${L2:-?} (real FIFO IP netlists); the hold is 64"
+L1=$(grep -h "clr_fifo_reset" $RES/s/clr/check.txt | grep -o "emptied it \[[0-9]*\]" | grep -o "[0-9]*")
+L2=$(grep -h "clr_fifo_reset" $RES/ip/clr/check.txt | grep -o "emptied it \[[0-9]*\]" | grep -o "[0-9]*")
+note "INFO  clear on an IDLE lane with an old packet inside the deframer: its FIFO reset emptied it ${L1:-?} clocks after clear_tx_seqnum (Ettus behavioural FIFO), ${L2:-?} (real FIFO IP netlists); the hold is 64"
 
 # ---------------------------------------------------------------- 3. XML
 $PY -I $F/scripts/check_xml.py > $RES/xml.txt 2>&1 && xok=1 || xok=0

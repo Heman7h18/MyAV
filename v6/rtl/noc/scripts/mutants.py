@@ -14,6 +14,7 @@ MUT = [
     ('nolast', 'df', ".in_last(m_axis_data_tlast)", ".in_last(1'b0)"),
     ('holdpulse', 'clr', "wire       clr_hold = clear_tx_seqnum | (hold_cnt != 6'd0);", "wire       clr_hold = clear_tx_seqnum;"),
     ('hold4', 'clr', "else if (clear_tx_seqnum) hold_cnt <= 6'd63;", "else if (clear_tx_seqnum) hold_cnt <= 6'd3;"),
+    ('dfready', 'clr', "assign     m_axis_data_tready = lane_in_ready & ~clr_hold;", "assign     m_axis_data_tready = lane_in_ready;"),
     ('badstate', 'clr', "if (clear_tx_seqnum & ~arm_quiet) clr_bad <= 1'b1;", "if (clear_tx_seqnum & (state != 2'd0)) clr_bad <= 1'b1;"),
     ('badarm', 'clr', "else if (clrf_p)                  clr_bad <= 1'b0;", "else if (clrf_p | arm_ok)         clr_bad <= 1'b0;"),
     ('rxnobit', 'clr', "if (set_data[0] && clr_rx_cnt != 4'hF)", "if (clr_rx_cnt != 4'hF)"),

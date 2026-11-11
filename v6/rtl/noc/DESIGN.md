@@ -1,4 +1,4 @@
-# v6 block 7 -- `noc_block_channelizer_v6`: the RFNoC wrapper of one lane (design, revision 4: the RTL follows it)
+# v6 block 7 -- `noc_block_channelizer_v6`: the RFNoC wrapper of one lane (design, revision 5: the RTL follows it)
 
 One noc_block per lane (4 in the image, each on its own crossbar port -- the v3 finding of 2026-09-23: one port per
 1,500 MB/s). Inside: stock Ettus `noc_shell` + `axi_wrapper` (UHD-3.15 tree, unmodified), the register map, and one
@@ -64,8 +64,17 @@ and the framer; 125 empties noc_input_port's FIFO only (`noc_input_port.v:29-31`
   `axi_fifo_2clk.v:42-44`): old beats can still leave the deframer until about clock 7, the FIFOs are out of reset by
   about clock 20 (25 with the FIFO IP's own recovery; `fifo_short_2clk` / `fifo_4k_2clk`, asynchronous reset).
 - The wrapper gives the lane `in_sof_clr` = `clr_hold` = clock 0 and the 63 after it (a clear during the hold
-  restarts the 64): the lane drops every beat and keeps start-of-packet armed (block 6 `sclr3`; the bare pulse loses
-  the next packet whole, `sclr3p`). This is built for ONE case: a clear on an IDLE lane whose last old packet is
+  restarts the 64), and **takes no beat from the deframer during the hold** (deframer ready and lane valid both
+  gated by clr_hold). Found by the gate (2026-11-11), Ettus behaviour: the deframer's half-line state `second_half`
+  (which 32-bit half of a 64-bit line is output) is reset only on the clear's own clock
+  (`chdr_deframer_2clk.v:104-113`), its FIFOs several clocks later (by their own reset path); every beat taken in
+  between flips second_half, and an odd number of them makes the NEXT packet start at the low half: its first sample
+  is lost and never seen (measured: 6 beats at clocks 0-5 after the clear, the first sample of the next timed packet
+  missing, time_err). With no beat taken, second_half stays 0 and the deframer's FIFO reset discards the rest of the
+  old packet. The lane's own start-of-packet reset (block 6 `sclr3`) is kept. Holding the axi_wrapper `reset` instead
+  is NOT possible: it also resets the toggle of the pulse synchronizer that carries the clear to the bus clock
+  (`pulse_synchronizer.v:41-43`), so the clear could be lost. The same Ettus behaviour applies to v5 and every 32-bit
+  axi_wrapper block: a clear while data sits in the deframer costs the next packet's first sample. This is built for ONE case: a clear on an IDLE lane whose last old packet is
   completely inside the deframer, nothing arriving from the crossbar. A clear while the DDC still sends can leave the
   deframer inside a packet (Ettus behaviour, every block; UHD flushes first) -- host obligation H4.
 - `in_sof_clr` on clock 0 is `clear_tx_seqnum` itself (combinational, a noc_shell register output); the hold counter
@@ -337,6 +346,13 @@ Revision 2 -> 3 (cycle 2, `DESIGN.rev2.md` = the reviewed text): 2 blockers, 11 
 | S8, S9 | stale BCAST on a load-1 MON lane; tw_o driven when lane 0 is not loading | BCAST one-shot; tw_o gated by ld_pending |
 | S10 | surviving mutants | tests + mutants added (items 4, 12) |
 | M1-M8 | hold derivation, arm inside the hold, register kinds, TMO clamp text, new broadcast path (tested here, item 7), port budget wording, out_pkts for the drain, readback timing | in the text |
+
+Revision 4 -> 5 (the gate, 2026-11-11): the deframer second_half finding above -> no deframer beat during the
+hold; gate item 10 (a) checks "no deframer beat taken within 64 clocks of a clear" (fixed window) and reports when the
+deframer's FIFO reset emptied it, on the behavioural FIFO and on the real FIFO IP netlists; mutant dfready (the gate
+removed) must FAIL. Also found by the gate (bench, not RTL): a reconnect of the testbench block while its packet is
+still on the crossbar cuts that packet and the crossbar's packet-atomic output to the lane then waits forever --
+Ettus behaviour (UHD clears only idle connections; H4 / H6); the bench clears only an idle connection.
 
 Revision 3 -> 4 (cycle 3, the last design cycle; `DESIGN.rev3.md` = the reviewed text): no blocker, 9 should-fix,
 13 minor; all acted on in the text: T valid only with both halves (S1); BCAST can be 1 only while the load is

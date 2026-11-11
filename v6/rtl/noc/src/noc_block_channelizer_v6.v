@@ -296,6 +296,13 @@ module noc_block_channelizer_v6 #(
     end
   end
 
+  // During the hold no beat is taken from the deframer (Ettus chdr_deframer_2clk.v:104-123: its half-line state
+  // second_half is reset only on the clear's own clock, its FIFOs several clocks later; every beat taken in between
+  // flips second_half, and an odd count makes the NEXT packet start at the low half -- its first sample lost). With
+  // nothing taken, second_half stays 0 and the deframer's FIFO reset discards the rest of the old packet.
+  wire       lane_in_ready;
+  assign     m_axis_data_tready = lane_in_ready & ~clr_hold;
+
   // ------------------------------------------------------------------ shadows of what the last accepted arm latched
   reg [63:0] t_used = {64{1'b1}};
   reg [31:0] u_lo = 32'd0, u_step = 32'd0;
@@ -326,9 +333,9 @@ module noc_block_channelizer_v6 #(
     .arm_ok(arm_ok), .st_armed(st_armed), .st_ready(st_ready), .st_fill(st_fill),
     .step(rs_step), .tw_we(lane_tw_we), .tw_addr(lane_tw_addr), .tw_data(lane_tw_data),
     .thr_t(thr_t), .fcap(fcap), .win_half(win_half),
-    .in_valid(m_axis_data_tvalid), .in_data(m_axis_data_tdata), .in_last(m_axis_data_tlast),
+    .in_valid(m_axis_data_tvalid & ~clr_hold), .in_data(m_axis_data_tdata), .in_last(m_axis_data_tlast),
     .in_has_time(m_axis_data_tuser[125]), .in_eob(m_axis_data_tuser[124]), .in_time(m_axis_data_tuser[63:0]),
-    .in_sof_clr(clr_hold), .in_ready(m_axis_data_tready),
+    .in_sof_clr(clr_hold), .in_ready(lane_in_ready),
     .m_axis_tvalid(s_axis_data_tvalid), .m_axis_tdata(s_axis_data_tdata), .m_axis_tuser(),
     .m_axis_tlast(s_axis_data_tlast), .m_axis_tready(s_axis_data_tready),
     .state(state), .gate_open(gate_open), .t_first(t_first), .t_rel(t_rel), .t_go(t_go),

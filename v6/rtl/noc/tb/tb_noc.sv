@@ -110,6 +110,7 @@ module tb_noc;
   wire [1:0] ol  = {noc_block_lane2.s_axis_data_tlast, noc_block_lane0.s_axis_data_tlast};
   wire [31:0] od0 = noc_block_lane0.s_axis_data_tdata, od2 = noc_block_lane2.s_axis_data_tdata;
   integer xio [0:1];
+  integer opk [0:1];                 // packets handed to the framer (tlast beats accepted), as the bench counts them
   integer i;
   always @(posedge ce_clk) begin
     for (i = 0; i < 2; i = i + 1) begin
@@ -120,6 +121,7 @@ module tb_noc;
       end
       if (ov[i]) begin
         $fwrite(fo[i], "%0d %08x %0d\n", run[i], i ? od2 : od0, ol[i]);
+        if (ol[i]) opk[i] = opk[i] + 1;
         if (^{(i ? od2 : od0), ol[i]} === 1'bx) xio[i] = xio[i] + 1;
       end
     end
@@ -208,7 +210,7 @@ module tb_noc;
     $readmemh(f_stim, stim);
     $readmemh(f_taps, taps);
     for (k = 0; k < 2; k = k + 1) begin
-      qh[k] = 0; qt[k] = 0; run[k] = 0; fed[k] = 0; since_rel[k] = 0; xio[k] = 0; seq[k] = 12'd0;
+      qh[k] = 0; qt[k] = 0; run[k] = 0; fed[k] = 0; since_rel[k] = 0; xio[k] = 0; seq[k] = 12'd0; opk[k] = 0;
       $sformat(nm, "%0s_c%0d.txt", f_out, k); fc[k] = $fopen(nm, "w");
       $sformat(nm, "%0s_o%0d.txt", f_out, k); fo[k] = $fopen(nm, "w");
       $sformat(nm, "%0s_w%0d.txt", f_out, k); fw[k] = $fopen(nm, "w");
@@ -216,7 +218,7 @@ module tb_noc;
     end
     $display("NOC CONFIG GATING %0d", GATING);
     while (bus_rst || ce_rst) @(posedge ce_clk);
-    ce(100);
+    ce(1200);                         // UHD connects long after the FPGA reset: the lanes are quiet by then
     connect_all();
     fs = $fopen(f_script, "r");
     while (!$feof(fs)) begin
@@ -237,8 +239,8 @@ module tb_noc;
              if (to >= 20000000) $display("TIMEOUT send %0d", a1); end
         7: begin rc = $fscanf(fs, "%d\n", a1);
              hold_tx = 1'b1; while (busy) @(posedge ce_clk);
-             @(posedge ce_clk); ce_rst = 1'b1; bus_rst = 1'b1; ce(a1); ce_rst = 1'b0; bus_rst = 1'b0;
-             $display("EV %0d RESET %0d", cnt, a1); ce(100);
+             @(posedge ce_clk); ce_rst = 1'b1; bus_rst = 1'b1; ce(a1); ce_rst = 1'b0; bus_rst = 1'b0; opk[0] = 0; opk[1] = 0;
+             $display("EV %0d RESET %0d", cnt, a1); ce(1200);
              tb_streamer.reset(); tb_config.reset();
              tb_streamer.set_src_sid(16'(sid_noc_block_tb), 0); tb_streamer.set_src_sid(16'(sid_noc_block_tb + 1), 1);
              tb_config.set_src_sid(16'(sid_tb_config), 0);
@@ -306,16 +308,24 @@ module tb_noc;
         18: begin rc = $fscanf(fs, "%d %d\n", a1, a2); ce(a2);
              $display("EV %0d CLEAR %0d", cnt, a1);
              k = sidx_of(a1); hold_tx = 1'b1; while (busy[k]) @(posedge ce_clk);
+             // UHD clears only an idle connection: a clear of the testbench block's output while a packet is still on
+             // the crossbar cuts it (no tlast) and the crossbar's packet-atomic mux to the lane then waits forever
+             to = 0;
+             while (to < 50) begin
+               @(posedge bus_clk);
+               if (noc_block_tb_o_tvalid | ((a1 == 0) ? noc_block_lane0_i_tvalid : noc_block_lane2_i_tvalid)) to = 0;
+               else to = to + 1;
+             end
              connect_lane(a1); hold_tx = 1'b0; end
         19: begin rc = $fscanf(fs, "%d\n", a1);
-             if (a1 == 0) $display("STAT 0 %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d", noc_block_lane0.det_mask, noc_block_lane0.gate_mask_open,
+             if (a1 == 0) $display("STAT 0 %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d", noc_block_lane0.det_mask, noc_block_lane0.gate_mask_open,
                noc_block_lane0.det_occupancy, noc_block_lane0.gate_seq, noc_block_lane0.gate_flags, noc_block_lane0.frame_count,
                noc_block_lane0.core_num_taps, noc_block_lane0.core_fft_max, noc_block_lane0.core_pfb_msb,
-               noc_block_lane0.lvl_max, noc_block_lane0.stale_pkts, noc_block_lane0.notime_pkts, noc_block_lane0.rs_sat_cnt);
-             else $display("STAT 2 %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d", noc_block_lane2.det_mask, noc_block_lane2.gate_mask_open,
+               noc_block_lane0.lvl_max, noc_block_lane0.stale_pkts, noc_block_lane0.notime_pkts, noc_block_lane0.rs_sat_cnt, opk[0]);
+             else $display("STAT 2 %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d", noc_block_lane2.det_mask, noc_block_lane2.gate_mask_open,
                noc_block_lane2.det_occupancy, noc_block_lane2.gate_seq, noc_block_lane2.gate_flags, noc_block_lane2.frame_count,
                noc_block_lane2.core_num_taps, noc_block_lane2.core_fft_max, noc_block_lane2.core_pfb_msb,
-               noc_block_lane2.lvl_max, noc_block_lane2.stale_pkts, noc_block_lane2.notime_pkts, noc_block_lane2.rs_sat_cnt); end
+               noc_block_lane2.lvl_max, noc_block_lane2.stale_pkts, noc_block_lane2.notime_pkts, noc_block_lane2.rs_sat_cnt, opk[1]); end
         default: begin $display("BAD OP %0d", op); $finish; end
       endcase
     end
@@ -324,6 +334,9 @@ module tb_noc;
 
   // events for the checker
   reg r0d = 0, r2d = 0, f0d = 0, f2d = 0, g0d = 0, g2d = 0;
+  integer since_clr [0:1], kc;
+  reg [1:0] dfe = 2'b11;
+  initial begin since_clr[0] = 1000000; since_clr[1] = 1000000; end
   always @(posedge ce_clk) begin
     if (ready0 & ~r0d) $display("EV %0d RDY 0", cnt);
     if (ready2 & ~r2d) $display("EV %0d RDY 2", cnt);
@@ -331,10 +344,17 @@ module tb_noc;
     if (fill2 & ~f2d)  $display("EV %0d FILL 2", cnt);
     if (noc_block_lane0.u_lane.gate_hold & ~g0d) $display("EV %0d GHOLD 0", cnt);
     if (noc_block_lane2.u_lane.gate_hold & ~g2d) $display("EV %0d GHOLD 2", cnt);
-    if (noc_block_lane0.clr_hold & noc_block_lane0.m_axis_data_tvalid & noc_block_lane0.m_axis_data_tready)
-      $display("EV %0d HOLDBEAT 0", cnt);
-    if (noc_block_lane2.clr_hold & noc_block_lane2.m_axis_data_tvalid & noc_block_lane2.m_axis_data_tready)
-      $display("EV %0d HOLDBEAT 2", cnt);
+    // a deframer beat taken within 64 clocks of a clear (fixed window, whatever the RTL's hold is) / the first
+    // clock after a clear at which the deframer has nothing to offer (its FIFO reset is done)
+    for (kc = 0; kc < 2; kc = kc + 1) begin
+      if ((kc ? noc_block_lane2.clear_tx_seqnum : noc_block_lane0.clear_tx_seqnum)) begin since_clr[kc] = 0; dfe[kc] = 1'b0; end
+      else if (since_clr[kc] < 1000000) since_clr[kc] = since_clr[kc] + 1;
+      if (since_clr[kc] < 64 && (kc ? (noc_block_lane2.m_axis_data_tvalid & noc_block_lane2.m_axis_data_tready)
+                                    : (noc_block_lane0.m_axis_data_tvalid & noc_block_lane0.m_axis_data_tready)))
+        $display("EV %0d CLRBEAT %0d", cnt, kc ? 2 : 0);
+      if (!dfe[kc] && since_clr[kc] < 1000 && !(kc ? noc_block_lane2.m_axis_data_tvalid : noc_block_lane0.m_axis_data_tvalid)) begin
+        dfe[kc] = 1'b1; $display("EV %0d DFEMPTY %0d %0d", cnt, kc ? 2 : 0, since_clr[kc]); end
+    end
     r0d <= ready0; r2d <= ready2; f0d <= fill0; f2d <= fill2;
     g0d <= noc_block_lane0.u_lane.gate_hold; g2d <= noc_block_lane2.u_lane.gate_hold;
     if (arm_ok0) $display("EV %0d ARM 0", cnt);
