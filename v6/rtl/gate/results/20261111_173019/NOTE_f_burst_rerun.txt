@@ -1,0 +1,8 @@
+Regression run of the block 4 gate after the v6 block 6 change (detector parameter SKIP_FRAMES, default 0).
+49 PASS / 1 FAIL. The one FAIL ("core FMASK: f_burst ...") is a simulator crash, not a result:
+  f_burst/sim.log: "FATAL_ERROR: Vivado Simulator kernel has discovered an exceptional condition ... Time: 10598694 ps"
+  (9 s into the run, while ~10 other simulations ran in parallel on the machine).
+Rerun alone with the same snapshot and the same plusargs (f_burst_rerun/, 2026-11-11 18:18-18:28):
+  no FATAL; gate_model check RESULT PASS (399 packets, 34,781 words); FMASK 1, fmask_bad 0, fmask_values 14;
+  SUMMARY up_stall 0 frame_err 0 gate_flags 00 srdy_bad 0 unstable 0 timeout 0; out.txt identical to f_cad2/out.txt.
+=> every block 4 expectation is met with the new detector source (OOC WNS +0.226 ns, was +0.149).

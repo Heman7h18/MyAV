@@ -1,0 +1,9 @@
+  PASS  B1 ch6 +96 dB bursts on within 5 ticks of 200  first 200
+  PASS  D1 ch6 held through every burst gap  gaps []
+  PASS  F  no other channel EVER on (leakage/image at every burst onset, realistic -31..-49 dBc profile)  stray []
+  PASS  release ch6 within +/-50 ms of model  off 1706, model 1705.4, error +0.6 ticks
+  PASS  T1 thr=24 dB (1800-2100): ch13 +20 dB NOT on  
+  PASS  T2 thr back to 9 dB: ch13 on within 5 ticks  first 2100
+  PASS  T3 thr=0 written (1500-1800): clamped to 6 dB, no noise channel on  
+  PASS  release ch13 within +/-50 ms of model  off 2694, model 2693.4, error +0.6 ticks
+  VERDICT: PASS
