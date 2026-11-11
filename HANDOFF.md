@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-10 late night (v6 block 5 DONE: resampler, gate 54/0; block 6 design rev 2 in review; blocks 1-4 done), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-11 evening (v6 block 6 DONE: sync release, gate 11/0; block 7 design rev 4, RTL + gate in progress; blocks 1-5 done), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,33 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-11 -- v6 block 6 DONE: sync release (4 lanes + group controller). OFFLINE ONLY. Block 7 RTL in progress
+- **`v6/rtl/sync/`** (DESIGN rev 5, README = results, findings, review record). `v6_sync_lane` (time gate at start of
+  packet, resampler input hold, 2048 hold FIFO, 128-zero flush, settle guard, proof latches), `v6_sync_ctrl` (masks,
+  K window, timeout from the first ready of ANY member, half-full release, **registered release edge**, 64-bit counter),
+  `v6_lane` (+ resampler + core), `v6_sync_group` = the reference wiring for block 8.
+- Gate `results/20261111_150935` **ALL EXPECTATIONS MET 11/0**: 37 + 33 scenarios (2,104 checks) on 4 real lanes;
+  41 mutants + 2 named negative controls caught; OOC of the 4-lane group WNS +0.121 ns -- **only with the X310 build
+  strategy** (Vivado defaults: -1.45 ns, routing; block 10 warning). Vivado project `v6/rtl/sync/project/v6_sync.xpr`.
+- Review (fresh context, single model; cross-model skipped -- HemP's preference): 5 should-fix + 13 minor, all acted
+  on; real RTL changes: K window cancelled by a halt one clock before the release; first ARMED clock used the old
+  mask; **the detector integrated the 64 flush-drain frames (old content) -> `SKIP_FRAMES` 64 in the detector (default
+  0 = v5)**; the release is a register (block 7 review). Block 3 / 4 gates re-run as regression for the new parameter.
+- **Finding for HemP (BUILD_PLAN H.11): DF lanes at different input cadences can split their packet framing** (the
+  detector is clock-timed); with no frame counter the host cannot re-match them. Options: frame counter (1 word),
+  frame-counted detector, or one DF-group decision. Also: restart flush text corrected (old content drains through
+  the 64 flush frames; identical from frame 64); host obligation H5 (K / TMO only while no lane is ARMED).
+- **My slip:** `v6/rtl/resamp/scripts/create_project.tcl` (new) used `create_project -force` and replaced an
+  untracked block 5 project that existed in `v6/rtl/resamp/project` (made 2026-11-10 ~20:55); contents not
+  recoverable. The scripted replacement has the same sources / constraint / simulation; project scripts now refuse
+  to overwrite (memory note). One unexplained simulator event (an X in one run, not reproducible in 7 + 12 reruns):
+  README; the bench now fails on any X.
+- **Block 7 (`v6/rtl/noc/`):** DESIGN rev 4 after 3 review cycles (clear handling = visible host error, not repaired;
+  T needs both halves; broadcast only while loading; shadows of what the arm latched). RTL
+  `src/noc_block_channelizer_v6.v`, bench on the Ettus simulation library (`tb/tb_noc.sv`, `model/gen_noc.py`), 39
+  mutants, block XML `uhd/pfb_quad_v6.xml`, OOC script: scenarios passing in bring-up; full gate next.
+- **NEXT:** block 7 gate + fresh-context review; then block 8 (top level).
 
 ## 2026-11-10 late night -- v6 block 5 DONE: `v6_resampler` (x r, r in (2/3, 1]). OFFLINE ONLY
 - **`v6/rtl/resamp/`** (DESIGN rev 3 = contract + limits + obligations, README = results + reviews). 257 x 32 polyphase rows,

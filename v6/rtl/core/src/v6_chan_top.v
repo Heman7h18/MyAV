@@ -51,7 +51,8 @@ module v6_chan_top #(
     parameter GATING      = 1,      // 1: detector + packet gate (v6); 0: count_cycle path (block 3)
     parameter TICK_LOG2   = 18,     // detector tick = 2^18 ce_clk = 1.2233 ms (v5)
     parameter HANG_TICKS  = 286,    // 350 ms (v5)
-    parameter WARM_FRAMES = 256     // (v5)
+    parameter WARM_FRAMES = 256,    // (v5)
+    parameter SKIP_FRAMES = 0       // v6 block 6: detector integrator ignores the first SKIP_FRAMES frames (restart flush)
 )
 (
     input clk,
@@ -428,7 +429,8 @@ generate if (GATING) begin : g_gate
     v6_chan_activity_det #(
         .M(4),
         .HANG_TICKS(HANG_TICKS),
-        .WARM_FRAMES(WARM_FRAMES))
+        .WARM_FRAMES(WARM_FRAMES),
+        .SKIP_FRAMES(SKIP_FRAMES))
     u_det (
         .clk(clk),
         .rst(reset_int),

@@ -5,6 +5,8 @@
 // Nothing else changed: power, quantisation-noise term, integrator, windowed-minimum floor, two-pass evaluation,
 // leakage / image guards, debounce, hang, warm-up -- same arithmetic, same pipeline, same cycle timing.
 // At M = 16 this module is cycle-for-cycle identical to the v5 one (gate: scripts/run_gate4.sh, check DET16).
+// v6 block 6 addition: SKIP_FRAMES (default 0 = the v5 behaviour, cycle for cycle): the integrator ignores the first
+// SKIP_FRAMES frames after reset and seeds P from frame SKIP_FRAMES; warm-up still counts every frame from reset.
 // Every changed v5 line (all of them only replace the hard-wired 16 / 15 / 4-bit channel numbers):
 //   arrays [0:15], 16-bit act/pvalid/tickp/mask (:48-57, :35)   -> [0:M-1], M bits
 //   channel registers c0..c4 [3:0] (:64), s_user[3:0] (:92)     -> CW = log2(M) bits, s_user[CW-1:0]
@@ -48,6 +50,8 @@ module v6_chan_activity_det #(
     parameter DEBOUNCE    = 2,      // consecutive "on" evaluations to turn on
     parameter FLOOR_MIN   = 1,      // integer power units: floor never below this
     parameter WARM_FRAMES = 256,    // frames after reset before any decision / floor update
+    parameter SKIP_FRAMES = 0,      // v6 block 6: frames after reset NOT integrated (P seeds from frame SKIP_FRAMES);
+                                    // the lane's restart flush drains old PFB content into frames 0..63 (M = 4)
     parameter T_MIN       = 1019,   // 6.0 dB in 8.8
     parameter CW          = $clog2(M),       // derived: channel number bits (do not override)
     parameter OW          = $clog2(M + 1)    // derived: occupancy bits (do not override)
@@ -72,6 +76,7 @@ localparam [W-1:0] ONES = {W{1'b1}};
 localparam [W-1:0] FMIN = FLOOR_MIN << 16;
 localparam [8:0]   HANG9 = HANG_TICKS;
 localparam [8:0]   WARM9 = WARM_FRAMES;
+localparam [8:0]   SKIP9 = SKIP_FRAMES;
 localparam [15:0]  TMIN16 = T_MIN;
 
 // ------------------------------------------------------------------ state
@@ -87,6 +92,8 @@ reg [M-1:0] pvalid;
 reg [M-1:0] tickp;
 reg  [8:0]  warm_cnt;
 wire        warm_done = (warm_cnt >= WARM9);
+reg  [8:0]  skip_cnt;           // v6 block 6: frames ignored by the integrator since reset (stops at SKIP_FRAMES)
+wire        skipping = (skip_cnt != SKIP9);
 
 // ------------------------------------------------------------------ ingest pipeline
 reg               v0, v1, v2, v3, v4;
@@ -146,12 +153,14 @@ always @(posedge clk) begin
         for (n = 0; n < M; n = n + 1) P[n] <= {W{1'b0}};
         pvalid   <= {M{1'b0}};
         warm_cnt <= 9'd0;
+        skip_cnt <= 9'd0;
     end else begin
-        if (v4) begin
+        if (v4 && !skipping) begin
             P[c4]      <= pnew5;
             pvalid[c4] <= 1'b1;
         end
         if (frame_done && !warm_done) warm_cnt <= warm_cnt + 9'd1;
+        if (frame_done && skipping)   skip_cnt <= skip_cnt + 9'd1;
     end
 end
 

@@ -1,0 +1,269 @@
+# v6 block 7 -- `noc_block_channelizer_v6`: the RFNoC wrapper of one lane (design, revision 2)
+
+One noc_block per lane (4 in the image, each on its own crossbar port -- the v3 finding of 2026-09-23: one port per
+1,500 MB/s). Inside: stock Ettus `noc_shell` + `axi_wrapper` (UHD-3.15 tree, unmodified), the register map, and one
+`v6_lane` (block 6: sync lane + resampler + 1:4 core). The group controller `v6_sync_ctrl` is NOT in the wrapper: it
+sits at the top level (block 8) and is wired to the 4 wrappers exactly as `v6/rtl/sync/src/v6_sync_group.v` wires it
+to 4 lanes (the verified reference). Plan row D.7; obligations of blocks 3-6 listed in section 5.
+Everything the wrapper adds is on ce_clk (214.286 MHz); bus_clk only inside the Ettus modules.
+
+## 1. Module
+
+```
+noc_block_channelizer_v6 #(NOC_ID = 64'h5636_4348_414E_3434,   // ASCII "V6CHAN44"; v5 was F2A3373CFBFB4BFA
+                           STR_SINK_FIFOSIZE = 11, INST_ID = 0,
+                           GATING = 1, TICK_LOG2 = 18, HANG_TICKS = 286, WARM_FRAMES = 256, SETTLE_LOG2 = 10)   // simulation only
+  bus_clk, bus_rst, ce_clk, ce_rst, i_t* (64), o_t* (64), debug          -- as every noc_block
+  // to / from v6_sync_ctrl (top level, block 8)
+  input  [63:0] sync_cnt           the controller's counter (every lane gets the same register)
+  input         sync_release       this lane's release pulse
+  input         sync_mask_err, sync_member_missing     this lane's controller flags (for the readback)
+  output        sync_arm_ok, sync_armed, sync_ready, sync_fill
+  output  [3:0] sync_gmask         SR_GMASK (the controller latches it on sync_arm_ok)
+  output  [3:0] sync_k             SR_K   } block 8 connects the controller's k_in / tmo_in to lane 0's wrapper:
+  output [19:0] sync_tmo           SR_TMO } K and TMO are written to channelizer 0 (always in the image)
+  // broadcast tap-write bus (block 5 obligation O3)
+  output        tw_o_we;  output [13:0] tw_o_addr;  output [24:0] tw_o_data     this lane's own tap writes, registered
+  input         tw_i_we;  input  [13:0] tw_i_addr;  input  [24:0] tw_i_data     the broadcast bus (block 8: lane 0's tw_o)
+```
+
+noc_shell: `NOC_ID`, `STR_SINK_FIFOSIZE`, defaults otherwise (1 input, 1 output port, USE_TIMED_CMDS 0, MTU 10 =
+1,024 lines; the largest v6 packet is 352 words = 176 lines + header). `vita_time` tied 0, control source unused
+(cmdout 0, ackin ready 1) -- as v5 (`noc_block_channelizer.v:77,167-170`). axi_wrapper: `SIMPLE_MODE 0`,
+`RESIZE_OUTPUT_PACKET 0` (as v5 `:101-102`); `m_axis_config_tready` tied 1 (v5 left it open) and addresses 129 / 130
+are not used by v6 (axi_wrapper's own config bus sits there, `axi_wrapper.v:33`).
+
+## 2. Data path
+
+**Input (block 6 obligation W1)** -- from `axi_wrapper` to `v6_lane`:
+
+| lane port | source | Ettus evidence |
+|---|---|---|
+| `in_valid` / `in_ready` | `m_axis_data_tvalid` / `m_axis_data_tready` | |
+| `in_data[31:0]` | `m_axis_data_tdata` (sc16: I [31:16], Q [15:0], as v5) | |
+| `in_last` | `m_axis_data_tlast` = CHDR packet end | `chdr_deframer_2clk.v:118` |
+| `in_has_time` | `m_axis_data_tuser[125]` | header layout `cvita_hdr_encoder.v`: {type 2, has_time, eob, seq 12, len 16, src 16, dst 16, time 64} |
+| `in_eob` | `m_axis_data_tuser[124]` | same |
+| `in_time[63:0]` | `m_axis_data_tuser[63:0]` | held for the whole packet (`chdr_deframer_2clk.v:119`) |
+| `in_sof_clr` | `clr_hold` (below) | |
+
+**Output** -- `v6_lane.m_axis_*` (the gate's packets: W0, W1, W2, IQ; tlast on the last word) straight to
+`axi_wrapper.s_axis_data_*`; no FIFO between (v5 had one because its core output could not be stalled; the v6 gate's
+reader honours tready and `gate_hold` holds the core input inside the lane -- blocks 4 and 6, proven with
+back-pressure). Header: `cvita_hdr_encoder(pkt_type 0, eob 0, has_time 0, seqnum 0, payload_length 0,
+src_sid, dst_sid = next_dst_sid, vita_time 0)`; the framer fills in the real length and its own sequence number
+(`chdr_framer_2clk.v:67-74,131-140`, USE_SEQ_NUM 0). The v5 register SR_PKT_SIZE (135) is gone: it only fed the
+header's length field, which the framer overwrites.
+
+**Clear handling (review S1, S2, S4).** UHD's block clear writes SR_CLEAR_RX_FC (125) and SR_CLEAR_TX_FC (126), bit 0
+= clear (`noc_shell.v:307-337`). 126 gives `clear_tx_seqnum`, which resets the deframer and the framer -- but their
+FIFOs only several clocks later (bus_clk synchroniser + an 11-clock stretch, `chdr_deframer_2clk.v:78-96`,
+`axi_wrapper.v:66-69`); 125 empties noc_input_port's FIFO with no deframer reset at all (`noc_input_port.v:29-31`).
+The wrapper forms `clr_trig` = `clear_tx_seqnum` OR a settings write to 125 with bit 0 (seen on its own settings
+bus), and:
+- **input**: `clr_hold` = clr_trig and the 63 clocks after it -> the lane's `in_sof_clr`: the lane drops every beat
+  and keeps start-of-packet armed (block 6 `sclr3`; a bare pulse loses the next packet, `sclr3p`);
+- **output**: if a packet is open on the output when clr_trig comes (first word passed, tlast not yet), the framer
+  has just forgotten it: the wrapper discards the rest of that packet up to and including its tlast (`out_drop`), so
+  no fragment that begins with IQ words can leave with a valid CHDR header; whole packets after it pass;
+- **readback**: `clr_cnt` (8 bit, saturating) and sticky `out_cut` (a packet was cut) in RB_SYNC2.
+A clear is still a host action for an IDLE, drained lane only (H4, H6): a clear in RUN ends the run (block 6:
+IDLE + rst_seen), and a clear while the DDC still sends can leave the deframer inside a packet (Ettus behaviour, all
+blocks; UHD flushes first).
+
+**Resets.** ce_rst resets the ce_clk side (lane, registers, the samp side of the deframer / framer); the bus_clk
+side of the framer, deframer and noc_shell resets on bus_rst only (`chdr_framer_2clk.v:107-109,129-131`,
+`chdr_deframer_2clk.v:56-58`). Obligation (block 8 / image): **ce_rst and bus_rst are asserted together** (the X310
+does: `x300.v:404-426`); the gate's reset test asserts both. Block 4's "whatever follows the core is cleared by the
+same reset" is met under that condition only.
+
+## 3. Settings registers (write side; `setting_reg`, ce_clk, 8-bit address, 32-bit data)
+
+v5 addresses are kept for the registers v5 also had (137-140); everything else is new. `P` = pulse (1 clock on
+every write, whatever the data: `setting_reg.changed`).
+
+| addr | name | bits | reset | to |
+|---|---|---|---|---|
+| 137 | SR_THRESH_T | 16 | 2033 | core `thr_t` (v5 the same) |
+| 138 | SR_FCAP | 9 | 349 | core `fcap` (v5: 5 bit, 22) |
+| 139 | SR_SOFT_RESET | P | | lane `wr_soft`: lane -> IDLE (+ rst_seen if it was ARMED / RUN), core reset |
+| 140 | SR_WIN_HALF | 12 | 818 | core `win_half` (v5 the same) |
+| 144 | SR_LO_HALF | 32 | 0 | lane `lo_half` (LO / 2 in Hz -> packet W1) |
+| 145 | SR_ANT | 8 | INST_ID | lane `ant` (-> packet W0[23:16]) |
+| 146 | SR_RS_STEP | 32 | 0 | resampler `step` (0 = r 1.0); sampled by the resampler on the arm's clear |
+| 147 | SR_T_START_LO | 32 | FFFF_FFFF | lane `t_start[31:0]` |
+| 148 | SR_T_START_HI | 32 | FFFF_FFFF | lane `t_start[63:32]`. **Both halves go back to all ones on the clock after every accepted arm** (review S6): an arm without a freshly written T opens for nothing; a stale half cannot be reused |
+| 149 | SR_N_TICK | 16 | 0 | lane `n_tick` (DDC decimation N) |
+| 150 | SR_GMASK | 4 | 1 << INST_ID | `sync_gmask` |
+| 151 | SR_ARM | P + bit 0 | | lane `arm`, `load` = data[0] (the register output is valid on the pulse's clock) |
+| 152 | SR_HALT | P | | lane `halt` |
+| 153 | SR_TAPS_DONE | P | | lane `taps_done` |
+| 154 | SR_TW_ADDR | 14 | 0 | tap write pointer := data |
+| 155 | SR_TW_DATA | 25 | | tap write: taps[pointer] := data, then pointer + 1 |
+| 156 | SR_TW_BCAST | 1 | 0 | 1 = this lane also takes the broadcast bus `tw_i_*`, **only while its own load is pending** (`ld_pending`: accepted arm with load 1, until taps_done / halt / reset) |
+| 157 | SR_K | 4 | 8 | `sync_k` (controller clamps 5..10) |
+| 158 | SR_TMO | 20 | 65536 | `sync_tmo` (controller: 0 -> 1) |
+
+Writes to any other address (the v5 reload / mask addresses 131-134 included) do nothing and cannot block: the v5
+`axi_setting_reg` FIFOs behind them are not instantiated (core obligation "tie the settings-bus side of SR 131-134
+ready").
+
+**Tap write.** Pointer `tw_ptr` (14 bit): SR_TW_ADDR loads it; each SR_TW_DATA write gives one `tw_we` clock with
+`tw_addr = tw_ptr`, `tw_data = data[24:0]`, then `tw_ptr + 1`. Address = row * 32 + tap (0..8223); the resampler
+rejects rows above 256 and anything outside its loadable window (tw_err). Lane write = own write, OR, when
+SR_TW_BCAST = 1 AND the lane's load is pending (review S5: a lane armed with load 0 is loadable until its first
+sample and must not take another lane's taps), the broadcast bus registered once (`tw_i_*`); if both fall on one clock the own write wins and the
+broadcast one is lost (the lane's tw_cnt shows it; host rule: never write a broadcast lane directly during a
+broadcast load). `tw_o_*` = this lane's own write, registered once. Block 8: every lane's `tw_i_*` = lane 0's
+`tw_o_*` (lane 0's own `tw_i_*` tied 0). A broadcast load = arm every lane of the group with load 1, write
+SR_TW_BCAST 1 on lanes 1-3, load through lane 0, check tw_cnt / tw_sum / tw_err on EVERY lane (O2), taps_done on
+every lane. MON lanes (own r) load through their own registers. The broadcast is usable only when lane 0 itself
+loads the same taps (its own write is what is broadcast).
+
+Assumption (review M3): one settings write per command packet, as UHD 3.15 and the sim library send them
+(`cmd_pkt_proc.v:204-232`); a multi-write command packet would repeat pulses.
+
+## 4. Readback (`rb_data` registered on ce_clk, selected by `rb_addr`; 64 bit; `rb_stb` 1)
+
+v5 addresses kept for the readbacks v5 also had (128, 131, 134, 136, 137, 138, 141; 131 and 141 have a new layout).
+
+| addr | name | content (bit ranges; everything else 0) |
+|---|---|---|
+| 128 | RB_NUM_TAPS | core constant, from `v6_lane.core_num_taps` |
+| 131 | RB_STATUS | [55:48] gate_seq, [47:40] gate_flags, [34:32] det_occupancy, [19:16] gate_mask_open, [3:0] det_mask (v5 field positions; the v5 epoch byte [63:56] is 0) |
+| 134 | RB_FRAME_COUNT | [31:0] gate frame counter |
+| 136 | RB_INST_ID | INST_ID |
+| 137 | RB_FFT_MAX | core constant, `core_fft_max` (4) |
+| 138 | RB_PFB_MSB | core constant, `core_pfb_msb` |
+| 141 | RB_FAULT | [0] any of [4:1]; [1] up_stall; [2] frame_err; [3] gate packet discarded (gate_flags[3]); [4] gate channel-order error (gate_flags[1]); [12:9] = [4:1] that rose since the last accepted arm (the core's flags are sticky until ce_rst: review M10). All must stay 0 (v5: bit 0 only, another meaning of the word) |
+| 142 | RB_VERSION | 64'h5636_0004_0000_0001: "V6", M 4, register-map version 1 |
+| 144 | RB_SYNC | [1:0] state (0 IDLE 1 ARMED 2 RUN); [2] gate_open; [3] vita_ok; [4] late; [5] early_data; [6] rst_seen; [7] arm_refused; [8] eob_seen; [9] time_err; [10] fifo_full_seen; [11] mask_err; [12] member_missing; [13] ready; [14] fill; [15] arm_quiet; [27:16] lvl_max; [28] ld_pending; [47:32] stale_pkts; [63:48] notime_pkts |
+| 145 | RB_T_FIRST | lane t_first |
+| 146 | RB_T_REL | lane t_rel |
+| 147 | RB_T_GO | lane t_go |
+| 148 | RB_VITA_FIRST | lane vita_first |
+| 149 | RB_CNT | `sync_cnt` now (liveness; the unit of 145-147) |
+| 150 | RB_RS | [13:0] tw_cnt; [31:16] sat_cnt; [32] sat; [33] tw_err; [61:48] tw_ptr |
+| 151 | RB_TW_SUM | [31:0] resampler tw_sum |
+| 152 | RB_CFG0 | [31:0] lo_half; [39:32] ant; [43:40] gmask; [47:44] K (the register: raw, and used by the controller on lane 0 only); [48] load (of the last SR_ARM write, accepted or not); [49] tw_bcast |
+| 153 | RB_CFG1 | [31:0] step; [47:32] n_tick; [56:48] fcap |
+| 154 | RB_T_START | t_start |
+| 155 | RB_CFG2 | [15:0] thr_t; [27:16] win_half; [51:32] tmo |
+| 156 | RB_SYNC2 | [7:0] clr_cnt; [8] out_cut; [9] t_start_fresh (both T halves written since the last arm) |
+| other | | 64'h0BADC0DE0BADC0DE (v5 the same) |
+
+All sources are ce_clk registers of the same domain as `rb_data` and noc_shell's command logic (`noc_shell.v:240-297`):
+no crossing. A 64-bit value is read in one transaction (no torn read).
+
+## 5. Obligations taken over, and where each is met
+
+| from | obligation | met by |
+|---|---|---|
+| block 3 | settings-bus side of SR 131-134 can never block | section 3 (no FIFO behind them) |
+| block 3 | the core needs one reset at start; never send in reset | inside v6_lane (block 6) |
+| block 4 | `gate_hold` holds the core input | inside v6_lane (block 6, proven) |
+| block 4 | whatever follows the core is cleared by hard_reset | ce_rst resets axi_wrapper + noc_shell (section 2) |
+| block 4 | frame_err reported | RB_FAULT [2] |
+| block 5 O2 | step before the clear; tw_cnt / tw_sum / tw_err readable | SR_RS_STEP, RB_RS, RB_TW_SUM (host order: block 11) |
+| block 5 O3 | broadcast tap write | section 3 |
+| block 6 W1 | per-beat data + per-packet has_time / eob / vita_time + in_sof_clr | section 2 |
+| block 6 | host registers latched at arm; pulses arm / halt / taps_done; K / TMO; proof readback | sections 3, 4 |
+| plan A | RB_FRAME_COUNT stays | RB 134 |
+
+New obligations this block creates:
+- **Block 8**: wire `sync_*` and `tw_*` as section 1 says; the controller's `gmask` input = {lane 3 .. lane 0}
+  `sync_gmask`; `k_in` / `tmo_in` = lane 0's; ce_rst and bus_rst together. Timing: the controller's release is
+  registered (block 6 revision 5), so lane -> controller and controller -> lane are separate register-to-register
+  paths, one top-level route each; the image build (block 10) is where they are proven.
+- **Host (block 11)**: H1-H5 of block 6; plus **H6** `clear_tx_seqnum` (UHD writes SR_CLEAR_TX_FC when it sets up a
+  stream) resets the CHDR framer: only while the lane is IDLE **and its output has drained**, or the packet in the
+  framer is cut (the wrapper drops the rest, out_cut; v5 sent the fragment); complete old-run packets still inside
+  the framer / output port leave after the next arm -- drain before arming (plan H.1); at exit the host halts every
+  lane BEFORE UHD's destructor sets the flush bit, and at start it halts every lane first; **H7** K / TMO go to channelizer 0; **H8** read RB_VERSION and refuse anything else
+  (a v5 image answers 0BADC0DE at 142, and has another NOC_ID); **H9** after a broadcast load check every lane;
+  **H10** take RB_FAULT [12:9] (since the arm) for a run's verdict and [4:1] as the history since power-up; **H11**
+  validate W0 == {A5, ant, 0000} on every received packet.
+
+## 6. Gate (planned)
+
+Testbench: SystemVerilog with the Ettus simulation library (`usrp3/sim/rfnoc/sim_rfnoc_lib.svh`, read in place, never
+written; compiled into `v6/rtl/noc/build`): real crossbar, real noc_shell, real axi_wrapper; CHDR command / response
+/ data packets from the library's testbench block. Two wrappers (INST_ID 0 and 2) through `RFNOC_ADD_BLOCK_CUSTOM`
++ explicit instances (shell instance named `noc_shell`, as the library's connect macro expects) + `v6_sync_ctrl`
+(NL 4; lanes 1 and 3 tied off), wired as block 8 will wire them. Limits of the library, stated (review S10): one
+testbench block = one crossbar port, so the two lanes' input packets are serialised -- the inter-lane skew of
+t_first is NOT a result of this bench (block 9 measures it with real DDCs on separate ports); it issues clear = 1 / 0
+only (no flush, no UHD flow-control sequence); `send()` makes even-length packets with one has_time per call, odd
+ones go through `push_pkt` with a hand-made header.
+
+1. NOC_ID read through the shell == 5636_4348_414E_3434 on both; RB_VERSION; RB_INST_ID; RB 128 / 137 / 138 ==
+   the core's constants (hierarchical).
+2. Every settings register: reset value read back; then a walking pattern and all-ones -> the CFG readbacks show
+   exactly the register's width, every field at its place, nothing else disturbed; and **the value at the lane's /
+   core's / resampler's port** (hierarchical) == the value written (thr_t, fcap 9 bit, win_half, step, lo, ant,
+   n_tick, gmask, K, TMO).
+3. Unknown readback address -> 0BADC0DE0BADC0DE; writes to 129-135 and 200 change no readback and do not stall the
+   command path (the next read answers).
+4. Pulses and flags, each bit of RB_SYNC / RB_SYNC2 / RB_RS made 1 at least once and 0 again: arm -> ARMED, quiet,
+   ld_pending; halt -> IDLE; second arm while ARMED -> arm_refused; soft reset while ARMED -> rst_seen; gmask without
+   self -> mask_err; a group member never armed -> member_missing; lane not ready at a timeout -> late; a passing
+   packet before taps_done -> early_data; a lost packet -> time_err (and n_tick wired); back-pressure to full ->
+   fifo_full_seen, fill; T not rewritten before the second arm -> nothing passes, t_start_fresh 0.
+5. RB_FAULT: each of up_stall / frame_err / gate discard / order error forced high at the lane's port (simulation
+   force) -> the right bit, bit 0, and the since-arm bit; released -> since-arm bits clear at the next arm.
+6. RB_STATUS fields and RB_FRAME_COUNT == the lane's ports during a run (hierarchical), frame count advancing.
+7. Tap load through SR_TW_ADDR / SR_TW_DATA (8,224 writes, a real non-identity tap set, step != 0) on lane 0 with
+   lane 2 on the broadcast and load pending: both lanes tw_cnt 8224, tw_err 0, tw_sum == the host's checksum.
+   Lane 2 with SR_TW_BCAST 1 but armed with load 0: tw_cnt stays 0 (S5). SR_TW_BCAST 0: stays 0. Pointer readback;
+   row > 256 -> tw_err; an own write and a broadcast write on one clock -> the own one wins, counted.
+8. End to end, DF pair: stale timed packets, an untimed packet, then a timed burst (first time T + 1, an
+   odd-length EOB packet at the end) into both lanes through the crossbar: vita_first == T + 1 and vita_ok,
+   stale / notime counts, t_rel equal on both lanes, late 0, time_err 0; core input (hierarchical probe) == the
+   block 6 model (128 zeros + resampler model of exactly the samples the time gate must pass); every packet the
+   testbench receives == the core's output beats (payload words, packet boundaries, odd and even lengths), W0 ==
+   A5 / SR_ANT, W1 == SR_LO_HALF, CHDR length == 8 + 4 x words, sequence numbers consecutive, no has_time / eob.
+   K and TMO: a second run with K 10 on lane 0's register -> t_rel - last first-ready == 10 (sync_k wired).
+9. Back-pressure: the testbench stops reading (flow control fills, the framer stalls, gate_hold rises): nothing lost,
+   RB_FAULT 0.
+10. Clear: (a) clear on an IDLE lane while an old packet is still arriving, then arm + timed burst -> vita_first ==
+    T + 1 (clr_hold); (b) clear in RUN with a packet open on the output -> IDLE + rst_seen, out_cut, clr_cnt, and
+    every packet the testbench receives afterwards starts with a valid W0 (no fragment); (c) a write to 125 alone
+    -> clr_cnt, in_sof_clr held.
+11. ce_rst + bus_rst in the middle of a run, reconnect, then a complete new run: works, counters cleared.
+12. Negative controls (mutants, each must fail a real check): NOC_ID = the v5 value; has_time taken from bit 124;
+    eob from bit 125; in_time from the header half; in_last tied 0; clr_hold = the bare pulse; out_drop off; SR_ARM
+    on another address; arm without the load bit; lo / ant swapped; one RB field shifted; fcap wire 5 bit with a
+    9-bit readback; step not connected; n_tick not connected; tw pointer not incremented; broadcast not gated by
+    ld_pending; broadcast enable ignored; release not connected; sync_cnt not connected; sync_k not connected; soft
+    reset not connected; T_START halves swapped; T_START not cleared at arm; RB_FAULT bit stuck.
+13. XML (`uhd/pfb_chan4_v6.xml`, blockname `pfbchan4`, no `<arg>` with a register action): every name / address ==
+    the RTL's localparams (script), id == NOC_ID, parses.
+14. OOC of `noc_block_channelizer_v6`: ce_clk 214.286 MHz + bus_clk 187.5 MHz asynchronous (`x300/timing.xdc:78`),
+    X310 build strategy; ports: the crossbar side half a bus_clk period each; `sync_*` and `tw_*` are top-level
+    nets between registers (controller release register, lane state, setting registers): half a ce_clk period each.
+15. Vivado project `project/v6_noc.xpr` (sources, constraints, the simulation set).
+
+## 7. Review record
+
+Revision 1 -> 2 (cycle 1, fresh context, single model; cross-model skipped -- HemP's standing preference): 1 blocker
+(a precondition: block 6 was not gated when the design was written -- RTL of block 7 starts only after block 6's gate
+passes), 10 should-fix, 11 minor (`DESIGN.rev1.md` = the reviewed text). Acted on:
+
+| # | finding | done |
+|---|---|---|
+| S1 | in_sof_clr pulse precedes the deframer's FIFO reset: next packet lost; SR 125 has no pulse at all | clr_hold 64 clocks, also from a write to 125; block 6 gate `sclr3` / `sclr3p` |
+| S2 | a clear with a packet open on the output sends a fragment with a valid header | out_drop to tlast, out_cut, host rules H6 / H11 |
+| S3 | "ce_rst resets everything" false for the bus_clk halves | obligation ce_rst + bus_rst together; gate item 11 |
+| S4 | when UHD clears is unproven; flush bit ignored | clr_cnt readback (settles it on hardware); host halts before exit / at start (H6) |
+| S5 | stale SR_TW_BCAST overwrites a load-0 lane's taps | broadcast only while ld_pending (lane export) |
+| S6 | T_START stale after the first run | both halves back to all ones after every accepted arm; t_start_fresh |
+| S7 | core constants not at v6_lane's ports | v6_lane exports them (block 6 revision 5) |
+| S8 | release loop across 3 modules in one clock | controller release registered (block 6 revision 5); OOC port budgets stated |
+| S9 | gate could not detect: load bit, core-side wiring, RB_FAULT stuck, unexercised flags, STATUS / FRAME_COUNT, K / TMO wiring, odd packets, length | gate items 2, 4-8, 12 |
+| S10 | sim library limits | section 6 preamble; skew claim moved to block 9 |
+| M1-M11 | K / TMO readback meaning, quiet / ld_pending readback, single-write assumption, GATING for simulation only, citations, wording, CONSTRAINTS row (at completion), XML name / no arg actions, framer residue (H6), sticky faults (since-arm bits, H10), broadcast needs lane 0 to load, sim parameters forwarded | in the text |
+
+GATING = 0 in the wrapper is a simulation option only (an arm's core reset can cut a count_cycle packet; v5 guarded
+its soft reset the same way, `noc_block_channelizer.v:255-257`): the image always builds GATING = 1.
+
+(revision 2 -- review cycle 2 before any RTL)
