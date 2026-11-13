@@ -1,0 +1,16 @@
+# run /home/avgarde-imsi-2/MyAV/v6/sim/coherent_v6/results/20261113_170442/cap4/: scn cap4 neg 0 retune 0 nrun 4000 ddcf 00000000
+PASS config config line read, the run ended normally (SYS END at 82533), no TIMEOUT / fatal line []
+PASS no_x no X in any core input / output word on lanes [0, 1, 2, 3]
+PASS no_x_packets packet words with X / Z at the testbench: 0
+PASS tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (66766 compared, 0 mismatched)
+PASS ddc_freq DDC frequency words written per lane {0: [0], 1: [0], 2: [0], 3: [0]} (expected {0: [0], 1: [0], 2: [0], 3: [0]}; DDCF 00000000)
+PASS run1_radio_start radio channels [0, 1, 2, 3]: first sample (radio_clk cycle, timestamp, data) {0: (17695, 1007207, '0033ffda'), 1: (17695, 1007207, '0033ffda'), 2: (17695, 1007207, '0033ffda'), 3: (17695, 1007207, '0033ffda')}; commanded T ['1007206 (expected first timestamp T + 1)', '1007206 (expected first timestamp T + 1)', '1007206 (expected first timestamp T + 1)', '1007206 (expected first timestamp T + 1)']; every packet time == previous + its length (no gap): [True, True, True, True]; packets / samples [(60, 21840), (62, 22568), (64, 22967), (65, 23335)]
+PASS run1_release_edge release (v6_rel) on ce_clk counter {0: 21495, 1: 21495, 2: 21495, 3: 21495}; RB_T_REL {0: 21495, 1: 21495, 2: 21495, 3: 21495}: one edge for lanes [0, 1, 2, 3]
+PASS run1_vita_first RB_VITA_FIRST {0: 1007207, 1: 1007207, 2: 1007207, 3: 1007207} == the first DDC packet time >= T at each lane input {0: 1007207, 1: 1007207, 2: 1007207, 3: 1007207}
+PASS run1_core_in core input of run 1 identical on lanes [0, 1, 2, 3] over the common 5588 words (>= 4000; lengths [5588, 5770, 5869, 5961], they end at the untimed stops)
+PASS run1_core_out core output of run 1 identical on lanes [0, 1, 2, 3] except W0[23:16] / W1 over the common 3510 words (lengths [3510, 3510, 3861, 3510])
+PASS run1_proof_0 lane 0 RB_SYNC 0000000000828108 as expected; RB_T_USED 1007206 == T 1007206; RB_FAULT 0; clr_bad 0
+PASS run1_proof_1 lane 1 RB_SYNC 0000000000ef8108 as expected; RB_T_USED 1007206 == T 1007206; RB_FAULT 0; clr_bad 0
+PASS run1_proof_2 lane 2 RB_SYNC 0000000000818108 as expected; RB_T_USED 1007206 == T 1007206; RB_FAULT 0; clr_bad 0
+PASS run1_proof_3 lane 3 RB_SYNC 0000000000ee8108 as expected; RB_T_USED 1007206 == T 1007206; RB_FAULT 0; clr_bad 0
+RESULT PASS (14 PASS, 0 FAIL)

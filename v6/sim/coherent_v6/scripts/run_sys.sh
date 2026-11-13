@@ -53,7 +53,7 @@ mk cap4   1 11.3 12696 same     -testplusarg SCN=3 -testplusarg NRUN=4000
 mk dfnco  1 11.3 12696 same     -testplusarg SCN=0 -testplusarg NEG=0 -testplusarg NRUN=8000 -testplusarg DDCF=08000000
 # neg3: dfnco with the plain sequential stops: the channels end in different radio packets -> runR_stop_aligned must FAIL
 mk neg3   1 11.3 12696 same     -testplusarg SCN=0 -testplusarg NEG=3 -testplusarg NRUN=8000 -testplusarg DDCF=08000000
-ls -d $RES/*/ | xargs -P 4 -I{} bash $B/runone.sh sys {}
+ls -d $RES/*/ | xargs -P 2 -I{} bash $B/runone.sh sys {}
 # the MON retune run is checked against the reference run
 $PY -I $F/model/check_sys.py --dir $RES/monre --ref $RES/monref > $RES/monre/check.txt 2>&1
 res() { grep -q "^RESULT PASS" $1/check.txt; }
