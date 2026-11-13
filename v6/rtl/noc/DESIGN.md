@@ -216,7 +216,13 @@ New obligations this block creates:
   offsets the two for good: take new baselines); complete old-run packets still in the
   framer / output port leave after the next arm otherwise (plan H.1). At exit the host halts every lane before UHD's
   destructor sets the flush bit; at start it halts every lane first. `clr_bad` / `clr_tx_cnt` / `clr_rx_cnt` show
-  what really happened;
+  what really happened. Also nothing may be in flight on the INPUT side at a clear: the deframer hold is built for
+  a last old packet completely inside the deframer (512-line body FIFO). If part of an old packet still sits in
+  noc_shell's input port when the deframer is reset (the bench writes 125 before 126 per lane; this design text
+  takes UHD's order as 126 then 125, not verified against the UHD source here), its remaining lines can reach the
+  freshly reset deframer after the hold and be taken as a header -> the next packet misframed (block 7 review
+  2026-11-13, finding 5). UHD clears at connect time, before any stream runs; a restart with halt + drain (H1)
+  leaves nothing in flight;
   **H7** K / TMO go to channelizer 0; **H8** read RB_VERSION and refuse anything else (a v5 image answers 0BADC0DE at
   142 and has another NOC_ID); **H9** broadcast load: arm every lane (load 1), write SR_TW_BCAST 1 on lanes 1-3, load
   through lane 0 (which must itself be loading), check tw_cnt / tw_sum / tw_err on EVERY lane, taps_done on every lane;
@@ -291,7 +297,7 @@ ones go through `push_pkt` with a hand-made header.
     flush levels follow bit 1.
 11. ce_rst + bus_rst in the middle of a run, reconnect, then a complete new run: works, counters cleared.
 12. Negative controls (mutants, each must fail a real check): NOC_ID = the v5 value; has_time taken from bit 124;
-    eob from bit 125; in_time from the header half; in_last tied 0; clr_hold = the bare pulse; clr_hold 8 clocks;
+    eob from bit 125; in_time from the header half; in_last tied 0; clr_hold = the bare pulse; clr_hold 4 clocks (mutant hold4);
     clr_bad from state only (no arm_quiet); clr_bad cleared by an arm; clr_rx_cnt without the bit-0 test; sync_tmo /
     sync_gmask not connected; mask_err / member_missing swapped; shadows latched on any SR_ARM write; out_pkts
     counting valid without ready; lvl_max / stale / notime / sat_cnt each shifted (value checks in items 4, 8);
@@ -360,3 +366,18 @@ pending (S2); clr_bad survives the arm, cleared by SR_CLR_FLAGS (S3); clr_bad = 
 testable (S4, S5); the hold mutant defined from the logged clock (S6); live T readback (S7); FPGA-side drain
 criterion (S8); obligations row corrected (S9); exact clocks for the tap write, T bits, shadows; flush levels; more
 mutants; H13 / H14; module-name exception; blockname without a trailing digit (M1-M13).
+
+RTL + gate review (2026-11-13, fresh context, single model; cross-model skipped -- HemP's standing preference), on
+the RTL / bench / checker / mutants / XML before the full gate: 0 blockers, 5 should-fix, 5 minor. No RTL change.
+| # | finding | done |
+|---|---|---|
+| 1 | ce_rst -> lane -> sync_arm_ok / sync_ready is a port-to-port path; half a period each side leaves 0 ns in the OOC | `constr/v6_noc_ooc.xdc`: false path for exactly these two ports, with the reason: in the image the path is the reset_sync register (`x300.v:422-426`) -> lane -> controller registers, timed in the block 6 OOC (`v6/rtl/sync/results/20261113_095533`) and in block 10 |
+| 2 | one-half T cases checked only the shadow RB_T_USED, not the lane's latched T | flags1: per half, the written bit read alone (RB_SYNC2) and a timed packet the half-written T would pass must be stale; mutants `tbypass` (lane port fed {t_hi, t_lo}), `tlohi` |
+| 3 | fault forcing at the wrapper's own f_disc / f_order nets cannot catch a wrong bit selection | the bench forces `gate_flags[3]` / `[1]` at the lane's port; mutants `discbit`, `orderbit` |
+| 4 | clr_fifo_reset could pass with the deframer already empty | noise: DFEMPTY is evaluated on the clear clock itself (since 0), so D > 0 already proves a beat was waiting (D = 6 in run 20261111_185643) |
+| 5 | clear order 126 then 125 with an old packet still in noc_shell's input port | trade-off: H6 extended (nothing in flight on the input at a clear) |
+| 6 | flush_tx never driven; T written bits only read together | clr: 126 <- 2 / 0 checks flush_tx (no clear); mutant `ftxbit`; flags1 single-half reads |
+| 7 | RB_STATUS compared only at a quiet moment (fields 0) | accepted (minor): the fields come straight from the core ports, layout as section 4 |
+| 8 | the testbench's received packets compared on header fields only | accepted (minor): the block's own o_t* lines are compared with the core beats word by word; the crossbar after it is Ettus code |
+| 9 | K / TMO of lanes 1-3 accepted and read back | already in the text (RB_CFG0 "used by the controller on lane 0 only", H7) |
+| 10 | revision / mutant-count drift | RTL header -> revision 5; run_noc.sh -> 45 mutants; item 12 hold mutant = 4 clocks |

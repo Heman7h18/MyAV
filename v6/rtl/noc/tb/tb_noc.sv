@@ -249,8 +249,9 @@ module tb_noc;
              if (a1 == 0) case (a2)
                0: if (a3 == 2) release noc_block_lane0.up_stall;  else force noc_block_lane0.up_stall  = a3[0];
                1: if (a3 == 2) release noc_block_lane0.frame_err; else force noc_block_lane0.frame_err = a3[0];
-               2: if (a3 == 2) release noc_block_lane0.f_disc;           else force noc_block_lane0.f_disc  = a3[0];
-               3: if (a3 == 2) release noc_block_lane0.f_order;          else force noc_block_lane0.f_order = a3[0];
+               // the gate's flag bits at the lane's port (the wrapper's own f_disc / f_order selection is under test)
+               2: if (a3 == 2) release noc_block_lane0.gate_flags[3];    else force noc_block_lane0.gate_flags[3] = a3[0];
+               3: if (a3 == 2) release noc_block_lane0.gate_flags[1];    else force noc_block_lane0.gate_flags[1] = a3[0];
              endcase
              $display("EV %0d FORCE %0d %0d %0d", cnt, a1, a2, a3); end
         9: begin

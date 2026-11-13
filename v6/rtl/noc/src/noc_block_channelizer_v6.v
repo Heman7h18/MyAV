@@ -1,5 +1,5 @@
 `timescale 1ns / 1ps
-// v6 block 7 -- noc_block_channelizer_v6: the RFNoC wrapper of ONE lane. Design: v6/rtl/noc/DESIGN.md revision 4
+// v6 block 7 -- noc_block_channelizer_v6: the RFNoC wrapper of ONE lane. Design: v6/rtl/noc/DESIGN.md revision 5
 // (section numbers below refer to it). Stock Ettus noc_shell + axi_wrapper (UHD-3.15, unmodified) + the register map
 // + one v6_lane (block 6). The group controller v6_sync_ctrl sits at the top level (block 8), wired to the 4 wrappers
 // as v6/rtl/sync/src/v6_sync_group.v wires it to 4 lanes.

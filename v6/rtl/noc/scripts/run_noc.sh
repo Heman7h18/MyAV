@@ -1,7 +1,7 @@
 #!/bin/bash
 # v6 block 7 -- gate: noc_block_channelizer_v6 (DESIGN.md revision 4, section 6) on the Ettus UHD-3.15 simulation
 # library (real crossbar, noc_shell, axi_wrapper; CHDR command / response / data packets), two lanes + v6_sync_ctrl.
-#   1  compile: bench (Ettus behavioural 2-clock FIFO), bench with the real FIFO IP netlists, 39 mutants
+#   1  compile: bench (Ettus behavioural 2-clock FIFO), bench with the real FIFO IP netlists, 45 mutants
 #   2  scenarios: regs df flags1 flags2 fault bp clr rst bcast tap (items 1-11); clr again on the real FIFO IP
 #   3  block XML == the RTL (item 13), and the XML check fails on two mutants
 #   4  mutants (item 12): each must FAIL its scenario with a real check (not only "finish")
@@ -24,7 +24,7 @@ for f in $B/runscn.sh $F/src/noc_block_channelizer_v6.v $F/tb/tb_noc.sv $F/model
          $F/../core/src/v6_chan_top.v $F/../gate/src/v6_chan_activity_det.v $F/../gate/src/v6_chan_pkt_gate.v; do
   note "md5 $(basename $f) $(md5sum < $f | cut -c1-32)"; done
 res() { grep -q "^RESULT PASS" $1/check.txt 2>/dev/null; }
-par() { xargs -P ${2:-4} -I{} bash -c "$1" _ {}; }
+par() { xargs -P ${2:-2} -I{} bash -c "$1" _ {}; }
 
 # ---------------------------------------------------------------- 1. compile
 # the FIFO IP copies the OOC reads (from the v5 build's generated IP; the Ettus tree is only read)
@@ -47,7 +47,7 @@ nm=$(grep -vc BADMUT $RES/mutants.txt)
 SCNS="regs df flags1 flags2 fault bp clr rst bcast tap"
 for s in $SCNS; do $G gen --scn $s --dir $RES/s/$s > /dev/null || bad "gen $s"; done
 $G gen --scn clr --dir $RES/ip/clr > /dev/null
-( ls -d $RES/s/*/ | par "bash $B/runscn.sh g1 {}" 4; bash $B/runscn.sh g1ip $RES/ip/clr )
+( ls -d $RES/s/*/ | par "bash $B/runscn.sh g1 {}" 2; bash $B/runscn.sh g1ip $RES/ip/clr )
 n=0; nc=0; badl=""
 for d in $RES/s/*/ $RES/ip/clr/; do
   n=$((n+1)); nc=$((nc + $(grep -c '^PASS' $d/check.txt)))
@@ -68,7 +68,7 @@ xneg=1; for m in nocid_v5 armaddr; do $PY -I $F/scripts/check_xml.py ../build/mu
 # ---------------------------------------------------------------- 4. mutants
 mkdir -p $RES/mut
 while read m s; do $G gen --scn $s --dir $RES/mut/$m > /dev/null; done < <(grep -v BADMUT $RES/mutants.txt)
-grep -v BADMUT $RES/mutants.txt | awk '{print $1}' | par "bash $B/runscn.sh m_{} $RES/mut/{}" 4
+grep -v BADMUT $RES/mutants.txt | awk '{print $1}' | par "bash $B/runscn.sh m_{} $RES/mut/{}" 2
 missed=""; nmc=0
 while read m s; do
   d=$RES/mut/$m

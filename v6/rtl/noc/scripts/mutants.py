@@ -49,6 +49,11 @@ MUT = [
     ('missswap', 'flags2', "sync_member_missing, sync_mask_err, fifo_full_seen,", "sync_mask_err, sync_member_missing, fifo_full_seen,"),
     ('outvalid', 'bp', "if (s_axis_data_tvalid & s_axis_data_tready & s_axis_data_tlast) out_pkts", "if (s_axis_data_tvalid & s_axis_data_tlast) out_pkts"),
     ('lvlshift', 'df', "3'd0, ld_pending, lvl_max, arm_quiet,", "3'd0, ld_pending, lvl_max[10:0], 1'b0, arm_quiet,"),
+    ('discbit', 'fault', "wire f_disc = gate_flags[3], f_order = gate_flags[1];", "wire f_disc = gate_flags[0], f_order = gate_flags[1];"),
+    ('orderbit', 'fault', "wire f_disc = gate_flags[3], f_order = gate_flags[1];", "wire f_disc = gate_flags[3], f_order = gate_flags[2];"),
+    ('tbypass', 'flags1', ".t_start(t_start), .n_tick(n_tick),", ".t_start({t_hi, t_lo}), .n_tick(n_tick),"),
+    ('ftxbit', 'clr', "if (set_stb && set_addr == 8'd126) flush_tx <= set_data[1];", "if (set_stb && set_addr == 8'd126) flush_tx <= set_data[0];"),
+    ('tlohi', 'flags1', "flush_rx, flush_tx, t_hi_w, t_lo_w, clr_hold,", "flush_rx, flush_tx, t_lo_w, t_hi_w, clr_hold,"),
     ('satshift', 'tap', "rs_tw_err, rs_sat, rs_sat_cnt, 2'd0, rs_tw_cnt};", "rs_tw_err, rs_sat, rs_sat_cnt[14:0], 1'b0, 2'd0, rs_tw_cnt};"),
 ]
 

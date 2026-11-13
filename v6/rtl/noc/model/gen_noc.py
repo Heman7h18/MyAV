@@ -352,11 +352,17 @@ def scn_flags1(s):
     s.q(l, 1, 0, (1 << 33) + 5, 50, NEW0)          # a timed packet far above 2^32: still stale
     s.op('E', l); s.op('C', 300)
     s.rd(l, 'sync', 1 << 32 | ARMED, mask=0xFFFF << 32 | 3, desc='it is stale (count 1), the lane stays ARMED')
-    for half in ('t_lo', 't_hi'):
+    for half, bit, probe in (('t_lo', 10, 0xFFFFFFFF_00000005), ('t_hi', 11, (1 << 33) + 5)):
         s.w(l, SR_HALT, 1); s.op('C', 1200)
         s.w(l, REG[half][0], 0)                    # one half only (HI 0 / LO 0: T would be < 2^32 or 0)
+        s.rd(l, 'sync2', 1 << bit, mask=3 << 10, desc='only the %s written bit set' % half)
         s.arm(l, load=0)
         s.rd(l, 't_used', ONES64, desc='one half (%s) only: all ones' % half)
+        # the lane's own latched T (not only the shadow): a timed packet the half-written T would pass is stale
+        s.q(l, 1, 0, probe, 50, NEW0)
+        s.op('E', l); s.op('C', 300)
+        s.rd(l, 'sync', 1 << 32 | ARMED, mask=0xFFFF << 32 | 3,
+             desc='one half (%s) only: a packet at %#x is stale (count 1), the lane stays ARMED' % (half, probe))
     s.w(l, SR_HALT, 1); s.op('C', 1200)
     s.set(l, gmask=4)                              # without self
     s.arm(l, load=0)
@@ -492,6 +498,10 @@ def scn_clr(s):
     s.rd(l, 'sync2', None, desc='after 125 <- 1, 0, 2')
     s.w(l, 125, 0)
     s.rd(l, 'sync2', None, desc='after 125 <- 0')
+    s.w(l, 126, 2)                                    # flush level only (bit 0 = 0: no clear)
+    s.rd(l, 'sync2', None, desc='after 126 <- 2')
+    s.w(l, 126, 0)
+    s.rd(l, 'sync2', None, desc='after 126 <- 0')
     s.checks['clr_e'] = 1
     s.op('X')
 
@@ -841,7 +851,11 @@ def check_special(e, got, ev, cfg, rep):
             % (b['tx'], a_['tx'], b['rx'], a_['rx'], a_['bad']))
     if 'clr_e' in c:
         v = got[(0, 'sync2')]
-        b, a_, z = sync2(v[-3]), sync2(v[-2]), sync2(v[-1])
+        b, a_, z = sync2(v[-5]), sync2(v[-4]), sync2(v[-3])
+        f1, f0 = sync2(v[-2]), sync2(v[-1])
+        rep('clr_126_flush', f1['ftx'] == 1 and f0['ftx'] == 0 and f1['tx'] == z['tx'] == f0['tx'] and f1['bad'] == 0,
+            '126 <- 2: flush_tx %d, clr_tx_cnt %d -> %d (bit 0 = 0: no clear); 126 <- 0: flush_tx %d'
+            % (f1['ftx'], z['tx'], f1['tx'], f0['ftx']))
         rep('clr_125', a_['rx'] - b['rx'] == 1 and a_['tx'] == b['tx'] and a_['frx'] == 1 and z['frx'] == 0 and z['rx'] == a_['rx'],
             '125 <- 1, 0, 2: clr_rx_cnt %d -> %d (only bit 0 counts), clr_tx_cnt %d -> %d, flush_rx %d; 125 <- 0: flush_rx %d'
             % (b['rx'], a_['rx'], b['tx'], a_['tx'], a_['frx'], z['frx']))
