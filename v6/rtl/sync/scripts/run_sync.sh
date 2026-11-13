@@ -117,7 +117,7 @@ nw=$(grep -h "^WARNING" $B/xvlog_g1.log $B/xelab_g1.log | grep -c "v6_sync_lane\
 gen() { local d=$1 s=$2; shift 2; rm -rf $d; $G gen --scn $s --dir $d "$@" > /dev/null || bad "gen $s ($d)"; }
 run() { bash $B/runscn.sh $1 $2; }
 res() { grep -q "^RESULT PASS" $1/check.txt 2>/dev/null; }
-par() { xargs -P 6 -I{} bash -c "$1" _ {}; }
+par() { xargs -P 2 -I{} bash -c "$1" _ {}; }
 
 # ---------------------------------------------------------------- 2. every scenario at GATING 1 and GATING 0
 SCNS="df df4 fill idle mon monstale mon2 mask mmiss kcancel kintmo relhalt arms restart eob hard early bp midpkt pkt wsoft
@@ -190,7 +190,7 @@ vb=""; for d in $RES/var/*/; do res $d || vb="$vb $(basename $d)"; done
 
 # ---------------------------------------------------------------- 5. mutants must FAIL
 for m in $MUTS; do gen $RES/mut/$m ${MS[$m]}; done
-for m in $MUTS; do echo "m_$m $RES/mut/$m"; done | xargs -P 6 -L 1 bash -c 'bash '$B'/runscn.sh $0 $1'
+for m in $MUTS; do echo "m_$m $RES/mut/$m"; done | xargs -P 2 -L 1 bash -c 'bash '$B'/runscn.sh $0 $1'
 missed=""; nmc=0
 for m in $MUTS; do
   d=$RES/mut/$m
@@ -224,7 +224,7 @@ bash $B/comp_dfx.sh dfx_m 1 $F/src/v6_sync_lane.v $F/src/v6_sync_ctrl.v $RES/v6_
   $F/../resamp/src/v6_resampler.v || bad "compile dfx_m"
 for g in 0 777 2000; do $PY -I $F/model/gen_dfx.py --dir $RES/dfx/g$g --gap $g > /dev/null; done
 $PY -I $F/model/gen_dfx.py --dir $RES/dfx/m2000 --gap 2000 > /dev/null
-( for g in 0 777 2000; do echo "dfx $RES/dfx/g$g"; done; echo "dfx_m $RES/dfx/m2000" ) | xargs -P 4 -L 1 bash -c 'bash '$B'/runscn.sh $0 $1'
+( for g in 0 777 2000; do echo "dfx $RES/dfx/g$g"; done; echo "dfx_m $RES/dfx/m2000" ) | xargs -P 2 -L 1 bash -c 'bash '$B'/runscn.sh $0 $1'
 db=""; for g in 0 777 2000; do
   grep -q "^RESULT PASS" $RES/dfx/g$g/check.txt && grep -q "^PASS same_out" $RES/dfx/g$g/check.txt && grep -q "^PASS det_" $RES/dfx/g$g/check.txt || db="$db g$g"
 done

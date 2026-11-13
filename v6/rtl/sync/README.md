@@ -15,11 +15,13 @@ verified reference wiring: block 7 puts one `v6_lane` in each noc_block, block 8
 | `model/gen_sync.py` | scenario generator + checker: the time-gate decisions, resampler model and flush derived from the queued packets (not from the RTL) |
 | `scripts/run_sync.sh` | the gate; `scripts/run_ooc.tcl` + `constr/v6_sync_ooc.xdc` the OOC run (X310 build strategy) |
 
-## Results -- gate `results/20261111_150935`: ALL EXPECTATIONS MET, 11 PASS / 0 FAIL
+## Results -- gate `results/20261113_095533`: ALL EXPECTATIONS MET, 13 PASS / 0 FAIL
 
-md5 v6_sync_lane.v 2dd82ba4, v6_sync_ctrl.v ed4bd501, v6_lane.v b9dd9ca1, v6_sync_group.v 7d5102c7, tb_sync.v cf33fd0a,
-gen_sync.py 1849c9d3; with v6_resampler ccba1ce4, v6_chan_top 1bbf43ee, v6_chan_activity_det 0f145eea, v6_chan_pkt_gate
-76c02dbe, v6_pfb_2x ba6abc28. Every run: 4 real lanes (real resampler, real 1:4 core) in `v6_sync_group`.
+Re-run after the arm-skew fix (`DET_START_AT_RELEASE` 1, below). md5 v6_sync_lane.v 2dd82ba4, v6_sync_ctrl.v ed4bd501,
+v6_lane.v f56d773e, v6_sync_group.v 7d5102c7, tb_sync.v cf33fd0a, gen_sync.py 1849c9d3, tb_dfx.v 6ebf228a, gen_dfx.py
+7bf332cf; with v6_resampler ccba1ce4, v6_chan_top d650cc46, v6_chan_activity_det 0f145eea, v6_chan_pkt_gate 76c02dbe,
+v6_pfb_2x ba6abc28. Every run: 4 real lanes (real resampler, real 1:4 core) in `v6_sync_group`. Previous gate
+`results/20261111_150935` (11/0, before the fix and without the arm-skew step).
 
 | check | result |
 |---|---|
@@ -28,8 +30,9 @@ gen_sync.py 1849c9d3; with v6_resampler ccba1ce4, v6_chan_top 1bbf43ee, v6_chan_
 | cadence | DF of 4 lanes at 1,1,1,1 / 1,2,3,4 / 2,2,2,2 / 4,1,3,2 / 3,3,3,3: GATING 0 output identical across all 5; GATING 1 identical inside equal-cadence runs (finding 1 for unequal ones) |
 | restart | old streams of 5 lengths + one of zeros, different per lane, halted, drained, re-armed: identical new runs at GATING 0 (from the first frame with a new sample) and 1 (packets AND detector state); 5 cadences identical |
 | N / r | DF pair at N 2 / 7 and r 0.70 / 0.90 / 1.0 |
-| negative controls | 41 mutants, each caught by a real check: noended noflush nosoft settle0 noldhold noquiet anystate nolate notimeerr tgt rdynoset nostale nosclr nosof nohflush fullfill gatearmed noarmrst armhalt nodrain noghold nohtchk nosofclr nosat noskip tmoarm tmolane0 relany kwin1 noclamp nomiss noasym nofill noself selfonly nokrecheck noarmclr relcomb missdec nopend tmoclamp1; plus a 1-clock in_sof_clr with a packet in flight (FAILS), no restart flush at GATING 0 (FAILS) |
-| OOC 214.286 MHz, every port timed, X310 strategy | `v6_sync_group` (4 lanes + controller): WNS +0.121 ns, WHS +0.049 ns; 33,473 LUT, 56,193 FF, 228 BRAM tiles, 580 DSP |
+| DF arm skew (`tb/tb_dfx.v`, `model/gen_dfx.py`) | 4 lanes, identical input, the arms written 0 / 777 / 2,000 clocks apart (the host writes them one after another): each run PASS, core output (69,508 words per lane) and detector state identical on all 4 lanes |
+| negative controls | 41 mutants, each caught by a real check: noended noflush nosoft settle0 noldhold noquiet anystate nolate notimeerr tgt rdynoset nostale nosclr nosof nohflush fullfill gatearmed noarmrst armhalt nodrain noghold nohtchk nosofclr nosat noskip tmoarm tmolane0 relany kwin1 noclamp nomiss noasym nofill noself selfonly nokrecheck noarmclr relcomb missdec nopend tmoclamp1; plus a 1-clock in_sof_clr with a packet in flight (FAILS), no restart flush at GATING 0 (FAILS), the detector started at the arm (`DET_START_AT_RELEASE` 0) with arms 2,000 apart (FAILS: 68,807 / 68,807 / 69,508 / 69,859 words) |
+| OOC 214.286 MHz, every port timed, X310 strategy | `v6_sync_group` (4 lanes + controller): WNS +0.065 ns, WHS +0.044 ns; 33,499 LUT, 56,172 FF, 228 BRAM tiles, 580 DSP (before the fix: +0.121 / +0.049 ns -- same netlist size, less margin; block 10 warning 2) |
 | Vivado project | `scripts/create_project.tcl` -> `project/v6_sync.xpr` (v6_sync_group, OOC, X310 strategy; sim_1 = the DF pair, `scripts/wave_sync.tcl`) |
 
 ## Findings (for HemP)
@@ -43,6 +46,12 @@ gen_sync.py 1849c9d3; with v6_resampler ccba1ce4, v6_chan_top 1bbf43ee, v6_chan_
    remains possible -- and with no frame counter in the packet the host cannot re-match the lanes frame by frame.
    Options: (a) a frame counter back in the packet (one word, gate + host parser); (b) frame-counted detector
    timing (changes the v5 algorithm); (c) one open / close decision for the whole DF group. **HemP decides.**
+   **Fixed in block 6 (2026-11-12/13): the same split from ARM timing.** At equal cadence the lanes still split when
+   their arms arrived at different clocks: the arm soft-resets the core, so each lane's detector tick counter started
+   at its own arm. `v6_chan_top` parameter `DET_START_AT_RELEASE` (default 0 = blocks 3 / 4 / v5; `v6_lane` sets 1)
+   also restarts the detector and its tick counter on the release pulse (`v6_chan_top.v:419-424`), which every DF lane
+   gets on one ce_clk edge. Proven by the arm-skew step (arms 0 / 777 / 2,000 clocks apart -> identical) and its
+   negative control (parameter 0 -> different packets). The cadence split above stays open.
 2. **Block 10 timing warning.** The 4-lane group meets 214.286 MHz OOC only with the X310 build's strategy
    (`build_x300.tcl:16-28`): WNS +0.121 ns (with the registered release). With Vivado's default directives the same netlist fails at -1.45 ns,
    1,090 register-to-register paths, pure routing (worst: v6_pfb_2x `tvalid_d[2]` -> `rd_addr_d` CE, fanout 164,
