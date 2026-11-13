@@ -1,0 +1,18 @@
+Gate run complete: 6 PASS / 1 FAIL. The FAIL was monre mon_retuned_in_2. Cause: a wrong expectation in the checker,
+not a design defect.
+- Lane 2's run 1 ends with a radio stop. Its last DDC packet carries EOB.
+- The stock Ettus DDC forces its NCO phase to 0 while the radio's EOB packet is at the rate changer input
+  (ddc.v:205; sample_in_eob = tuser bit 124, noc_block_ddc.v:249). So the last 70 of that packet's 364 samples leave
+  the DDC un-mixed.
+- Measured on these logs: those 70 words rotate at -69.8 deg/sample = -9.70 MHz at 50 MS/s, which is the raw ADC
+  tone. The words before rotate at -3.45 MHz, the tone + 6.25 MHz.
+- The reference run did not stop there, so the old check (whole run 1 == reference) could not hold.
+Checker after the fix, re-run on these logs:
+- monre 12/0 (differences = one contiguous 70-word tail inside the EOB packet).
+- df 23/0, monref 8/0, tmo 10/0, cap4 14/0.
+- neg1 / neg2 still caught.
+- 4 offline mutants of monre all caught by mon_retuned_in_2: a word before the EOB packet, a word inside it off the
+  tail, a deleted word, a broken tail.
+The df bench runs at DDC frequency 0, where this NCO effect cannot show. The next gate adds dfnco (DF at +6.25 MHz)
+and neg3 (dfnco with unpaired stops). Fresh-context review of that change: findings 1-9, acted on (see the block 9
+README).

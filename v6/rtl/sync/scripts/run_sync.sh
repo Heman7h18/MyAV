@@ -12,6 +12,8 @@
 #      the same restart at 3 cadences -> GATING 0 output identical across cadences
 #   5  mutants: each must FAIL its scenario with a real check (not a crash, not only a timeout)
 #   6  OOC at 214.286 MHz, every port timed: v6_sync_group (NL 4 lanes = sync lane + resampler + core, + controller)
+#   7  DF arm skew (tb/tb_dfx.v, model/gen_dfx.py): arms 0 / 777 / 2,000 clocks apart -> identical packets; negative
+#      control DET_START_AT_RELEASE 0 must fail (runs before the OOC step in the script)
 #   bash scripts/run_sync.sh [noooc]
 set -u
 F=$(cd "$(dirname "$0")/.." && pwd)
@@ -25,7 +27,7 @@ ok()   { pass=$((pass+1)); note "PASS  $*"; }
 bad()  { fail=$((fail+1)); note "FAIL  $*"; }
 G="$PY -I $F/model/gen_sync.py"
 note "v6 block 6 gate $STAMP"
-for f in $F/src/v6_sync_lane.v $F/src/v6_sync_ctrl.v $F/src/v6_lane.v $F/src/v6_sync_group.v $F/tb/tb_sync.v $F/model/gen_sync.py \
+for f in $B/runscn.sh $F/src/v6_sync_lane.v $F/src/v6_sync_ctrl.v $F/src/v6_lane.v $F/src/v6_sync_group.v $F/tb/tb_sync.v $F/model/gen_sync.py $F/tb/tb_dfx.v $F/model/gen_dfx.py \
          $F/../resamp/src/v6_resampler.v $F/../resamp/model/resamp_model.py $F/../core/src/v6_chan_top.v \
          $F/../gate/src/v6_chan_activity_det.v $F/../gate/src/v6_chan_pkt_gate.v $F/../pfb/src/v6_pfb_2x.v; do
   note "md5 $(basename $f) $(md5sum < $f | cut -c1-32)"; done
@@ -63,7 +65,7 @@ mut noghold  $SL -e 's/wire        feed_ok = go \& settled \& ~gate_hold \& (sta
 mut nohtchk  $SL -e 's/end else if (!h_ht || h_time != t_exp) begin/end else if (h_time != t_exp) begin/'
 mut nosofclr $SL -e 's/    if (ce_rst | in_sof_clr) sof <= 1.b1;/    if (ce_rst) sof <= 1'"$Q"'b1;/'
 mut nosat    $SL -e 's/begin if (stale_pkts  != 16.hFFFF) stale_pkts  <= stale_pkts  + 16.d1; end/begin stale_pkts  <= stale_pkts  + 16'"$Q"'d1; end/'
-mut noskip   $F/src/v6_lane.v -e 's/.SKIP_FRAMES(FLUSH_FRAMES)) u_core (/.SKIP_FRAMES(0)) u_core (/'
+mut noskip   $F/src/v6_lane.v -e 's/.SKIP_FRAMES(FLUSH_FRAMES),$/.SKIP_FRAMES(0),/'
 # controller
 mut tmoarm   $SC -e 's/if (!any_r\[i\] || !armed\[i\] || rel\[i\]) tc\[i\] <= 20.d0;/if (!armed[i] || rel[i]) tc[i] <= 20'"$Q"'d0;/' \
                  -e 's/(any_r\[ci\] \& (tc\[ci\] == tmo_m2))/(tc[ci] == tmo_m2)/'
@@ -211,6 +213,27 @@ grep -q "^FAIL same_out" $RES/mut/noflush_rs0/check.txt \
   || bad "negative control: no restart flush at GATING 0 did NOT fail same_out"
 
 
+# ---------------------------------------------------------------- 7. DF arm skew (identical input, arms apart)
+# the host writes the four arms one after another: the lanes must still send identical packets (the detector and its
+# tick start on the common release, DET_START_AT_RELEASE 1 in v6_lane). Detector hang 8 ticks (tb/tb_dfx.v) so a
+# channel closes inside the run. Negative control: the detector started at the arm (parameter 0) must FAIL same_out.
+bash $B/comp_dfx.sh dfx 1 || bad "compile dfx"
+sed 's/\.DET_START_AT_RELEASE(1)/.DET_START_AT_RELEASE(0)/' $F/src/v6_lane.v > $RES/v6_lane_detarm.v
+cmp -s $RES/v6_lane_detarm.v $F/src/v6_lane.v && bad "dfx negative control: v6_lane.v has no DET_START_AT_RELEASE(1)"
+bash $B/comp_dfx.sh dfx_m 1 $F/src/v6_sync_lane.v $F/src/v6_sync_ctrl.v $RES/v6_lane_detarm.v $F/src/v6_sync_group.v \
+  $F/../resamp/src/v6_resampler.v || bad "compile dfx_m"
+for g in 0 777 2000; do $PY -I $F/model/gen_dfx.py --dir $RES/dfx/g$g --gap $g > /dev/null; done
+$PY -I $F/model/gen_dfx.py --dir $RES/dfx/m2000 --gap 2000 > /dev/null
+( for g in 0 777 2000; do echo "dfx $RES/dfx/g$g"; done; echo "dfx_m $RES/dfx/m2000" ) | xargs -P 4 -L 1 bash -c 'bash '$B'/runscn.sh $0 $1'
+db=""; for g in 0 777 2000; do
+  grep -q "^RESULT PASS" $RES/dfx/g$g/check.txt && grep -q "^PASS same_out" $RES/dfx/g$g/check.txt && grep -q "^PASS det_" $RES/dfx/g$g/check.txt || db="$db g$g"
+done
+[ -z "$db" ] && ok "DF arm skew: arms 0 / 777 / 2,000 clocks apart, identical input -> each run PASS, core output and detector state identical on all 4 lanes ($(grep '^PASS same_out' $RES/dfx/g2000/check.txt | cut -c1-110))" \
+  || bad "DF arm skew failing:$db"
+grep -q "^FAIL same_out" $RES/dfx/m2000/check.txt \
+  && ok "negative control: detector started at the arm (DET_START_AT_RELEASE 0), arms 2,000 apart -> $(grep '^FAIL same_out' $RES/dfx/m2000/check.txt | cut -c1-120)" \
+  || bad "negative control: DET_START_AT_RELEASE 0 did NOT fail same_out"
+
 # ---------------------------------------------------------------- 6. OOC
 if [ "${1:-}" != noooc ]; then
   for top in v6_sync_group; do
@@ -227,6 +250,7 @@ if [ "${1:-}" != noooc ]; then
   done
 fi
 
+for r in $(find $RES -name RETRY.txt | sort); do note "RETRY ${r#$RES/}: $(tr '\n' ' ' < $r | cut -c1-300)"; done
 note "----"
 note "PASS $pass  FAIL $fail"
 [ $fail = 0 ] && note "ALL EXPECTATIONS MET" || note "EXPECTATIONS NOT MET"

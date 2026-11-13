@@ -1,0 +1,10 @@
+INTERRUPTED, no result. The compile passed. Then:
+- Between 07:42 and 09:31 on 2026-11-12, xsim 2018.3 crashed 9 times: dfnco x3, monre x3, cap4 x3, monref x1. Most
+  were "FATAL_ERROR ... exceptional condition"; one was "Simulation engine not responding". The kernel log recorded
+  one of them (09:31:19) as "xsimk trap invalid opcode".
+- The PC then went off abruptly at 09:54. The journal stops with no shutdown sequence (power loss or hard reset).
+  It booted again on 2026-11-13 09:39.
+- The 3 scenarios marked "attempt 3 crashed" have checker FAILs only because of the crashes (no SYS END). They say
+  nothing about the design.
+To do: re-run the whole gate. The crash rate this time (9 in ~2 h, 4 parallel runs) is far above earlier gates;
+check the PC first (power, temperature, memory).

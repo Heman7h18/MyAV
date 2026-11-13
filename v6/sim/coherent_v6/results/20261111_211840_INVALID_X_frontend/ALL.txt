@@ -1,0 +1,105 @@
+v6 block 9 gate 20261111_211840
+md5 tb_sys.sv ca94405d55b53a7085d4771c16bc285f
+md5 check_sys.py 429a07754155e3fb512ab3f30df95d3e
+md5 gen_stim.py 5bedbf6f207292621046c07577ef3a51
+md5 rfnoc_ce_auto_inst_x310_v6.v d66c77ae351ee2ffcc23aea6dd00f823
+md5 input_buffer.v 42917d006a1fe7522020d1c2f4c19315
+md5 circ_buffer.v 0152300c67d5f993f206bb16a74ae327
+md5 dp_block_read_first_ram.v 753d7ab92cdddfec99c0047549b08696
+md5 dp_block_write_first_ram.v f1df3e19384dbb6fca7326c67c9787d2
+md5 dsp48_pfb_mac_0.v 3eee0b161cb84060582402e2ea5363b9
+md5 dsp48_pfb_mac.v 51d7124a9ec91c15a8080abeec2887ab
+md5 dsp48_pfb_rnd.v d239708027bb7924f1436c4503f174f4
+md5 axi_fifo_2.v cd191615484e50babbcd02512887f7c3
+md5 axi_fifo_3.v ea58ae491b809d9c3b85ba7d73b501dc
+md5 axi_fifo_18.v 32121490185b6ee5e4ca16e856794814
+md5 axi_fifo_19.v d200fccd1180fc765a65c4369fe6cafa
+md5 axi_fifo_51.v 04a0d8d888c6390a79bb2bcc3dfeb5b1
+md5 axi_fifo_64.v b2d73949f05d5833d07c0f4a2f081368
+md5 count_cycle_cw16_8.v 04e5f5ed7b753557d185e6364cb7ef5d
+md5 count_cycle_cw16_18.v 0de072ab8923ebd6e50d5668f196e131
+md5 count_cycle_cw16_65.v fd8e0da841418103003151c26c5417b2
+md5 exp_shifter_2048Mmax_16iw_256avg_len.v 3b2851bc04ef86e452cf6f6a96eafd79
+md5 cic_M256_N1_R1_iw5_0.v d3638974924eb37e977638d4ef4ae042
+md5 cic_M256_N1_R1_iw5_0_correction_sp_rom.v 26bbeb18c717860a2c64ca9b808e7cfc
+md5 cic_M256_N1_R1_iw5_0_offset_sp_rom.v 12aa59c317db2eef3518a77bfef70976
+md5 comb_M256_N1_iw5_0.v a368e055ffef676f94f1cbbb5a0432d0
+md5 dsp48_cic_M256_N1_R1_iw5_0.v 4ff2105484c98c8beb0686f4e5565cb1
+md5 dsp48_cic_M256_N1_R1_iw5_0_corr.v e3676f9bfcbdfe07ebb8b337a35cd945
+md5 dsp48_comb_M256_N1_iw5_0.v 82f7614c3a17e55012da66221a544973
+md5 downselect_2048.v 285031d215fb38f5478c992c0dd36600
+md5 pipe_mux_16_1.v ce6724618c1616f31f9715398da7311e
+md5 slicer_48_13.v ca32c55d14dbecef604bf001516a38f4
+md5 v6_pfb_2x.v ba6abc288313934e37fb40a6d5bfa654
+md5 v6_mem_ctrl_pfb.v b3eeaecc321d736ac1c38a314968d53e
+md5 v6_tap_rom_m4.v 49c412c22151aeb26fa567ade1da2580
+md5 fft4.v 60eaae3afc026a17629e934766556fdd
+md5 v6_chan_top.v d650cc467fd6a627b85040f5e1a7eb84
+md5 v6_chan_activity_det.v 0f145eea53c4f4389a9dc3e026f0682e
+md5 v6_chan_pkt_gate.v 76c02dbec5f9028eee56edaace60f1a9
+md5 v6_sync_lane.v 2dd82ba4becab37b6e8c8f6220ddc74a
+md5 v6_lane.v f56d773e6f7a71a2fd678bf12d90cde2
+md5 v6_sync_ctrl.v ed4bd501c1c36be3d7a9c99d0d76b164
+md5 v6_resampler.v ccba1ce42bfcc6bd4902f27efcd53f1c
+md5 noc_block_channelizer_v6.v fce901fdd0c3a8d912d8d41e2b46960a
+md5 ettus_need.txt 5c956dedc97152349ff7c611825a7584 (93 Ettus / IP files)
+PASS  compile: xvlog + xelab, no ERROR (120 elaboration warnings, all in Ettus files: timescale / width notes)
+FAIL  df: RESULT FAIL (4 PASS, 17 FAIL) FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line []
+FAIL no_x no X in any core input / output word on lanes [0, 2]
+      FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line []
+      FAIL no_x no X in any core input / output word on lanes [0, 2]
+      FAIL tk_sync no TK line
+      FAIL run1_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: None, 2: None}; commanded T [1006591, 1006591]; every packet time == previous + its length (no gap): [None, None]; packets / samples [None, None]
+      PASS run1_release_edge release (v6_rel) on ce_clk counter {0: 20248, 2: 20248}; RB_T_REL {0: 20248, 2: 20248}: one edge for lanes [0, 2]
+      FAIL run1_vita_first RB_VITA_FIRST {0: 1006592, 2: 1006592} == the first DDC packet time >= T at each lane input {0: None, 2: None}
+      PASS run1_core_in core input of run 1 identical on lanes [0, 2] over the common 8500 words (>= 8000; lengths [8500, 8591], they end at the untimed stops)
+      FAIL run1_core_out core output of run 1 identical on lanes [0, 2] over the common 0 words (lengths [0, 0])
+      FAIL run1_packets testbench packets of run 1 identical on lanes [0, 2] except W0[23:16] / W1 (0 common, counts [0, 0]; antenna bytes {0: [], 2: []}, W1 [[], []])
+      FAIL run1_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+      PASS run1_proof_0 lane 0 RB_SYNC 0000000000828108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+      PASS run1_proof_2 lane 2 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+      FAIL run2_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: None, 2: None}; commanded T [1063111, 1063111]; every packet time == previous + its length (no gap): [None, None]; packets / samples [None, None]
+      FAIL run2_release_edge release (v6_rel) on ce_clk counter {0: 80803, 2: 80803}; RB_T_REL {0: None, 2: None}: one edge for lanes [0, 2]
+      FAIL run2_vita_first RB_VITA_FIRST {0: None, 2: None} == the first DDC packet time >= T at each lane input {0: None, 2: None}
+      FAIL run2_core_in core input of run 2 identical on lanes [0, 2] over the common 7053 words (>= 8000; lengths [7144, 7053], they end at the untimed stops)
+      FAIL run2_core_out core output of run 2 identical on lanes [0, 2] over the common 0 words (lengths [0, 0])
+      FAIL run2_packets testbench packets of run 2 identical on lanes [0, 2] except W0[23:16] / W1 (0 common, counts [0, 0]; antenna bytes {0: [], 2: []}, W1 [[], []])
+      FAIL run2_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+      FAIL run2_proof_0 no proof readback
+      FAIL run2_proof_2 no proof readback
+FAIL  monref: RESULT FAIL (4 PASS, 2 FAIL) FAIL no_x no X in any core input / output word on lanes [0, 2]
+FAIL tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (58042 compared, 0 mismatched)
+      PASS config config line read, the run ended normally (SYS END at 73189), no TIMEOUT / fatal line []
+      FAIL no_x no X in any core input / output word on lanes [0, 2]
+      FAIL tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (58042 compared, 0 mismatched)
+      PASS mon_own_release_0 lane 0: ready [20237], released [20245] (= ready + K 8, its own group)
+      PASS mon_own_release_2 lane 2: ready [20240], released [20248] (= ready + K 8, its own group)
+      PASS run1_proof_0 lane 0 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+FAIL  monre: RESULT FAIL (7 PASS, 3 FAIL) FAIL no_x no X in any core input / output word on lanes [0, 2]
+FAIL tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (70619 compared, 0 mismatched)
+      PASS config config line read, the run ended normally (SYS END at 86660), no TIMEOUT / fatal line []
+      FAIL no_x no X in any core input / output word on lanes [0, 2]
+      FAIL tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (70619 compared, 0 mismatched)
+      PASS mon_own_release_0 lane 0: ready [20237], released [20245] (= ready + K 8, its own group)
+      PASS mon_own_release_2 lane 2: ready [20240, 53111], released [20248, 53119] (= ready + K 8, its own group)
+      PASS run1_proof_0 lane 0 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+      PASS mon_unaffected_in_0 lane 0 core input identical to the reference run (no retune) over 8500 words (lengths 11685 / 8500)
+      FAIL mon_unaffected_out_0 lane 0 core output identical to the reference run over 0 words (lengths 0 / 0)
+      PASS mon_retuned_in_2 lane 2 run 1 == reference over 4496 words before the retune; run 2 (retuned) 4132 words
+      PASS mon_retune_vita lane 2 after the retune: RB_VITA_FIRST 1037272 == first DDC_2 packet time >= T_new 1037271 (1037272)
+FAIL  tmo: RESULT FAIL (1 PASS, 7 FAIL) FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line ['FATAL_ERROR: Vivado Simulator kernel has discovered an exceptional condition from which it cannot reco
+FAIL no_x no X in any core input / output word on lanes [0, 2]
+      FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line ['FATAL_ERROR: Vivado Simulator kernel has discovered an exceptional condition from which it cannot recover. Process will terminate. For technical support on this i
+      FAIL no_x no X in any core input / output word on lanes [0, 2]
+      FAIL tk_sync no TK line
+      PASS tmo_release lanes 0 / 2 released on [23309] / [23309]; lane 0 first ready 20309 + TMO 3000 = 23309; lane 2 never ready (None)
+      FAIL tmo_radio_refused radio channel 2 (command time in the past) sent 1 packets; channel 0 sent 87
+      FAIL tmo_lane2_no_input core input words: lane 0 7772 (>= 8000), lane 2 128 (must be 0)
+      FAIL run1_proof_0 no proof readback
+      FAIL run1_proof_2 no proof readback
+FAIL  negative control neg1 NOT caught: RESULT FAIL (1 PASS, 11 FAIL)
+PASS  negative control neg2 caught: FAIL no_x no X in any core input / output word on lanes [0, 2];FAIL run1_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, dat;FAIL run1_core_out core output of run 1 identical on lanes [0, 2] over the common 0 words ;
+INFO  cap4 (both channels of each radio core streaming = the 2945 case): FAIL run1_radio_start radio channels [0, 1, 2, 3]: first sample (radio_clk cycle, timestamp, data) {0: (17695, 1007207, 'xxxxxxxx'), 1: (17695, 1007207, 'xxxxxxxx'), 2: (17695, 1007207, 'xxxxxxxx'), 3: (17695, 1007207, 'xxxxxxxx')}; commanded T [1007206, 1007206, 1007206, 1007206]; every packet time == previous + its length (no  PASS run1_core_in core input of run 1 identical on lanes [0, 1, 2, 3] over the common 5588 words (>= 4000; lengths [5588, 5770, 5869, 5961], they end at the untimed stops) 
+----
+PASS 2  FAIL 5
+EXPECTATIONS NOT MET

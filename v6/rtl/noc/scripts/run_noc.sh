@@ -19,12 +19,12 @@ ok()   { pass=$((pass+1)); note "PASS  $*"; }
 bad()  { fail=$((fail+1)); note "FAIL  $*"; }
 G="$PY -I $F/model/gen_noc.py"
 note "v6 block 7 gate $STAMP"
-for f in $F/src/noc_block_channelizer_v6.v $F/tb/tb_noc.sv $F/model/gen_noc.py $F/scripts/mutants.py $F/uhd/pfb_quad_v6.xml \
+for f in $B/runscn.sh $F/src/noc_block_channelizer_v6.v $F/tb/tb_noc.sv $F/model/gen_noc.py $F/scripts/mutants.py $F/uhd/pfb_quad_v6.xml \
          $F/../sync/src/v6_sync_lane.v $F/../sync/src/v6_lane.v $F/../sync/src/v6_sync_ctrl.v $F/../resamp/src/v6_resampler.v \
          $F/../core/src/v6_chan_top.v $F/../gate/src/v6_chan_activity_det.v $F/../gate/src/v6_chan_pkt_gate.v; do
   note "md5 $(basename $f) $(md5sum < $f | cut -c1-32)"; done
 res() { grep -q "^RESULT PASS" $1/check.txt 2>/dev/null; }
-par() { xargs -P ${2:-5} -I{} bash -c "$1" _ {}; }
+par() { xargs -P ${2:-4} -I{} bash -c "$1" _ {}; }
 
 # ---------------------------------------------------------------- 1. compile
 # the FIFO IP copies the OOC reads (from the v5 build's generated IP; the Ettus tree is only read)
@@ -47,7 +47,7 @@ nm=$(grep -vc BADMUT $RES/mutants.txt)
 SCNS="regs df flags1 flags2 fault bp clr rst bcast tap"
 for s in $SCNS; do $G gen --scn $s --dir $RES/s/$s > /dev/null || bad "gen $s"; done
 $G gen --scn clr --dir $RES/ip/clr > /dev/null
-( ls -d $RES/s/*/ | par "bash $B/runscn.sh g1 {}" 5; bash $B/runscn.sh g1ip $RES/ip/clr )
+( ls -d $RES/s/*/ | par "bash $B/runscn.sh g1 {}" 4; bash $B/runscn.sh g1ip $RES/ip/clr )
 n=0; nc=0; badl=""
 for d in $RES/s/*/ $RES/ip/clr/; do
   n=$((n+1)); nc=$((nc + $(grep -c '^PASS' $d/check.txt)))
@@ -68,7 +68,7 @@ xneg=1; for m in nocid_v5 armaddr; do $PY -I $F/scripts/check_xml.py ../build/mu
 # ---------------------------------------------------------------- 4. mutants
 mkdir -p $RES/mut
 while read m s; do $G gen --scn $s --dir $RES/mut/$m > /dev/null; done < <(grep -v BADMUT $RES/mutants.txt)
-grep -v BADMUT $RES/mutants.txt | awk '{print $1}' | par "bash $B/runscn.sh m_{} $RES/mut/{}" 5
+grep -v BADMUT $RES/mutants.txt | awk '{print $1}' | par "bash $B/runscn.sh m_{} $RES/mut/{}" 4
 missed=""; nmc=0
 while read m s; do
   d=$RES/mut/$m
@@ -91,6 +91,7 @@ if [ "${1:-}" != noooc ]; then
     ok "OOC noc_block_channelizer_v6 (ce_clk 214.286 + bus_clk 187.5 MHz asynchronous, every port timed, X310 strategy): WNS $wns ns, WHS $whs ns; $util no Synth 8-6849"
   else bad "OOC: wns=$wns whs=$whs ${unc:-} 8-6849=$r6849 (results/$STAMP/ooc)"; fi
 fi
+for r in $(find $RES -name RETRY.txt | sort); do note "RETRY ${r#$RES/}: $(tr '\n' ' ' < $r | cut -c1-700)"; done
 note "----"
 note "PASS $pass  FAIL $fail"
 [ $fail = 0 ] && note "ALL EXPECTATIONS MET" || note "EXPECTATIONS NOT MET"

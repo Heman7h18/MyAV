@@ -52,7 +52,9 @@ module v6_chan_top #(
     parameter TICK_LOG2   = 18,     // detector tick = 2^18 ce_clk = 1.2233 ms (v5)
     parameter HANG_TICKS  = 286,    // 350 ms (v5)
     parameter WARM_FRAMES = 256,    // (v5)
-    parameter SKIP_FRAMES = 0       // v6 block 6: detector integrator ignores the first SKIP_FRAMES frames (restart flush)
+    parameter SKIP_FRAMES = 0,      // v6 block 6: detector integrator ignores the first SKIP_FRAMES frames (restart flush)
+    parameter DET_START_AT_RELEASE = 0  // v6 block 6: 1 = the detector and its tick counter (re)start on sync_release
+                                    // (0 = on the core reset, as blocks 3 / 4 and v5)
 )
 (
     input clk,
@@ -414,10 +416,16 @@ generate if (GATING) begin : g_gate
 
     // ------------------------------------------------------------ v6 block 4: activity detector (M = 4)
     // Pure observer of the accepted fft4 output beats (pre exp_shifter, BLK_EXP in [20:16]); unchanged wiring from v5.
+    // DET_START_AT_RELEASE = 1 (v6 lanes): the detector and its tick counter also restart on the release pulse, so
+    // every lane of a DF group -- released on one edge -- has the same tick phase relative to its data, whatever the
+    // times its arm reached it (the host writes the arms one after another; the core reset comes with the arm). The
+    // core gets no input between the arm and the release, and the first frame reaches the detector many clocks after
+    // the release, so nothing is lost (block 6 gate: detector state and packets identical across DF lanes).
+    wire det_rst = reset_int | ((DET_START_AT_RELEASE != 0) & rel_r);
     reg [TICK_LOG2-1:0] tick_cnt;
     reg                 det_tick;
     always @(posedge clk) begin
-        if (reset_int) begin
+        if (det_rst) begin
             tick_cnt <= {TICK_LOG2{1'b0}};
             det_tick <= 1'b0;
         end else begin
@@ -433,7 +441,7 @@ generate if (GATING) begin : g_gate
         .SKIP_FRAMES(SKIP_FRAMES))
     u_det (
         .clk(clk),
-        .rst(reset_int),
+        .rst(det_rst),
         .tick(det_tick),
         .s_valid(fft_tvalid & fft_tready),
         .s_data(fft_tdata),

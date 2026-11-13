@@ -11,6 +11,9 @@ set -u
 T=$(cd "$(dirname "$0")/.." && pwd); M=/home/avgarde-imsi-2/MyAV; C=$M/v6/build/fpga-uhd-3.15-v6/usrp3
 # the Ettus makefiles call "python"; this PC has python3 only: a private link, on this script's PATH only
 export PATH=$M/v6/build/pybin:$PATH
+# the Ettus copy is shared with the image build (v6/image/scripts/run_v6_build.sh holds this lock for its whole run)
+mkdir -p $M/v6/image/record; exec 8> $M/v6/image/record/.lock
+flock -n 8 || { echo "the image build holds v6/image/record/.lock: the Ettus copy is in use"; exit 3; }
 STAMP=$(date +%Y%m%d_%H%M%S); RES=$T/results/$STAMP; mkdir -p $RES; ALL=$RES/ALL.txt; pass=0; fail=0
 note() { echo "$*" | tee -a $ALL; }; ok() { pass=$((pass+1)); note "PASS  $*"; }; bad() { fail=$((fail+1)); note "FAIL  $*"; }
 note "v6 block 8 top-level check $STAMP"

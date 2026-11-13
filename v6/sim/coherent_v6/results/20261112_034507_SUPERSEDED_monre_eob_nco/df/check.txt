@@ -1,0 +1,24 @@
+# run /home/avgarde-imsi-2/MyAV/v6/sim/coherent_v6/results/20261112_034507/df/: scn df neg 0 retune 0 nrun 8000
+PASS config config line read, the run ended normally (SYS END at 184532), no TIMEOUT / fatal line []
+PASS no_x no X in any core input / output word on lanes [0, 2]
+PASS no_x_packets packet words with X / Z at the testbench: 0
+PASS tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (161992 compared, 0 mismatched)
+PASS run1_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: (17080, 1006592, 'ffd7ffec'), 2: (17080, 1006592, 'ffd7ffec')}; commanded T ['1006591 (expected first timestamp T + 1)', '1006591 (expected first timestamp T + 1)']; every packet time == previous + its length (no gap): [True, True]; packets / samples [(92, 33488), (93, 33852)]
+PASS run1_release_edge release (v6_rel) on ce_clk counter {0: 20248, 2: 20248}; RB_T_REL {0: 20248, 2: 20248}: one edge for lanes [0, 2]
+PASS run1_vita_first RB_VITA_FIRST {0: 1006592, 2: 1006592} == the first DDC packet time >= T at each lane input {0: 1006592, 2: 1006592}
+PASS run1_core_in core input of run 1 identical on lanes [0, 2] over the common 8500 words (>= 8000; lengths [8500, 8591], they end at the untimed stops)
+PASS run1_core_out core output of run 1 identical on lanes [0, 2] except W0[23:16] / W1 over the common 5969 words (lengths [5969, 5969])
+PASS run1_packets testbench packets of run 1 identical on lanes [0, 2] except W0[23:16] / W1 (17 common, counts [17, 17]; antenna bytes {0: [0], 2: [2]}, W1 [['0xd4b82d7'], ['0xd4b82d9']])
+PASS run1_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+PASS run1_proof_0 lane 0 RB_SYNC 0000000000828108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+PASS run1_proof_2 lane 2 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+PASS run2_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: (73830, 1063342, '1213f0cb'), 2: (73830, 1063342, '1213f0cb')}; commanded T ['1063341 (expected first timestamp T + 1)', '1063341 (expected first timestamp T + 1)']; every packet time == previous + its length (no gap): [True, True]; packets / samples [(223, 81172), (224, 81536)]
+PASS run2_release_edge release (v6_rel) on ce_clk counter {0: 81056, 2: 81056}; RB_T_REL {0: 81056, 2: 81056}: one edge for lanes [0, 2]
+PASS run2_vita_first RB_VITA_FIRST {0: 1063342, 2: 1063342} == the first DDC packet time >= T at each lane input {0: 1063342, 2: 1063342}
+PASS run2_core_in core input of run 2 identical on lanes [0, 2] over the common 16363 words (>= 8000; lengths [16363, 16436], they end at the untimed stops)
+PASS run2_core_out core output of run 2 identical on lanes [0, 2] except W0[23:16] / W1 over the common 8775 words (lengths [9126, 8775])
+PASS run2_packets testbench packets of run 2 identical on lanes [0, 2] except W0[23:16] / W1 (25 common, counts [26, 25]; antenna bytes {0: [0], 2: [2]}, W1 [['0xd4b82d7'], ['0xd4b82d9']])
+PASS run2_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+PASS run2_proof_0 lane 0 RB_SYNC 0000000000818108 as expected; RB_T_USED 1063341 == T 1063341; RB_FAULT 0; clr_bad 0
+PASS run2_proof_2 lane 2 RB_SYNC 0000000000868108 as expected; RB_T_USED 1063341 == T 1063341; RB_FAULT 0; clr_bad 0
+RESULT PASS (22 PASS, 0 FAIL)

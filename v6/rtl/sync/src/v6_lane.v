@@ -103,9 +103,13 @@ v6_resampler u_rs (
 // (2 input samples per frame at M = 4). The detector's integrator skips them and its warm-up is counted after them,
 // so the detector behaves exactly as the v5 one on a stream that starts at frame 64 (P seeded from the first frame
 // with a new sample, WARM_FRAMES frames to the first decision). WARM_FRAMES + FLUSH_FRAMES must stay <= 511.
+// The detector (and its tick counter) start on the release, not on the arm: lanes of a DF group are armed at
+// different times but released on one edge (block 6 experiment build/dfx: arms 2,000 / 777 clocks apart gave
+// different packets with identical input, because channel closes fell on different ticks).
 localparam FLUSH_FRAMES = 64;
 v6_chan_top #(.GATING(GATING), .TICK_LOG2(TICK_LOG2), .HANG_TICKS(HANG_TICKS),
-              .WARM_FRAMES(WARM_FRAMES + FLUSH_FRAMES), .SKIP_FRAMES(FLUSH_FRAMES)) u_core (
+              .WARM_FRAMES(WARM_FRAMES + FLUSH_FRAMES), .SKIP_FRAMES(FLUSH_FRAMES),
+              .DET_START_AT_RELEASE(1)) u_core (
     .clk(clk), .sync_reset(core_rst), .hard_reset(ce_rst),
     .s_axis_tvalid(core_valid), .s_axis_tdata(core_data), .s_axis_tready(core_ready),
     .eob_tag(),

@@ -1,0 +1,5 @@
+ABORTED: the stimulus phase was 0, so the run started INSIDE the tone. The detector's floor learnt the tone and no
+channel opened: the documented floor absorption, FROZEN_DESIGN_v4.md:42. That is a stimulus mistake, not a design
+defect.
+Fix: phase 12,696 gives 12,000 quiet ADC samples (3,000 lane samples) before the tone starts inside the run
+(run_sys.sh comment above the mk lines).

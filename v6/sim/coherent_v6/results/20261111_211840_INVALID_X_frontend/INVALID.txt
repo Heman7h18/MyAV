@@ -1,0 +1,5 @@
+INVALID: every radio sample was X. The frontend's two rx_dcoffset round registers (round_sd.out) have no reset in the
+RTL, so in xsim the DC-offset feedback loop locked to X on its first sample.
+Fix: the testbench gives them their FPGA power-up value 0 at 1 ns (DESIGN.md section 1, simulation-only item 2).
+Found with a stand-alone x300_db_fe_core bench. This run also saw simulator kernel crashes; the 3-attempt retry
+came after it.
