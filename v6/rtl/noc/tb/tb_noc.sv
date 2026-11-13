@@ -235,8 +235,8 @@ module tb_noc;
         4: begin rc = $fscanf(fs, "%d\n", a1); ce(a1); end
         5: begin rc = $fscanf(fs, "%d %d\n", a1, a2); pause[sidx_of(a1)] = a2; end
         6: begin rc = $fscanf(fs, "%d\n", a1); k = sidx_of(a1); to = 0;
-             while ((qh[k] != qt[k] || busy[k]) && to < 20000000) begin @(posedge ce_clk); to = to + 1; end
-             if (to >= 20000000) $display("TIMEOUT send %0d", a1); end
+             while ((qh[k] != qt[k] || busy[k]) && to < 2000000) begin @(posedge ce_clk); to = to + 1; end
+             if (to >= 2000000) $display("TIMEOUT send %0d", a1); end
         7: begin rc = $fscanf(fs, "%d\n", a1);
              hold_tx = 1'b1; while (busy) @(posedge ce_clk);
              @(posedge ce_clk); ce_rst = 1'b1; bus_rst = 1'b1; ce(a1); ce_rst = 1'b0; bus_rst = 1'b0; opk[0] = 0; opk[1] = 0;
@@ -262,12 +262,12 @@ module tb_noc;
              for (k = 0; k < 2; k = k + 1) begin $fclose(fc[k]); $fclose(fo[k]); $fclose(fw[k]); $fclose(fr[k]); end
              $finish; end
         10: begin rc = $fscanf(fs, "%d %d\n", a1, a2); k = sidx_of(a1); to = 0;
-             while (since_rel[k] < a2 && to < 20000000) begin @(posedge ce_clk); to = to + 1; end
-             if (to >= 20000000) $display("TIMEOUT fed %0d %0d", a1, a2); end
+             while (since_rel[k] < a2 && to < 2000000) begin @(posedge ce_clk); to = to + 1; end
+             if (to >= 2000000) $display("TIMEOUT fed %0d %0d", a1, a2); end
         11: begin rc = $fscanf(fs, "%d %d\n", a1, a2); to = 0;
-             while (((a1 == 0) ? noc_block_lane0.state : noc_block_lane2.state) != a2 && to < 20000000) begin
+             while (((a1 == 0) ? noc_block_lane0.state : noc_block_lane2.state) != a2 && to < 2000000) begin
                @(posedge ce_clk); to = to + 1; end
-             if (to >= 20000000) $display("TIMEOUT state %0d %0d", a1, a2); end
+             if (to >= 2000000) $display("TIMEOUT state %0d %0d", a1, a2); end
         12: begin rc = $fscanf(fs, "%d %d\n", a1, a2); tb_config.read_reg(sid_of(a1), a2[7:0], rb);
              $display("RBS %0d %0d %016x", a1, a2, rb); end
         13: begin rc = $fscanf(fs, "%d\n", a1);
@@ -297,7 +297,7 @@ module tb_noc;
                noc_block_lane2.u_lane.lo_half, noc_block_lane2.u_lane.ant, noc_block_lane2.u_lane.n_tick,
                ctrl.gmask[11:8], ctrl.k_in, ctrl.tmo_in); end
         16: begin rc = $fscanf(fs, "%d\n", a1); to = 0; k = 0;
-             while (k < 2000 && to < 20000000) begin
+             while (k < 2000 && to < 2000000) begin
                @(posedge ce_clk); to = to + 1;
                if ((a1 == 0) ? (noc_block_lane0.s_axis_data_tvalid | noc_block_lane0.u_lane.core_valid |
                                 (noc_block_lane0.u_lane.u_sync.lvl != 0) | noc_block_lane0.m_axis_data_tvalid)
@@ -305,7 +305,7 @@ module tb_noc;
                                 (noc_block_lane2.u_lane.u_sync.lvl != 0) | noc_block_lane2.m_axis_data_tvalid)) k = 0;
                else k = k + 1;
              end
-             if (to >= 20000000) $display("TIMEOUT quiet %0d", a1); end
+             if (to >= 2000000) $display("TIMEOUT quiet %0d", a1); end
         18: begin rc = $fscanf(fs, "%d %d\n", a1, a2); ce(a2);
              $display("EV %0d CLEAR %0d", cnt, a1);
              k = sidx_of(a1); hold_tx = 1'b1; while (busy[k]) @(posedge ce_clk);
