@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v6 FPGA Architecture</title>
+<style>
+:root{
+  --ink:#16191f; --mute:#555c66; --rule:#c9ced6; --soft:#f3f5f8; --head:#1d3557;
+  --new-f:#fde4da; --new-s:#c4553b; --mod-f:#e9e2fb; --mod-s:#6a4fb8; --stk-f:#eceff3; --stk-s:#6b7280;
+  --ok:#1f7a3a; --bad:#b42318; --warn:#9a6700;
+}
+@page{
+  size:A4; margin:15mm 14mm 17mm 14mm;
+  @bottom-left{content:"v6 FPGA image -- architecture (2026-11-14)"; font:7.5pt "Noto Sans","Liberation Sans",sans-serif; color:#555c66;}
+  @bottom-right{content:"Page " counter(page) " of " counter(pages); font:7.5pt "Noto Sans","Liberation Sans",sans-serif; color:#555c66;}
+}
+@page wide{ size:A4 landscape; margin:12mm 14mm 15mm 14mm; }
+@page cover{ @bottom-left{content:none} @bottom-right{content:none} }
+html{background:#fff}
+body{font-family:"Noto Sans","Liberation Sans","DejaVu Sans",Arial,sans-serif; font-size:9.2pt; line-height:1.38; color:var(--ink); background:#fff; margin:0 auto; max-width:190mm; padding:0 16px;}
+@media print{ body{max-width:none; padding:0} }
+h1,h2,h3,h4{color:var(--head); line-height:1.2; break-after:avoid; page-break-after:avoid}
+h2{font-size:14pt; margin:0 0 6pt; padding-bottom:3pt; border-bottom:1.5pt solid var(--head); break-before:page;}
+h3{font-size:11pt; margin:12pt 0 4pt}
+h4{font-size:9.6pt; margin:9pt 0 3pt}
+p{margin:3pt 0 5pt}
+code,.mono{font-family:"DejaVu Sans Mono","Liberation Mono",monospace; font-size:8pt}
+.cite{font-family:"DejaVu Sans Mono","Liberation Mono",monospace; font-size:7.2pt; color:var(--mute)}
+table{border-collapse:collapse; width:100%; margin:4pt 0 8pt; font-size:7.9pt; break-inside:auto}
+tr{break-inside:avoid}
+th,td{border:0.6pt solid var(--rule); padding:2pt 4pt; vertical-align:top; text-align:left}
+th{background:var(--soft); font-weight:600}
+td.n,th.n{text-align:right; white-space:nowrap}
+.small{font-size:7.6pt}
+.note{border-left:3pt solid var(--warn); background:#fff8e6; padding:4pt 7pt; margin:6pt 0}
+.crit{border-left:3pt solid var(--bad); background:#fdeceb; padding:4pt 7pt; margin:6pt 0}
+.okb{border-left:3pt solid var(--ok); background:#ecf7ef; padding:4pt 7pt; margin:6pt 0}
+.np{display:inline-block; font-size:6.8pt; font-weight:700; color:#fff; background:var(--bad); padding:0 4pt; border-radius:2pt; letter-spacing:.2pt; white-space:nowrap}
+.pv{display:inline-block; font-size:6.8pt; font-weight:700; color:#fff; background:var(--ok); padding:0 4pt; border-radius:2pt; white-space:nowrap}
+.pw{display:inline-block; font-size:6.8pt; font-weight:700; color:#fff; background:var(--warn); padding:0 4pt; border-radius:2pt; white-space:nowrap}
+figure{margin:6pt 0 10pt; break-inside:avoid}
+figcaption{font-size:7.8pt; color:var(--mute); margin-top:3pt}
+svg{width:100%; height:auto; display:block}
+.wide{page:wide}
+.wide h2{break-before:page}
+.cover{page:cover; break-after:page}
+.cover h1{font-size:24pt; margin:30mm 0 4mm; color:var(--head)}
+.cover .sub{font-size:12.5pt; color:var(--mute); margin-bottom:12mm}
+.cover table td{font-size:9pt}
+.toc{font-size:9pt}
+.toc ol{list-style:none; padding-left:0; margin:0}
+.toc li{margin:1.2pt 0}
+.toc li.l3{padding-left:12pt; font-size:8.5pt}
+.toc a{color:var(--ink); text-decoration:none; display:flex}
+.toc a .t{flex:0 1 auto}
+.toc a .d{flex:1 1 auto; border-bottom:0.6pt dotted #9aa1ab; margin:0 4pt 3pt}
+.toc a .pn{flex:0 0 auto; min-width:14pt; text-align:right}
+.legend span{display:inline-block; padding:0 5pt; margin-right:6pt; border:0.8pt solid; font-size:7.6pt}
+.bits td{text-align:center; font-family:"DejaVu Sans Mono","Liberation Mono",monospace; font-size:7.2pt; padding:2pt 1pt}
+.bits td.h{background:var(--soft); color:var(--mute); font-size:6.4pt}
+ul{margin:2pt 0 6pt 14pt; padding:0}
+li{margin:1pt 0}
+.two{display:grid; grid-template-columns:1fr 1fr; gap:10pt}
+/* svg styling */
+.bx{stroke-width:1.2}
+.new{fill:var(--new-f); stroke:var(--new-s)}
+.mod{fill:var(--mod-f); stroke:var(--mod-s)}
+.stk{fill:var(--stk-f); stroke:var(--stk-s)}
+.fpga{fill:none; stroke:#8b93a0; stroke-dasharray:6 4; stroke-width:1}
+.ar{stroke:#2b2f36; stroke-width:1.3; fill:none}
+.ard{stroke:#2b2f36; stroke-width:1.1; fill:none; stroke-dasharray:5 3}
+.bus{stroke:#c4553b; stroke-width:2; fill:none}
+.t{font-family:"Noto Sans","Liberation Sans",sans-serif; font-size:11px; fill:#16191f}
+.tb{font-family:"Noto Sans","Liberation Sans",sans-serif; font-size:12px; font-weight:700; fill:#16191f}
+.ts{font-family:"Noto Sans","Liberation Sans",sans-serif; font-size:9.5px; fill:#3a3f47}
+.tm{font-family:"DejaVu Sans Mono","Liberation Mono",monospace; font-size:9.5px; fill:#1d3557}
+.tr{font-family:"Noto Sans","Liberation Sans",sans-serif; font-size:9.5px; fill:#b42318; font-weight:700}
+.band-r{fill:#fff3e0; stroke:#e0a458}
+.band-b{fill:#e8f1fb; stroke:#7aa6d6}
+.band-c{fill:#eef7ea; stroke:#86b878}
+.wv{stroke:#1d3557; stroke-width:1.4; fill:none}
+.wvf{fill:#dfe8f5; stroke:#1d3557; stroke-width:1}
+.grid{stroke:#d5d9e0; stroke-width:0.6}
+.hl{fill:#fde4da; stroke:none}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ COVER -->
+<section class="cover">
+<h1>v6 FPGA image &mdash; architecture</h1>
+<div class="sub">Four lanes of a 1:4 polyphase filter bank channelizer with exact bandwidth (resampler) and a
+one-edge synchronised start, on an Ettus USRP X310</div>
+<table>
+<tr><th style="width:34%">Hardware (now)</th><td>NI USRP-2942 (X310), serial 326CEFE, 2 x SBX v5 (TX 0x0068 / RX 0x0069), 400-4400 MHz <span class="cite">HANDOFF.md "HARDWARE -- CONFIRMED"</span></td></tr>
+<tr><th>Hardware (later)</th><td>NI USRP-2945 (4 RX channels, TwinRX) <span class="cite">v6/BUILD_PLAN.md D row 13</span></td></tr>
+<tr><th>FPGA</th><td>Kintex-7 XC7K410T, part xc7k410tffg900-2 <span class="cite">v6/image/record/builder_console.log (synth_design -part)</span></td></tr>
+<tr><th>Framework</th><td>RFNoC 3, Ettus UHD-3.15 FPGA tree (separate copy <code>v6/build/fpga-uhd-3.15-v6</code>), Vivado 2018.3, host UHD 3.15 (conda env rfnoc3)</td></tr>
+<tr><th>Image target</th><td><code>X310_RFNOC_XG</code> = both SFP+ ports 10 GbE (build 3, defines <code>BUILD_10G SFP0_10GBE SFP1_10GBE RFNOC X310</code>) <span class="cite">v6/image/record/builder_console.log; commit 690f47e</span></td></tr>
+<tr><th>Status on 2026-11-14 21:30</th><td>All RTL proven <b>offline only</b> (simulation, out-of-context implementation, elaboration). No v6 image exists yet: build 1 failed timing, build 2 failed routing, build 3 started 21:18:41 and is running. Nothing has been flashed; nothing in this document has run on hardware.</td></tr>
+<tr><th>Source of every fact</th><td>Files in <code>/home/avgarde-imsi-2/MyAV</code>; each statement cites its file (and line for code facts). Where two files disagree this document says so (section 11). Figures are drawn from the RTL. Arithmetic derived here (not taken from a file) is marked <i>derived</i>.</td></tr>
+</table>
+<p class="legend" style="margin-top:8mm">Colour key in all diagrams:
+<span style="background:#fde4da;border-color:#c4553b">new in v6</span>
+<span style="background:#e9e2fb;border-color:#6a4fb8">copied into v6/rtl and edited (v6_* name)</span>
+<span style="background:#eceff3;border-color:#6b7280">stock Ettus / theseus, unchanged</span></p>
+<p class="small">Proof levels used below: <span class="pv">SIM</span> bit-exact / scenario simulation gate,
+<span class="pv">OOC</span> out-of-context synthesis + implementation at 214.286 MHz, <span class="pv">ELAB</span> full x300 elaboration,
+<span class="np">NOT YET PROVEN</span> no evidence at the level named (image build or hardware).</p>
+</section>
+
+<!-- ============================================================ TOC -->
+<section class="toc" id="toc">
+<h2 style="break-before:auto">Contents</h2>
+<ol>
+<li><a href="#s1"><span class="t">1 Scope and status</span><span class="d"></span><span class="pn" data-toc="1 Scope and status">3</span></a></li>
+<li class="l3"><a href="#s1-1"><span class="t">1.1 What v6 is</span><span class="d"></span><span class="pn" data-toc="1.1 What v6 is">3</span></a></li>
+<li class="l3"><a href="#s1-2"><span class="t">1.2 Status of every block</span><span class="d"></span><span class="pn" data-toc="1.2 Status of every block">3</span></a></li>
+<li><a href="#s2"><span class="t">2 System overview</span><span class="d"></span><span class="pn" data-toc="2 System overview">4</span></a></li>
+<li class="l3"><a href="#s2-1"><span class="t">2.1 Signal chain (Figure 1)</span><span class="d"></span><span class="pn" data-toc="2.1 Signal chain">4</span></a></li>
+<li class="l3"><a href="#s2-2"><span class="t">2.2 Image contents and antenna map</span><span class="d"></span><span class="pn" data-toc="2.2 Image contents and antenna map">6</span></a></li>
+<li class="l3"><a href="#s2-3"><span class="t">2.3 Operating modes: DF, MON and the group release</span><span class="d"></span><span class="pn" data-toc="2.3 Operating modes">6</span></a></li>
+<li class="l3"><a href="#s2-4"><span class="t">2.4 Bandwidth plan: DDC decimation N and resampler ratio r</span><span class="d"></span><span class="pn" data-toc="2.4 Bandwidth plan">6</span></a></li>
+<li><a href="#s3"><span class="t">3 Clock domains and resets (Figure 3)</span><span class="d"></span><span class="pn" data-toc="3 Clock domains and resets">8</span></a></li>
+<li><a href="#s4"><span class="t">4 One lane, block by block</span><span class="d"></span><span class="pn" data-toc="4 One lane, block by block">10</span></a></li>
+<li class="l3"><a href="#s4-1"><span class="t">4.1 Lane datapath (Figure 2)</span><span class="d"></span><span class="pn" data-toc="4.1 Lane datapath">10</span></a></li>
+<li class="l3"><a href="#s4-2"><span class="t">4.2 Radio core and timekeeper (stock)</span><span class="d"></span><span class="pn" data-toc="4.2 Radio core and timekeeper">12</span></a></li>
+<li class="l3"><a href="#s4-3"><span class="t">4.3 DDC: v6_noc_block_ddc (stock + E10)</span><span class="d"></span><span class="pn" data-toc="4.3 DDC: v6_noc_block_ddc">12</span></a></li>
+<li class="l3"><a href="#s4-4"><span class="t">4.4 RFNoC wrapper noc_block_channelizer_v6 (block 7)</span><span class="d"></span><span class="pn" data-toc="4.4 RFNoC wrapper">12</span></a></li>
+<li class="l3"><a href="#s4-5"><span class="t">4.5 Sync lane v6_sync_lane (block 6)</span><span class="d"></span><span class="pn" data-toc="4.5 Sync lane">13</span></a></li>
+<li class="l3"><a href="#s4-6"><span class="t">4.6 Resampler v6_resampler (block 5)</span><span class="d"></span><span class="pn" data-toc="4.6 Resampler">13</span></a></li>
+<li class="l3"><a href="#s4-7"><span class="t">4.7 The 1:4 core v6_chan_top (block 3)</span><span class="d"></span><span class="pn" data-toc="4.7 The 1:4 core">14</span></a></li>
+<li class="l3"><a href="#s4-8"><span class="t">4.8 PFB v6_pfb_2x and the phase-tag fix (block 2)</span><span class="d"></span><span class="pn" data-toc="4.8 PFB v6_pfb_2x">14</span></a></li>
+<li class="l3"><a href="#s4-9"><span class="t">4.9 fft4 (block 1)</span><span class="d"></span><span class="pn" data-toc="4.9 fft4">14</span></a></li>
+<li class="l3"><a href="#s4-10"><span class="t">4.10 Activity detector v6_chan_activity_det (block 4)</span><span class="d"></span><span class="pn" data-toc="4.10 Activity detector">15</span></a></li>
+<li class="l3"><a href="#s4-11"><span class="t">4.11 Packet gate v6_chan_pkt_gate (block 4)</span><span class="d"></span><span class="pn" data-toc="4.11 Packet gate">15</span></a></li>
+<li class="l3"><a href="#s4-12"><span class="t">4.12 Group controller v6_sync_ctrl (block 6)</span><span class="d"></span><span class="pn" data-toc="4.12 Group controller">15</span></a></li>
+<li class="l3"><a href="#s4-13"><span class="t">4.13 Top level and system simulation (blocks 8, 9)</span><span class="d"></span><span class="pn" data-toc="4.13 Top level and system simulation">16</span></a></li>
+<li><a href="#s5"><span class="t">5 Sync release, clock by clock (Figures 4, 5)</span><span class="d"></span><span class="pn" data-toc="5 Sync release, clock by clock">17</span></a></li>
+<li><a href="#s6"><span class="t">6 Register map</span><span class="d"></span><span class="pn" data-toc="6 Register map">20</span></a></li>
+<li><a href="#s7"><span class="t">7 Packet format</span><span class="d"></span><span class="pn" data-toc="7 Packet format">22</span></a></li>
+<li><a href="#s8"><span class="t">8 Data rates and link budget</span><span class="d"></span><span class="pn" data-toc="8 Data rates and link budget">23</span></a></li>
+<li><a href="#s9"><span class="t">9 Resources and image build status</span><span class="d"></span><span class="pn" data-toc="9 Resources and image build status">25</span></a></li>
+<li><a href="#s10"><span class="t">10 Open items, host obligations, known findings</span><span class="d"></span><span class="pn" data-toc="10 Open items, host obligations">27</span></a></li>
+<li><a href="#s11"><span class="t">11 Document conflicts and gaps</span><span class="d"></span><span class="pn" data-toc="11 Document conflicts and gaps">29</span></a></li>
+<li><a href="#sA"><span class="t">Appendix A: source index</span><span class="d"></span><span class="pn" data-toc="Appendix A: source index">30</span></a></li>
+</ol>
+</section>
+
+<!-- ============================================================ 1 -->
+<section id="s1">
+<h2>1 Scope and status</h2>
+<h3 id="s1-1">1.1 What v6 is</h3>
+<p>v6 replaces the v5 image (4 x DDC + 4 x gated 1:16 channelizer) with four <b>fixed 1:4</b> channelizer lanes. Each lane is
+Radio -> DDC (decimation N, stock Ettus) -> <b>resampler</b> (x r, new) -> <b>sync gate</b> (new) -> 1:4 PFB -> <b>fft4</b> (new)
+-> activity detector + packet gate -> 10 GbE <span class="cite">v6/BUILD_PLAN.md A "structure"</span>. Bandwidth BW is any value
+from about 0.1 to 100 MS/s: N is the largest DDC decimation with 200/N >= BW and r = BW / (200/N) lies in (2/3, 1]
+<span class="cite">BUILD_PLAN.md A "bandwidth"</span>. The four channels of a lane are 2x oversampled, natural FFT order:
+ch0 = 0, ch1 = +BW/4, ch2 = +/-BW/2 (the band edge), ch3 = -BW/4 <span class="cite">BUILD_PLAN.md A "channel order", "band edge"</span>.
+All lanes of a direction-finding (DF) group start on <b>one ce_clk edge</b> from the same ADC sample
+<span class="cite">BUILD_PLAN.md A "sync"; CONSTRAINTS.md row "Sync release (blocks 6, 9)"</span>.</p>
+<p>Ground rules: v6 code lives in <code>v6/</code>, every copied module is renamed <code>v6_*</code>, the theseus tree, <code>v5/</code> and
+<code>fpga-uhd-3.15/</code> are never written, and the image is built from a separate copy of the Ettus tree
+<span class="cite">BUILD_PLAN.md C.1; CONSTRAINTS.md "Floor additions (v6)"</span>. The one v6 module without the prefix is
+<code>noc_block_channelizer_v6</code> (the Ettus builder needs <code>noc_block_&lt;name&gt;</code>) <span class="cite">v6/rtl/noc/DESIGN.md 5 "Naming"</span>.</p>
+
+<h3 id="s1-2">1.2 Status of every block</h3>
+<table class="small">
+<tr><th>#</th><th>block</th><th>folder</th><th>evidence (gate folder: PASS / FAIL)</th><th>OOC 214.286 MHz</th><th>status</th></tr>
+<tr><td>1</td><td>fft4</td><td>v6/rtl/fft4</td><td>results/20261107_202728: 32 / 0</td><td>WNS +0.920 / WHS +0.111 ns</td><td><span class="pv">SIM</span> <span class="pv">OOC</span></td></tr>
+<tr><td>2</td><td>PFB phase-tag fix v6_pfb_2x</td><td>v6/rtl/pfb</td><td>results/20261110_112838: 65 / 0; re-run after rename 20261110_134903 and 20261110_145715: 65 / 0</td><td>+0.104 / +0.033 ns</td><td><span class="pv">SIM</span> <span class="pv">OOC</span></td></tr>
+<tr><td>3</td><td>1:4 core v6_chan_top (GATING 0)</td><td>v6/rtl/core</td><td>results/20261110_151850: 34 / 0; regression 20261110_193720: 34 / 0</td><td>+0.151 / +0.049 ns (regression +0.233)</td><td><span class="pv">SIM</span> <span class="pv">OOC</span></td></tr>
+<tr><td>4</td><td>detector + packet gate (GATING 1)</td><td>v6/rtl/gate</td><td>results/20261110_185154: 50 / 0; after the fanout fix 20261114_160541: 50 / 0</td><td>+0.149 / +0.051; after fix +0.105 / +0.049 ns</td><td><span class="pv">SIM</span> <span class="pv">OOC</span></td></tr>
+<tr><td>5</td><td>resampler v6_resampler</td><td>v6/rtl/resamp</td><td>results/20261110_213206: 54 / 0; after the rc fix 20261114_160022: 54 / 0</td><td>+0.569 / +0.065; after fix +0.606 / +0.080 ns</td><td><span class="pv">SIM</span> <span class="pv">OOC</span></td></tr>
+<tr><td>6</td><td>sync release (4 lanes + controller)</td><td>v6/rtl/sync</td><td>results/20261111_150935: 11 / 0; arm-skew fix re-gated 20261113_095533: 13 / 0</td><td>v6_sync_group +0.065 / +0.044 ns (X310 strategy only)</td><td><span class="pv">SIM</span> <span class="pv">OOC</span>; not re-gated after 2026-11-14 timing fixes</td></tr>
+<tr><td>7</td><td>RFNoC wrapper noc_block_channelizer_v6</td><td>v6/rtl/noc</td><td>gate never completed: 20261111_185643 (compile only), 20261113_215722 and 20261114_044807 ABORTED; best state: compile PASS, scenarios 11 / 11 PASS (208 checks), block XML PASS, 14 of 45 mutants caught before abort</td><td>not run</td><td><span class="pw">PARTIAL</span></td></tr>
+<tr><td>8</td><td>top level rfnoc_ce_auto_inst_x310_v6.v</td><td>v6/rtl/top</td><td>results/20261111_193607: 2 / 0 (elaboration, on file md5 d66c77ae)</td><td>--</td><td><span class="pv">ELAB</span> on the 11-11 file; current file (md5 4952f4e2, E10 + reset copies) not re-elaborated by the gate</td></tr>
+<tr><td>9</td><td>system simulation radio -> DDC -> crossbar -> lane</td><td>v6/sim/coherent_v6</td><td>results/20261113_170442: 10 / 0</td><td>--</td><td><span class="pv">SIM</span> on the 11-13 top file; E10 compile-checked only</td></tr>
+<tr><td>10</td><td>image build</td><td>v6/image</td><td>build 1 timing FAILED, build 2 routing FAILED, build 3 RUNNING</td><td>--</td><td><span class="np">NOT YET PROVEN</span></td></tr>
+<tr><td>11-13</td><td>host v6, GUI v6, hardware</td><td>--</td><td>not started</td><td>--</td><td><span class="np">NOT YET PROVEN</span></td></tr>
+</table>
+<p class="cite">Sources: each block README "Results"; v6/rtl/noc/results/*/ALL.txt and ABORTED.txt; v6/rtl/top/README.md; v6/sim/coherent_v6/README.md; commits 024defb, 690f47e; v6/image/record/*.</p>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="s2">
+<h2>2 System overview</h2>
+<h3 id="s2-1">2.1 Signal chain</h3>
+<p>Figure 1 (next page) shows the whole image. Every arrow between blocks physically passes the RFNoC crossbar
+(bus_clk 187.5 MHz x 64 bit = 1,500 MB/s per port, one port per block); the drawing shows the logical graph
+UHD sets up <span class="cite">HANDOFF.md 2026-09-23 "ROOT CAUSE"; v6/sim/coherent_v6/DESIGN.md 1 "Crossbar ports"</span>.</p>
+<ul>
+<li><b>Radio_0 / Radio_1</b> (stock <code>noc_block_radio_core</code>, NUM_CHANNELS 2, radio_clk 200 MHz): sample the two daughterboards at 200 MS/s, stamp every packet with the 64-bit <code>vita_time</code> of their timekeeper. Both timekeepers are loaded together by one shared <code>sync_in</code> pulse <span class="cite">x300_core.v:705,737 (fpga-uhd-3.15/usrp3/top/x300); HANDOFF.md 2026-10-15 "Counter question"</span>.</li>
+<li><b>DDC_0..3</b> (CE 0-3, <code>v6_noc_block_ddc #(.DSP_CHAINS(1))</code>): NCO + CIC + halfbands, decimation N, timestamps carried (first output packet = first input packet's time, then + N per output sample) <span class="cite">v6/rtl/top/rfnoc_ce_auto_inst_x310_v6.v:56-86; v6/rtl/sync/DESIGN.md 1</span>.</li>
+<li><b>Lanes 0..3</b> (CE 4-7, <code>noc_block_channelizer_v6</code> INST_ID 0..3): time gate, resampler, hold FIFO, 1:4 core, detector, packet gate <span class="cite">rfnoc_ce_auto_inst_x310_v6.v:88-138</span>.</li>
+<li><b>v6_sync_ctrl</b> (one, top level): 64-bit counter <code>cnt</code>, group masks, K window, timeout, registered release <span class="cite">rfnoc_ce_auto_inst_x310_v6.v:49-54</span>.</li>
+<li><b>10 GbE</b>: lane packets leave through the crossbar to the SFP+ ports; build 3 makes both ports 10 GbE <span class="cite">v6/image/scripts/run_v6_build.sh:141-150</span>.</li>
+</ul>
+</section>
+
+<section class="wide">
+<figure>
+<svg viewBox="0 0 1000 592" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="v6 system block diagram">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2b2f36"/></marker>
+<marker id="ahr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c4553b"/></marker></defs>
+<text class="tb" x="10" y="16">Figure 1 -- v6 image, logical data graph (2942 uses lanes 0 and 2; lanes 1 and 3 need the 2945)</text>
+<!-- daughterboards -->
+<rect class="bx stk" x="8" y="80" width="112" height="110" rx="4"/>
+<text class="tb" x="16" y="100">SBX A (DB0)</text><text class="ts" x="16" y="116">RX2 / TX/RX</text><text class="ts" x="16" y="130">ADC 200 MS/s</text><text class="ts" x="16" y="144">-&gt; rx0 (both</text><text class="ts" x="16" y="157">channels of Radio_0,</text><text class="ts" x="16" y="170">x300_core.v:777-778)</text>
+<rect class="bx stk" x="8" y="300" width="112" height="110" rx="4"/>
+<text class="tb" x="16" y="320">SBX B (DB1)</text><text class="ts" x="16" y="336">RX2 / TX/RX</text><text class="ts" x="16" y="350">ADC 200 MS/s</text><text class="ts" x="16" y="364">-&gt; rx1 (both</text><text class="ts" x="16" y="377">channels of Radio_1)</text>
+<!-- FPGA boundary -->
+<rect class="fpga" x="132" y="26" width="738" height="530" rx="6"/>
+<text class="ts" x="140" y="42">Kintex-7 XC7K410T -- x300_core (Ettus tree copy v6/build/fpga-uhd-3.15-v6; E5 + E8 already in the tree)</text>
+<!-- radios -->
+<rect class="bx stk" x="148" y="62" width="150" height="160" rx="4"/>
+<text class="tb" x="156" y="82">Radio_0</text><text class="ts" x="156" y="98">noc_block_radio_core</text><text class="ts" x="156" y="112">NUM_CHANNELS 2</text><text class="ts" x="156" y="126">radio_clk 200 MHz</text><text class="tm" x="156" y="142">timekeeper vita_time[63:0]</text><text class="ts" x="156" y="158">rx_control_gen3 x2</text><text class="ts" x="156" y="172">first sample stamped T+1</text>
+<text class="ts" x="260" y="104">ch0</text><text class="ts" x="260" y="194">ch1</text>
+<rect class="bx stk" x="148" y="292" width="150" height="160" rx="4"/>
+<text class="tb" x="156" y="312">Radio_1</text><text class="ts" x="156" y="328">noc_block_radio_core</text><text class="ts" x="156" y="342">NUM_CHANNELS 2</text><text class="ts" x="156" y="356">radio_clk 200 MHz</text><text class="tm" x="156" y="372">timekeeper vita_time[63:0]</text><text class="ts" x="156" y="388">rx_control_gen3 x2</text>
+<text class="ts" x="260" y="334">ch0</text><text class="ts" x="260" y="424">ch1</text>
+<path class="ar" d="M120,135 L146,135" marker-end="url(#ah)"/>
+<path class="ar" d="M120,355 L146,355" marker-end="url(#ah)"/>
+<path class="ard" d="M223,224 L223,290"/>
+<text class="tm" x="228" y="250">time_sync_r -&gt; sync_in</text><text class="ts" x="228" y="263">one pulse loads both</text><text class="ts" x="228" y="276">timekeepers (:705,:737)</text>
+<!-- DDCs -->
+<g>
+<rect class="bx mod" x="368" y="56" width="150" height="82" rx="4"/><text class="tb" x="376" y="74">DDC_0 (CE 0)</text><text class="ts" x="376" y="89">v6_noc_block_ddc</text><text class="ts" x="376" y="102">DSP_CHAINS 1 (E10)</text><text class="ts" x="376" y="115">NCO, CIC, HB: /N</text><text class="ts" x="376" y="128">ce_clk 214.286 MHz</text>
+<rect class="bx mod" x="368" y="166" width="150" height="82" rx="4" stroke-dasharray="5 3"/><text class="tb" x="376" y="184">DDC_1 (CE 1)</text><text class="ts" x="376" y="199">same; 2945 only</text><text class="ts" x="376" y="212">(no RF on the 2942)</text>
+<rect class="bx mod" x="368" y="276" width="150" height="82" rx="4"/><text class="tb" x="376" y="294">DDC_2 (CE 2)</text><text class="ts" x="376" y="309">v6_noc_block_ddc</text><text class="ts" x="376" y="322">DSP_CHAINS 1 (E10)</text><text class="ts" x="376" y="335">NCO, CIC, HB: /N</text>
+<rect class="bx mod" x="368" y="386" width="150" height="82" rx="4" stroke-dasharray="5 3"/><text class="tb" x="376" y="404">DDC_3 (CE 3)</text><text class="ts" x="376" y="419">same; 2945 only</text>
+</g>
+<path class="ar" d="M298,100 L366,96" marker-end="url(#ah)"/>
+<text class="ts" x="300" y="88">sc16 200 MS/s</text><text class="ts" x="300" y="122">= 800 MB/s</text>
+<path class="ard" d="M298,190 L366,206" marker-end="url(#ah)"/>
+<path class="ar" d="M298,330 L366,316" marker-end="url(#ah)"/>
+<path class="ard" d="M298,420 L366,426" marker-end="url(#ah)"/>
+<!-- lanes -->
+<g>
+<rect class="bx new" x="572" y="56" width="168" height="82" rx="4"/><text class="tb" x="580" y="74">Lane 0 (CE 4)</text><text class="ts" x="580" y="89">noc_block_channelizer_v6</text><text class="ts" x="580" y="102">INST_ID 0, NOC_ID "V6CHAN44"</text><text class="ts" x="580" y="115">time gate, resampler x r,</text><text class="ts" x="580" y="128">hold FIFO, 1:4 PFB, det + gate</text>
+<rect class="bx new" x="572" y="166" width="168" height="82" rx="4" stroke-dasharray="5 3"/><text class="tb" x="580" y="184">Lane 1 (CE 5)</text><text class="ts" x="580" y="199">INST_ID 1 (2945)</text>
+<rect class="bx new" x="572" y="276" width="168" height="82" rx="4"/><text class="tb" x="580" y="294">Lane 2 (CE 6)</text><text class="ts" x="580" y="309">noc_block_channelizer_v6</text><text class="ts" x="580" y="322">INST_ID 2</text>
+<rect class="bx new" x="572" y="386" width="168" height="82" rx="4" stroke-dasharray="5 3"/><text class="tb" x="580" y="404">Lane 3 (CE 7)</text><text class="ts" x="580" y="419">INST_ID 3 (2945)</text>
+</g>
+<path class="ar" d="M518,97 L570,97" marker-end="url(#ah)"/>
+<text class="ts" x="521" y="88">sc16</text><text class="ts" x="521" y="113">200/N MS/s</text><text class="ts" x="521" y="125">+ vita_time</text>
+<path class="ard" d="M518,207 L570,207" marker-end="url(#ah)"/>
+<path class="ar" d="M518,317 L570,317" marker-end="url(#ah)"/>
+<path class="ard" d="M518,427 L570,427" marker-end="url(#ah)"/>
+<!-- sync ctrl -->
+<rect class="bx new" x="572" y="486" width="168" height="58" rx="4"/><text class="tb" x="580" y="504">v6_sync_ctrl (NL 4)</text><text class="ts" x="580" y="519">cnt[63:0], group masks, K,</text><text class="ts" x="580" y="532">TMO, registered release</text>
+<path class="bus" d="M752,97 L752,515 L742,515"/>
+<path class="bus" d="M742,97 L752,97 M742,207 L752,207 M742,317 L752,317 M742,427 L752,427"/>
+<text class="tm" x="368" y="500" style="fill:#c4553b">ctrl -&gt; lanes: sync_cnt[63:0],</text><text class="tm" x="368" y="513" style="fill:#c4553b">release_out[3:0] (registered)</text><text class="tm" x="368" y="530" style="fill:#c4553b">lanes -&gt; ctrl: arm_ok, armed,</text><text class="tm" x="368" y="543" style="fill:#c4553b">ready, fill [3:0], gmask[15:0]</text>
+<text class="ts" x="758" y="500" style="fill:#c4553b">K, TMO from</text><text class="ts" x="758" y="512" style="fill:#c4553b">lane 0 (H7)</text>
+<path class="ard" d="M650,138 L650,166" stroke="#6a4fb8"/>
+<text class="ts" x="656" y="156" style="fill:#6a4fb8">tw broadcast</text>
+<!-- ethernet -->
+<rect class="bx stk" x="780" y="150" width="82" height="250" rx="4"/>
+<text class="tb" x="788" y="170">crossbar</text><text class="tb" x="788" y="185">-&gt; 10 GbE</text><text class="ts" x="788" y="205">X310_RFNOC_XG</text><text class="ts" x="788" y="225">SFP0 10 GbE</text><text class="ts" x="788" y="241">SFP1 10 GbE</text><text class="ts" x="788" y="265">CHDR over</text><text class="ts" x="788" y="278">UDP/IPv4</text><text class="ts" x="788" y="300">PHY clock</text><text class="tm" x="788" y="313">xgige_clk156</text><text class="ts" x="788" y="326">(x300.v:871)</text>
+<path class="ar" d="M740,108 C765,108 765,180 778,190" marker-end="url(#ah)"/>
+<path class="ar" d="M740,328 C765,328 765,300 778,300" marker-end="url(#ah)"/>
+<path class="ard" d="M740,218 L778,230" marker-end="url(#ah)"/>
+<path class="ard" d="M740,438 C765,438 765,380 778,370" marker-end="url(#ah)"/>
+<text class="ts" x="786" y="420">gated packets,</text><text class="ts" x="786" y="432">&lt;= 352 words</text><text class="ts" x="786" y="444">each</text>
+<!-- host -->
+<rect class="bx stk" x="884" y="150" width="108" height="250" rx="4"/>
+<text class="tb" x="890" y="170">Host PC</text><text class="ts" x="890" y="188">enp3s0 Aquantia</text><text class="ts" x="890" y="201">10G, 192.168.40.1</text><text class="ts" x="890" y="214">(port 1 = .40.2)</text><text class="ts" x="890" y="236">rx_channelize_v6</text><text class="tr" x="890" y="250">block 11: not</text><text class="tr" x="890" y="263">written</text><text class="ts" x="890" y="285">2nd host 10G port:</text><text class="tr" x="890" y="298">not documented</text>
+<path class="ar" d="M862,230 L882,230" marker-end="url(#ah)"/>
+<path class="ard" d="M862,250 L882,250" marker-end="url(#ah)"/>
+<text class="ts" x="10" y="572">Every arrow between blocks crosses the RFNoC crossbar: bus_clk 187.5 MHz x 64 bit = 1,500 MB/s per port, one port per block (HANDOFF.md 2026-09-23).</text><text class="ts" x="10" y="584">Dashed boxes = present in the image, idle on the 2942.</text>
+</svg>
+<figcaption>Figure 1. Sources: v6/rtl/top/rfnoc_ce_auto_inst_x310_v6.v:5-138; v6/sim/coherent_v6/DESIGN.md 1; x300_core.v:689-778 (via block 9 DESIGN); HANDOFF.md 2026-10-27 "Network"; v6/image/record/builder_console.log.</figcaption>
+</figure>
+</section>
+
+<section>
+<h3 id="s2-2">2.2 Image contents and antenna map</h3>
+<table>
+<tr><th>CE</th><th>instance</th><th>module (parameters)</th><th>UHD name</th><th>fed by</th><th>2942</th></tr>
+<tr><td>0</td><td>inst_ddc</td><td>v6_noc_block_ddc #(.DSP_CHAINS(1))</td><td>DDC_0</td><td>Radio_0:0 (SBX A)</td><td>used (antenna 0)</td></tr>
+<tr><td>1</td><td>inst_ddc2</td><td>same</td><td>DDC_1</td><td>Radio_0:1</td><td>no RX frontend</td></tr>
+<tr><td>2</td><td>inst_ddc3</td><td>same</td><td>DDC_2</td><td>Radio_1:0 (SBX B)</td><td>used (antenna 2)</td></tr>
+<tr><td>3</td><td>inst_ddc4</td><td>same</td><td>DDC_3</td><td>Radio_1:1</td><td>no RX frontend</td></tr>
+<tr><td>4-7</td><td>inst_channelizer, 2, 3, 4</td><td>noc_block_channelizer_v6 #(.INST_ID(0..3))</td><td>pfbquad_0..3</td><td>DDC_k:0</td><td>lanes 0, 2 used</td></tr>
+<tr><td>--</td><td>inst_v6_sync_ctrl</td><td>v6_sync_ctrl #(.NL(4))</td><td>--</td><td>lanes' sync_* ports</td><td>used</td></tr>
+<tr><td>--</td><td>fp_uart_x300_i</td><td>fp_uart_x300 (exception E8, antenna switch on DB-15 pin 3)</td><td>--</td><td>radio 0 db_fe bus</td><td>kept</td></tr>
+</table>
+<p class="cite">rfnoc_ce_auto_inst_x310_v6.v:5-12, 56-138; v6/rtl/top/README.md "Files", "Gate"; v6/rtl/noc/uhd/pfb_quad_v6.xml (blockname pfbquad); CONSTRAINTS.md E7, E8, E10; HANDOFF.md 2026-09-23 antenna map.</p>
+<p>The antenna map is the v3 / v5 one: one DDC per radio channel, each DDC on its own crossbar port, because two radio
+channels through one DDC port oversubscribe it (2 x 800 MB/s = 1,600 MB/s > 1,500 MB/s)
+<span class="cite">HANDOFF.md 2026-09-23 "ROOT CAUSE"</span>. NUM_CHAINS stays 2 on every DDC (NUM_CHAINS 1 broke UHD
+enumeration in v2, correction C15); E10 removes only the DSP of chain 1 <span class="cite">CONSTRAINTS.md E10; v6_noc_block_ddc.v:1-11</span>.
+The same oversubscription exists on the radio side for the 2945: each radio core sends both channels through one
+port, 1,600 MB/s > 1,500 MB/s; the 2942 uses one channel per radio core and is not affected
+<span class="cite">v6/sim/coherent_v6/README.md finding 4</span>.</p>
+
+<h3 id="s2-3">2.3 Operating modes: DF, MON and the group release</h3>
+<table>
+<tr><th>mode</th><th>FPGA configuration</th><th>behaviour</th></tr>
+<tr><td>DF / COH</td><td>every active lane armed with the same group mask: 0101 on the 2942, 1111 on the 2945</td><td>the group is released on one ce_clk edge; every lane's first core sample comes from the same ADC sample (equal vita_first)</td></tr>
+<tr><td>MON</td><td>each lane is its own group (mask = 1 &lt;&lt; i)</td><td>each lane released on its own ready + K; a MON retune of one lane never stops another lane (block 9 monre: lane 0 word-identical to the reference run)</td></tr>
+<tr><td>transitions</td><td>MON -&gt; DF = full coherent restart; DF -&gt; MON = nothing in the FPGA</td><td>there is no mode bit in the FPGA</td></tr>
+</table>
+<p class="cite">BUILD_PLAN.md A "groups"; v6/rtl/sync/DESIGN.md 3; v6/sim/coherent_v6/README.md (monre PASS 12/0).</p>
+<p><b>Group release in one paragraph.</b> A lane is armed (only from IDLE, after 1,024 quiet clocks) with its T (start time),
+mask, N, LO and antenna latched. Its time gate passes the first packet whose <code>has_time</code> = 1 and
+<code>vita_time &gt;= T</code>; the resampled samples fill a 2,048-word hold FIFO. A lane is <code>ready</code> when ARMED, its FIFO
+is not empty and its core is settled. The controller releases every ARMED member of the group on one edge: K clocks
+(5..10, reset 8) after the last member became ready, or TMO clocks (reset 65,536 = 306 us) after the <b>first ready of
+any member</b>, or one clock after any member's hold FIFO reaches half full (1,024). On release each lane feeds its
+core a <code>sync_release</code> pulse, 128 zero samples (PFB history flush), then its FIFO
+<span class="cite">v6/rtl/sync/DESIGN.md 2-3; v6_sync_ctrl.v:4-19; v6_sync_lane.v:2-21</span>. Section 5 walks it clock by clock.</p>
+
+<h3 id="s2-4">2.4 Bandwidth plan: DDC decimation N and resampler ratio r</h3>
+<p>N = largest decimation the Ettus DDC can do (CIC 1..255 x halfbands 1/2/4/8) with 200/N &gt;= BW; r = BW / (200/N);
+resampler step = round(2^32 (1/r - 1)) <span class="cite">BUILD_PLAN.md A "bandwidth"; v6/rtl/resamp/DESIGN.md 1</span>. The DDC
+limits are <code>CIC_MAX_DECIM 255</code>, <code>NUM_HB 3</code>, <code>MAX_N = 255 x 2 &lt;&lt; 2 = 2040</code>
+<span class="cite">v6_noc_block_ddc.v:23-29, 112</span>. Examples (<i>derived</i> from these rules; the host that will compute them, block 11, is not written):</p>
+<table class="small">
+<tr><th class="n">BW (MS/s)</th><th class="n">N</th><th class="n">DDC out (MS/s)</th><th class="n">r</th><th class="n">step</th><th class="n">channel spacing BW/4</th><th class="n">per-channel rate BW/2</th><th>note</th></tr>
+<tr><td class="n">0.1</td><td class="n">2000</td><td class="n">0.1</td><td class="n">1.0</td><td class="n">0</td><td class="n">25 kHz</td><td class="n">50 kS/s</td><td></td></tr>
+<tr><td class="n">1</td><td class="n">200</td><td class="n">1.0</td><td class="n">1.0</td><td class="n">0</td><td class="n">250 kHz</td><td class="n">0.5 MS/s</td><td></td></tr>
+<tr><td class="n">10</td><td class="n">20</td><td class="n">10.0</td><td class="n">1.0</td><td class="n">0</td><td class="n">2.5 MHz</td><td class="n">5 MS/s</td><td></td></tr>
+<tr><td class="n">30</td><td class="n">6</td><td class="n">33.333</td><td class="n">0.9</td><td class="n">0x1C71C71C</td><td class="n">7.5 MHz</td><td class="n">15 MS/s</td><td></td></tr>
+<tr><td class="n">40</td><td class="n">5</td><td class="n">40.0</td><td class="n">1.0</td><td class="n">0</td><td class="n">10 MHz</td><td class="n">20 MS/s</td><td>odd N: no DDC halfband, resampler stopband is the only alias protection (resamp DESIGN 5 S3)</td></tr>
+<tr><td class="n">60</td><td class="n">3</td><td class="n">66.667</td><td class="n">0.9</td><td class="n">0x1C71C71C</td><td class="n">15 MHz</td><td class="n">30 MS/s</td><td>odd N, as above</td></tr>
+<tr><td class="n">80</td><td class="n">2</td><td class="n">100.0</td><td class="n">0.8</td><td class="n">0x40000000</td><td class="n">20 MHz</td><td class="n">40 MS/s</td><td>section 8.3</td></tr>
+<tr><td class="n">100</td><td class="n">2</td><td class="n">100.0</td><td class="n">1.0</td><td class="n">0</td><td class="n">25 MHz</td><td class="n">50 MS/s</td><td>93 % of the ce_clk budget (plan E)</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="s3">
+<h2>3 Clock domains and resets</h2>
+<table>
+<tr><th>clock</th><th>frequency / period</th><th>source</th><th>what runs on it</th></tr>
+<tr><td>radio_clk</td><td>200 MHz / 5.000 ns</td><td>radio_clk_gen CLKOUT0 (timing.xdc:58; FPGA_CLK 5.000 ns, timing.xdc:9)</td><td>both radio cores (noc_block_radio_core instantiated with ce_clk = radio_clk, x300_core.v:697,729), timekeepers, rx frontends x300_db_fe_core, fp_uart_x300 (E8)</td></tr>
+<tr><td>bus_clk</td><td>187.5 MHz / 5.333 ns</td><td>bus_clk_gen CLK_OUT1 from the 125 MHz clock (x300.v:280-292; timing.xdc:61)</td><td>RFNoC crossbar, the bus side of every noc_shell, chdr_framer_2clk / chdr_deframer_2clk bus halves, Ethernet framing</td></tr>
+<tr><td>ce_clk</td><td>214.286 MHz / 4.667 ns</td><td>bus_clk_gen CLK_OUT4 (x300.v:290; timing.xdc:63; HANDOFF correction C10)</td><td>DDC DSP (axi_rate_change, ddc), every v6 wrapper register, v6_lane (sync lane, resampler, core, detector, gate), v6_sync_ctrl</td></tr>
+<tr><td>xgige_clk156</td><td>156 MHz by name (not stated in a project file)</td><td>10 GbE reference (x300.v:870-926)</td><td>SFP+ PHY / MAC; not touched by v6</td></tr>
+</table>
+<p>The radio and the channelizers are asynchronous (radio_clk 200 MHz vs ce_clk 214.286 MHz). The DF claim therefore rests
+on two things: the radios start on the same radio_clk edge with the same timestamp (stock timekeepers loaded by one
+<code>sync_in</code>), and the lanes are released on one ce_clk edge by one controller, from samples selected by
+timestamp, not by arrival time <span class="cite">HANDOFF.md 2026-10-28 "Honest status of same clock edge"; v6/rtl/sync/DESIGN.md 1, 4</span>.</p>
+<h4>Clock-domain crossings</h4>
+<ul>
+<li>Stream data bus_clk &lt;-&gt; ce_clk: inside the stock <code>axi_wrapper</code> (chdr_deframer_2clk / chdr_framer_2clk, axi_fifo_2clk) of every CE; v6 adds no crossing <span class="cite">v6/rtl/noc/DESIGN.md 2 "Clear handling", 4 (readback "no crossing")</span>.</li>
+<li>Settings / readback: the noc_shell command logic delivers set_stb / set_addr / set_data on ce_clk; all v6 readback sources are ce_clk registers <span class="cite">noc DESIGN 4 (noc_shell.v:240-297)</span>.</li>
+<li>Controller &lt;-&gt; lanes: same domain (ce_clk), separate register-to-register top-level routes because the release is registered <span class="cite">v6_sync_ctrl.v:43-46</span>.</li>
+<li>Radio -&gt; DDC: radio_clk to bus_clk inside the radio core's noc_shell, bus_clk to ce_clk inside the DDC's.</li>
+</ul>
+<h4>Reset structure</h4>
+<ul>
+<li><b>Stock</b>: <code>ce_rst</code> from <code>reset_sync ce_reset_sync</code> on ce_clk, <code>bus_rst</code> from <code>int_reset_sync</code> on bus_clk, both from <code>global_rst || !bus_clk_locked</code> <span class="cite">x300.v:406-410, 422-426</span>. They are asserted together, which block 7 requires (whatever follows the core must be cleared by the same reset) <span class="cite">v6/rtl/noc/DESIGN.md 2 "Resets"</span>.</li>
+<li><b>v6 per-CE copies (timing fix round 1, 2026-11-14)</b>: build 1's routed design showed ce_rst driving 6,843 flops from one register, the start of 12,159 of the 23,318 failing ce_clk endpoints, and bus_rst 12,400 loads. Each CE and the controller now take their own two-register copy: <code>v6_ce_rst_a/b[8:0]</code> (index 8 = v6_sync_ctrl) and <code>v6_bus_rst_a/b[7:0]</code>, <code>keep</code>, second stage <code>max_fanout 400</code>. Every block enters and leaves reset 2 clocks later than before, all by the same amount <span class="cite">rfnoc_ce_auto_inst_x310_v6.v:27-38</span>.</li>
+<li><b>Inside a lane</b>: priorities wrapper reset (ce_rst / SR_SOFT_RESET / clear outside IDLE) &gt; halt &gt; arm &gt; release <span class="cite">v6_sync_lane.v:106-115</span>. The core's <code>sync_reset</code> pin is asynchronous, so the lane registers <code>core_rst &lt;= arm_a | wr_soft | ce_rst</code> once <span class="cite">v6_sync_lane.v:123; v6_chan_top.v:220</span>. The resampler's <code>rst</code> is ce_rst only (a soft reset would zero its step) <span class="cite">v6_lane.v:5-6, 96</span>. The core's <code>hard_reset</code> = ce_rst clears the sticky up_stall / frame_err and the gate buffer <span class="cite">v6_lane.v:113; v6_chan_top.v:387-403</span>.</li>
+<li><b>Settle guard</b>: the core gets no sample while <code>in_reset</code> (registered pin net, raw soft reset, raw ce_rst and 1-clock-delayed copies) or before 1,024 clocks without it (<code>SETTLE_LOG2 10</code>) <span class="cite">v6_sync_lane.v:117-128</span>.</li>
+<li><b>Detector</b>: <code>det_rst = reset_int | (DET_START_AT_RELEASE &amp; rel_r)</code>, <code>max_fanout 64</code>: the detector and its tick counter restart on the common release <span class="cite">v6_chan_top.v:426</span>.</li>
+</ul>
+</section>
+
+<section class="wide">
+<figure>
+<svg viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="clock domain and reset map">
+<defs><marker id="ah3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2b2f36"/></marker></defs>
+<text class="tb" x="10" y="16">Figure 3 -- clock domains (left) and the v6 reset tree (right)</text>
+<rect class="band-r" x="10" y="30" width="640" height="140" rx="4"/>
+<text class="tb" x="18" y="48">radio_clk 200 MHz (5.000 ns) -- radio_clk_gen CLKOUT0</text>
+<rect class="bx stk" x="22" y="62" width="150" height="62" rx="3"/><text class="t" x="30" y="80">Radio_0 core</text><text class="ts" x="30" y="95">timekeeper, rx_control_gen3</text><text class="ts" x="30" y="109">x300_core.v:689</text>
+<rect class="bx stk" x="182" y="62" width="150" height="62" rx="3"/><text class="t" x="190" y="80">Radio_1 core</text><text class="ts" x="190" y="95">x300_core.v:721</text>
+<rect class="bx stk" x="342" y="62" width="140" height="62" rx="3"/><text class="t" x="350" y="80">x300_db_fe_core x4</text><text class="ts" x="350" y="95">rx frontend, DC offset</text>
+<rect class="bx stk" x="492" y="62" width="148" height="62" rx="3"/><text class="t" x="500" y="80">fp_uart_x300 (E8)</text><text class="ts" x="500" y="95">DB-15 pin 3</text>
+<text class="ts" x="22" y="150">time_sync_r -&gt; sync_in of both radio cores: both vita_time counters loaded on one radio_clk edge</text>
+
+<rect class="band-b" x="10" y="190" width="640" height="130" rx="4"/>
+<text class="tb" x="18" y="208">bus_clk 187.5 MHz (5.333 ns) -- bus_clk_gen CLK_OUT1</text>
+<rect class="bx stk" x="22" y="222" width="190" height="60" rx="3"/><text class="t" x="30" y="240">RFNoC AXI crossbar</text><text class="ts" x="30" y="255">64 bit, 1,500 MB/s per port</text><text class="ts" x="30" y="269">axi_slave_mux per output</text>
+<rect class="bx stk" x="222" y="222" width="200" height="60" rx="3"/><text class="t" x="230" y="240">noc_shell bus side (each block)</text><text class="ts" x="230" y="255">noc_input_port / output port</text><text class="ts" x="230" y="269">deframer / framer bus halves</text>
+<rect class="bx stk" x="432" y="222" width="208" height="60" rx="3"/><text class="t" x="440" y="240">10 GbE x2 (XG image)</text><text class="ts" x="440" y="255">chdr_eth_framer, MAC</text><text class="ts" x="440" y="269">PHY on xgige_clk156</text>
+
+<rect class="band-c" x="10" y="340" width="640" height="150" rx="4"/>
+<text class="tb" x="18" y="358">ce_clk 214.286 MHz (4.667 ns) -- bus_clk_gen CLK_OUT4</text>
+<rect class="bx mod" x="22" y="372" width="180" height="70" rx="3"/><text class="t" x="30" y="390">DDC DSP x4 (chain 0)</text><text class="ts" x="30" y="405">axi_tag_time, axi_rate_change,</text><text class="ts" x="30" y="419">ddc (NCO, CIC, HB)</text><text class="ts" x="30" y="433">chain 1: dropped (E10)</text>
+<rect class="bx new" x="212" y="372" width="250" height="70" rx="3"/><text class="t" x="220" y="390">noc_block_channelizer_v6 x4</text><text class="ts" x="220" y="405">register map (SR 137-159, RB 128-159),</text><text class="ts" x="220" y="419">clr_hold, v6_lane: sync lane, resampler,</text><text class="ts" x="220" y="433">v6_chan_top (PFB, fft4, det, gate)</text>
+<rect class="bx new" x="472" y="372" width="168" height="70" rx="3"/><text class="t" x="480" y="390">v6_sync_ctrl</text><text class="ts" x="480" y="405">cnt[63:0] (one register,</text><text class="ts" x="480" y="419">every lane latches it)</text>
+<text class="ts" x="22" y="470">Detector tick = 2^18 ce_clk = 1.2233 ms (v6_chan_top.v:54). Proof latches t_first / t_rel / t_go count ce_clk.</text>
+
+<!-- crossings -->
+<path class="ar" d="M97,124 L97,220" marker-end="url(#ah3)"/><path class="ar" d="M257,124 L257,220" marker-end="url(#ah3)"/>
+<text class="ts" x="102" y="178">radio noc_shell 2clk FIFOs</text>
+<path class="ar" d="M112,282 L112,370" marker-end="url(#ah3)"/><path class="ar" d="M300,282 L300,370" marker-end="url(#ah3)"/>
+<path class="ar" d="M330,370 L330,284" marker-end="url(#ah3)"/>
+<text class="ts" x="118" y="330">axi_wrapper 2clk: chdr_deframer_2clk / chdr_framer_2clk, axi_fifo_2clk</text>
+<text class="ts" x="338" y="345">settings bus + readback on ce_clk</text>
+
+<!-- reset tree -->
+<rect x="665" y="30" width="325" height="460" rx="4" fill="#fafbfc" stroke="#c9ced6"/>
+<text class="tb" x="675" y="48">Reset tree (v6 top level)</text>
+<rect class="bx stk" x="680" y="62" width="295" height="40" rx="3"/><text class="tm" x="688" y="79">global_rst || !bus_clk_locked</text><text class="ts" x="688" y="94">x300.v:406-410 (bus), :422-426 (ce)</text>
+<rect class="bx stk" x="680" y="122" width="140" height="44" rx="3"/><text class="t" x="688" y="140">reset_sync</text><text class="tm" x="688" y="156">ce_rst (ce_clk)</text>
+<rect class="bx stk" x="835" y="122" width="140" height="44" rx="3"/><text class="t" x="843" y="140">int_reset_sync</text><text class="tm" x="843" y="156">bus_rst (bus_clk)</text>
+<path class="ar" d="M750,102 L750,120" marker-end="url(#ah3)"/><path class="ar" d="M905,102 L905,120" marker-end="url(#ah3)"/>
+<rect class="bx new" x="680" y="190" width="140" height="58" rx="3"/><text class="tm" x="688" y="207">v6_ce_rst_a[8:0]</text><text class="ts" x="688" y="221">keep</text><text class="ts" x="688" y="235">rfnoc_ce_auto_inst:33,37</text>
+<rect class="bx new" x="835" y="190" width="140" height="58" rx="3"/><text class="tm" x="843" y="207">v6_bus_rst_a[7:0]</text><text class="ts" x="843" y="221">keep</text><text class="ts" x="843" y="235">:35,38</text>
+<path class="ar" d="M750,166 L750,188" marker-end="url(#ah3)"/><path class="ar" d="M905,166 L905,188" marker-end="url(#ah3)"/>
+<rect class="bx new" x="680" y="270" width="140" height="58" rx="3"/><text class="tm" x="688" y="287">v6_ce_rst_b[8:0]</text><text class="ts" x="688" y="301">keep, max_fanout 400</text><text class="ts" x="688" y="315">:34,37</text>
+<rect class="bx new" x="835" y="270" width="140" height="58" rx="3"/><text class="tm" x="843" y="287">v6_bus_rst_b[7:0]</text><text class="ts" x="843" y="301">keep, max_fanout 400</text><text class="ts" x="843" y="315">:36,38</text>
+<path class="ar" d="M750,248 L750,268" marker-end="url(#ah3)"/><path class="ar" d="M905,248 L905,268" marker-end="url(#ah3)"/>
+<path class="ar" d="M750,328 L750,352" marker-end="url(#ah3)"/><path class="ar" d="M905,328 L905,352" marker-end="url(#ah3)"/>
+<text class="ts" x="680" y="368">[0..3] DDC ce_rst, [4..7] lane ce_rst,</text><text class="ts" x="680" y="381">[8] v6_sync_ctrl ce_rst</text>
+<text class="ts" x="835" y="368">[0..7] bus_rst of CE 0..7</text>
+<text class="ts" x="680" y="405">Each block leaves reset 2 clocks later than</text><text class="ts" x="680" y="418">before; all by the same amount, so the</text><text class="ts" x="680" y="431">controller and the 4 lanes stay in step.</text>
+<text class="ts" x="680" y="452">Inside each lane: core_rst = reg(arm | soft | ce_rst),</text><text class="ts" x="680" y="465">resampler rst = ce_rst only, settle 1,024 clk,</text><text class="ts" x="680" y="478">det_rst = reset_int | rel_r (DET_START_AT_RELEASE 1)</text>
+<text class="ts" x="10" y="520">Asynchronous pairs: radio_clk / bus_clk / ce_clk are mutually asynchronous (x300/timing.xdc:78 as cited in noc DESIGN 6 item 14). v6 adds no new clock crossing.</text>
+<text class="tr" x="10" y="538">The per-CE reset copies and E10 are in build 3 but not yet re-checked by the block 8 elaboration gate or the block 9 system gate (section 11).</text>
+</svg>
+<figcaption>Figure 3. Sources: fpga-uhd-3.15/usrp3/top/x300/timing.xdc:9,58-63; x300.v:280-292, 406-426, 870-926; x300_core.v:697,729; v6/rtl/top/rfnoc_ce_auto_inst_x310_v6.v:27-38; v6/rtl/sync/src/v6_sync_lane.v:117-128; v6/rtl/core/src/v6_chan_top.v:426.</figcaption>
+</figure>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="s4">
+<h2>4 One lane, block by block</h2>
+<h3 id="s4-1">4.1 Lane datapath</h3>
+<p>Figure 2 (next page) shows one lane between the wrapper's deframer output and its framer input. All of it runs on ce_clk.
+Samples are sc16 throughout: I in [31:16], Q in [15:0] (fft4 internally uses [15:0] re / [31:16] im; v6_chan_top swaps the
+halves at its input and output, <span class="cite">v6_chan_top.v:177-178; fft4.v:6-7</span>).</p>
+<table>
+<tr><th>stage</th><th>instance (v6_lane.v)</th><th>rate limit</th><th>latency / timing fact</th></tr>
+<tr><td>input FIFO + time gate</td><td>u_sync (v6_sync_lane)</td><td>1 beat / clk</td><td>4 x 99-bit FIFO, registered in_ready (v6_sync_lane.v:130-151); decision at start of packet only</td></tr>
+<tr><td>resampler</td><td>u_rs (v6_resampler)</td><td>1 output / 2 clk (107 MS/s)</td><td>start edge to FIFO write 18 edges (LAT, v6_resampler.v:65); filter delay 16 input samples (DESIGN 2)</td></tr>
+<tr><td>hold FIFO + flush</td><td>u_sync</td><td>1 / clk</td><td>2,048 x 32; 128 zeros after release</td></tr>
+<tr><td>input_buffer -&gt; v6_pfb_2x -&gt; circ_buffer</td><td>u_core</td><td>PFB 1 sample / 2 clk = 107.14 MS/s (S2)</td><td>PFB FIFO write at T+8 after the sample's edge T (pfb README table)</td></tr>
+<tr><td>fft4</td><td>u_core/u_fft</td><td>1 word / clk</td><td>6 clk from word 3 taken to bin 0 taken (fft4 README)</td></tr>
+<tr><td>exp_shifter, downselect</td><td>u_core</td><td>1 / clk, never stalled (up_stall monitor)</td><td>theseus, unchanged</td></tr>
+<tr><td>detector</td><td>u_core/g_gate/u_det</td><td>observer</td><td>tick 2^18 clk; warm-up 320 frames incl. 64 skipped</td></tr>
+<tr><td>packet gate</td><td>u_core/g_gate/u_gate</td><td>input always ready, reader 1 word / clk</td><td>packet committed one edge after its last word (gate header)</td></tr>
+</table>
+<p class="note">No end-to-end lane latency in clocks (wrapper input to wrapper output) is stated in any block README; only the per-stage figures above are documented.</p>
+</section>
+
+<section class="wide">
+<figure>
+<svg viewBox="0 0 1000 590" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="one lane datapath">
+<defs><marker id="ah2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2b2f36"/></marker>
+<marker id="ah2r" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c4553b"/></marker></defs>
+<text class="tb" x="10" y="16">Figure 2 -- one lane (noc_block_channelizer_v6 -&gt; v6_lane), everything on ce_clk 214.286 MHz</text>
+<rect class="bx stk" x="10" y="26" width="980" height="34" rx="3"/>
+<text class="t" x="18" y="47">noc_shell + axi_wrapper (stock UHD-3.15; SIMPLE_MODE 0, RESIZE_OUTPUT_PACKET 0) + register map SR 137-159 / RB 128-159 + clr_hold (64 clk after clear_tx_seqnum)</text>
+<!-- row A -->
+<rect class="bx stk" x="14" y="92" width="140" height="92" rx="3"/><text class="tb" x="20" y="110">deframer out</text><text class="tm" x="20" y="126">tdata[31:0] sc16</text><text class="tm" x="20" y="140">tuser[125] has_time</text><text class="tm" x="20" y="154">tuser[124] eob</text><text class="tm" x="20" y="168">tuser[63:0] time</text>
+<rect class="bx new" x="184" y="92" width="130" height="92" rx="3"/><text class="tb" x="190" y="110">input FIFO</text><text class="ts" x="190" y="126">4 x 99 bit</text><text class="ts" x="190" y="140">{last, ht, eob,</text><text class="ts" x="190" y="154">time, data}</text><text class="ts" x="190" y="168">reg. in_ready</text>
+<rect class="bx new" x="344" y="92" width="150" height="92" rx="3"/><text class="tb" x="350" y="110">time gate</text><text class="ts" x="350" y="126">decided at sof only</text><text class="tm" x="350" y="140">ht &amp; time &gt;= T</text><text class="ts" x="350" y="154">EOB closes (ended)</text><text class="ts" x="350" y="168">time_err, stale, notime</text>
+<rect class="bx new" x="524" y="92" width="140" height="92" rx="3"/><text class="tb" x="530" y="110">v6_resampler</text><text class="ts" x="530" y="126">257 x 32 taps, 25 bit</text><text class="ts" x="530" y="140">linear interp, sat16</text><text class="ts" x="530" y="154">1 out / 2 clk</text><text class="ts" x="530" y="168">70 DSP, 16 RAMB36</text>
+<rect class="bx new" x="694" y="92" width="130" height="92" rx="3"/><text class="tb" x="700" y="110">hold FIFO</text><text class="ts" x="700" y="126">2048 x 32 (hmem)</text><text class="ts" x="700" y="140">st_ready: lvl != 0</text><text class="ts" x="700" y="154">st_fill: lvl &gt;= 1024</text><text class="ts" x="700" y="168">t_first latch</text>
+<rect class="bx new" x="854" y="92" width="134" height="92" rx="3"/><text class="tb" x="860" y="110">core feed</text><text class="ts" x="860" y="126">RUN &amp; settled</text><text class="ts" x="860" y="140">&amp; ~gate_hold</text><text class="ts" x="860" y="154">sync_release pulse,</text><text class="ts" x="860" y="168">128 zeros, then FIFO</text>
+<path class="ar" d="M154,138 L182,138" marker-end="url(#ah2)"/>
+<path class="ar" d="M314,138 L342,138" marker-end="url(#ah2)"/>
+<path class="ar" d="M494,138 L522,138" marker-end="url(#ah2)"/><text class="tm" x="486" y="86">rs_data</text>
+<path class="ar" d="M664,138 L692,138" marker-end="url(#ah2)"/><text class="tm" x="656" y="86">ro_data</text>
+<path class="ar" d="M824,138 L852,138" marker-end="url(#ah2)"/><text class="tm" x="832" y="86">hd</text>
+<text class="ts" x="344" y="200">SR 147/148 (T), 149 (N)</text>
+<text class="ts" x="524" y="200">SR 146 (step), 154-156 (taps)</text>
+<text class="ts" x="524" y="214">input held A..A+2, load pending</text>
+<text class="ts" x="694" y="200" style="fill:#c4553b">st_armed/ready/fill -&gt; ctrl</text>
+<text class="ts" x="694" y="214" style="fill:#c4553b">release_in &lt;- ctrl</text>
+<!-- link to row B -->
+<path class="ar" d="M921,184 L921,236 L80,236 L80,298" marker-end="url(#ah2)"/>
+<text class="tm" x="420" y="230">core_data[31:0], core_valid = feed_ok &amp; (zcnt != 0 | hv)</text>
+<!-- row B -->
+<rect class="bx stk" x="14" y="300" width="112" height="84" rx="3"/><text class="tb" x="20" y="318">input_buffer</text><text class="ts" x="20" y="334">FFT_SIZE_WIDTH 5</text><text class="ts" x="20" y="348">fft_size 4</text><text class="ts" x="20" y="362">phase[3:0]</text>
+<rect class="bx mod" x="146" y="300" width="124" height="84" rx="3"/><text class="tb" x="152" y="318">v6_pfb_2x</text><text class="ts" x="152" y="334">32 taps x 4 phases</text><text class="ts" x="152" y="348">tag on tvalid_d[6]</text><text class="ts" x="152" y="362">66 DSP, 34 BRAM</text><text class="ts" x="152" y="376">wraps (no sat)</text>
+<rect class="bx stk" x="290" y="300" width="112" height="84" rx="3"/><text class="tb" x="296" y="318">circ_buffer</text><text class="ts" x="296" y="334">circular shift by</text><text class="ts" x="296" y="348">phase tag</text><text class="ts" x="296" y="362">frames of 4</text>
+<rect class="bx new" x="422" y="300" width="112" height="84" rx="3"/><text class="tb" x="428" y="318">fft4</text><text class="ts" x="428" y="334">inverse DFT4</text><text class="ts" x="428" y="348">BFP e 0..3</text><text class="ts" x="428" y="362">round half even</text><text class="ts" x="428" y="376">6 clk, 0 DSP</text>
+<rect class="bx stk" x="560" y="300" width="112" height="84" rx="3"/><text class="tb" x="566" y="318">exp_shifter</text><text class="ts" x="566" y="334">HEAD_ROOM 2</text><text class="ts" x="566" y="348">avg_len 0</text><text class="ts" x="566" y="362">(absolute scale)</text>
+<rect class="bx stk" x="692" y="300" width="100" height="84" rx="3"/><text class="tb" x="698" y="318">downselect</text><text class="ts" x="698" y="334">mask 16'hFFFF</text><text class="ts" x="698" y="348">(select path</text><text class="ts" x="698" y="362">tied off)</text>
+<rect class="bx mod" x="818" y="300" width="170" height="84" rx="3"/><text class="tb" x="824" y="318">v6_chan_pkt_gate</text><text class="ts" x="824" y="334">W0 W1 W2 + F x k words</text><text class="ts" x="824" y="348">RAM 1024 x 33 (RAMB36)</text><text class="ts" x="824" y="362">hdr queue 64 x 44</text><text class="ts" x="824" y="376">fcap clamp 1..349</text>
+<path class="ar" d="M126,342 L144,342" marker-end="url(#ah2)"/>
+<path class="ar" d="M270,342 L288,342" marker-end="url(#ah2)"/>
+<path class="ar" d="M402,342 L420,342" marker-end="url(#ah2)"/>
+<path class="ar" d="M534,342 L558,342" marker-end="url(#ah2)"/>
+<path class="ar" d="M672,342 L690,342" marker-end="url(#ah2)"/>
+<path class="ar" d="M792,342 L816,342" marker-end="url(#ah2)"/>
+<text class="tm" x="14" y="404">buffer_tdata[31:0]</text><text class="tm" x="14" y="417">+ buffer_phase[3:0]</text>
+<text class="tm" x="146" y="404">pfb_tdata[31:0]</text><text class="tm" x="146" y="417">+ phase_out[3:0]</text>
+<text class="tm" x="290" y="404">circ_tdata, tlast</text><text class="tm" x="290" y="417">every 4 words</text>
+<text class="tm" x="422" y="404">fft_tuser[3:0] bin</text><text class="tm" x="422" y="417">[12:8] -&gt; [20:16] e</text>
+<text class="tm" x="560" y="404">shift_tdata[31:0]</text>
+<text class="tm" x="692" y="404">tuser[1:0] = ch</text>
+<!-- detector -->
+<rect class="bx mod" x="422" y="462" width="300" height="78" rx="3"/><text class="tb" x="428" y="480">v6_chan_activity_det (M 4)</text><text class="ts" x="428" y="496">observes accepted fft4 beats (pre exp_shifter)</text><text class="ts" x="428" y="510">P = I^2+Q^2 shifted by 2e, integrator 2^-6, floor = windowed min</text><text class="ts" x="428" y="524">tick 2^18 clk, hang 286, SKIP 64 + WARM 320 frames, 6 DSP</text>
+<path class="ar" d="M547,342 L547,460" marker-end="url(#ah2)"/>
+<path class="ar" d="M722,500 L900,500 L900,386" marker-end="url(#ah2)"/><text class="tm" x="740" y="494">det_mask[3:0]</text>
+<text class="ts" x="428" y="556">SR_THRESH_T (137, reset 2033), SR_WIN_HALF (140, reset 818); restarts on sync_release</text>
+<!-- gate out -->
+<path class="ar" d="M960,384 L960,440" marker-end="url(#ah2)"/>
+<rect class="bx stk" x="800" y="442" width="188" height="44" rx="3"/><text class="t" x="806" y="460">-&gt; axi_wrapper s_axis_data</text><text class="ts" x="806" y="476">chdr_framer (no FIFO between)</text>
+<text class="tm" x="906" y="425">m_axis_*</text>
+<path d="M975,300 L975,250 L980,250 L980,186" stroke="#c4553b" stroke-width="1.4" fill="none" marker-end="url(#ah2r)"/>
+<text class="tm" x="905" y="262" style="fill:#c4553b">gate_hold</text>
+<text class="ts" x="824" y="294">SR 138 (fcap), 144 (LO), 145 (ant)</text>
+<text class="ts" x="14" y="580">up_stall (sticky) = circ / fft / shift output refused; frame_err (sticky) = fft4 frame not 4 words: both cleared only by hard_reset (ce_rst); reported in RB_FAULT.</text>
+</svg>
+<figcaption>Figure 2. Sources: v6/rtl/sync/src/v6_lane.v:73-123; v6_sync_lane.v:2-21, 130-302; v6/rtl/core/src/v6_chan_top.v:260-486; v6/rtl/gate/src/v6_chan_pkt_gate.v:1-60, 114, 123; v6/rtl/noc/src/noc_block_channelizer_v6.v:90-112, 278-338.</figcaption>
+</figure>
+</section>
+
+<section>
+<h3 id="s4-2">4.2 Radio core and timekeeper (stock)</h3>
+<ul>
+<li>A timed command fires on the clock where <code>vita_time == T</code> (time_compare.v:49, combinational), the state becomes RUNNING one edge later, the first strobe latches <code>start_time &lt;= vita_time</code> = <b>T + 1</b> <span class="cite">rx_control_gen3.v:178-204 as quoted in v6/rtl/sync/DESIGN.md 1</span>. Measured in the block 9 system sim: every lane's vita_first = T + 1 <span class="cite">v6/sim/coherent_v6/README.md finding 1</span>.</li>
+<li>has_time in the packet header = use_timestamps (host obligation H1: on for every lane). On overflow the radio ends the packet with EOB and stops <span class="cite">sync DESIGN 1 (rx_control_gen3.v:139, 236-241, 279)</span>.</li>
+<li>A stop command is popped at the end of the running packet (<code>lines_left == 1</code>) without a time compare, so DF lanes cannot be stopped inside the same radio packet by a host <span class="cite">coherent_v6 DESIGN 2 item 5; README finding 3</span>.</li>
+<li>Block 9 negative controls prove the checks can fail: one lane started one ADC sample late (vita_first 1006592 vs 1006593) and radio core 1's time 777 ticks off were both caught <span class="cite">coherent_v6 README neg1, neg2</span>.</li>
+</ul>
+
+<h3 id="s4-3">4.3 DDC: v6_noc_block_ddc (stock + E10)</h3>
+<p>Copy of stock <code>usrp3/lib/rfnoc/noc_block_ddc.v</code> (md5 ac9c0114) with one parameter, <code>DSP_CHAINS</code>; instantiated with 1
+for DDC_0..3. Chains i &gt;= DSP_CHAINS keep the noc_shell port, axi_wrapper, settings bus, axi_tag_time and the readback, but
+have no axi_rate_change and no ddc: input accepted and dropped (<code>m_axis_tagged_tready = 1</code>), no output
+<span class="cite">v6_noc_block_ddc.v:1-11, 224, 290-298; CONSTRAINTS.md E10</span>. E10 reason: build 2 failed routing on congestion
+(hotspots inst_ddc / inst_ddc2); chain 1 costs about 5,500 LUT, 37 DSP, 3 RAMB36 + 2 RAMB18 per DDC <span class="cite">CONSTRAINTS.md E10</span>.</p>
+<ul>
+<li>Chain 0 datapath: axi_wrapper -&gt; axi_tag_time (timed SR_FREQ) -&gt; axi_rate_change (WIDTH 33, MAX_N 2040, M 1) -&gt; ddc (NCO, CIC N=4 stages, up to 3 halfbands) <span class="cite">v6_noc_block_ddc.v:186-289; fpga-uhd-3.15/usrp3/lib/rfnoc/ddc.v:283</span>.</li>
+<li>Timestamps: first output packet carries the first input packet's time, then + N per output sample; back to VT_INIT after a burst <span class="cite">sync DESIGN 1 (axi_rate_change.v:388-412)</span>. A burst shorter than N input samples can leave the time state stuck (Ettus corner; host action: restart the DDC) <span class="cite">same, axi_rate_change.v:240-241</span>.</li>
+<li><b>H.12 (stock, v5 the same)</b>: with SR_FREQ != 0 the end of every stopped run is un-mixed: the NCO phase is forced to 0 while the radio's EOB packet is at the rate changer input (<code>ddc.v:205</code>, <code>sample_in_eob = m_axis_tagged_tuser[124]</code>, not gated by tvalid). Measured: last 70 of 364 samples at decimation 4 = raw ADC tone <span class="cite">BUILD_PLAN.md H.12; coherent_v6 README finding 3; v6_noc_block_ddc.v:263</span>.</li>
+<li>E10 status: compile-checked in the block 9 bench (xvlog + xelab, no error); the block 9 gate with E10 is pending <span class="cite">commit 690f47e message</span> <span class="np">NOT YET PROVEN</span>.</li>
+</ul>
+
+<h3 id="s4-4">4.4 RFNoC wrapper noc_block_channelizer_v6 (block 7)</h3>
+<p>One per lane, each on its own crossbar port. Stock noc_shell + axi_wrapper, the register map, and one v6_lane. The
+controller is not inside; it is at the top level <span class="cite">v6/rtl/noc/DESIGN.md 1</span>.</p>
+<table>
+<tr><th>item</th><th>value</th><th>source</th></tr>
+<tr><td>NOC_ID</td><td>64'h5636_4348_414E_3434 = ASCII "V6CHAN44" (v5: F2A3373CFBFB4BFA)</td><td>noc_block_channelizer_v6.v:9</td></tr>
+<tr><td>noc_shell</td><td>STR_SINK_FIFOSIZE 11, 1 in / 1 out, MTU 10 = 1,024 lines (largest packet 352 words = 176 lines + header); vita_time tied 0; control source unused</td><td>noc DESIGN 1</td></tr>
+<tr><td>axi_wrapper</td><td>SIMPLE_MODE 0, RESIZE_OUTPUT_PACKET 0; m_axis_config_tready tied 1</td><td>noc_block_channelizer_v6.v:90-92; DESIGN 1</td></tr>
+<tr><td>input mapping</td><td>in_has_time = m_axis_data_tuser[125], in_eob = [124], in_time = [63:0] (held for the whole packet)</td><td>noc_block_channelizer_v6.v:337; DESIGN 2</td></tr>
+<tr><td>output header</td><td>cvita_hdr_encoder pkt_type 0, eob 0, has_time 0; framer fills length and sequence number</td><td>noc_block_channelizer_v6.v:111-112; DESIGN 2</td></tr>
+<tr><td>output path</td><td>gate output straight into axi_wrapper.s_axis_data (no FIFO; gate_hold holds the core input inside the lane)</td><td>DESIGN 2</td></tr>
+<tr><td>clear handling</td><td><code>clr_hold = clear_tx_seqnum | (hold_cnt != 0)</code>, 64 clocks; during it the lane gets <code>in_sof_clr</code> and no deframer beat is taken (<code>m_axis_data_tready = lane_in_ready &amp; ~clr_hold</code>). Reason: the deframer's <code>second_half</code> resets only on the clear's own clock; an odd number of beats taken before its FIFO reset would make the next packet lose its first sample (found by the gate)</td><td>noc_block_channelizer_v6.v:277-304; DESIGN 2</td></tr>
+<tr><td>bad-clear flag</td><td><code>clr_bad</code> = clear_tx_seqnum while arm_quiet = 0; counters clr_tx_cnt / clr_rx_cnt (4 bit, saturating); flush_tx / flush_rx = bit 1 of the last write to 126 / 125</td><td>noc_block_channelizer_v6.v:279-296</td></tr>
+<tr><td>tap broadcast</td><td>lane 0's own writes (registered, only while its load is pending) go to lanes 1-3; a lane takes them only with SR_TW_BCAST = 1 and its own load pending; own write wins a collision</td><td>noc_block_channelizer_v6.v:260-275; DESIGN 3</td></tr>
+</table>
+<p><b>Evidence.</b> Gate 20261114_044807 (aborted at 05:28 for the image build): compile PASS (bench, bench on the real FIFO IP
+netlists, 45 mutants), scenarios 11 / 11 PASS (208 checks: identity, every register field at its readback and at the lane /
+controller ports, flags, T rules, shadows, faults, tap broadcast + collision, end-to-end DF pairs, back-pressure, clears on
+the real FIFO IP, reset of both clocks), block XML PASS (44 registers == RTL; fails on mutants nocid_v5, armaddr). The
+mutant set was not completed in any run; OOC (DESIGN 6 item 14) never ran <span class="cite">v6/rtl/noc/results/20261114_044807/ALL.txt, ABORTED.txt; 20261113_215722/ABORTED.txt</span> <span class="pw">PARTIAL</span>.</p>
+
+<h3 id="s4-5">4.5 Sync lane v6_sync_lane (block 6)</h3>
+<p>States IDLE (0), ARMED (1), RUN (2) <span class="cite">v6_sync_lane.v:104</span>.</p>
+<ul>
+<li><b>Arm</b> <code>arm_a = arm &amp; ~wr_any &amp; ~halt &amp; (state == IDLE) &amp; quiet</code>; quiet = 2^10 clocks in IDLE with the core output idle; any other arm sets sticky <code>arm_refused</code> <span class="cite">:114, 124-125, 270-274</span>. The arm latches t_start, n_tick, load, lo_half, ant; clears proof latches, counters and the hold FIFO; pulses the core soft reset and the resampler clear (<code>rs_clear = arm_a</code>) <span class="cite">:184-187, 217, 286-291</span>. <code>t_start</code> resets to all ones: nothing passes before a real arm <span class="cite">:182</span>.</li>
+<li><b>Time gate</b>: <code>ge = h_ht &amp; (h_time &gt;= t_start_l)</code>, decided only at start of packet; a failing packet is discarded whole and counted (<code>stale_pkts</code> / <code>notime_pkts</code>, 16 bit saturating). The first passing packet opens the gate and latches <code>vita_first</code>; while open, each packet start must equal the previous time + n_tick x previous count, else sticky <code>time_err</code>; the EOB packet passes whole and closes the gate for the rest of the run (<code>ended</code>, <code>eob_seen</code>) <span class="cite">:153-212</span>.</li>
+<li><b>Resampler input hold</b>: <code>rs_valid = i_ne &amp; h_pass &amp; ~hold3 &amp; ~ldp</code>: held on the arm clock and the 2 after it (defensive), and while a load is pending (block 5 obligation O1); a passing packet during the load sets <code>early_data</code> <span class="cite">:164, 169, 192</span>.</li>
+<li><b>Hold FIFO</b> <code>hmem[0:2047]</code> x 32: written in ARMED / RUN outside the clear window; <code>st_ready = ARMED &amp; lvl != 0 &amp; settled</code>, <code>st_fill = ARMED &amp; lvl &gt;= 1024</code>; full back-pressures the resampler (fifo_full_seen) <span class="cite">:215-243, 256-257</span>.</li>
+<li><b>Release and start</b>: <code>rel_a</code> moves ARMED -&gt; RUN, latches t_rel and <code>late = ~st_ready</code>; on the first RUN clock that is settled: <code>go</code>, <code>zcnt = 128</code>, <code>t_go = cnt</code>, <code>core_release</code> pulse; the feed sends 128 zeros, then the FIFO, held by <code>gate_hold</code> <span class="cite">:246-255, 295-299</span>.</li>
+<li><b>Restart flush</b>: the core reset does not clear the PFB sample memory; the 128 zeros drain the old content into the first 64 frames; from frame 64 the output is old-sample-free and identical in every lane <span class="cite">sync README finding 3; BUILD_PLAN.md A "restart flush"</span>.</li>
+<li><b>Limit</b>: at 100 MS/s (0.467 sample/clk in) the core drains at most 0.5/clk; after a fill release 1,024 free entries last 2,193 clk (10.2 us) of total stall before the radio is back-pressured <span class="cite">sync DESIGN 2 "RUN"</span>.</li>
+</ul>
+<p><b>Evidence.</b> 20261113_095533: 13 / 0, 37 scenarios at GATING 1 (1,117 checks) + 33 at GATING 0 (987 checks) on 4 real lanes;
+cadences 1,1,1,1 / 1,2,3,4 / 2,2,2,2 / 4,1,3,2 / 3,3,3,3; restarts after 6 kinds of old stream; arm skew 0 / 777 / 2,000
+clocks -&gt; identical core output (69,508 words per lane) and detector state; 41 mutants + named negative controls caught;
+OOC of the 4-lane group WNS +0.065 / WHS +0.044 ns with the X310 strategy (Vivado default directives fail at -1.45 ns)
+<span class="cite">v6/rtl/sync/README.md "Results", findings 1-2</span>.</p>
+
+<h3 id="s4-6">4.6 Resampler v6_resampler (block 5)</h3>
+<ul>
+<li>Function: <code>y = sat16( floor( (A x 2^16 + (B - A) x w + 2^37) / 2^38 ) )</code>, A = sum_j H[p][j] x[k-j], B = sum_j H[p+1][j] x[k-j], j = 0..31; p = acc[31:24], w = acc[23:8]; after each output {carry, acc} = acc + step, k += 1 + carry <span class="cite">v6_resampler.v:4-7; DESIGN 1</span>.</li>
+<li>Taps: 257 rows x 32, signed 25 bit, unit 2^-22, on the DSP48E1 25-bit port; 16 RAMs of 514 x 25 (one RAMB36 each, port A row p, port B row p+1); bitstream INIT = identity rows (H[p][16] = 1.0), so an unloaded lane passes its input with a 16-sample delay; rst does not restore taps <span class="cite">v6_resampler.v:8-9, 26-28, 180; DESIGN 2</span>.</li>
+<li>Reference taps: windowed sinc, Kaiser beta 8.6, cutoff 0.485 r, delay 16, every row DC gain exactly 1.0 <span class="cite">DESIGN 2</span>.</li>
+<li>Throughput: one output per 2 clocks (clock A taps 0-15, clock B taps 16-31 of rows p and p+1, I and Q = 64 products each) = 107 MS/s; start edge -&gt; FIFO write 18 edges; output FIFO 32 deep with a credit counter, nothing ever dropped <span class="cite">v6_resampler.v:12-24, 65, 94-100</span>.</li>
+<li>Control: rst, clear and the tap port registered once; step sampled on the clock the clear acts; tap writes accepted only while loadable (from a clear until the first input sample, rows 0..256), else sticky tw_err; tw_cnt / tw_sum (rotl1 checksum, order dependent) for the host; sat / sat_cnt (stops at 65535) <span class="cite">v6_resampler.v:26-41, 46-62; DESIGN 4</span>. Timing fix 2026-11-14: <code>rc = rst | clear</code> as its own register with <code>max_fanout 64</code> <span class="cite">v6_resampler.v:66-71</span>.</li>
+<li>Limits: worst-case gain sum abs(h) up to 2.24 (r 0.99) -&gt; lane input guaranteed safe only below about 19 % FS (-14.2 dBFS) at r 0.99, 24.5 % FS (-12.2 dBFS) at r 0.70; steady tone safe to full scale; tap load 8,224 writes, about 77 ms per lane at the measured 106,378 settings writes/s <span class="cite">DESIGN 5</span>.</li>
+<li>Evidence: 20261110_213206 54 / 0, bit-exact at r 2/3+, 0.70, 0.765, 0.8, 0.9, 0.95, 0.99, 1.0, 0.8137 x 3 rhythm pairs; error 0.331-0.503 LSB rms, SNR 87.3-90.9 dB, stopband -85.3 dBc at r 0.70; 23 mutants caught; OOC 3,771 LUT, 6,166 FF, 16 BRAM, 70 DSP, WNS +0.569 ns. Re-gated after the rc fix: 20261114_160022 54 / 0, WNS +0.606 ns, 3,827 LUT <span class="cite">resamp README; resamp/results/20261114_160022/ALL.txt</span>.</li>
+</ul>
+
+<h3 id="s4-7">4.7 The 1:4 core v6_chan_top (block 3)</h3>
+<p>The v5 core top (theseus <code>chan_top_2x_2048M_16iw_16ow_32tps.v</code>, GATING=0 path) at M = 4. Changes vs v5
+<span class="cite">v6_chan_top.v:5-35; core README table</span>:</p>
+<table>
+<tr><th>item</th><th>v5</th><th>v6</th><th>v6 line</th></tr>
+<tr><td>FFT</td><td>xfft 16-point Xilinx IP</td><td>fft4 (same ports, tuser layout)</td><td>:316-340</td></tr>
+<tr><td>PFB</td><td>theseus pfb_2x</td><td>v6_pfb_2x</td><td>:277-295</td></tr>
+<tr><td>nfft</td><td>5'b00100</td><td>5'b00010 (fft4 ignores it)</td><td>:204, 225</td></tr>
+<tr><td>fft_size_s</td><td>16</td><td>12'd4</td><td>:226</td></tr>
+<tr><td>FFT_MAX, NUM_TAPS</td><td>16, 512</td><td>4, 128 (ROM keeps the 512-word layout, phases 4..15 zero)</td><td>:186-187</td></tr>
+<tr><td>output path</td><td>count_cycle (352 records)</td><td>GATING 1: detector + gate; GATING 0: count_cycle (block 3 regression only)</td><td>:405-517</td></tr>
+<tr><td>new</td><td>--</td><td>sticky frame_err (fft4 tlast unexpected / missing)</td><td>:397-403</td></tr>
+</table>
+<p>Unchanged on purpose: reset sequencing (reset_cnt 31 clocks), FFT config handshake, I/Q half swaps (:177-178), tuser remap
+bin [3:0] -&gt; [10:0], BLK_EXP [12:8] -&gt; [20:16] (:180-184), exp_shifter HEAD_ROOM 2 with avg_len 0 (:342-353), downselect
+mask path tied off (:373-376), sticky up_stall (:385-395). PFB_MSB reads 39; FIL_K / FIL_OFFSET are the v5 constants, not
+meaningful for v6 (:188-190). The six control inputs are registered once in GATING 1 (every host setting acts one clock later)
+<span class="cite">v6_chan_top.v:405-415</span>.</p>
+<p><b>Evidence.</b> 20261110_151850 34 / 0: fft4, exp_shifter bit-exact in place, an independent X/4 scale check, 7 input rhythms
+identical; output error vs filter model 0.49 LSB rms (v5 0.51-0.57); leakage at or below one output LSB (-75 dBc at 12 % FS,
+-84 dBc at 50 % FS); 50 % FS tone no wrap (v5: 964 words wrap, C19); OOC 2,100 LUT, 4,480 FF, 38 BRAM, 69 DSP, WNS +0.151 ns
+<span class="cite">core README</span>.</p>
+<p><b>Recorded limits.</b> (1) Weak signals get 12 dB fewer output codes than the 1:16 (HEAD_ROOM 2): 60-LSB tone SNR 38.8 dB vs
+49.9 dB. (2) PFB output wraps without saturation (theseus <code>dsp48_pfb_rnd.v:10</code>, <code>p = p_s[39:24]</code>): steady tone safe
+to full scale, any input safe only below 14,205 = 43.4 % FS (-7.3 dBFS). (3) A sample offered on the first reset clock can be
+acknowledged and dropped (<code>count_cycle_cw16_8.v:91-92</code>): met by the lane's settle guard. (4) The old -31 dBc isolation does
+not reproduce <span class="cite">core README findings 1-5</span>.</p>
+
+<h3 id="s4-8">4.8 PFB v6_pfb_2x and the phase-tag fix (block 2)</h3>
+<p>Every PFB output word carries a phase tag (<code>phase_out = phase_d[38]</code>) that circ_buffer uses to file it. In theseus the tag
+chain shifted on <code>tvalid_d[5]</code> (T+6) while the MAC data advances on <code>tvalid_d[6]</code> (T+7) and the FIFO writes at T+8;
+after an input gap the last word before the gap left with the previous word's phase (= C20, C21, also in the flashed v5
+image). Fix: one token, <code>phase_d[3..38]</code> shift on <code>tvalid_d[6]</code> <span class="cite">v6/rtl/pfb/README.md table; v6_pfb_2x.v:309</span>.
+Second, name-only change: tap controller <code>v6_mem_ctrl_pfb</code> reading <code>v6_tap_rom_m4</code> <span class="cite">pfb README "The fix"</span>.</p>
+<table>
+<tr><th>edge after sample edge T</th><th>event</th><th>theseus line</th></tr>
+<tr><td>T+3</td><td>read / write addresses advance (tvalid_d[2])</td><td>:303-335</td></tr>
+<tr><td>T+6</td><td>tag chain shifted (tvalid_d[5]) -- original, the defect</td><td>:287</td></tr>
+<tr><td>T+7</td><td>MAC data advances (tvalid_d[6] = ce of every dsp48); v6 tag shift now here</td><td>:432, 452-472</td></tr>
+<tr><td>T+8</td><td>FIFO writes data + tag (tvalid_d[7])</td><td>:104-106</td></tr>
+</table>
+<p><b>Evidence.</b> 20261110_112838 65 / 0: input_buffer, PFB and circ_buffer identical to back-to-back at 8 cadences x M = 4 / 16;
+model 80.6 dB (M 4) / 79.7 dB (M 16), 0 bad frames; PFB alone with up to 13,143 gaps inside frames and 48,355 refused clocks
+identical; original and d7 mutant caught; OOC 426 LUT, 2,114 FF, 34 BRAM, 66 DSP, WNS +0.104 ns (worst path = unchanged
+tap-load path) <span class="cite">pfb README "Results"</span>.</p>
+
+<h3 id="s4-9">4.9 fft4 (block 1)</h3>
+<ul>
+<li>Inverse 4-point DFT, no 1/N: A = x0+x2, B = x1+x3, C = x0-x2, D = x1-x3; X0 = A+B, X2 = A-B, X1 = C+jD, X3 = C-jD; full precision 18 bit <span class="cite">fft4.v:12-15</span>.</li>
+<li>BFP: BLK_EXP = smallest e in 0..3 such that every re / im divided by 2^e with convergent rounding fits signed 16; e = 3 always fits; overflow corner option A (rounds to 32768 -&gt; e = 3) <span class="cite">fft4.v:17-20</span>.</li>
+<li>tuser: [3:0] bin (0,1,2,3), [12:8] BLK_EXP; tlast on bin 3; framing by count of accepted words; event_tlast_unexpected / _missing one clock after the beat <span class="cite">fft4.v:6-10, 22-24</span>.</li>
+<li>Pipeline: +1 butterflies (17 bit), +2 X0..X3 (18 bit), +3 rounding at e = 0..3 + fit flags, +4 choose e / write output slot, +5 bin 0 in the output register; measured 6 clocks word 3 taken -&gt; bin 0 taken; s_axis_data_tready is a register (an aresetn -&gt; tready path failed -1.151 ns before) <span class="cite">fft4.v:31-33; fft4 README</span>.</li>
+<li>Evidence: 20261107_202728 32 / 0: 12 rate x stall cases x 2 seeds x 80,000 words bit-exact; in_stall 0; 5 tlast cases; 4 mid-stream resets; 8 negative controls; OOC 888 LUT, 1,004 FF, 0 BRAM, 0 DSP, WNS +0.920 ns <span class="cite">fft4 README</span>.</li>
+</ul>
+
+<h3 id="s4-10">4.10 Activity detector v6_chan_activity_det (block 4)</h3>
+<ul>
+<li>The v5 detector (md5 ba4d70ad) with the channel count a parameter M; at M = 16 cycle-for-cycle identical to v5 (6.4 M clocks, 0 mismatches) <span class="cite">v6_chan_activity_det.v:4-7; gate README DET16</span>.</li>
+<li>Power p = (I^2 + Q^2) &lt;&lt; (2 x BLK_EXP) plus the BFP quantisation term (2^e)^2/6; P, floors, E are 62-bit fixed point (46.16); integrator alpha 2^-6; floor = windowed minimum over 1..2 half-windows of win_half ticks <span class="cite">:33-41, 56-57</span>.</li>
+<li>Thresholds: on P &gt; Floor x T, keep P &gt; Floor x T / 2; thr_t 8.8 linear, clamped &gt;= T_MIN 1019 (6.0 dB); reset 2033 (= 7.94 = 9.0 dB, <i>derived</i>); leakage guard 27 dB (G_LEAK 9), image guard 12 dB (I_IMG 4, mirror pairs 1 / 3 at M = 4), debounce 2, hang 286 ticks = 350 ms, tick 2^18 clk = 1.2233 ms <span class="cite">:42-52, 54-66; v6_chan_top.v:53-54</span>.</li>
+<li>In the lane: SKIP_FRAMES 64 (the flush-drain frames are not integrated), WARM_FRAMES 256 + 64 = 320; detector and tick counter restart on the release (DET_START_AT_RELEASE 1) <span class="cite">v6_lane.v:102-112</span>.</li>
+<li>Known behaviour: a hard switch-on opens spectral neighbours for one hang (v5 worse); decisions are clock-timed, so DF lanes at different input cadences can split their packet framing (H.11, open) <span class="cite">gate README finding 5; sync README finding 1</span>.</li>
+</ul>
+
+<h3 id="s4-11">4.11 Packet gate v6_chan_pkt_gate (block 4)</h3>
+<ul>
+<li>The v5 gate (md5 895c3b33) at M = 4: zero-stall input (<code>s_ready = 1</code>), whole frames of the masked channels, mask + F snapshot at the ch0 that opens a packet, payload RAM 1024 x 33 (one RAMB36, <code>ram_style "block"</code>), header queue 64 x 44 (distributed), commit one edge after the last word, early close on a channel-order error, hard cap 349 payload words, discard-whole when buffer or queue is full <span class="cite">v6_chan_pkt_gate.v:4-9, 114, 123</span>.</li>
+<li>k = popcount(mask) 1..4; F = min(clamp(fcap, 1, 349), floor(349/k)) = 349 / 174 / 116 / 87 <span class="cite">:33, 80-87, 101</span>.</li>
+<li>lo / ant latched on the one-clock <code>sync_release</code>, each packet carries the values in effect when it opened <span class="cite">:66-74</span>. W0 = <code>{8'hA5, ant[7:0], 16'd0}</code> (:310), W2 = slots(mask) (:314).</li>
+<li><code>backlog_hold</code> rises when committed occupancy &gt;= 448 or header queue &gt;= 40 entries; it holds the core input via the lane (gate_hold) <span class="cite">:256-267</span>.</li>
+<li>Sticky flags: [0] cap hit, [1] channel-order error, [3] packet discarded; v6_chan_top inserts up_stall at [4] <span class="cite">:57-58; v6_chan_top.v:485</span>.</li>
+<li>Evidence: 20261110_185154 50 / 0 (and 20261114_160541 50 / 0): bit-exact vs a spec model at 12 rhythm / back-pressure runs; header-queue overload (1,203 whole packets discarded, never a fragment); buffer-full discard; hard reset cuts exactly one packet; whole core with detector live == model word by word; 17 negative controls; OOC 4,215 LUT, 7,255 FF, 39 BRAM, 75 DSP <span class="cite">gate README</span>.</li>
+</ul>
+
+<h3 id="s4-12">4.12 Group controller v6_sync_ctrl (block 6)</h3>
+<table>
+<tr><th>signal</th><th>definition (per lane i)</th><th>line</th></tr>
+<tr><td>G_i</td><td>gmask_i | (1 &lt;&lt; i), latched on arm_ok[i]; reset 1 &lt;&lt; i</td><td>:88, 92-93</td></tr>
+<tr><td>all_r[i]</td><td>registered: every j in G_i ARMED and ready (0 on lane i's arm clock)</td><td>:106</td></tr>
+<tr><td>any_r[i]</td><td>registered: some j in G_i ready</td><td>:107</td></tr>
+<tr><td>fill_r[i]</td><td>registered: some ARMED j in G_i half full</td><td>:108</td></tr>
+<tr><td>kc[i] (4 bit)</td><td>clocks all_r high (stops at 15); cleared when all_r low, lane not ARMED, or rel</td><td>:110-111</td></tr>
+<tr><td>tc[i] (20 bit)</td><td>clocks any_r high; cleared likewise</td><td>:113-114</td></tr>
+<tr><td>trig[i]</td><td>ARMED &amp; ~rel_r &amp; ((all_r &amp; all members ARMED &amp; kc == K-2) | (any_r &amp; tc == TMO-2) | fill_r)</td><td>:73-75</td></tr>
+<tr><td>rel[i]</td><td>ARMED &amp; ~rel_r &amp; OR over j (trig_j &amp; G_j[i]) -- the decision</td><td>:76-80</td></tr>
+<tr><td>release_out</td><td>rel registered (<code>rel_r</code>): release edge = decision + 1</td><td>:82-83</td></tr>
+<tr><td>K, TMO</td><td>K clamped 5..10, TMO 0 / 1 -&gt; 2; K-2 and TMO-2 registered (reset 6 and 65,534)</td><td>:47-51</td></tr>
+<tr><td>mask_err, member_missing</td><td>sticky to the next arm: mask lacks self or inconsistent masks; a member not ARMED on the release edge</td><td>:94-101</td></tr>
+<tr><td>cnt</td><td>64 bit, 0 on the clock after ce_rst falls, +1 per clock</td><td>:63-65</td></tr>
+</table>
+<p>In the image, K and TMO come from lane 0's registers (host obligation H7); masks are {lane 3 .. lane 0} sync_gmask
+<span class="cite">rfnoc_ce_auto_inst_x310_v6.v:49-54</span>.</p>
+
+<h3 id="s4-13">4.13 Top level and system simulation (blocks 8, 9)</h3>
+<p><b>Block 8.</b> <code>rfnoc_ce_auto_inst_x310_v6.v</code> is passed to <code>uhd_image_builder.py --auto-inst-src</code>; <code>oot/Makefile.inc</code>
+lists the theseus and v6 sources by absolute path (now including v6_noc_block_ddc.v). The build happens in the Ettus tree copy
+with one edit (Makefile.x300.inc:87 fp_uart path) and a python3 shim <span class="cite">v6/rtl/top/README.md</span>. Gate 20261111_193607
+2 / 0: elaboration rc 0, 0 errors, 1 stock critical warning; hierarchy noc_block_channelizer_v6 x4, v6_sync_ctrl x1,
+noc_block_ddc x4, v6_lane x4, v6_resampler x4, v6_sync_lane x4, v6_chan_top x4, noc_block_radio_core x2, fp_uart_x300 x1;
+negative control (lane 2 sync_release removed) caught <span class="cite">top/results/20261111_193607/ALL.txt</span>.</p>
+<p><b>Block 9.</b> Real RTL: 2 radio cores, 4 db_fe frontends, the block 8 top file included verbatim, Ettus crossbar
+simulation library, DDC IP netlists. Only simulation deviations: detector TICK_LOG2 10, HANG_TICKS 8; frontend rx_dcoffset
+round registers forced to their power-up 0 at 1 ns <span class="cite">coherent_v6 DESIGN 1</span>. Gate 20261113_170442 10 / 0:</p>
+<table>
+<tr><th>scenario</th><th>result</th></tr>
+<tr><td>df (lanes 0 / 2, mask 0101; run 2 = RESYNC at r 0.8)</td><td>PASS 23/0: first radio sample T+1 on the same radio_clk edge; release on one ce_clk edge, RB_T_REL equal; RB_VITA_FIRST equal; core input identical; packets identical except W0[23:16] and W1; proof registers clean</td></tr>
+<tr><td>dfnco (DDC +6.25 MHz, 0x08000000)</td><td>PASS 25/0 (up to the last 2 DDC packets, H.12)</td></tr>
+<tr><td>monre / monref</td><td>PASS 12/0, 8/0: lane 0 core input (8,500 words) and output (5,969 words) identical to the reference while lane 2 is retuned</td></tr>
+<tr><td>tmo (lane 2 late command)</td><td>PASS 10/0: release on clock 23309 = first ready 20309 + TMO 3000</td></tr>
+<tr><td>neg1 / neg2 / neg3</td><td>caught as required</td></tr>
+<tr><td>cap4 (all 4 channels, INFO)</td><td>14/0 short run; 2945 sustained capacity not proven (finding 4)</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="s5">
+<h2>5 Sync release, clock by clock</h2>
+<p>All clock numbers below are <i>derived</i> by reading the RTL (v6_sync_lane.v, v6_sync_ctrl.v) and agree with the documented
+rule "release edge = last first-ready + K, or first ready + TMO" <span class="cite">v6_sync_ctrl.v:15-16; sync DESIGN 3</span> and with
+the block 9 tmo measurement (20309 + 3000 = 23309).</p>
+<h3>5.1 Arm to ready (Figure 5)</h3>
+<table>
+<tr><th>clock</th><th>event</th><th>RTL</th></tr>
+<tr><td>A</td><td>SR_ARM write accepted: <code>arm_a</code> = 1 (IDLE, quiet). Lane latches t_start, n_tick, load, lo, ant; <code>rs_clear</code> = 1; FIFO pointers cleared; state &lt;= ARMED; controller latches G_i (arm_ok)</td><td>v6_sync_lane.v:114, 184-187, 217, 286-291; v6_sync_ctrl.v:92-93</td></tr>
+<tr><td>A .. A+2</td><td>resampler input held (<code>hold3</code>) and resampler output discarded (clear window <code>cwin</code>)</td><td>:164, 175, 219, 231</td></tr>
+<tr><td>A+1</td><td><code>core_rst</code> = 1 (registered arm); the resampler's registered clear acts (step sampled)</td><td>:123; v6_resampler.v:34-36</td></tr>
+<tr><td>A+1, A+2</td><td><code>in_reset</code> = 1 (core_rst, core_rst_d): settle counter held at 0</td><td>:120-127</td></tr>
+<tr><td>A+1027</td><td><code>settled</code> = 1 (scnt[10] after 1,024 clocks without in_reset)</td><td>:121, 126-127</td></tr>
+<tr><td>radio T</td><td>radio start fires; first sample stamped T+1; DDC carries the time</td><td>section 4.2</td></tr>
+<tr><td>F_i</td><td>first DDC packet with has_time and time &gt;= T at the head of the input FIFO: gate opens, vita_first latched; samples go to the resampler (unless load is pending)</td><td>:166, 196-205</td></tr>
+<tr><td>first FIFO write</td><td><code>t_first = cnt</code>; from now <code>st_ready</code> = ARMED &amp; lvl != 0 &amp; settled</td><td>:293, 256</td></tr>
+</table>
+<figure>
+<svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="arm to ready timeline">
+<text class="tb" x="6" y="16">Figure 5 -- one lane from arm to ready (not to scale; ce_clk)</text>
+<line x1="20" y1="100" x2="690" y2="100" stroke="#1d3557" stroke-width="1.6"/>
+<rect x="40" y="92" width="44" height="16" fill="#fde4da" stroke="#c4553b"/><text class="ts" x="30" y="84">hold3 / cwin</text><text class="ts" x="30" y="72">A..A+2</text>
+<rect x="84" y="94" width="196" height="12" fill="#eef7ea" stroke="#86b878"/><text class="ts" x="130" y="88">settle: 1,024 clocks</text>
+<line x1="40" y1="88" x2="40" y2="114" stroke="#1d3557"/><text class="tm" x="36" y="128">A</text>
+<line x1="62" y1="88" x2="62" y2="114" stroke="#1d3557"/>
+<line x1="280" y1="88" x2="280" y2="114" stroke="#1d3557"/><text class="tm" x="256" y="128">A+1027</text>
+<line x1="380" y1="88" x2="380" y2="114" stroke="#1d3557"/><text class="tm" x="356" y="128">radio T</text>
+<line x1="480" y1="88" x2="480" y2="114" stroke="#1d3557"/><text class="tm" x="472" y="128">F_i</text>
+<line x1="600" y1="88" x2="600" y2="114" stroke="#1d3557"/><text class="tm" x="580" y="128">t_first</text>
+<text class="ts" x="20" y="148">A: arm_a; latch T, N, lo,</text><text class="ts" x="20" y="160">ant, load; ctrl latches G_i</text>
+<text class="ts" x="20" y="176">A+1: core_rst; resampler</text><text class="ts" x="20" y="188">clear acts (step sampled)</text>
+<text class="ts" x="200" y="148">A+1027: settled = 1</text><text class="ts" x="200" y="160">(scnt[10], v6_sync_lane.v:121)</text>
+<text class="ts" x="338" y="176">first sample</text><text class="ts" x="338" y="188">stamped T+1</text>
+<text class="ts" x="440" y="148">gate opens:</text><text class="ts" x="440" y="160">vita_first latched</text>
+<text class="ts" x="560" y="176">first hold-FIFO</text><text class="ts" x="560" y="188">write: st_ready = 1</text>
+<text class="ts" x="20" y="214">With load = 1 a timed packet that arrives before SR_TAPS_DONE is held (back-pressure) and early_data is set: T must lie after the</text>
+<text class="ts" x="20" y="227">~77 ms tap load (H3). Radio T relative to A+1027 is the host's choice: T is scheduled 5..200 ms ahead (BUILD_PLAN A "sync timeout").</text>
+</svg>
+<figcaption>Figure 5. Derived from v6/rtl/sync/src/v6_sync_lane.v:114-212, 256, 293; v6/rtl/sync/DESIGN.md 2.</figcaption>
+</figure>
+
+<h3>5.2 Ready to release to first core sample (Figure 4)</h3>
+<p>Example: DF pair lanes 0 and 2 (mask 0101), K = 8. Lane 0 became ready earlier; lane 2 becomes ready on clock R. "During
+clock n" means the register value between edge n-1 and edge n.</p>
+</section>
+
+<section class="wide">
+<figure>
+<svg viewBox="0 0 1000 530" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="release waveform">
+<text class="tb" x="10" y="16">Figure 4 -- DF release, K = 8, lanes 0 and 2 (values during each ce_clk period; R = clock on which the last lane is first ready)</text>
+<!-- grid: 14 columns from x=230, width 52 -->
+<g>
+<rect class="hl" x="542" y="40" width="52" height="440"/>
+<rect class="hl" x="594" y="40" width="52" height="440" style="fill:#fbeee8"/>
+</g>
+<g class="grid">
+<line x1="230" y1="40" x2="230" y2="480"/><line x1="282" y1="40" x2="282" y2="480"/><line x1="334" y1="40" x2="334" y2="480"/><line x1="386" y1="40" x2="386" y2="480"/><line x1="438" y1="40" x2="438" y2="480"/><line x1="490" y1="40" x2="490" y2="480"/><line x1="542" y1="40" x2="542" y2="480"/><line x1="594" y1="40" x2="594" y2="480"/><line x1="646" y1="40" x2="646" y2="480"/><line x1="698" y1="40" x2="698" y2="480"/><line x1="750" y1="40" x2="750" y2="480"/><line x1="802" y1="40" x2="802" y2="480"/><line x1="854" y1="40" x2="854" y2="480"/><line x1="906" y1="40" x2="906" y2="480"/><line x1="958" y1="40" x2="958" y2="480"/>
+</g>
+<g class="tm">
+<text x="238" y="54">R-2</text><text x="290" y="54">R-1</text><text x="350" y="54">R</text><text x="394" y="54">R+1</text><text x="446" y="54">R+2</text><text x="498" y="54">R+3</text><text x="550" y="54">R+7</text><text x="602" y="54">R+8</text><text x="654" y="54">R+9</text><text x="704" y="54">R+10</text><text x="756" y="54">R+11</text><text x="808" y="54">R+12</text><text x="860" y="54">R+13</text><text x="912" y="54">...</text>
+</g>
+<text class="ts" x="500" y="36">columns R+4..R+6 omitted (kc 3, 4, 5)</text>
+<!-- labels -->
+<g class="t">
+<text x="10" y="80">ce_clk</text>
+<text x="10" y="110">lane 0 st_ready</text>
+<text x="10" y="140">lane 2 st_ready</text>
+<text x="10" y="170">any_r[0], any_r[2]</text>
+<text x="10" y="200">all_r[0], all_r[2]</text>
+<text x="10" y="230">kc[0] (= kc[2])</text>
+<text x="10" y="260">trig / rel (decision)</text>
+<text x="10" y="290">release_out[0], [2]</text>
+<text x="10" y="320">state (both lanes)</text>
+<text x="10" y="350">latches</text>
+<text x="10" y="380">core_release (lane)</text>
+<text x="10" y="410">core_valid / data</text>
+<text x="10" y="440">core rel_r -&gt; det_rst,</text><text x="10" y="452">gate lo/ant latch</text>
+</g>
+<!-- clock -->
+<path class="wv" d="M230,88 L230,72 L256,72 L256,88 L282,88 L282,72 L308,72 L308,88 L334,88 L334,72 L360,72 L360,88 L386,88 L386,72 L412,72 L412,88 L438,88 L438,72 L464,72 L464,88 L490,88 L490,72 L516,72 L516,88 L542,88 L542,72 L568,72 L568,88 L594,88 L594,72 L620,72 L620,88 L646,88 L646,72 L672,72 L672,88 L698,88 L698,72 L724,72 L724,88 L750,88 L750,72 L776,72 L776,88 L802,88 L802,72 L828,72 L828,88 L854,88 L854,72 L880,72 L880,88 L906,88 L906,72 L932,72 L932,88 L958,88"/>
+<!-- lane0 ready high until R+8 (state RUN from R+9 => st_ready 0) -->
+<path class="wv" d="M230,102 L646,102 L646,118 L958,118"/>
+<!-- lane2 ready low until R, high R..R+8 -->
+<path class="wv" d="M230,148 L334,148 L334,132 L646,132 L646,148 L958,148"/>
+<!-- any_r high (lane0 ready earlier) until R+9 then low -->
+<path class="wv" d="M230,162 L698,162 L698,178 L958,178"/>
+<!-- all_r low until R+1 high until R+9 -->
+<path class="wv" d="M230,208 L386,208 L386,192 L698,192 L698,208 L958,208"/>
+<!-- kc bus -->
+<g class="tm">
+<text x="250" y="234">0</text><text x="302" y="234">0</text><text x="354" y="234">0</text><text x="406" y="234">0</text><text x="458" y="234">1</text><text x="510" y="234">2</text><text x="560" y="234" style="font-weight:700">6</text><text x="612" y="234">0</text><text x="664" y="234">0</text><text x="716" y="234">0</text>
+</g>
+<text class="ts" x="560" y="246">= K-2</text>
+<!-- trig -->
+<path class="wv" d="M230,268 L542,268 L542,252 L594,252 L594,268 L958,268"/>
+<!-- release_out -->
+<path class="wv" d="M230,298 L594,298 L594,282 L646,282 L646,298 L958,298"/>
+<!-- state -->
+<path class="wvf" d="M230,312 L646,312 L646,328 L230,328 Z"/><text class="tm" x="400" y="324">ARMED</text>
+<path class="wvf" d="M646,312 L958,312 L958,328 L646,328 Z" style="fill:#fde4da"/><text class="tm" x="780" y="324">RUN</text>
+<!-- latches -->
+<text class="tm" x="598" y="347">t_rel=</text><text class="tm" x="598" y="358">cnt(R+8)</text>
+<text class="tm" x="650" y="347">t_go=</text><text class="tm" x="650" y="358">cnt(R+9)</text>
+<!-- core_release -->
+<path class="wv" d="M230,388 L698,388 L698,372 L750,372 L750,388 L958,388"/>
+<!-- core_valid -->
+<path class="wv" d="M230,418 L698,418 L698,402 L958,402"/>
+<text class="tm" x="704" y="414">0</text><text class="tm" x="756" y="414">0</text><text class="tm" x="808" y="414">0</text><text class="tm" x="860" y="414">0 ...x128, FIFO</text>
+<!-- core rel_r -->
+<path class="wv" d="M230,450 L750,450 L750,434 L802,434 L802,450 L958,450"/>
+<text class="ts" x="10" y="496">R: lane 2 st_ready rises. R+1: all_r registered. kc counts from R+2. R+7: kc == K-2 = 6 -&gt; trig, decision rel. R+8: release_out = the release edge (= R + K);</text>
+<text class="ts" x="10" y="509">rel_r masks re-triggering; the lane takes rel_a: state &lt;= RUN, t_rel &lt;= cnt. R+9: first RUN clock, settled -&gt; go, zcnt = 128, t_go &lt;= cnt, core_release &lt;= 1.</text>
+<text class="ts" x="10" y="522">R+10: first zero offered to the core (taken when input_buffer is ready). R+11: the core's own rel_r restarts the detector (det_rst) and latches lo / ant in the gate.</text>
+</svg>
+<figcaption>Figure 4. Derived from v6/rtl/sync/src/v6_sync_ctrl.v:72-114 and v6_sync_lane.v:246-299, v6/rtl/core/src/v6_chan_top.v:411-426; matches the rule in v6_sync_ctrl.v:15-16. The two lanes are released on the same edge because both rel[0] and rel[2] are computed from trig of either member (v6_sync_ctrl.v:76-80).</figcaption>
+</figure>
+</section>
+
+<section>
+<h3>5.3 Timeout and fill releases</h3>
+<ul>
+<li><b>Timeout</b>: lane j first ready on clock F -&gt; any_r high from F+1 -&gt; tc = n during F+1+n -&gt; trig at tc == TMO-2 on clock F+TMO-1 -&gt; release edge F+TMO. Started by the first ready of <b>any</b> group member, never at arm, never tied to one lane (HemP 2026-11-07); tested with each of the 4 lanes as the first-ready lane; negative controls "timeout from arm" (tmoarm) and "timeout from lane 0" (tmolane0) caught <span class="cite">v6_sync_ctrl.v:11, 73-75, 113; CONSTRAINTS.md row "Sync release"; sync README mutant list</span>. A member not ready on the edge is flagged <code>late</code>.</li>
+<li><b>Fill</b>: any ARMED member's hold FIFO &gt;= 1,024 -&gt; fill_r one clock later -&gt; trig -&gt; release edge one clock after that (hold level 1024..1027 on the edge) <span class="cite">sync DESIGN 3 "Registered release"</span>.</li>
+<li><b>Halt inside the K window</b>: a member halted up to the clock before the decision cancels the window; on the decision clock or the release edge it is too late, the others are released (member_missing if not ARMED on the edge) <span class="cite">v6_sync_ctrl.v:67-71</span>.</li>
+</ul>
+<h3>5.4 DF proof readback (host, after every start)</h3>
+<p>Every lane of the group shows (1) the same <code>RB_VITA_FIRST</code> (stock radio: T+1); (2) |t_first_i - t_first_j| &lt;= TSKEW
+(independent check that the timekeepers agree; provisional 64 clocks, to be set from block 9); (3) the same <code>RB_T_REL</code>;
+(4) late, time_err, mask_err, member_missing, rst_seen, arm_refused, early_data, fifo_full_seen, eob_seen all 0 while streaming
+<span class="cite">sync DESIGN 4</span>. The host also guarantees equal n_tick and step on every lane of a group (nothing in the FPGA compares them).
+Hardware row: DF, 100 restarts, same first vita_time, HackRF lag scan SAME FRAME <span class="cite">CONSTRAINTS.md "Coherent start, v6 HW (pending)"</span> <span class="np">NOT YET PROVEN</span>.</p>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="s6">
+<h2>6 Register map</h2>
+<p>Settings bus: ce_clk, 8-bit address, 32-bit data; <code>setting_reg</code> except 147 / 148 / 154-156 (plain registers with a second
+write source). P = pulse on every write. Addresses below were checked against the RTL localparams
+(<code>noc_block_channelizer_v6.v:118-162</code>) and the block XML (<code>v6/rtl/noc/uhd/pfb_quad_v6.xml</code>, blockname <code>pfbquad</code>,
+id 56364348414E3434; the gate's XML check PASS, 44 registers).</p>
+<h3>6.1 Lane wrapper settings registers (per lane)</h3>
+<table>
+<tr><th class="n">addr</th><th>name</th><th>width</th><th>reset</th><th>destination / meaning</th></tr>
+<tr><td class="n">137</td><td>SR_THRESH_T</td><td>16</td><td>2033</td><td>detector thr_t (8.8 linear ratio; v5 the same)</td></tr>
+<tr><td class="n">138</td><td>SR_FCAP</td><td>9</td><td>349</td><td>gate fcap (v5: 5 bit, 22)</td></tr>
+<tr><td class="n">139</td><td>SR_SOFT_RESET</td><td>P</td><td></td><td>lane wr_soft: -&gt; IDLE (+ rst_seen if ARMED / RUN), core reset</td></tr>
+<tr><td class="n">140</td><td>SR_WIN_HALF</td><td>12</td><td>818</td><td>detector win_half (ticks)</td></tr>
+<tr><td class="n">144</td><td>SR_LO_HALF</td><td>32</td><td>0</td><td>LO / 2 in Hz -&gt; packet W1 (latched at arm)</td></tr>
+<tr><td class="n">145</td><td>SR_ANT</td><td>8</td><td>INST_ID</td><td>antenna -&gt; packet W0[23:16] (latched at arm)</td></tr>
+<tr><td class="n">146</td><td>SR_RS_STEP</td><td>32</td><td>0</td><td>resampler step (0 = r 1.0), sampled on the arm's clear</td></tr>
+<tr><td class="n">147</td><td>SR_T_START_LO</td><td>32</td><td>FFFF_FFFF</td><td>T[31:0]; t_start = {HI, LO} only if both halves written since the last accepted arm, else all ones</td></tr>
+<tr><td class="n">148</td><td>SR_T_START_HI</td><td>32</td><td>FFFF_FFFF</td><td>T[63:32]; both halves back to all ones on the clock after every accepted arm</td></tr>
+<tr><td class="n">149</td><td>SR_N_TICK</td><td>16</td><td>0</td><td>DDC decimation N (time-continuity check)</td></tr>
+<tr><td class="n">150</td><td>SR_GMASK</td><td>4</td><td>1 &lt;&lt; INST_ID</td><td>sync_gmask (controller latches on arm_ok)</td></tr>
+<tr><td class="n">151</td><td>SR_ARM</td><td>P + bit 0</td><td></td><td>arm; load = data[0]</td></tr>
+<tr><td class="n">152</td><td>SR_HALT</td><td>P</td><td></td><td>halt</td></tr>
+<tr><td class="n">153</td><td>SR_TAPS_DONE</td><td>P</td><td></td><td>taps_done (ends the resampler input hold)</td></tr>
+<tr><td class="n">154</td><td>SR_TW_ADDR</td><td>14</td><td>0</td><td>tap write pointer := data (row x 32 + tap)</td></tr>
+<tr><td class="n">155</td><td>SR_TW_DATA</td><td>25</td><td></td><td>taps[pointer] := data, pointer + 1 (always)</td></tr>
+<tr><td class="n">156</td><td>SR_TW_BCAST</td><td>1</td><td>0</td><td>take lane 0's broadcast writes; can be 1 only while this lane's load is pending</td></tr>
+<tr><td class="n">157</td><td>SR_K</td><td>4</td><td>8</td><td>sync_k (controller clamps 5..10; used from lane 0 only)</td></tr>
+<tr><td class="n">158</td><td>SR_TMO</td><td>20</td><td>65536</td><td>sync_tmo (0, 1 -&gt; 2; used from lane 0 only)</td></tr>
+<tr><td class="n">159</td><td>SR_CLR_FLAGS</td><td>P</td><td></td><td>clears clr_bad</td></tr>
+<tr><td class="n">131-135, other</td><td>--</td><td></td><td></td><td>no effect, cannot block (v5 reload / mask FIFOs not instantiated; SR_PKT_SIZE 135 removed)</td></tr>
+</table>
+<p class="cite">v6/rtl/noc/DESIGN.md 3; noc_block_channelizer_v6.v:118-137, 260-275.</p>
+
+<h3>6.2 Lane wrapper readbacks (64 bit, ce_clk registered)</h3>
+<table>
+<tr><th class="n">addr</th><th>name</th><th>bit layout (everything else 0)</th></tr>
+<tr><td class="n">128</td><td>RB_NUM_TAPS</td><td>[31:0] core constant (128)</td></tr>
+<tr><td class="n">131</td><td>RB_STATUS</td><td>[55:48] gate_seq, [47:40] gate_flags, [34:32] det_occupancy, [19:16] gate_mask_open, [3:0] det_mask</td></tr>
+<tr><td class="n">134</td><td>RB_FRAME_COUNT</td><td>[31:0] gate frame counter (wraps after 2^32 frames = 86 s at 100 MS/s)</td></tr>
+<tr><td class="n">136</td><td>RB_INST_ID</td><td>INST_ID</td></tr>
+<tr><td class="n">137</td><td>RB_FFT_MAX</td><td>[31:0] 4</td></tr>
+<tr><td class="n">138</td><td>RB_PFB_MSB</td><td>[31:0] 39</td></tr>
+<tr><td class="n">141</td><td>RB_FAULT</td><td>[0] OR of [4:1]; [1] up_stall; [2] frame_err; [3] gate discard (gate_flags[3]); [4] order error (gate_flags[1]). [1]-[3] sticky until ce_rst; [4] cleared by every arm</td></tr>
+<tr><td class="n">142</td><td>RB_VERSION</td><td>64'h5636_0004_0000_0001 ("V6", M 4, map version 1)</td></tr>
+<tr><td class="n">144</td><td>RB_SYNC</td><td>[1:0] state; [2] gate_open; [3] vita_ok; [4] late; [5] early_data; [6] rst_seen; [7] arm_refused; [8] eob_seen; [9] time_err; [10] fifo_full_seen; [11] mask_err; [12] member_missing; [13] ready; [14] fill; [15] arm_quiet; [27:16] lvl_max; [28] ld_pending; [47:32] stale_pkts; [63:48] notime_pkts</td></tr>
+<tr><td class="n">145</td><td>RB_T_FIRST</td><td>t_first (ce_clk count)</td></tr>
+<tr><td class="n">146</td><td>RB_T_REL</td><td>t_rel</td></tr>
+<tr><td class="n">147</td><td>RB_T_GO</td><td>t_go</td></tr>
+<tr><td class="n">148</td><td>RB_VITA_FIRST</td><td>vita_first (radio ticks)</td></tr>
+<tr><td class="n">149</td><td>RB_CNT</td><td>sync_cnt now</td></tr>
+<tr><td class="n">150</td><td>RB_RS</td><td>[13:0] tw_cnt; [31:16] sat_cnt; [32] sat; [33] tw_err; [61:48] tw_ptr</td></tr>
+<tr><td class="n">151</td><td>RB_TW_SUM</td><td>[31:0] tw_sum</td></tr>
+<tr><td class="n">152</td><td>RB_CFG0</td><td>[31:0] lo_half; [39:32] ant; [43:40] gmask; [47:44] K; [48] load; [49] tw_bcast</td></tr>
+<tr><td class="n">153</td><td>RB_CFG1</td><td>[31:0] step; [47:32] n_tick; [56:48] fcap</td></tr>
+<tr><td class="n">154</td><td>RB_T_USED</td><td>t_start at the last accepted arm (all ones if a half was missing)</td></tr>
+<tr><td class="n">155</td><td>RB_CFG2</td><td>[15:0] thr_t; [27:16] win_half; [51:32] tmo</td></tr>
+<tr><td class="n">156</td><td>RB_SYNC2</td><td>[3:0] clr_tx_cnt; [7:4] clr_rx_cnt; [8] clr_bad; [9] clr_hold; [10] t_lo_w; [11] t_hi_w; [12] flush_tx; [13] flush_rx; [31:16] out_pkts</td></tr>
+<tr><td class="n">157</td><td>RB_USED</td><td>at last accepted arm: [31:0] lo_half; [39:32] ant; [43:40] gmask; [48] load</td></tr>
+<tr><td class="n">158</td><td>RB_USED2</td><td>at last accepted arm: [31:0] step; [47:32] n_tick</td></tr>
+<tr><td class="n">159</td><td>RB_T_START</td><td>live {HI, LO}</td></tr>
+<tr><td class="n">other</td><td>--</td><td>64'h0BADC0DE0BADC0DE</td></tr>
+</table>
+<p class="cite">noc_block_channelizer_v6.v:355-381 (every bit position above checked against these concatenations); DESIGN 4.</p>
+
+<h3>6.3 noc_shell registers the wrapper observes</h3>
+<table>
+<tr><th class="n">addr</th><th>name</th><th>effect in v6</th></tr>
+<tr><td class="n">126</td><td>SR_CLEAR_TX_FC</td><td>bit 0 -&gt; clear_tx_seqnum (resets deframer and framer) -&gt; clr_hold 64 clk, in_sof_clr; bit 1 -&gt; flush_tx level</td></tr>
+<tr><td class="n">125</td><td>SR_CLEAR_RX_FC</td><td>empties noc_input_port's FIFO; v6 only counts it (clr_rx_cnt) and keeps flush_rx</td></tr>
+</table>
+<p class="cite">noc DESIGN 2 "Clear handling" (noc_shell.v:307-337, noc_input_port.v:29-31); noc_block_channelizer_v6.v:285-296.</p>
+
+<h3>6.4 DDC registers (v6_noc_block_ddc, per chain)</h3>
+<table>
+<tr><th class="n">addr</th><th>name</th><th>meaning</th><th>source</th></tr>
+<tr><td class="n">128</td><td>SR_N_ADDR</td><td>axi_rate_change N</td><td>v6_noc_block_ddc.v:102</td></tr>
+<tr><td class="n">129</td><td>SR_M_ADDR</td><td>axi_rate_change M (1)</td><td>:103</td></tr>
+<tr><td class="n">130</td><td>SR_CONFIG_ADDR</td><td>axi_rate_change config (block 9 writes 1 = clear on EOB)</td><td>:104; coherent_v6 DESIGN 2</td></tr>
+<tr><td class="n">132</td><td>SR_FREQ_ADDR</td><td>NCO phase increment (timed via axi_tag_time); 0x08000000 = +6.25 MHz at 200 MS/s</td><td>:105, 202-206</td></tr>
+<tr><td class="n">133</td><td>SR_SCALE_IQ_ADDR</td><td>18-bit scale (block 9 uses 19,859 = 32,768 / 1.65)</td><td>:106; ddc.v:140</td></tr>
+<tr><td class="n">134</td><td>SR_DECIM_ADDR</td><td>10 bit: {hb_rate[9:8], cic_decim_rate[7:0]}, reset 1</td><td>:107; ddc.v:144-146</td></tr>
+<tr><td class="n">135</td><td>SR_MUX_ADDR</td><td>2-bit input mux</td><td>:108; ddc.v:148</td></tr>
+<tr><td class="n">136</td><td>SR_COEFFS_ADDR</td><td>24-bit halfband coefficient load</td><td>:109; ddc.v:152</td></tr>
+<tr><td class="n">RB 0 / 1 / 2</td><td>COMPAT / NUM_HB / CIC_MAX_DECIM</td><td>{2, 0} / 3 / 255; other 0BADC0DE0BADC0DE (chain 1 answers too, E10)</td><td>:110-112, 143-149</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="s7">
+<h2>7 Packet format</h2>
+<h3>7.1 CHDR header (64 bit, made by the wrapper)</h3>
+<table class="bits">
+<tr><td class="h" colspan="2">63:62</td><td class="h">61</td><td class="h">60</td><td class="h" colspan="12">59:48</td><td class="h" colspan="16">47:32</td></tr>
+<tr><td colspan="2">pkt_type = 0 (data)</td><td>has_time = 0</td><td>eob = 0</td><td colspan="12">seq (12 bit, framer)</td><td colspan="16">length in bytes = 8 + 4 x words (framer)</td></tr>
+<tr><td class="h" colspan="16">31:16</td><td class="h" colspan="16">15:0</td></tr>
+<tr><td colspan="16">src SID</td><td colspan="16">dst SID = next_dst_sid</td></tr>
+</table>
+<p class="cite">Field order {type 2, has_time, eob, seq 12, len 16, src 16, dst 16} from noc DESIGN 2 (cvita_hdr_encoder.v); values noc_block_channelizer_v6.v:111-112; length rule noc DESIGN 6 item 8; BUILD_PLAN.md B. No timestamp is sent on the output (has_time 0).</p>
+
+<h3>7.2 v6 header words and IQ words</h3>
+<table class="bits">
+<tr><td class="h" colspan="8">31:24</td><td class="h" colspan="8">23:16</td><td class="h" colspan="16">15:0</td></tr>
+<tr><td colspan="8">W0: 0xA5 marker</td><td colspan="8">antenna = ant (RF lane 0..3)</td><td colspan="16">0 (HemP 2026-11-10: kept empty)</td></tr>
+<tr><td class="h" colspan="32">31:0</td></tr>
+<tr><td colspan="32">W1: LO frequency / 2 in Hz (0 .. 8.59 GHz, +/-1 Hz); e.g. 446,105,006 Hz -&gt; 223,052,503 = 0x0D4B82D7</td></tr>
+<tr><td class="h" colspan="8">31:24</td><td class="h" colspan="8">23:16</td><td class="h" colspan="8">15:8</td><td class="h" colspan="8">7:0</td></tr>
+<tr><td colspan="8">W2: 1st open ch</td><td colspan="8">2nd open ch</td><td colspan="8">3rd open ch</td><td colspan="8">4th open ch</td></tr>
+<tr><td class="h" colspan="16">31:16</td><td class="h" colspan="16">15:0</td></tr>
+<tr><td colspan="16">IQ: I, signed 16</td><td colspan="16">Q, signed 16</td></tr>
+</table>
+<p>W2 lists the packet's channel numbers ascending, 0xFF in empty slots (mask 1010 -&gt; 01 03 FF FF). Payload = F frames x k
+records of the open channels in ascending order, frame-interleaved, data unchanged; tlast on the last word
+<span class="cite">BUILD_PLAN.md B; gate README "The packet"; v6_chan_pkt_gate.v:89-99, 310-314</span>.</p>
+<h3>7.3 Frames per packet</h3>
+<table>
+<tr><th class="n">k open channels</th><th class="n">F at fcap 349</th><th class="n">payload words</th><th class="n">packet words (W0-W2 + payload)</th><th class="n">CHDR length (bytes)</th></tr>
+<tr><td class="n">1</td><td class="n">349</td><td class="n">349</td><td class="n">352</td><td class="n">1,416</td></tr>
+<tr><td class="n">2</td><td class="n">174</td><td class="n">348</td><td class="n">351</td><td class="n">1,412</td></tr>
+<tr><td class="n">3</td><td class="n">116</td><td class="n">348</td><td class="n">351</td><td class="n">1,412</td></tr>
+<tr><td class="n">4</td><td class="n">87</td><td class="n">348</td><td class="n">351</td><td class="n">1,412</td></tr>
+</table>
+<p class="cite">F rule: v6_chan_pkt_gate.v:33, 80-87; lengths <i>derived</i> with the rule 8 + 4 x words.</p>
+<h3>7.4 On the wire (largest packet)</h3>
+<table>
+<tr><th>#</th><th>field</th><th class="n">bytes</th><th>content</th></tr>
+<tr><td>1</td><td>preamble + SFD</td><td class="n">8</td><td>made by the PHY</td></tr>
+<tr><td>2</td><td>Ethernet header</td><td class="n">14</td><td>dst MAC, src MAC, EtherType 0x0800</td></tr>
+<tr><td>3</td><td>IPv4</td><td class="n">20</td><td>total length 1,444, TTL 16, protocol 17 (chdr_eth_framer.v:76,79)</td></tr>
+<tr><td>4</td><td>UDP</td><td class="n">8</td><td>length 1,424, checksum 0 (:83,84)</td></tr>
+<tr><td>5</td><td>CHDR</td><td class="n">8</td><td>section 7.1, length 1,416</td></tr>
+<tr><td>6</td><td>W0 W1 W2</td><td class="n">12</td><td>section 7.2</td></tr>
+<tr><td>7</td><td>IQ</td><td class="n">&lt;= 1,396</td><td>94.2 % of the wire time</td></tr>
+<tr><td>8</td><td>FCS</td><td class="n">4</td><td>CRC-32</td></tr>
+<tr><td>9</td><td>IFG</td><td class="n">12</td><td>idle</td></tr>
+<tr><td></td><td><b>total wire time</b></td><td class="n"><b>1,482</b></td><td>smallest packet = 70-byte frame</td></tr>
+</table>
+<p class="cite">BUILD_PLAN.md B "Wire"; v6/docs/v6_ethernet_packet_structure.html (see section 11 item 7 for one inconsistency in that page).</p>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="s8">
+<h2>8 Data rates and link budget</h2>
+<h3>8.1 Internal rates per lane</h3>
+<p>The 1:4 PFB is 2x oversampled: 2 output records per input sample at any M; a frame (4 channel records) per 2 input samples;
+each channel at BW/2 records/s <span class="cite">BUILD_PLAN.md E; HANDOFF.md 2026-09-23 "20 MHz question"; v6_chan_top.v:47 (50 M frames/s at 100 MS/s)</span>.</p>
+<table>
+<tr><th>point</th><th>rate at BW</th><th>capacity</th><th>at 80 MS/s</th><th>at 100 MS/s</th><th>source</th></tr>
+<tr><td>radio -&gt; DDC crossbar port</td><td>200 MS/s x 4 B</td><td>1,500 MB/s</td><td>800 MB/s (53 %)</td><td>800 MB/s (53 %)</td><td>HANDOFF 2026-09-23</td></tr>
+<tr><td>DDC -&gt; lane port</td><td>200/N MS/s x 4 B</td><td>1,500 MB/s</td><td>400 MB/s</td><td>400 MB/s</td><td><i>derived</i></td></tr>
+<tr><td>resampler output</td><td>BW per s</td><td>107 MS/s (1 / 2 clk)</td><td>0.373 / clk</td><td>0.467 / clk</td><td>resamp DESIGN 3</td></tr>
+<tr><td>PFB input</td><td>BW per s</td><td>107.14 MS/s (1 / 2 clk, S2)</td><td>75 %</td><td>93 %</td><td>BUILD_PLAN A "rate ceiling", E</td></tr>
+<tr><td>fft4 / gate input</td><td>2 BW records/s</td><td>214.286 M / s (1 / clk)</td><td>160 M/s (75 %)</td><td>200 M/s (93 %)</td><td>BUILD_PLAN E</td></tr>
+<tr><td>gate reader output</td><td>(F k + 3) / (F k) words per record</td><td>1 word / clk</td><td>&lt;= 0.75 word/clk</td><td>&lt;= 0.94 word/clk</td><td>v6_chan_pkt_gate.v:34-36</td></tr>
+<tr><td>lane -&gt; crossbar (all 4 open)</td><td>2 BW x 4 B + headers</td><td>1,500 MB/s</td><td>about 640 MB/s</td><td>about 800 MB/s</td><td><i>derived</i></td></tr>
+</table>
+<p class="note"><b>Rate ceiling, two statements.</b> HANDOFF (correction C10) gives the v5 channelizer ceiling as 71.43 MS/s in (ce_clk/3), and the v5
+host enforces it. BUILD_PLAN A says that number came from the theseus testbench's 2/3 duty, not the RTL: fft4 takes 1 word/clk and the
+PFB 1 sample per 2 ce_clk, so the v6 core ceiling is 107.14 MS/s <b>by simulation</b>; no hardware has run above 66.67 MS/s
+<span class="cite">HANDOFF.md 2026-09-08 C10, 2026-10-27; BUILD_PLAN.md A "rate ceiling"</span>. The 80 and 100 MS/s hardware rows are pending
+<span class="cite">CONSTRAINTS.md "Stream rate, v6 HW (pending)"</span> <span class="np">NOT YET PROVEN</span>.</p>
+
+<h3>8.2 10 GbE budget: one link vs two links</h3>
+<p>Wire rate of one open channel = BW/2 records/s x 4 B x 8 bit x 1,482/1,396 (largest-packet wire overhead). This gives 1.36 Gb/s at
+80 MS/s and 1.70 Gb/s at 100 MS/s, the plan's own figures <span class="cite">BUILD_PLAN.md E</span>. Other values are <i>derived</i> with the same formula.
+10 GbE line rate = 10 Gb/s. The host PC was measured to about 6.85 Gb/s on one 10G port (v5 traffic, 1-s readings, 2026-10-28)
+<span class="cite">HANDOFF.md 2026-10-28; BUILD_PLAN.md E</span>.</p>
+<table>
+<tr><th class="n">BW (MS/s)</th><th class="n">per open channel (Gb/s)</th><th class="n">per lane, 4 open</th><th class="n">2942: 2 lanes, 8 open</th><th class="n">2945: 4 lanes, 16 open</th><th>one 10G link</th><th>two 10G links (one lane pair per link)</th></tr>
+<tr><td class="n">10</td><td class="n">0.17</td><td class="n">0.68</td><td class="n">1.36</td><td class="n">2.72</td><td>all fit</td><td>all fit</td></tr>
+<tr><td class="n">30</td><td class="n">0.51</td><td class="n">2.04</td><td class="n">4.08</td><td class="n">8.15</td><td>2942 all open fits; 2945 all open above the 6.85 Gb/s host figure</td><td>all fit</td></tr>
+<tr><td class="n">40</td><td class="n">0.68</td><td class="n">2.72</td><td class="n">5.44</td><td class="n">10.87</td><td>2942 all open fits; 2945 all open does not</td><td>2945: 5.44 per link</td></tr>
+<tr><td class="n">60</td><td class="n">1.02</td><td class="n">4.08</td><td class="n">8.15</td><td class="n">16.31</td><td>2942 all open above the host figure</td><td>2942: 4.08 per link; 2945: 8.15 per link</td></tr>
+<tr><td class="n">80</td><td class="n">1.36</td><td class="n">5.44</td><td class="n">10.87</td><td class="n">21.74</td><td>at most ~5 open channels at the host figure (7 = 9.5 Gb/s = 95 %: not planned)</td><td>2942 all open: 5.44 per link; 2945 all open: 10.87 per link, exceeds line rate</td></tr>
+<tr><td class="n">100</td><td class="n">1.70</td><td class="n">6.79</td><td class="n">13.59</td><td class="n">27.18</td><td>at most ~4 open channels</td><td>2942 all open: 6.79 per link (at the host figure); 2945 all open: no</td></tr>
+</table>
+<p>The packet gate sends only active channels, so the real load depends on how many channels are open; the table gives the
+all-open worst case. "One lane pair per link" assumes the host can direct lanes to different SFP ports: <b>this is not designed
+yet</b> (host block 11 not written), the second host 10G port is not documented (only <code>enp3s0</code>, Aquantia 10G, in
+HANDOFF 2026-10-27), and the XG image's SFP0 address is not recorded in the project <span class="np">NOT YET PROVEN</span>.</p>
+
+<h3>8.3 What 80 MHz bandwidth needs</h3>
+<ul>
+<li><b>FPGA path</b>: BW 80 MS/s -&gt; N = 2 (DDC 100 MS/s), r = 0.8, step 0x40000000; channel spacing 20 MHz, 4 channels of 40 MS/s each. Every internal stage is within its proven-by-simulation capacity (75 % of ce_clk at the gate input); the 4-lane group meets 214.286 MHz OOC only with the X310 build strategy <span class="cite">section 8.1; sync README finding 2</span>. The image itself has not met timing yet <span class="np">NOT YET PROVEN</span>.</li>
+<li><b>Ethernet</b>: one lane with all 4 channels open = 5.44 Gb/s fits one 10G link; the 2942 DF pair all open (10.87 Gb/s) needs two links or gating; the 2945 all open (21.74 Gb/s) does not fit even two links; plan E: "gating or the XG image (two ports), decide later".</li>
+<li><b>RF</b>: on the 2942 the SBX board variant is unchecked: with the 40 MHz SBX ("SBX/CBX RX"), 80 / 100 MS/s tests only the digital path; RF flatness only if the boards are SBX-120 <span class="cite">BUILD_PLAN.md H.3, D row 13</span>. A true 80 MHz analog bandwidth is the 2945 (TwinRX) case; HANDOFF 2026-10-27 notes it needs 100 MS/s, which v6 provides through N = 2 + r.</li>
+<li><b>Input level</b>: at r near 1 the lane's guaranteed-safe input is about -14.2 dBFS (resampler gain 2.24 into a PFB that wraps above -7.3 dBFS) <span class="cite">BUILD_PLAN.md A "input level"</span>.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="s9">
+<h2>9 Resources and image build status</h2>
+<h3>9.1 Out-of-context results per block (214.286 MHz, every port timed)</h3>
+<table>
+<tr><th>module</th><th class="n">LUT</th><th class="n">FF</th><th class="n">BRAM tiles</th><th class="n">DSP</th><th class="n">WNS / WHS (ns)</th><th>result</th></tr>
+<tr><td>fft4</td><td class="n">888</td><td class="n">1,004</td><td class="n">0</td><td class="n">0</td><td class="n">+0.920 / +0.111</td><td>fft4/results/20261107_202728</td></tr>
+<tr><td>v6_pfb_2x</td><td class="n">426</td><td class="n">2,114</td><td class="n">34</td><td class="n">66</td><td class="n">+0.104 / +0.033</td><td>pfb/results/20261110_112838</td></tr>
+<tr><td>v6_chan_top GATING 0</td><td class="n">2,100</td><td class="n">4,480</td><td class="n">38</td><td class="n">69</td><td class="n">+0.151 / +0.049</td><td>core/results/20261110_151850</td></tr>
+<tr><td>v6_chan_top GATING 1</td><td class="n">4,225</td><td class="n">7,294</td><td class="n">39</td><td class="n">75</td><td class="n">+0.105 / +0.049</td><td>gate/results/20261114_160541</td></tr>
+<tr><td>v6_resampler</td><td class="n">3,827</td><td class="n">6,186</td><td class="n">16</td><td class="n">70</td><td class="n">+0.606 / +0.080</td><td>resamp/results/20261114_160022</td></tr>
+<tr><td>v6_sync_group (4 lanes + controller)</td><td class="n">33,499</td><td class="n">56,172</td><td class="n">228</td><td class="n">580</td><td class="n">+0.065 / +0.044</td><td>sync/results/20261113_095533 (X310 strategy; default directives -1.45 ns)</td></tr>
+<tr><td>noc_block_channelizer_v6</td><td colspan="5">not run</td><td>noc DESIGN 6 item 14</td></tr>
+</table>
+<p>Per lane from the group run (<i>derived</i>, /4): about 8,375 LUT, 57 BRAM tiles (resampler 16 + core 39 + hold FIFO 2), 145 DSP
+(resampler 70 + core 75). The image verifier requires at least 40 BRAM tiles and 120 DSP per lane in the routed design
+<span class="cite">v6/image/scripts/verify_image_v6.py:89-100</span>.</p>
+<h3>9.2 Image builds</h3>
+<table>
+<tr><th>build</th><th>when</th><th>target / content</th><th>result</th></tr>
+<tr><td>v5 (reference, flashed)</td><td>2026-10-14</td><td>X310_RFNOC_HG, 4 DDC + 4 x 1:16 gated</td><td>183,015 LUT, 578 BRAM, 739 DSP; WNS +0.016 after closure re-route (DAC fixture), ce_clk +0.048, bus_clk +0.054</td></tr>
+<tr><td>v6 build 1</td><td>2026-11-14 05:29 -&gt; 10:49 (make, 320 min), closure to 15:49</td><td>X310_RFNOC_HG, 4 stock DDC (2 DSP chains each) + 4 v6 lanes</td><td><b>timing FAILED</b>: WNS -1.287 ns, TNS -7,047.090 ns, 26,892 failing endpoints of 893,214 (all clocks), WHS +0.003; commit 024defb: ce_clk 23,318 failing endpoints. Synthesis: 297,432 registers (58.50 %), 642 BRAM tiles (80.75 %), 995 DSP (64.61 %). Closure (phys_opt x4 no gain, re-route of 145 nets): -0.996 ns at the 5 h cap (exit 124). No bitstream; folder <code>v6/image/closure_20261114_build1_TIMING_FAILED_DO_NOT_FLASH</code></td></tr>
+<tr><td>v6 build 2</td><td>2026-11-14 16:52 -&gt; stopped 21:05</td><td>build 1 + timing fixes round 1</td><td><b>routing FAILED</b> on congestion: 5,897 nets unrouted (level 6), hotspots inst_ddc / inst_ddc2 / crossbar; placement estimate improved (WNS -0.719 vs -1.005, TNS -905 vs -3,556)</td></tr>
+<tr><td>v6 build 3</td><td>started 2026-11-14 21:18:41 (pid 659947)</td><td><b>X310_RFNOC_XG</b> + E10 (DDC chain 1 without DSP) + fixes round 1</td><td>RUNNING (synthesis at 21:20) <span class="np">NOT YET PROVEN</span>. Make watchdog 10 h; closure only if timing fails, capped at 5 h</td></tr>
+</table>
+<p class="cite">HANDOFF.md 2026-10-14; v6/image/record/old_20261114_165202/run_20261114_052906.log, POST_BUILD.txt; closure_20261114_build1_TIMING_FAILED_DO_NOT_FLASH/closure.log; commits 024defb, 690f47e; v6/image/record/RESULT.txt, run_20261114_211841.log, builder_console.log; run_v6_build.sh:12, 192.</p>
+<h3>9.3 Timing fixes round 1 (in builds 2 and 3) and what they cost</h3>
+<table>
+<tr><th>fix</th><th>reason (build 1 routed analysis)</th><th>re-gated?</th></tr>
+<tr><td>per-CE two-register reset copies, keep + max_fanout 400 (rfnoc_ce_auto_inst_x310_v6.v:27-38)</td><td>ce_rst 6,843 loads, start of 12,159 failing ce_clk endpoints; bus_rst 12,400 loads</td><td>no (block 8 / 9 not re-run)</td></tr>
+<tr><td>resampler <code>rc</code> as its own register, max_fanout 64 on rc / tap-write registers (v6_resampler.v:66-71)</td><td>rc was a LUT2 with fanout 1,234, start of 1,643 failing endpoints per lane</td><td>block 5: 20261114_160022 54 / 0</td></tr>
+<tr><td><code>det_rst</code> max_fanout 64 (v6_chan_top.v:424-426)</td><td>fanout 1,489, about 630 failing endpoints per lane</td><td>block 4: 20261114_160541 50 / 0</td></tr>
+<tr><td>E10: DDC chain 1 without DSP (v6_noc_block_ddc.v)</td><td>build 2 congestion in inst_ddc / inst_ddc2</td><td>compile-checked only; block 9 gate pending</td></tr>
+</table>
+<p class="note">Estimate (<i>derived</i>, not a measurement): build 1 synthesis minus E10's stated per-DDC cost x 4 (22,000 LUT, 148 DSP, 16 BRAM tiles) gives about 847 DSP and 626 BRAM tiles for build 3, before the effect of the reset copies.</p>
+<div class="crit"><b>Finding for the running build 3 (from reading the scripts, not from a run):</b>
+<code>v6/image/scripts/reports_v6.tcl:17</code> (identical copy in <code>v6/image/record/scripts_used/</code>) expects instances
+<code>x300_core/inst_ddc..inst_ddc4</code> to be of module <code>noc_block_ddc</code>, matched through ORIG_REF_NAME / REF_NAME
+(:9-13, :25). With E10 the four instances are <code>v6_noc_block_ddc</code> (rfnoc_ce_auto_inst_x310_v6.v:56-86), so the verifier's
+check "routed netlist: v6 instances by exact name and module ... ddc x4" (<code>verify_image_v6.py:85-87</code>) should fail even if
+timing is met, and the image would not be called verified. Commit 690f47e edited run_v6_build.sh, post_build_v6.sh and mark_dnf.sh
+but not reports_v6.tcl. Not changed here (read-only task).</div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="s10">
+<h2>10 Open items, host obligations, known findings</h2>
+<h3>10.1 Plan section H (decided and open)</h3>
+<table>
+<tr><th>#</th><th>item</th><th>state</th></tr>
+<tr><td>H.1</td><td>W0[15:0] = 0: no epoch / flags in-band; host must halt + drain before re-arming; gate faults reach the host only through readbacks</td><td>decided 2026-11-10</td></tr>
+<tr><td>H.2</td><td>antenna number in W0 = RF lane 0..3</td><td>assumed, not contradicted</td></tr>
+<tr><td>H.3</td><td>hardware = 2942; SBX variant (40 MHz or SBX-120) not checked</td><td>open check</td></tr>
+<tr><td>H.4</td><td>CONSTRAINTS v6 section</td><td>approved 2026-11-10</td></tr>
+<tr><td>H.5</td><td>HEAD_ROOM 2 / 1 / 0</td><td>open (HemP)</td></tr>
+<tr><td>H.6</td><td>PFB output saturation (saturating v6 copy of dsp48_pfb_rnd) or keep wrap</td><td>open (HemP)</td></tr>
+<tr><td>H.7</td><td>v5 rebuild with v6_pfb_2x (removes C21 from the flashed 1:16 image)</td><td>open (HemP)</td></tr>
+<tr><td>H.8</td><td>fcap default 349 (onset wait up to 348 frames, open packet lost at halt) vs smaller (header overhead +3.4 % at 22, k 4)</td><td>open (HemP)</td></tr>
+<tr><td>H.9</td><td>hard-onset neighbour opens: keep or add an onset rule</td><td>open (HemP)</td></tr>
+<tr><td>H.10</td><td>hold-FIFO fill release at 1/2 (1,024) instead of 3/4</td><td>changed by Claude, HemP may revert</td></tr>
+<tr><td>H.11</td><td>DF lanes at different input cadences can split packet framing (detector clock-timed); options: frame counter in packet, frame-counted detector, one DF-group decision. Arm-timing split FIXED (DET_START_AT_RELEASE)</td><td>open (HemP)</td></tr>
+<tr><td>H.12</td><td>DDC un-mixed EOB tail with SR_FREQ != 0; host must discard the last DDC packet of every stopped run or keep DDC frequency 0</td><td>host obligation (block 11)</td></tr>
+</table>
+<p class="cite">BUILD_PLAN.md H.1-H.12.</p>
+<h3>10.2 Host obligations (for rx_channelize_v6, block 11)</h3>
+<table>
+<tr><th>id</th><th>obligation</th><th>source</th></tr>
+<tr><td>O1</td><td>no sample reaches the resampler between its clear and the end of the tap load (met in the lane by the load hold; host writes SR_TAPS_DONE)</td><td>resamp DESIGN 5</td></tr>
+<tr><td>O2</td><td>write step before the arm; after every load read tw_cnt (8,224), tw_sum (== host sum), tw_err (0) before releasing</td><td>resamp DESIGN 5</td></tr>
+<tr><td>O3 / H9</td><td>broadcast load: arm every lane with load 1, SR_TW_BCAST 1 on lanes 1-3, load through lane 0 (which must load too), check every lane, taps_done on every lane</td><td>noc DESIGN 3, 5</td></tr>
+<tr><td>H1</td><td>radio timestamps on for every lane</td><td>sync DESIGN 6</td></tr>
+<tr><td>H2</td><td>never set the radio time while any lane is ARMED / RUN or has packets in flight</td><td>sync DESIGN 6</td></tr>
+<tr><td>H3</td><td>halt + drain before arm; T (both halves), n_tick, LO, antenna, gmask written before the arm; T after the tap load; same n_tick and step on every group lane; check the DF proof after every start</td><td>sync DESIGN 6; noc DESIGN 5</td></tr>
+<tr><td>H4</td><td>clear_tx_seqnum only while the lane is IDLE</td><td>sync DESIGN 6</td></tr>
+<tr><td>H5</td><td>write K and TMO only while no lane is ARMED</td><td>sync DESIGN 6</td></tr>
+<tr><td>H6</td><td>a UHD block clear only on a quiet lane whose output has drained (out_pkts vs noc_shell dataout_pkt_cnt); nothing in flight on the input; halt every lane at start and before exit</td><td>noc DESIGN 5</td></tr>
+<tr><td>H7</td><td>K / TMO go to channelizer 0</td><td>noc DESIGN 5</td></tr>
+<tr><td>H8</td><td>read RB_VERSION, refuse anything else (v5 answers 0BADC0DE at 142)</td><td>noc DESIGN 5</td></tr>
+<tr><td>H10</td><td>RB_FAULT baseline at start; any change = fault; a set sticky bit can no longer certify later runs</td><td>noc DESIGN 5</td></tr>
+<tr><td>H11</td><td>validate W0 == {A5, ant, 0000} and the CHDR length on every packet</td><td>noc DESIGN 5</td></tr>
+<tr><td>H12</td><td>proof lines print RB_T_USED / RB_USED / RB_USED2 and RB_SYNC2</td><td>noc DESIGN 5</td></tr>
+<tr><td>H13</td><td>frame_count wraps after 2^32 frames (86 s at 100 MS/s)</td><td>noc DESIGN 5</td></tr>
+<tr><td>H14</td><td>install pfb_quad_v6.xml in share/uhd/rfnoc/blocks of the UHD environment</td><td>noc DESIGN 5</td></tr>
+<tr><td>plan</td><td>keep fcap large (header-queue headroom at fcap 1); DDC tail (H.12); 2945: radio-port capacity (block 9 finding 4)</td><td>gate README finding 1; BUILD_PLAN H.12</td></tr>
+</table>
+<p class="small">The id H1-H14 (host obligations) and H.1-H.12 (plan section H) are separate numbering schemes in the source documents.</p>
+<h3>10.3 Known findings and limits (recorded, not changed)</h3>
+<ul>
+<li>PFB output wraps above -7.3 dBFS for arbitrary input; with the resampler the lane limit is about -14.2 dBFS at r 0.99 (core README finding 2; resamp DESIGN 5).</li>
+<li>Weak signals: 12 dB fewer output codes than the 1:16 (HEAD_ROOM 2) (core README finding 1).</li>
+<li>Detector: floor absorption on continuous carriers (FROZEN_DESIGN_v4.md:42, via BUILD_PLAN F); hard-onset neighbour opens (gate finding 5); idle bins 6 dB lower at M = 4 for absolute terms (gate finding 6).</li>
+<li>fcap 349: onset wait up to 348 frames = 696 input samples; open packet lost at halt (gate finding 4).</li>
+<li>Ettus deframer: a clear while data sits in the deframer costs the next packet's first sample (all 32-bit axi_wrapper blocks, v5 too); handled by clr_hold (noc DESIGN 2).</li>
+<li>2945: each radio core's two channels share one crossbar port (1,600 &gt; 1,500 MB/s): sustained 4-channel streaming not proven (block 9 finding 4).</li>
+<li>The 4-lane group closes timing only with the X310 build strategy (sync README finding 2).</li>
+<li>One unexplained simulator event in block 6 (an X in one run, not reproducible in 7 + 12 reruns); benches now fail on any X (sync README).</li>
+</ul>
+</section>
+
+<!-- ============================================================ 11 -->
+<section id="s11">
+<h2>11 Document conflicts and gaps</h2>
+<table>
+<tr><th>#</th><th>conflict or gap</th><th>files</th></tr>
+<tr><td>1</td><td><b>reports_v6.tcl expects module noc_block_ddc for inst_ddc*, the image now has v6_noc_block_ddc</b> (E10): build 3's verification should fail on the instance check even with timing met (section 9.3)</td><td>v6/image/scripts/reports_v6.tcl:17; rfnoc_ce_auto_inst_x310_v6.v:56-86; verify_image_v6.py:85-87</td></tr>
+<tr><td>2</td><td>E10 says "Gated by the block 9 system sim"; commit 690f47e says compile-checked only, "gate pending"; no coherent_v6 result after 20261113_170442; block 9 DESIGN / README still describe 4 x noc_block_ddc and the 11-13 top file (md5 d66c77ae; current 4952f4e2)</td><td>CONSTRAINTS.md E10; commit 690f47e; v6/sim/coherent_v6/*</td></tr>
+<tr><td>3</td><td>v6/rtl/top/README.md says CE 0-3 = stock noc_block_ddc and its gate ran on md5 d66c77ae; the file now uses v6_noc_block_ddc and per-CE reset copies; the block 8 gate has not been re-run</td><td>v6/rtl/top/README.md; rfnoc_ce_auto_inst_x310_v6.v:5, 27-38</td></tr>
+<tr><td>4</td><td>Blocks 6, 7 and 9 were not re-gated after the 2026-11-14 timing fixes (resampler rc, det_rst fanout); only blocks 4 and 5 were</td><td>commit 024defb ("Not yet gated: block 6 / 7 / 9 for these sources")</td></tr>
+<tr><td>5</td><td>Block 7 gate never completed (two aborts); mutant count differs between documents: HANDOFF 2026-11-11 "39 mutants", gate 20261111_185643 "40", DESIGN rev 5 and later gates "45"; block 7 OOC never ran; BUILD_PLAN D row 7 still "in progress"</td><td>HANDOFF.md; v6/rtl/noc/results/*; noc DESIGN 7 row 10</td></tr>
+<tr><td>6</td><td>BUILD_PLAN header says "blocks 1-4 DONE ... nothing else built", while its own table marks blocks 5, 6, 8, 9 DONE; BUILD_PLAN C.2 names target X310_RFNOC_HG, build 3 uses X310_RFNOC_XG</td><td>v6/BUILD_PLAN.md header, C.2, D</td></tr>
+<tr><td>7</td><td>v6_ethernet_packet_structure.html lists the CHDR row as "type 2 | has_time 0 | eob 1 | seq 12 | length 16", which reads as eob = 1; the RTL sets pkt_type 0, has_time 0, eob 0 (the page appears to mix field widths with values). Its IPv4 example 192.168.40.2 -&gt; .40.1 is the SFP1 address only</td><td>v6/docs/v6_ethernet_packet_structure.html; noc_block_channelizer_v6.v:111-112; BUILD_PLAN B</td></tr>
+<tr><td>8</td><td>Rate ceiling: HANDOFF C10 (v5) 71.43 MS/s vs BUILD_PLAN A: that number is the testbench's 2/3 duty; v6 ceiling 107.14 MS/s by simulation (section 8.1)</td><td>HANDOFF.md 2026-09-08; BUILD_PLAN.md A</td></tr>
+<tr><td>9</td><td>Build 1 failing endpoints: commit 024defb "23,318" (ce_clk) vs routed timing summary "26,892" (all clocks): not a contradiction, different scopes</td><td>commit 024defb; record/old_20261114_165202/run_20261114_052906.log</td></tr>
+<tr><td>10</td><td>HANDOFF.md was last updated 2026-11-11: blocks 8 / 9 results, the arm-skew re-gate, builds 1-3 and E10 are not in it; this document took them from READMEs, commits and v6/image/record</td><td>HANDOFF.md header</td></tr>
+<tr><td>11</td><td>CLAUDE.md says "NI USRP-2945 ... RFNoC 4.0"; HANDOFF: the board is a 2942 and theseus-cores / this image are RFNoC 3 (HANDOFF already flags it)</td><td>CLAUDE.md; HANDOFF.md "Open Question"</td></tr>
+<tr><td>12</td><td>CONSTRAINTS.md row "Stream rate, v5" cites "the D2/E9 bar", but the Exceptions table has no E9 row</td><td>CONSTRAINTS.md:79, 121-133</td></tr>
+<tr><td>13</td><td>TSKEW (DF proof bound on t_first skew) was to be set from block 9; block 9 README gives no TSKEW value (provisional 64 clocks remains)</td><td>sync DESIGN 4; coherent_v6 README</td></tr>
+<tr><td>14</td><td>No end-to-end lane latency in clocks is documented</td><td>block READMEs</td></tr>
+<tr><td>15</td><td>Build 1 / 2 LUT totals are not in the readable record logs (only registers, BRAM, DSP lines); not looked up in v6/build/ because a build is running there</td><td>record/old_20261114_165202/run_20261114_052906.log:12-14</td></tr>
+<tr><td>16</td><td>Two-link operation: second host 10G port, XG SFP0 address and the lane-to-link assignment in UHD 3.15 are not documented</td><td>HANDOFF.md 2026-10-27; BUILD_PLAN E</td></tr>
+<tr><td>17</td><td>noc DESIGN H6 takes UHD's clear order as 126 then 125 "not verified against the UHD source here"</td><td>noc DESIGN 5 H6</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ A -->
+<section id="sA">
+<h2>Appendix A: source index</h2>
+<table>
+<tr><th>file</th><th>role</th><th>lines</th></tr>
+<tr><td>v6/BUILD_PLAN.md</td><td>plan rev 2+: decisions A, packet B, rules C, blocks D, budget E, comparison F, schedule G, open items H, reviews I</td><td>220</td></tr>
+<tr><td>CONSTRAINTS.md</td><td>v6 floor + rows (:81-108), exceptions E5, E8, E10 (:121-133)</td><td>133</td></tr>
+<tr><td>v6/rtl/fft4/src/fft4.v</td><td>block 1</td><td>279</td></tr>
+<tr><td>v6/rtl/pfb/src/v6_pfb_2x.v, v6_mem_ctrl_pfb.v, v6_tap_rom_m4.v</td><td>block 2</td><td>536, 226, 562</td></tr>
+<tr><td>v6/rtl/core/src/v6_chan_top.v</td><td>blocks 3 + 4 core top</td><td>519</td></tr>
+<tr><td>v6/rtl/gate/src/v6_chan_activity_det.v, v6_chan_pkt_gate.v</td><td>block 4</td><td>323, 323</td></tr>
+<tr><td>v6/rtl/resamp/src/v6_resampler.v; DESIGN.md</td><td>block 5</td><td>298; 131</td></tr>
+<tr><td>v6/rtl/sync/src/v6_sync_lane.v, v6_sync_ctrl.v, v6_lane.v, v6_sync_group.v; DESIGN.md</td><td>block 6</td><td>302, 119, 125, 106; 255</td></tr>
+<tr><td>v6/rtl/noc/src/noc_block_channelizer_v6.v; DESIGN.md; uhd/pfb_quad_v6.xml</td><td>block 7</td><td>386; 383</td></tr>
+<tr><td>v6/rtl/top/rfnoc_ce_auto_inst_x310_v6.v, v6_noc_block_ddc.v, oot/Makefile.inc</td><td>block 8 + E10</td><td>139, 301</td></tr>
+<tr><td>v6/sim/coherent_v6/README.md, DESIGN.md</td><td>block 9</td><td>81, 105</td></tr>
+<tr><td>v6/image/scripts/*, REVIEW.md, record/*</td><td>block 10 (read only; record is in use by build 3)</td><td></td></tr>
+<tr><td>fpga-uhd-3.15/usrp3/top/x300/x300.v, x300_core.v, timing.xdc; usrp3/lib/rfnoc/ddc.v</td><td>stock Ettus context (original tree, read only)</td><td></td></tr>
+<tr><td>HANDOFF.md</td><td>project history, hardware, host, rates</td><td></td></tr>
+</table>
+<p class="small">This document was generated on 2026-11-14 from the files above without running any simulation or Vivado job (a v6 image build was
+running). It changes no source file. Diagrams: inline SVG drawn from the RTL. Rendering: Google Chrome headless print to PDF.</p>
+</section>
+
+</body>
+</html>

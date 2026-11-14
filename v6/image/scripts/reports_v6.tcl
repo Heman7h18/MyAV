@@ -14,7 +14,7 @@ proc mod_of {c} {
 # tag, exact instance names expected, module expected
 set want {
     channelizer {x300_core/inst_channelizer x300_core/inst_channelizer2 x300_core/inst_channelizer3 x300_core/inst_channelizer4} noc_block_channelizer_v6
-    ddc         {x300_core/inst_ddc x300_core/inst_ddc2 x300_core/inst_ddc3 x300_core/inst_ddc4} noc_block_ddc
+    ddc         {x300_core/inst_ddc x300_core/inst_ddc2 x300_core/inst_ddc3 x300_core/inst_ddc4} v6_noc_block_ddc
     sync_ctrl   {x300_core/inst_v6_sync_ctrl} v6_sync_ctrl
     fp_uart     {x300_core/fp_uart_x300_i} fp_uart_x300
 }
