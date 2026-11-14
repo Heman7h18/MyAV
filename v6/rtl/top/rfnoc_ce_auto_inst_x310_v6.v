@@ -2,7 +2,7 @@
 // v6 block 8 -- top-level CE instances for the X310 v6 image (passed to uhd_image_builder with --auto-inst-src, so the
 // generated file in the Ettus tree copy is never edited). Included into x300_core (it uses bus_clk / bus_rst / ce_clk /
 // ce_rst and the ce_* arrays of the generated code, exactly as the v5 file rfnoc_ce_auto_inst_x310_v4.v).
-//   CE 0..3  noc_block_ddc (stock Ettus, NUM_CHAINS default 2, chain 0 used)  -> UHD DDC_0..3   (Radio_0:0, Radio_0:1,
+//   CE 0..3  v6_noc_block_ddc #(.DSP_CHAINS(1)) (E10: stock noc_block_ddc, NUM_CHAINS 2, DSP on chain 0 only) -> UHD DDC_0..3   (Radio_0:0, Radio_0:1,
 //            Radio_1:0, Radio_1:1 -- the v3 / v5 antenna map: one DDC per crossbar port)
 //   CE 4..7  noc_block_channelizer_v6 INST_ID 0..3 (block 7)                   -> UHD pfbquad_0..3
 //   v6_sync_ctrl (block 6), NL 4: wired to the four wrappers exactly as v6/rtl/sync/src/v6_sync_group.v wires it to
@@ -53,7 +53,7 @@ v6_sync_ctrl #(.NL(4)) inst_v6_sync_ctrl (
   .release_out(v6_rel), .mask_err(v6_mask_err), .member_missing(v6_missing), .cnt(v6_cnt)
 );
 
-noc_block_ddc  inst_ddc (
+v6_noc_block_ddc #(.DSP_CHAINS(1)) inst_ddc (
   .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[0]),
   .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[0]),
   .i_tdata(ce_o_tdata[0]), .i_tlast(ce_o_tlast[0]), .i_tvalid(ce_o_tvalid[0]), .i_tready(ce_o_tready[0]),
@@ -61,7 +61,7 @@ noc_block_ddc  inst_ddc (
   .debug(ce_debug[0])
 );
 
-noc_block_ddc  inst_ddc2 (
+v6_noc_block_ddc #(.DSP_CHAINS(1)) inst_ddc2 (
   .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[1]),
   .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[1]),
   .i_tdata(ce_o_tdata[1]), .i_tlast(ce_o_tlast[1]), .i_tvalid(ce_o_tvalid[1]), .i_tready(ce_o_tready[1]),
@@ -69,7 +69,7 @@ noc_block_ddc  inst_ddc2 (
   .debug(ce_debug[1])
 );
 
-noc_block_ddc  inst_ddc3 (
+v6_noc_block_ddc #(.DSP_CHAINS(1)) inst_ddc3 (
   .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[2]),
   .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[2]),
   .i_tdata(ce_o_tdata[2]), .i_tlast(ce_o_tlast[2]), .i_tvalid(ce_o_tvalid[2]), .i_tready(ce_o_tready[2]),
@@ -77,7 +77,7 @@ noc_block_ddc  inst_ddc3 (
   .debug(ce_debug[2])
 );
 
-noc_block_ddc  inst_ddc4 (
+v6_noc_block_ddc #(.DSP_CHAINS(1)) inst_ddc4 (
   .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[3]),
   .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[3]),
   .i_tdata(ce_o_tdata[3]), .i_tlast(ce_o_tlast[3]), .i_tvalid(ce_o_tvalid[3]), .i_tready(ce_o_tready[3]),

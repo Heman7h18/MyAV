@@ -43,4 +43,5 @@ RFNOC_SRCS += \
 /home/avgarde-imsi-2/MyAV/v6/rtl/sync/src/v6_sync_ctrl.v \
 /home/avgarde-imsi-2/MyAV/v6/rtl/resamp/src/v6_resampler.v \
 /home/avgarde-imsi-2/MyAV/v6/rtl/noc/src/noc_block_channelizer_v6.v \
+/home/avgarde-imsi-2/MyAV/v6/rtl/top/v6_noc_block_ddc.v \
 

@@ -1,5 +1,5 @@
 //
-// v6 timing (2026-11-14) -- PREPARED, NOT IN THE IMAGE until HemP approves CONSTRAINTS exception E10.
+// v6 timing (2026-11-14) -- CONSTRAINTS exception E10 (HemP 2026-11-14), in the image for DDC_0..3.
 // Copy of the stock Ettus UHD-3.15 noc_block_ddc.v (usrp3/lib/rfnoc/noc_block_ddc.v, md5 ac9c0114), renamed
 // v6_noc_block_ddc, with ONE change: parameter DSP_CHAINS. Chains i >= DSP_CHAINS keep everything the host can see
 // (noc_shell port, axi_wrapper, setting bus, axi_tag_time = the timed-command FIFO behind rb_stb, the readback case

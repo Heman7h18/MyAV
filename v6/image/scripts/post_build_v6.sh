@@ -10,7 +10,7 @@
 #    0 DRC errors/reports fresh/v6 content incl. minimum DSP + BRAM per lane
 #  4 routed-netlist fp_uart pin check (fp_uart/build/check_netlist.tcl, CONSTRAINTS E8), Vivado exit 0
 #  5 archive: bitstream_archive/v6_build_outputs_<date>/impl (+ MD5.txt) -- only this run's files; if 1-4 pass:
-#    bitstream_archive/usrp_x310_4x4_v6_<date>.bin (+ .md5, never overwritten); else *.DO_NOT_FLASH
+#    bitstream_archive/usrp_x310_4x4_v6_xg_<date>.bin (+ .md5, never overwritten); else *.DO_NOT_FLASH
 set -u
 O=$1; A=$2; D=$3; IRC=$4; H=$5; CL=${6:-}
 BASE=/home/avgarde-imsi-2/MyAV; R=$BASE/v6/image/record
@@ -41,7 +41,7 @@ else
     ok "post_route.dcp exists" 1
 fi
 if [ -f $O/x300.bin ] && [ -s $R/reports_v6.txt ]; then
-    python3 $H/verify_image_v6.py $O $R/reports_v6.txt $BASE/v6/build/fpga-uhd-3.15-v6/usrp3/top/x300/build-X310_RFNOC_HG/build.log $CL \
+    python3 $H/verify_image_v6.py $O $R/reports_v6.txt $BASE/v6/build/fpga-uhd-3.15-v6/usrp3/top/x300/build-X310_RFNOC_XG/build.log $CL \
         > $R/verify_image_result.txt 2>&1; v=$?
     sed 's/^/      /' $R/verify_image_result.txt | tee -a $P
     ok "verify_image_v6.py (all checks)" $v
@@ -55,7 +55,7 @@ for f in POST_BUILD.txt reports_v6.txt reports_v6_vivado.log netlist_check.txt n
          SOURCES_MD5.txt inputs_md5.txt env.txt copy_diff.txt builder_console.log mem_temp.log; do
     [ -f $R/$f ] && cp -p $R/$f $A/impl/
 done
-F=$BASE/bitstream_archive/usrp_x310_4x4_v6_$D.bin; IMG=""
+F=$BASE/bitstream_archive/usrp_x310_4x4_v6_xg_$D.bin; IMG=""
 if [ $bad -eq 0 ]; then
     if [ -e $F ]; then ok "$F does not exist yet (never overwrite an archive)" 1
     else

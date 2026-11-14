@@ -9,7 +9,7 @@
 #      Vivado / GUI xsim are allowed, anything batch is not); >= 12 GB memory, >= 40 GB disk; flock; the scripts
 #      are copied into the record folder and the COPIES run (an edit during the night changes nothing)
 #   S1 generate (uhd_image_builder --auto-inst-src ... --outfile, as the block 8 gate) + the stock Ettus build
-#      `make X310_RFNOC_HG` (build_x300.tcl: the X310 strategy) in its own session with a watchdog, limit 10 h
+#      `make X310_RFNOC_XG` (build_x300.tcl: the X310 strategy) in its own session with a watchdog, limit 10 h
 #   S2 if the Ettus flow met timing (build.rpt) and make exited 0: its outputs are final; if it reported timing NOT
 #      met: closure_v6.tcl on its routed checkpoint; anything else (crash, missing reports): STOP
 #   S3 post_build_v6.sh: sources unchanged, reports + v6 content + fp_uart netlist check + image verifier + archive
@@ -19,7 +19,7 @@
 main() {
 set -u
 BASE=/home/avgarde-imsi-2/MyAV; HS=$BASE/v6/image/scripts; R=$BASE/v6/image/record; H=$R/scripts_used
-C=$BASE/v6/build/fpga-uhd-3.15-v6/usrp3; X=$C/top/x300; BD=$X/build-X310_RFNOC_HG; ORIG=$BASE/fpga-uhd-3.15/usrp3
+C=$BASE/v6/build/fpga-uhd-3.15-v6/usrp3; X=$C/top/x300; BD=$X/build-X310_RFNOC_XG; ORIG=$BASE/fpga-uhd-3.15/usrp3
 T=$BASE/v6/rtl/top; D=$(date +%Y%m%d); A=$BASE/bitstream_archive/v6_build_outputs_$D
 RUN=$BASE/v6/image/closure_$D; FIN=$BASE/v6/image/final_$D
 VIV="source $HOME/xilinx_shim/Vivado/2018.3/settings64.sh > /dev/null 2>&1"
@@ -122,7 +122,7 @@ unexp=$(grep -v -E "^Files .*/top/x300/(Makefile\.x300\.inc|Makefile\.OOT\.inc|r
 [ -z "$unexp" ] || die "the Ettus copy differs from the original beyond the recorded files: $(echo "$unexp" | head -3 | tr '\n' ';')"
 sed '87s#/home/avgarde/MyAV/fp_uart#/home/avgarde-imsi-2/MyAV/fp_uart#g' $ORIG/top/x300/Makefile.x300.inc | cmp -s - $X/Makefile.x300.inc \
     || die "the copy's Makefile.x300.inc is not the original with exactly the recorded line-87 fp_uart path edit"
-[ -e $BASE/bitstream_archive/usrp_x310_4x4_v6_$D.bin ] && die "bitstream_archive/usrp_x310_4x4_v6_$D.bin exists already"
+[ -e $BASE/bitstream_archive/usrp_x310_4x4_v6_xg_$D.bin ] && die "bitstream_archive/usrp_x310_4x4_v6_xg_$D.bin exists already"
 # every input of the image: committed (no uncommitted change), md5 recorded
 LIST=$( { grep "^/" $T/oot/Makefile.inc | sed 's/ *\\$//'; echo $T/rfnoc_ce_auto_inst_x310_v6.v; echo $T/oot/Makefile.inc; ls $BASE/fp_uart/rtl/*.v; } )
 for f in $LIST; do [ -f "$f" ] || die "image source missing: $f"; done
@@ -138,16 +138,16 @@ mkdir -p $H && cp -p $HS/run_v6_build.sh $HS/closure_v6.tcl $HS/post_build_v6.sh
 MEMPID=$!
 
 # ---------------- S1 generate + stock Ettus build ----------------
-say "S1 generate + make X310_RFNOC_HG (stock build_x300.tcl) in its own session"
+say "S1 generate + make X310_RFNOC_XG (stock build_x300.tcl) in its own session"
 S1STARTED=1
 rm -f $R/builder.sid
 setsid bash -c "exec 9>&-; echo \$\$ > $R/builder.sid;
   set +u; export PATH=$BASE/v6/build/pybin:\$PATH; \
   cd $X && source ./setupenv.sh --vivado-path=$HOME/xilinx_shim/Vivado > /dev/null 2>&1 && \
   cd ../../tools/scripts && python3 ./uhd_image_builder.py --auto-inst-src $T/rfnoc_ce_auto_inst_x310_v6.v -I $T/oot \
-    -d x310 -t X310_RFNOC_HG --outfile $X/rfnoc_ce_auto_inst_x310.v && \
+    -d x310 -t X310_RFNOC_XG --outfile $X/rfnoc_ce_auto_inst_x310.v && \
   cmp $X/rfnoc_ce_auto_inst_x310.v $T/rfnoc_ce_auto_inst_x310_v6.v && \
-  cd $X && make X310_RFNOC_HG" > $R/builder_console.log 2>&1 < /dev/null 9>&- &
+  cd $X && make X310_RFNOC_XG" > $R/builder_console.log 2>&1 < /dev/null 9>&- &
 BPID=$!
 for i in $(seq 30); do [ -s $R/builder.sid ] && break; sleep 1; done
 SID=$(cat $R/builder.sid 2>/dev/null); [ -n "$SID" ] && [ "$(ps -o sid= -p $SID 2>/dev/null | tr -d ' ')" = "$SID" ] \
@@ -221,8 +221,8 @@ wait $PPID_; prc=$?; [ -n "$PSID" ] && pkill -KILL -s $PSID 2>/dev/null; PSID=""
 grep -q "^RUNNING" $R/RESULT.txt && { echo "STOP $(date '+%F %T'): post-build ended (exit $prc) without writing a result" > $R/RESULT.txt; prc=1; }
 [ $prc = 0 ] || mark_do_not_flash
 if [ $prc = 0 ]; then   # the archive is the only flashable copy: rename the build-tree copies
-    for f in $BD/x300.bin $BD/x300.bit $X/build/usrp_x310_fpga_RFNOC_HG.bin $X/build/usrp_x310_fpga_RFNOC_HG.bit \
-             $X/build/usrp_x310_fpga_RFNOC_HG.lvbitx $FIN/x300.bin $FIN/x300.bit $A/impl/x300.bin $A/impl/x300.bit; do
+    for f in $BD/x300.bin $BD/x300.bit $X/build/usrp_x310_fpga_RFNOC_XG.bin $X/build/usrp_x310_fpga_RFNOC_XG.bit \
+             $X/build/usrp_x310_fpga_RFNOC_XG.lvbitx $FIN/x300.bin $FIN/x300.bit $A/impl/x300.bin $A/impl/x300.bit; do
         [ -f "$f" ] && mv "$f" "$f.COPY_flash_only_from_bitstream_archive"
     done
 fi
