@@ -1,0 +1,288 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date         : Sat Nov 14 16:48:54 2026
+| Host         : avgarde running 64-bit Ubuntu 26.04.1 LTS
+| Command      : report_control_sets -verbose -file v6_chan_top_control_sets_placed.rpt
+| Design       : v6_chan_top
+| Device       : xc7k410t
+----------------------------------------------------------------------------------------
+
+Control Set Information
+
+Table of Contents
+-----------------
+1. Summary
+2. Histogram
+3. Flip-Flop Distribution
+4. Detailed Control Set Information
+
+1. Summary
+----------
+
++----------------------------------------------------------+-------+
+|                          Status                          | Count |
++----------------------------------------------------------+-------+
+| Number of unique control sets                            |   210 |
+| Unused register locations in slices containing registers |   578 |
++----------------------------------------------------------+-------+
+
+
+2. Histogram
+------------
+
++--------+--------------+
+| Fanout | Control Sets |
++--------+--------------+
+|      1 |           13 |
+|      2 |            8 |
+|      3 |            4 |
+|      4 |           12 |
+|      5 |            8 |
+|      6 |            4 |
+|      7 |           10 |
+|      8 |            2 |
+|      9 |           14 |
+|     10 |            3 |
+|     11 |            6 |
+|     12 |            2 |
+|     14 |            1 |
+|     15 |            1 |
+|    16+ |          122 |
++--------+--------------+
+
+
+3. Flip-Flop Distribution
+-------------------------
+
++--------------+-----------------------+------------------------+-----------------+--------------+
+| Clock Enable | Synchronous Set/Reset | Asynchronous Set/Reset | Total Registers | Total Slices |
++--------------+-----------------------+------------------------+-----------------+--------------+
+| No           | No                    | No                     |            2212 |          682 |
+| No           | No                    | Yes                    |             210 |          159 |
+| No           | Yes                   | No                     |             401 |          153 |
+| Yes          | No                    | No                     |            2055 |          620 |
+| Yes          | No                    | Yes                    |             289 |          143 |
+| Yes          | Yes                   | No                     |            2127 |          875 |
++--------------+-----------------------+------------------------+-----------------+--------------+
+
+
+4. Detailed Control Set Information
+-----------------------------------
+
++--------------+-----------------------------------------------------------------------+---------------------------------------------------+------------------+----------------+
+| Clock Signal |                             Enable Signal                             |                  Set/Reset Signal                 | Slice Load Count | Bel Load Count |
++--------------+-----------------------------------------------------------------------+---------------------------------------------------+------------------+----------------+
+|  clk         | u_downselect/u_fifo/high_compare_reg[5]_0[0]                          | reset_int_reg_rep__29_n_0                         |                1 |              1 |
+|  clk         |                                                                       | reset_int_reg_rep__27_n_0                         |                1 |              1 |
+|  clk         | u_input_buffer/u_in_count/u_fifo/E[0]                                 | reset_int_reg_rep__22_n_0                         |                1 |              1 |
+|  clk         | u_input_buffer/u_in_count/u_fifo/wr_side_reg[0]                       | reset_int_reg_rep__22_n_0                         |                1 |              1 |
+|  clk         | u_input_buffer/u_in_count/u_fifo/occ_reg0                             | reset_int_reg_rep__22_n_0                         |                1 |              1 |
+|  clk         | g_gate.u_det/Freg[1][61]_i_1_n_0                                      | g_gate.det_rst                                    |                1 |              1 |
+|  clk         | g_gate.u_det/Freg[0][61]_i_1_n_0                                      | g_gate.det_rst                                    |                1 |              1 |
+|  clk         | u_fft/E[0]                                                            | reset_int_reg_rep__25_n_0                         |                1 |              1 |
+|  clk         | g_gate.u_det/Freg[2][61]_i_1_n_0                                      | g_gate.det_rst                                    |                1 |              1 |
+|  clk         | g_gate.u_det/Freg[3][61]_i_1_n_0                                      | g_gate.det_rst                                    |                1 |              1 |
+|  clk         | u_circ_buffer/out_fifo/high_compare_reg[4]_3                          | reset_int_reg_rep__27_n_0                         |                1 |              1 |
+|  clk         | g_gate.u_det/deb[0][1]_i_1_n_0                                        | reset_int_reg_rep__19_n_0                         |                1 |              1 |
+|  clk         | u_pfb/u_fifo/high_compare_reg[6]_0                                    | reset_int_reg_rep__22_n_0                         |                1 |              1 |
+|  clk         | g_gate.u_det/deb[3][1]_i_1_n_0                                        | reset_int_reg_rep__3_n_0                          |                2 |              2 |
+|  clk         | u_pfb/tvalid_d_reg_n_0_[2]                                            | reset_int_reg_rep__23_n_0                         |                1 |              2 |
+|  clk         | g_gate.u_det/deb[0][1]_i_1_n_0                                        | reset_int_reg_rep__3_n_0                          |                2 |              2 |
+|  clk         | u_pfb/offset_cnt[1]_i_1_n_0                                           | reset_int_reg_rep__26_n_0                         |                2 |              2 |
+|  clk         | g_gate.u_det/deb[1][1]_i_1_n_0                                        | reset_int_reg_rep__3_n_0                          |                2 |              2 |
+|  clk         | u_pfb/offset_cnt[1]_i_1_n_0                                           | reset_int_reg_rep__25_n_0                         |                1 |              2 |
+|  clk         | g_gate.u_det/deb[2][1]_i_1_n_0                                        | reset_int_reg_rep__3_n_0                          |                1 |              2 |
+|  clk         |                                                                       | reset_int_reg_rep__20_n_0                         |                2 |              2 |
+|  clk         | u_input_buffer/u_in_count/u_fifo/wr_side_reg[0]                       | reset_int_reg_rep__23_n_0                         |                1 |              3 |
+|  clk         | g_gate.u_det/mask[3]_i_1_n_0                                          | reset_int_reg_rep__19_n_0                         |                1 |              3 |
+|  clk         |                                                                       | reset_int_reg_rep__3_n_0                          |                1 |              3 |
+|  clk         | u_input_buffer/u_in_count/u_fifo/E[0]                                 | reset_int_reg_rep__21_n_0                         |                2 |              3 |
+|  clk         | u_pfb/tvalid_d_reg_n_0_[2]                                            | reset_int_reg_rep__25_n_0                         |                3 |              4 |
+|  clk         | g_gate.u_det/mask[3]_i_1_n_0                                          | g_gate.det_rst                                    |                1 |              4 |
+|  clk         |                                                                       | g_gate.u_det/pabs3[37]_i_1_n_0                    |                1 |              4 |
+|  clk         |                                                                       | g_gate.u_det/e2[1]                                |                1 |              4 |
+|  clk         | u_circ_buffer/out_fifo/high_compare_reg[4]_1[0]                       | reset_int_reg_rep__24_n_0                         |                2 |              4 |
+|  clk         | g_gate.u_det/dcnt[3]_i_1_n_0                                          | reset_int_reg_rep__19_n_0                         |                2 |              4 |
+|  clk         | u_circ_buffer/out_fifo/buffer_reg_0_15_0_5_i_1_n_0                    | reset_int_reg_rep__33_n_0                         |                1 |              4 |
+|  clk         |                                                                       | g_gate.u_gate/mask_open[3]_i_1_n_0                |                1 |              4 |
+|  clk         | u_circ_buffer/out_fifo/state_reg[0]_0[0]                              | reset_int_reg_rep__25_n_0                         |                1 |              4 |
+|  clk         | u_circ_buffer/out_fifo/state_reg[1][0]                                | reset_int_reg_rep__25_n_0                         |                1 |              4 |
+|  clk         | u_input_buffer/u_out_count/u_fifo/E[0]                                | reset_int_reg_rep__21_n_0                         |                1 |              4 |
+|  clk         | u_input_buffer/u_out_count/u_fifo/FSM_sequential_state_reg[0]_1[0]    | reset_int_reg_rep__21_n_0                         |                1 |              4 |
+|  clk         | g_gate.u_det/P[1][61]_i_1_n_0                                         | reset_int_reg_rep__19_n_0                         |                3 |              5 |
+|  clk         | u_shifter/u_fifo/buffer_reg_0_31_0_5_i_1__0_n_0                       | reset_int_reg_rep__34_n_0                         |                2 |              5 |
+|  clk         | u_downselect/u_fifo/buffer_reg_0_31_0_5_i_1__1_n_0                    | reset_int_reg_rep__30_n_0                         |                1 |              5 |
+|  clk         | g_gate.u_det/P[0][61]_i_1_n_0                                         | reset_int_reg_rep__19_n_0                         |                4 |              5 |
+|  clk         | u_input_buffer/u_out_count/u_fifo/buffer_reg_0_31_0_5_i_1_n_0         | reset_int_reg_rep__32_n_0                         |                2 |              5 |
+|  clk         | g_gate.u_det/P[2][61]_i_1_n_0                                         | reset_int_reg_rep__19_n_0                         |                2 |              5 |
+|  clk         | g_gate.u_det/P[3][61]_i_1_n_0                                         | reset_int_reg_rep__19_n_0                         |                3 |              5 |
+|  clk         | sel                                                                   | sync_reset                                        |                2 |              5 |
+|  clk         | u_shifter/u_avg_filter/u_fifo/wr1_out                                 | reset_int_reg_rep__34_n_0                         |                1 |              6 |
+|  clk         | u_pfb/u_fifo/wr1_out                                                  | reset_int_reg_rep__33_n_0                         |                2 |              6 |
+|  clk         | u_fft/high_compare_reg[5]_0[0]                                        | reset_int_reg_rep__29_n_0                         |                1 |              6 |
+|  clk         | g_gate.u_det/E[0]                                                     | reset_int_reg_rep__24_n_0                         |                1 |              6 |
+|  clk         | g_gate.u_det/minc[0][61]_i_1_n_0                                      | reset_int_reg_rep__11_n_0                         |                6 |              7 |
+|  clk         | g_gate.u_det/minc[3][61]_i_1_n_0                                      | reset_int_reg_rep__11_n_0                         |                5 |              7 |
+|  clk         | g_gate.u_det/minc[2][61]_i_1_n_0                                      | reset_int_reg_rep__15_n_0                         |                3 |              7 |
+|  clk         | g_gate.u_det/minc[2][61]_i_1_n_0                                      | reset_int_reg_rep__11_n_0                         |                5 |              7 |
+|  clk         | g_gate.u_det/minc[1][61]_i_1_n_0                                      | reset_int_reg_rep__15_n_0                         |                4 |              7 |
+|  clk         | g_gate.u_det/minc[3][61]_i_1_n_0                                      | reset_int_reg_rep__15_n_0                         |                4 |              7 |
+|  clk         | g_gate.u_det/minc[1][61]_i_1_n_0                                      | reset_int_reg_rep__11_n_0                         |                4 |              7 |
+|  clk         | g_gate.u_det/minc[0][61]_i_1_n_0                                      | reset_int_reg_rep__15_n_0                         |                4 |              7 |
+|  clk         | g_gate.u_gate/hq_rp[6]_i_1_n_0                                        | hard_reset                                        |                4 |              7 |
+|  clk         |                                                                       | hard_reset                                        |                7 |              7 |
+|  clk         | g_gate.u_gate/seq[7]_i_2_n_0                                          | g_gate.u_gate/we1                                 |                3 |              8 |
+|  clk         |                                                                       | u_input_buffer/u_in_count/cnt_nib1[7]_i_1__0_n_0  |                3 |              8 |
+|  clk         | g_gate.u_det/deb[3][1]_i_1_n_0                                        | g_gate.det_rst                                    |                4 |              9 |
+|  clk         | g_gate.u_det/P[3][61]_i_1_n_0                                         | reset_int_reg_rep__15_n_0                         |                4 |              9 |
+|  clk         | u_downselect/u_fifo/E[0]                                              | g_gate.u_gate/we1                                 |                3 |              9 |
+|  clk         | u_input_buffer/u_out_count/u_fifo/take_data                           | u_input_buffer/u_out_count/u_fifo/SR[0]           |                2 |              9 |
+|  clk         | g_gate.u_det/P[2][61]_i_1_n_0                                         | reset_int_reg_rep__15_n_0                         |                4 |              9 |
+|  clk         | g_gate.u_det/P[1][61]_i_1_n_0                                         | reset_int_reg_rep__15_n_0                         |                4 |              9 |
+|  clk         | u_input_buffer/u_in_count/u_fifo/s_axis_tvalid_0[0]                   |                                                   |                3 |              9 |
+|  clk         | g_gate.u_det/P[0][61]_i_1_n_0                                         | reset_int_reg_rep__15_n_0                         |                5 |              9 |
+|  clk         | u_pfb/tap_ctrl/next_config                                            | reset_int_reg_rep__33_n_0                         |                2 |              9 |
+|  clk         | g_gate.u_det/deb[2][1]_i_1_n_0                                        | g_gate.det_rst                                    |                5 |              9 |
+|  clk         | g_gate.u_det/deb[1][1]_i_1_n_0                                        | g_gate.det_rst                                    |                5 |              9 |
+|  clk         | g_gate.u_det/deb[0][1]_i_1_n_0                                        | g_gate.det_rst                                    |                6 |              9 |
+|  clk         | g_gate.u_det/warm_cnt0                                                | reset_int_reg_rep__19_n_0                         |                2 |              9 |
+|  clk         | g_gate.u_det/skip_cnt0                                                | reset_int_reg_rep__19_n_0                         |                2 |              9 |
+|  clk         | u_shifter/u_avg_filter/comb_section_0/u_diff_delay/wr_addr[9]_i_1_n_0 | reset_int_reg_rep__35_n_0                         |                3 |             10 |
+|  clk         | u_shifter/u_avg_filter/comb_section_0/u_diff_delay/next_wr_ptr        | reset_int_reg_rep__30_n_0                         |                3 |             10 |
+|  clk         | u_shifter/u_avg_filter/comb_section_0/u_diff_delay/O[0]               | reset_int_reg_rep__31_n_0                         |                3 |             10 |
+|  clk         | g_gate.u_det/Freg[2][61]_i_1_n_0                                      | reset_int_reg_rep__7_n_0                          |                5 |             11 |
+|  clk         | g_gate.u_gate/wp[10]_i_1_n_0                                          | hard_reset                                        |                4 |             11 |
+|  clk         | g_gate.u_det/Freg[1][61]_i_1_n_0                                      | reset_int_reg_rep__7_n_0                          |                6 |             11 |
+|  clk         | g_gate.u_gate/rd_en                                                   | hard_reset                                        |                3 |             11 |
+|  clk         | g_gate.u_det/Freg[3][61]_i_1_n_0                                      | reset_int_reg_rep__7_n_0                          |                5 |             11 |
+|  clk         | g_gate.u_det/Freg[0][61]_i_1_n_0                                      | reset_int_reg_rep__7_n_0                          |                7 |             11 |
+|  clk         |                                                                       | reset_int_reg_rep__25_n_0                         |                6 |             12 |
+|  clk         | g_gate.det_tick                                                       | g_gate.u_det/wcnt[0]_i_1_n_0                      |                3 |             12 |
+|  clk         | u_pfb/p_1_in                                                          |                                                   |                5 |             14 |
+|  clk         |                                                                       | reset_int_reg_rep__31_n_0                         |                8 |             15 |
+|  clk         | g_gate.u_det/Freg[2][61]_i_1_n_0                                      | reset_int_reg_rep__0_n_0                          |               10 |             16 |
+|  clk         | g_gate.u_det/Freg[2][61]_i_1_n_0                                      | reset_int_reg_rep_n_0                             |                7 |             16 |
+|  clk         | g_gate.u_det/P[0][61]_i_1_n_0                                         | reset_int_reg_rep__17_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/P[0][61]_i_1_n_0                                         | reset_int_reg_rep__16_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/Freg[2][61]_i_1_n_0                                      | reset_int_reg_rep__2_n_0                          |                8 |             16 |
+|  clk         | g_gate.u_det/Freg[3][61]_i_1_n_0                                      | reset_int_reg_rep_n_0                             |                9 |             16 |
+|  clk         | g_gate.u_det/Freg[3][61]_i_1_n_0                                      | reset_int_reg_rep__6_n_0                          |                8 |             16 |
+|  clk         | g_gate.u_det/Freg[2][61]_i_1_n_0                                      | reset_int_reg_rep__4_n_0                          |                7 |             16 |
+|  clk         | g_gate.u_det/Freg[3][61]_i_1_n_0                                      | reset_int_reg_rep__5_n_0                          |                9 |             16 |
+|  clk         | g_gate.u_det/Freg[3][61]_i_1_n_0                                      | reset_int_reg_rep__4_n_0                          |                6 |             16 |
+|  clk         | g_gate.u_det/Freg[3][61]_i_1_n_0                                      | reset_int_reg_rep__2_n_0                          |                6 |             16 |
+|  clk         | g_gate.u_det/Freg[2][61]_i_1_n_0                                      | reset_int_reg_rep__5_n_0                          |               10 |             16 |
+|  clk         | g_gate.u_det/Freg[3][61]_i_1_n_0                                      | reset_int_reg_rep__1_n_0                          |                8 |             16 |
+|  clk         | g_gate.u_det/Freg[3][61]_i_1_n_0                                      | reset_int_reg_rep__0_n_0                          |                8 |             16 |
+|  clk         | g_gate.u_det/Freg[2][61]_i_1_n_0                                      | reset_int_reg_rep__6_n_0                          |                7 |             16 |
+|  clk         | g_gate.u_det/Freg[2][61]_i_1_n_0                                      | reset_int_reg_rep__1_n_0                          |               10 |             16 |
+|  clk         | g_gate.u_det/minc[0][61]_i_1_n_0                                      | reset_int_reg_rep__13_n_0                         |               12 |             16 |
+|  clk         | g_gate.u_det/minc[3][61]_i_1_n_0                                      | reset_int_reg_rep__12_n_0                         |               10 |             16 |
+|  clk         | g_gate.u_det/minc[2][61]_i_1_n_0                                      | reset_int_reg_rep__14_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/minc[2][61]_i_1_n_0                                      | reset_int_reg_rep__13_n_0                         |               12 |             16 |
+|  clk         | g_gate.u_det/minc[2][61]_i_1_n_0                                      | reset_int_reg_rep__12_n_0                         |               10 |             16 |
+|  clk         | g_gate.u_det/minc[3][61]_i_1_n_0                                      | reset_int_reg_rep__13_n_0                         |               11 |             16 |
+|  clk         | g_gate.u_det/minc[3][61]_i_1_n_0                                      | reset_int_reg_rep__14_n_0                         |               11 |             16 |
+|  clk         | g_gate.u_det/minc[1][61]_i_1_n_0                                      | reset_int_reg_rep__14_n_0                         |               10 |             16 |
+|  clk         | g_gate.u_det/minc[1][61]_i_1_n_0                                      | reset_int_reg_rep__13_n_0                         |               11 |             16 |
+|  clk         | g_gate.u_det/minc[1][61]_i_1_n_0                                      | reset_int_reg_rep__12_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/minc[0][61]_i_1_n_0                                      | reset_int_reg_rep__14_n_0                         |               10 |             16 |
+|  clk         | g_gate.u_det/P[0][61]_i_1_n_0                                         | reset_int_reg_rep__18_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/minc[0][61]_i_1_n_0                                      | reset_int_reg_rep__12_n_0                         |               10 |             16 |
+|  clk         | g_gate.u_det/P[3][61]_i_1_n_0                                         | reset_int_reg_rep__18_n_0                         |               10 |             16 |
+|  clk         | g_gate.u_det/P[3][61]_i_1_n_0                                         | reset_int_reg_rep__17_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/P[3][61]_i_1_n_0                                         | reset_int_reg_rep__16_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/P[2][61]_i_1_n_0                                         | reset_int_reg_rep__18_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/P[2][61]_i_1_n_0                                         | reset_int_reg_rep__17_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/P[2][61]_i_1_n_0                                         | reset_int_reg_rep__16_n_0                         |               10 |             16 |
+|  clk         | g_gate.u_det/P[1][61]_i_1_n_0                                         | reset_int_reg_rep__18_n_0                         |               10 |             16 |
+|  clk         | g_gate.u_det/P[1][61]_i_1_n_0                                         | reset_int_reg_rep__17_n_0                         |                9 |             16 |
+|  clk         | g_gate.u_det/P[1][61]_i_1_n_0                                         | reset_int_reg_rep__16_n_0                         |                7 |             16 |
+|  clk         |                                                                       | reset_int_reg_rep__30_n_0                         |                6 |             16 |
+|  clk         | g_gate.u_det/Freg[0][61]_i_1_n_0                                      | reset_int_reg_rep_n_0                             |                7 |             16 |
+|  clk         | g_gate.u_det/Freg[0][61]_i_1_n_0                                      | reset_int_reg_rep__6_n_0                          |               12 |             16 |
+|  clk         | g_gate.u_det/Freg[0][61]_i_1_n_0                                      | reset_int_reg_rep__5_n_0                          |                9 |             16 |
+|  clk         | g_gate.u_det/Freg[0][61]_i_1_n_0                                      | reset_int_reg_rep__4_n_0                          |                7 |             16 |
+|  clk         | g_gate.u_det/Freg[0][61]_i_1_n_0                                      | reset_int_reg_rep__2_n_0                          |                8 |             16 |
+|  clk         | g_gate.u_det/Freg[0][61]_i_1_n_0                                      | reset_int_reg_rep__1_n_0                          |                9 |             16 |
+|  clk         | g_gate.u_det/Freg[0][61]_i_1_n_0                                      | reset_int_reg_rep__0_n_0                          |               10 |             16 |
+|  clk         | g_gate.u_det/Freg[1][61]_i_1_n_0                                      | reset_int_reg_rep__0_n_0                          |                9 |             16 |
+|  clk         | g_gate.u_det/Freg[1][61]_i_1_n_0                                      | reset_int_reg_rep_n_0                             |                8 |             16 |
+|  clk         | g_gate.u_det/Freg[1][61]_i_1_n_0                                      | reset_int_reg_rep__6_n_0                          |                8 |             16 |
+|  clk         | g_gate.u_det/Freg[1][61]_i_1_n_0                                      | reset_int_reg_rep__5_n_0                          |               10 |             16 |
+|  clk         | g_gate.u_det/Freg[1][61]_i_1_n_0                                      | reset_int_reg_rep__4_n_0                          |                5 |             16 |
+|  clk         | g_gate.u_det/Freg[1][61]_i_1_n_0                                      | reset_int_reg_rep__2_n_0                          |               10 |             16 |
+|  clk         | g_gate.u_det/Freg[1][61]_i_1_n_0                                      | reset_int_reg_rep__1_n_0                          |                8 |             16 |
+|  clk         |                                                                       | reset_int_reg_rep__35_n_0                         |               12 |             17 |
+|  clk         |                                                                       | reset_int_reg_rep__24_n_0                         |               12 |             18 |
+|  clk         | g_gate.u_gate/cm_reg_n_0                                              | hard_reset                                        |                8 |             18 |
+|  clk         |                                                                       | reset_int_reg_rep__19_n_0                         |                8 |             18 |
+|  clk         |                                                                       | reset_int_reg_rep__34_n_0                         |                6 |             18 |
+|  clk         |                                                                       | u_fft/wr_slot[1]_i_1_n_0                          |               10 |             19 |
+|  clk         |                                                                       | reset_int_reg_rep__32_n_0                         |               10 |             20 |
+|  clk         |                                                                       | g_gate.det_rst                                    |                7 |             20 |
+|  clk         | g_gate.u_det/roll_pend0                                               | reset_int_reg_rep__7_n_0                          |                6 |             20 |
+|  clk         |                                                                       | reset_int_reg_rep__21_n_0                         |                9 |             21 |
+|  clk         |                                                                       | reset_int_reg_rep__22_n_0                         |               12 |             23 |
+|  clk         |                                                                       | reset_int_reg_rep__23_n_0                         |               14 |             23 |
+|  clk         |                                                                       | reset_int_reg_rep__29_n_0                         |               14 |             24 |
+|  clk         | u_downselect/u_fifo/occ_reg_reg[1]_2                                  | g_gate.u_gate/we1                                 |               11 |             26 |
+|  clk         | u_fft/xr                                                              |                                                   |               13 |             32 |
+|  clk         | u_downselect/u_fifo/fcnt0                                             | g_gate.u_gate/we1                                 |                8 |             32 |
+|  clk         | u_fft/s1_v0                                                           |                                                   |                9 |             32 |
+|  clk         | u_downselect/u_fifo/fits_r_reg[0]                                     |                                                   |               14 |             32 |
+|  clk         |                                                                       | u_input_buffer/u_in_count/u_fifo/occ_reg_reg[1]_0 |                8 |             32 |
+|  clk         | u_fft/xr[1][15]_i_1_n_0                                               |                                                   |                6 |             32 |
+|  clk         | u_fft/xr[2][15]_i_1_n_0                                               |                                                   |               10 |             32 |
+|  clk         |                                                                       | u_circ_buffer/out_fifo/high_compare_reg[4]_4      |                8 |             32 |
+|  clk         |                                                                       | reset_int_reg_rep__28_n_0                         |               26 |             32 |
+|  clk         | u_input_buffer/next_rd_tvalid                                         | reset_int_reg_rep__21_n_0                         |                7 |             32 |
+|  clk         | u_pfb/tvalid_d_reg_n_0_[2]                                            | reset_int_reg_rep__28_n_0                         |                7 |             32 |
+|  clk         | u_circ_buffer/out_fifo/next_occ_reg[0]                                | reset_int_reg_rep__29_n_0                         |                7 |             33 |
+|  clk         | u_fft/E[0]                                                            | reset_int_reg_rep__30_n_0                         |                9 |             33 |
+|  clk         | g_gate.u_gate/ob_d[31]_i_1_n_0                                        |                                                   |               12 |             33 |
+|  clk         |                                                                       | g_gate.u_gate/we1                                 |                9 |             34 |
+|  clk         | u_downselect/u_fifo/rd                                                | reset_int_reg_rep__34_n_0                         |                7 |             35 |
+|  clk         | g_gate.u_gate/hcur                                                    |                                                   |               13 |             36 |
+|  clk         |                                                                       | u_circ_buffer/tdata_fifo[35]_i_1_n_0              |                7 |             36 |
+|  clk         | u_input_buffer/u_in_count/u_fifo/occ_reg0                             | reset_int_reg_rep__23_n_0                         |                9 |             36 |
+|  clk         | u_input_buffer/u_in_count/u_fifo/next_occ_reg[0]                      | reset_int_reg_rep__24_n_0                         |                7 |             36 |
+|  clk         | g_gate.u_det/roll_pend0                                               | reset_int_reg_rep__11_n_0                         |               11 |             36 |
+|  clk         | u_input_buffer/u_out_count/u_fifo/next_occ_reg[0]                     | reset_int_reg_rep__22_n_0                         |                7 |             37 |
+|  clk         | u_fft/o_valid_reg_0                                                   |                                                   |               13 |             37 |
+|  clk         | u_pfb/p_1_in                                                          | reset_int_reg_rep__35_n_0                         |                9 |             37 |
+|  clk         | u_pfb/u_fifo/high_compare_reg[6]_0                                    | reset_int_reg_rep__25_n_0                         |                8 |             37 |
+|  clk         | u_downselect/u_fifo/high_compare_reg[5]_0[0]                          | reset_int_reg_rep__31_n_0                         |               11 |             39 |
+|  clk         | u_shifter/u_fifo/next_occ_reg[0]                                      | reset_int_reg_rep__32_n_0                         |                7 |             39 |
+|  clk         | g_gate.rel_r                                                          | hard_reset                                        |               11 |             40 |
+|  clk         | g_gate.u_gate/wd[31]_i_1_n_0                                          |                                                   |               15 |             42 |
+|  clk         |                                                                       | sync_reset                                        |               38 |             43 |
+|  clk         | u_downselect/u_fifo/data_d1_reg[32]_2[0]                              |                                                   |               11 |             44 |
+|  clk         |                                                                       | reset_int_reg_rep__33_n_0                         |               18 |             45 |
+|  clk         | g_gate.u_det/emax0                                                    | reset_int_reg_rep__3_n_0                          |               16 |             53 |
+|  clk         | g_gate.u_gate/cm_p                                                    |                                                   |               13 |             55 |
+|  clk         | u_shifter/u_fifo/buffer_reg_0_31_0_5_i_1__0_n_0                       |                                                   |                7 |             56 |
+|  clk         | u_input_buffer/u_out_count/u_fifo/buffer_reg_0_31_0_5_i_1_n_0         |                                                   |                7 |             56 |
+|  clk         | u_downselect/u_fifo/buffer_reg_0_31_0_5_i_1__1_n_0                    |                                                   |                7 |             56 |
+|  clk         | u_input_buffer/u_in_count/u_fifo/buffer_reg_0_7_0_5_i_1_n_0           |                                                   |                7 |             56 |
+|  clk         | u_circ_buffer/out_fifo/buffer_reg_0_15_0_5_i_1_n_0                    |                                                   |                7 |             56 |
+|  clk         | g_gate.u_gate/hq_reg_0_63_0_2_i_1_n_0                                 |                                                   |               15 |             60 |
+|  clk         |                                                                       | reset_int_reg_rep__36_n_0                         |               47 |             60 |
+|  clk         | g_gate.u_det/e2k[1]_i_1_n_0                                           | g_gate.u_det/d1e                                  |               16 |             62 |
+|  clk         | g_gate.u_det/emax_acc[61]_i_1_n_0                                     | reset_int_reg_rep__20_n_0                         |               10 |             62 |
+|  clk         | g_gate.u_det/e2k[1]_i_1_n_0                                           | g_gate.u_det/c1f                                  |               19 |             62 |
+|  clk         | u_pfb/tvalid_d_reg_n_0_[2]                                            | reset_int_reg_rep__26_n_0                         |               46 |             62 |
+|  clk         | u_pfb/tvalid_d_reg_n_0_[2]                                            | reset_int_reg_rep__27_n_0                         |               50 |             62 |
+|  clk         | g_gate.u_det/roll_pend0                                               | reset_int_reg_rep__9_n_0                          |               17 |             64 |
+|  clk         | g_gate.u_det/roll_pend0                                               | reset_int_reg_rep__8_n_0                          |               14 |             64 |
+|  clk         | g_gate.u_det/roll_pend0                                               | reset_int_reg_rep__10_n_0                         |               17 |             64 |
+|  clk         | u_fft/s1_v                                                            |                                                   |               40 |            136 |
+|  clk         | u_fft/s2_v                                                            |                                                   |               40 |            144 |
+|  clk         | u_fft/s4_v                                                            |                                                   |               25 |            196 |
+|  clk         | u_fft/s3_v                                                            |                                                   |              191 |            536 |
+|  clk         | g_gate.u_det/e2k[1]_i_1_n_0                                           |                                                   |              212 |            956 |
+|  clk         |                                                                       |                                                   |              684 |           2511 |
++--------------+-----------------------------------------------------------------------+---------------------------------------------------+------------------+----------------+
+
+

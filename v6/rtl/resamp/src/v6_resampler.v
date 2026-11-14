@@ -65,14 +65,19 @@ localparam T = 32, H = 16;
 localparam LAT = 18;                // start edge -> FIFO write edge (sd index), checked by the bit-exact gate
 
 // ---------------------------------------------------------------- registered control inputs
-reg         rst_q = 1'b1, clr_q = 1'b0, tw_we_q = 1'b0;
-reg  [13:0] tw_addr_q = 14'd0;
-reg  [24:0] tw_data_q = 25'd0;
+// rc = (rst | (clear & ~rst)) of the clock before = rst | clear one clock late, as its own register (same value on every
+// clock; it clears the 1,024-bit delay line, so synthesis may replicate it (build 20261114: rc was a LUT2 with fanout
+// 1,234 and the start of 1,643 failing endpoints per lane). Same for the tap-write registers (16 RAMs).
+reg         rst_q = 1'b1;
+(* max_fanout = 64 *)  reg         rc_q = 1'b1;
+(* max_fanout = 64 *)  reg         tw_we_q = 1'b0;
+(* max_fanout = 64 *)  reg  [13:0] tw_addr_q = 14'd0;
+(* max_fanout = 64 *)  reg  [24:0] tw_data_q = 25'd0;
 always @(posedge clk) begin
-    rst_q <= rst; clr_q <= clear & ~rst;
+    rst_q <= rst; rc_q <= rst | clear;
     tw_we_q <= tw_we & ~rst; tw_addr_q <= tw_addr; tw_data_q <= tw_data;
 end
-wire        rc = rst_q | clr_q;
+wire        rc = rc_q;
 
 // ---------------------------------------------------------------- input FIFO (4 deep): s_ready is a flip-flop
 reg  [31:0] imem [0:3];
@@ -91,8 +96,9 @@ reg  [LAT:1] sd = {LAT{1'b0}};
 reg         loadable = 1'b1;        // tap writes allowed: from rst / clear until the first input sample is taken
 wire        fifo_rd;
 wire [32:0] acc_n = {1'b0, acc} + {1'b0, step_l};
-wire        start = ~rc & (need == 2'd0) & ~sd[1] & (credit < 7'd32);
-wire        take  = i_v & ~rc & ((need != 2'd0) | start);   // one sample from the input FIFO into the delay line
+// start loads the 1,024-bit window copy, take shifts the 1,024-bit delay line: synthesis replicates their drivers
+(* max_fanout = 64 *) wire start = ~rc & (need == 2'd0) & ~sd[1] & (credit < 7'd32);
+(* max_fanout = 64 *) wire take  = i_v & ~rc & ((need != 2'd0) | start);   // one sample from the input FIFO into the delay line
 
 // count after this edge: s_ready for the next clock = room for one more (rst input: not ready from the next clock on)
 wire  [2:0] icnt_n = rc ? {2'd0, s_take} : (iwp - irp) + {2'd0, s_take} - {2'd0, take};

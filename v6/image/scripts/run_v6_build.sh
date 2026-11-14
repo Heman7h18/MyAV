@@ -208,10 +208,16 @@ say "implementation result exit $irc, final outputs $FIN"
 heavy_wait postbuild
 setsid bash -c "exec 9>&-;
   exec bash $H/post_build_v6.sh $FIN $A $D $irc $H $CLOG" < /dev/null 9>&- &
-PPID_=$!; sleep 2; PSID=$(ps -o sid= -p $PPID_ 2>/dev/null | tr -d ' ')
-[ "$PSID" = "$PPID_" ] || die "post-build session id not confirmed (pid $PPID_, sid $PSID)"
-start_watchdog $PSID
-wait $PPID_; prc=$?; pkill -KILL -s $PSID 2>/dev/null; PSID=""
+# (20261114: a failed implementation makes post-build end in < 2 s; the old fixed "sleep 2" then found no session
+#  and stopped with "session id not confirmed" -- check at once, and accept a post-build that has already ended)
+PPID_=$!; PSID=""
+for i in $(seq 50); do
+    PSID=$(ps -o sid= -p $PPID_ 2>/dev/null | tr -d ' '); [ "$PSID" = "$PPID_" ] && break
+    kill -0 $PPID_ 2>/dev/null || { PSID=""; break; }; sleep 0.1
+done
+if [ "$PSID" = "$PPID_" ]; then start_watchdog $PSID
+elif kill -0 $PPID_ 2>/dev/null; then die "post-build session id not confirmed (pid $PPID_, sid $PSID)"; fi
+wait $PPID_; prc=$?; [ -n "$PSID" ] && pkill -KILL -s $PSID 2>/dev/null; PSID=""
 grep -q "^RUNNING" $R/RESULT.txt && { echo "STOP $(date '+%F %T'): post-build ended (exit $prc) without writing a result" > $R/RESULT.txt; prc=1; }
 [ $prc = 0 ] || mark_do_not_flash
 if [ $prc = 0 ]; then   # the archive is the only flashable copy: rename the build-tree copies

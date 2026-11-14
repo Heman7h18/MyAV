@@ -24,6 +24,19 @@ generate
   end
 endgenerate
 
+// v6 timing (2026-11-14, build 20261114 routed design): ce_rst drove 6,843 flops across the chip from one register
+// (x300_core ce_reset_sync) = the start of 12,159 of the 23,318 failing ce_clk endpoints; bus_rst 12,400 loads. Each CE
+// (and the sync controller) now takes its own two-register copy of each reset: every block enters and leaves reset 2
+// clocks later than before, all by the same amount (the sync controller and the four lanes stay in step). keep: the
+// copies must not be merged back into one register; max_fanout: synthesis may replicate the second stage further.
+localparam NRST = NUM_CE + 1;                       // [NUM_CE] = v6_sync_ctrl (ce_rst only)
+(* keep = "true" *)                     reg [NRST-1:0]   v6_ce_rst_a  = {NRST{1'b1}};
+(* keep = "true", max_fanout = 400 *)   reg [NRST-1:0]   v6_ce_rst_b  = {NRST{1'b1}};
+(* keep = "true" *)                     reg [NUM_CE-1:0] v6_bus_rst_a = {NUM_CE{1'b1}};
+(* keep = "true", max_fanout = 400 *)   reg [NUM_CE-1:0] v6_bus_rst_b = {NUM_CE{1'b1}};
+always @(posedge ce_clk)  begin v6_ce_rst_a  <= {NRST{ce_rst}};    v6_ce_rst_b  <= v6_ce_rst_a;  end
+always @(posedge bus_clk) begin v6_bus_rst_a <= {NUM_CE{bus_rst}}; v6_bus_rst_b <= v6_bus_rst_a; end
+
 // v6 sync release: controller <-> lane nets
 wire [63:0] v6_cnt;
 wire  [3:0] v6_rel, v6_mask_err, v6_missing, v6_arm_ok, v6_armed, v6_ready, v6_fill;
@@ -34,47 +47,47 @@ wire [55:0] v6_tw_addr;
 wire [99:0] v6_tw_data;
 
 v6_sync_ctrl #(.NL(4)) inst_v6_sync_ctrl (
-  .clk(ce_clk), .ce_rst(ce_rst),
+  .clk(ce_clk), .ce_rst(v6_ce_rst_b[NUM_CE]),
   .k_in(v6_k[3:0]), .tmo_in(v6_tmo[19:0]), .gmask(v6_gmask),
   .arm_ok(v6_arm_ok), .armed(v6_armed), .ready(v6_ready), .fill(v6_fill),
   .release_out(v6_rel), .mask_err(v6_mask_err), .member_missing(v6_missing), .cnt(v6_cnt)
 );
 
 noc_block_ddc  inst_ddc (
-  .bus_clk(bus_clk), .bus_rst(bus_rst),
-  .ce_clk(ce_clk), .ce_rst(ce_rst),
+  .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[0]),
+  .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[0]),
   .i_tdata(ce_o_tdata[0]), .i_tlast(ce_o_tlast[0]), .i_tvalid(ce_o_tvalid[0]), .i_tready(ce_o_tready[0]),
   .o_tdata(ce_i_tdata[0]), .o_tlast(ce_i_tlast[0]), .o_tvalid(ce_i_tvalid[0]), .o_tready(ce_i_tready[0]),
   .debug(ce_debug[0])
 );
 
 noc_block_ddc  inst_ddc2 (
-  .bus_clk(bus_clk), .bus_rst(bus_rst),
-  .ce_clk(ce_clk), .ce_rst(ce_rst),
+  .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[1]),
+  .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[1]),
   .i_tdata(ce_o_tdata[1]), .i_tlast(ce_o_tlast[1]), .i_tvalid(ce_o_tvalid[1]), .i_tready(ce_o_tready[1]),
   .o_tdata(ce_i_tdata[1]), .o_tlast(ce_i_tlast[1]), .o_tvalid(ce_i_tvalid[1]), .o_tready(ce_i_tready[1]),
   .debug(ce_debug[1])
 );
 
 noc_block_ddc  inst_ddc3 (
-  .bus_clk(bus_clk), .bus_rst(bus_rst),
-  .ce_clk(ce_clk), .ce_rst(ce_rst),
+  .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[2]),
+  .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[2]),
   .i_tdata(ce_o_tdata[2]), .i_tlast(ce_o_tlast[2]), .i_tvalid(ce_o_tvalid[2]), .i_tready(ce_o_tready[2]),
   .o_tdata(ce_i_tdata[2]), .o_tlast(ce_i_tlast[2]), .o_tvalid(ce_i_tvalid[2]), .o_tready(ce_i_tready[2]),
   .debug(ce_debug[2])
 );
 
 noc_block_ddc  inst_ddc4 (
-  .bus_clk(bus_clk), .bus_rst(bus_rst),
-  .ce_clk(ce_clk), .ce_rst(ce_rst),
+  .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[3]),
+  .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[3]),
   .i_tdata(ce_o_tdata[3]), .i_tlast(ce_o_tlast[3]), .i_tvalid(ce_o_tvalid[3]), .i_tready(ce_o_tready[3]),
   .o_tdata(ce_i_tdata[3]), .o_tlast(ce_i_tlast[3]), .o_tvalid(ce_i_tvalid[3]), .o_tready(ce_i_tready[3]),
   .debug(ce_debug[3])
 );
 
 noc_block_channelizer_v6 #(.INST_ID(0)) inst_channelizer (
-  .bus_clk(bus_clk), .bus_rst(bus_rst),
-  .ce_clk(ce_clk), .ce_rst(ce_rst),
+  .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[4]),
+  .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[4]),
   .i_tdata(ce_o_tdata[4]), .i_tlast(ce_o_tlast[4]), .i_tvalid(ce_o_tvalid[4]), .i_tready(ce_o_tready[4]),
   .o_tdata(ce_i_tdata[4]), .o_tlast(ce_i_tlast[4]), .o_tvalid(ce_i_tvalid[4]), .o_tready(ce_i_tready[4]),
   .debug(ce_debug[4]),
@@ -86,8 +99,8 @@ noc_block_channelizer_v6 #(.INST_ID(0)) inst_channelizer (
 );
 
 noc_block_channelizer_v6 #(.INST_ID(1)) inst_channelizer2 (
-  .bus_clk(bus_clk), .bus_rst(bus_rst),
-  .ce_clk(ce_clk), .ce_rst(ce_rst),
+  .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[5]),
+  .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[5]),
   .i_tdata(ce_o_tdata[5]), .i_tlast(ce_o_tlast[5]), .i_tvalid(ce_o_tvalid[5]), .i_tready(ce_o_tready[5]),
   .o_tdata(ce_i_tdata[5]), .o_tlast(ce_i_tlast[5]), .o_tvalid(ce_i_tvalid[5]), .o_tready(ce_i_tready[5]),
   .debug(ce_debug[5]),
@@ -99,8 +112,8 @@ noc_block_channelizer_v6 #(.INST_ID(1)) inst_channelizer2 (
 );
 
 noc_block_channelizer_v6 #(.INST_ID(2)) inst_channelizer3 (
-  .bus_clk(bus_clk), .bus_rst(bus_rst),
-  .ce_clk(ce_clk), .ce_rst(ce_rst),
+  .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[6]),
+  .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[6]),
   .i_tdata(ce_o_tdata[6]), .i_tlast(ce_o_tlast[6]), .i_tvalid(ce_o_tvalid[6]), .i_tready(ce_o_tready[6]),
   .o_tdata(ce_i_tdata[6]), .o_tlast(ce_i_tlast[6]), .o_tvalid(ce_i_tvalid[6]), .o_tready(ce_i_tready[6]),
   .debug(ce_debug[6]),
@@ -112,8 +125,8 @@ noc_block_channelizer_v6 #(.INST_ID(2)) inst_channelizer3 (
 );
 
 noc_block_channelizer_v6 #(.INST_ID(3)) inst_channelizer4 (
-  .bus_clk(bus_clk), .bus_rst(bus_rst),
-  .ce_clk(ce_clk), .ce_rst(ce_rst),
+  .bus_clk(bus_clk), .bus_rst(v6_bus_rst_b[7]),
+  .ce_clk(ce_clk), .ce_rst(v6_ce_rst_b[7]),
   .i_tdata(ce_o_tdata[7]), .i_tlast(ce_o_tlast[7]), .i_tvalid(ce_o_tvalid[7]), .i_tready(ce_o_tready[7]),
   .o_tdata(ce_i_tdata[7]), .o_tlast(ce_i_tlast[7]), .o_tvalid(ce_i_tvalid[7]), .o_tready(ce_i_tready[7]),
   .debug(ce_debug[7]),

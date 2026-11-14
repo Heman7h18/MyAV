@@ -1,0 +1,302 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version     : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date             : Sat Nov 14 16:49:36 2026
+| Host             : avgarde running 64-bit Ubuntu 26.04.1 LTS
+| Command          : report_power -file v6_chan_top_power_routed.rpt -pb v6_chan_top_power_summary_routed.pb -rpx v6_chan_top_power_routed.rpx
+| Design           : v6_chan_top
+| Device           : xc7k410tffg900-2
+| Design State     : routed
+| Grade            : commercial
+| Process          : typical
+| Characterization : Production
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Power Report
+
+Table of Contents
+-----------------
+1. Summary
+1.1 On-Chip Components
+1.2 Power Supply Summary
+1.3 Confidence Level
+2. Settings
+2.1 Environment
+2.2 Clock Constraints
+3. Detailed Reports
+3.1 By Hierarchy
+
+1. Summary
+----------
+
++--------------------------+--------------+
+| Total On-Chip Power (W)  | 0.691        |
+| Design Power Budget (W)  | Unspecified* |
+| Power Budget Margin (W)  | NA           |
+| Dynamic (W)              | 0.497        |
+| Device Static (W)        | 0.194        |
+| Effective TJA (C/W)      | 1.8          |
+| Max Ambient (C)          | 83.8         |
+| Junction Temperature (C) | 26.2         |
+| Confidence Level         | Medium       |
+| Setting File             | ---          |
+| Simulation Activity File | ---          |
+| Design Nets Matched      | NA           |
++--------------------------+--------------+
+* Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
+
+
+1.1 On-Chip Components
+----------------------
+
++--------------------------+-----------+----------+-----------+-----------------+
+| On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
++--------------------------+-----------+----------+-----------+-----------------+
+| Clocks                   |     0.071 |        3 |       --- |             --- |
+| Slice Logic              |     0.012 |    13347 |       --- |             --- |
+|   LUT as Logic           |     0.009 |     3632 |    254200 |            1.43 |
+|   Register               |     0.001 |     7294 |    508400 |            1.43 |
+|   CARRY4                 |    <0.001 |      375 |     63550 |            0.59 |
+|   LUT as Shift Register  |    <0.001 |      295 |     90600 |            0.33 |
+|   LUT as Distributed RAM |    <0.001 |      298 |     90600 |            0.33 |
+|   Others                 |     0.000 |      404 |       --- |             --- |
+| Signals                  |     0.025 |    14978 |       --- |             --- |
+| Block RAM                |     0.246 |       39 |       795 |            4.91 |
+| DSPs                     |     0.143 |       75 |      1540 |            4.87 |
+| Static Power             |     0.194 |          |           |                 |
+| Total                    |     0.691 |          |           |                 |
++--------------------------+-----------+----------+-----------+-----------------+
+
+
+1.2 Power Supply Summary
+------------------------
+
++-----------+-------------+-----------+-------------+------------+
+| Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) |
++-----------+-------------+-----------+-------------+------------+
+| Vccint    |       1.000 |     0.586 |       0.491 |      0.095 |
+| Vccaux    |       1.800 |     0.033 |       0.000 |      0.033 |
+| Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |
+| Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |
+| Vcco18    |       1.800 |     0.000 |       0.000 |      0.000 |
+| Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |
+| Vcco135   |       1.350 |     0.000 |       0.000 |      0.000 |
+| Vcco12    |       1.200 |     0.000 |       0.000 |      0.000 |
+| Vccaux_io |       1.800 |     0.000 |       0.000 |      0.000 |
+| Vccbram   |       1.000 |     0.010 |       0.006 |      0.004 |
+| MGTAVcc   |       1.000 |     0.000 |       0.000 |      0.000 |
+| MGTAVtt   |       1.200 |     0.000 |       0.000 |      0.000 |
+| MGTVccaux |       1.800 |     0.000 |       0.000 |      0.000 |
+| Vccadc    |       1.800 |     0.020 |       0.000 |      0.020 |
++-----------+-------------+-----------+-------------+------------+
+
+
+1.3 Confidence Level
+--------------------
+
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| User Input Data             | Confidence | Details                                        | Action                                                                                                     |
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| Design implementation state | High       | Design is routed                               |                                                                                                            |
+| Clock nodes activity        | High       | User specified more than 95% of clocks         |                                                                                                            |
+| I/O nodes activity          | High       | User specified more than 95% of inputs         |                                                                                                            |
+| Internal nodes activity     | Medium     | User specified less than 25% of internal nodes | Provide missing internal nodes activity with simulation results or by editing the "By Resource Type" views |
+| Device models               | High       | Device models are Production                   |                                                                                                            |
+|                             |            |                                                |                                                                                                            |
+| Overall confidence level    | Medium     |                                                |                                                                                                            |
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+
+
+2. Settings
+-----------
+
+2.1 Environment
+---------------
+
++-----------------------+--------------------------+
+| Ambient Temp (C)      | 25.0                     |
+| ThetaJA (C/W)         | 1.8                      |
+| Airflow (LFM)         | 250                      |
+| Heat Sink             | medium (Medium Profile)  |
+| ThetaSA (C/W)         | 3.3                      |
+| Board Selection       | medium (10"x10")         |
+| # of Board Layers     | 12to15 (12 to 15 Layers) |
+| Board Temperature (C) | 25.0                     |
++-----------------------+--------------------------+
+
+
+2.2 Clock Constraints
+---------------------
+
++--------+--------+-----------------+
+| Clock  | Domain | Constraint (ns) |
++--------+--------+-----------------+
+| ce_clk | clk    |             4.7 |
++--------+--------+-----------------+
+
+
+3. Detailed Reports
+-------------------
+
+3.1 By Hierarchy
+----------------
+
++-----------------------------------+-----------+
+| Name                              | Power (W) |
++-----------------------------------+-----------+
+| v6_chan_top                       |     0.497 |
+|   g_gate.u_det                    |     0.047 |
+|   g_gate.u_gate                   |     0.009 |
+|   u_circ_buffer                   |     0.010 |
+|     out_fifo                      |     0.002 |
+|     u_ram0                        |     0.004 |
+|     u_ram1                        |     0.003 |
+|   u_downselect                    |     0.003 |
+|     u_fifo                        |     0.002 |
+|   u_fft                           |     0.011 |
+|   u_input_buffer                  |     0.008 |
+|     u_in_count                    |     0.003 |
+|       u_fifo                      |     0.002 |
+|     u_out_count                   |     0.003 |
+|       u_fifo                      |     0.002 |
+|     u_ram_0                       |     0.001 |
+|   u_pfb                           |     0.390 |
+|     COEFFS[10].pfb_taps_nn        |     0.003 |
+|     COEFFS[11].pfb_taps_nn        |     0.003 |
+|     COEFFS[12].pfb_taps_nn        |     0.003 |
+|     COEFFS[13].pfb_taps_nn        |     0.003 |
+|     COEFFS[14].pfb_taps_nn        |     0.003 |
+|     COEFFS[15].pfb_taps_nn        |     0.003 |
+|     COEFFS[16].pfb_taps_nn        |     0.003 |
+|     COEFFS[17].pfb_taps_nn        |     0.003 |
+|     COEFFS[18].pfb_taps_nn        |     0.003 |
+|     COEFFS[19].pfb_taps_nn        |     0.003 |
+|     COEFFS[1].pfb_taps_nn         |     0.003 |
+|     COEFFS[20].pfb_taps_nn        |     0.003 |
+|     COEFFS[21].pfb_taps_nn        |     0.003 |
+|     COEFFS[22].pfb_taps_nn        |     0.003 |
+|     COEFFS[23].pfb_taps_nn        |     0.003 |
+|     COEFFS[24].pfb_taps_nn        |     0.003 |
+|     COEFFS[25].pfb_taps_nn        |     0.003 |
+|     COEFFS[26].pfb_taps_nn        |     0.003 |
+|     COEFFS[27].pfb_taps_nn        |     0.003 |
+|     COEFFS[28].pfb_taps_nn        |     0.003 |
+|     COEFFS[29].pfb_taps_nn        |     0.003 |
+|     COEFFS[2].pfb_taps_nn         |     0.003 |
+|     COEFFS[30].pfb_taps_nn        |     0.003 |
+|     COEFFS[31].pfb_taps_nn        |     0.004 |
+|     COEFFS[3].pfb_taps_nn         |     0.003 |
+|     COEFFS[4].pfb_taps_nn         |     0.003 |
+|     COEFFS[5].pfb_taps_nn         |     0.003 |
+|     COEFFS[6].pfb_taps_nn         |     0.003 |
+|     COEFFS[7].pfb_taps_nn         |     0.003 |
+|     COEFFS[8].pfb_taps_nn         |     0.003 |
+|     COEFFS[9].pfb_taps_nn         |     0.003 |
+|     MAC[10].pfb_mac_i             |     0.002 |
+|     MAC[10].pfb_mac_q             |     0.002 |
+|     MAC[11].pfb_mac_i             |     0.002 |
+|     MAC[11].pfb_mac_q             |     0.002 |
+|     MAC[12].pfb_mac_i             |     0.002 |
+|     MAC[12].pfb_mac_q             |     0.002 |
+|     MAC[13].pfb_mac_i             |     0.002 |
+|     MAC[13].pfb_mac_q             |     0.002 |
+|     MAC[14].pfb_mac_i             |     0.002 |
+|     MAC[14].pfb_mac_q             |     0.002 |
+|     MAC[15].pfb_mac_i             |     0.002 |
+|     MAC[15].pfb_mac_q             |     0.002 |
+|     MAC[16].pfb_mac_i             |     0.002 |
+|     MAC[16].pfb_mac_q             |     0.002 |
+|     MAC[17].pfb_mac_i             |     0.002 |
+|     MAC[17].pfb_mac_q             |     0.002 |
+|     MAC[18].pfb_mac_i             |     0.002 |
+|     MAC[18].pfb_mac_q             |     0.002 |
+|     MAC[19].pfb_mac_i             |     0.002 |
+|     MAC[19].pfb_mac_q             |     0.002 |
+|     MAC[1].pfb_mac_i              |     0.002 |
+|     MAC[1].pfb_mac_q              |     0.002 |
+|     MAC[20].pfb_mac_i             |     0.002 |
+|     MAC[20].pfb_mac_q             |     0.002 |
+|     MAC[21].pfb_mac_i             |     0.002 |
+|     MAC[21].pfb_mac_q             |     0.002 |
+|     MAC[22].pfb_mac_i             |     0.002 |
+|     MAC[22].pfb_mac_q             |     0.002 |
+|     MAC[23].pfb_mac_i             |     0.002 |
+|     MAC[23].pfb_mac_q             |     0.002 |
+|     MAC[24].pfb_mac_i             |     0.002 |
+|     MAC[24].pfb_mac_q             |     0.002 |
+|     MAC[25].pfb_mac_i             |     0.002 |
+|     MAC[25].pfb_mac_q             |     0.002 |
+|     MAC[26].pfb_mac_i             |     0.002 |
+|     MAC[26].pfb_mac_q             |     0.002 |
+|     MAC[27].pfb_mac_i             |     0.002 |
+|     MAC[27].pfb_mac_q             |     0.002 |
+|     MAC[28].pfb_mac_i             |     0.002 |
+|     MAC[28].pfb_mac_q             |     0.002 |
+|     MAC[29].pfb_mac_i             |     0.002 |
+|     MAC[29].pfb_mac_q             |     0.002 |
+|     MAC[2].pfb_mac_i              |     0.002 |
+|     MAC[2].pfb_mac_q              |     0.002 |
+|     MAC[30].pfb_mac_i             |     0.002 |
+|     MAC[30].pfb_mac_q             |     0.002 |
+|     MAC[31].pfb_mac_i             |     0.002 |
+|     MAC[31].pfb_mac_q             |     0.002 |
+|     MAC[3].pfb_mac_i              |     0.002 |
+|     MAC[3].pfb_mac_q              |     0.002 |
+|     MAC[4].pfb_mac_i              |     0.002 |
+|     MAC[4].pfb_mac_q              |     0.002 |
+|     MAC[5].pfb_mac_i              |     0.002 |
+|     MAC[5].pfb_mac_q              |     0.002 |
+|     MAC[6].pfb_mac_i              |     0.002 |
+|     MAC[6].pfb_mac_q              |     0.002 |
+|     MAC[7].pfb_mac_i              |     0.002 |
+|     MAC[7].pfb_mac_q              |     0.002 |
+|     MAC[8].pfb_mac_i              |     0.002 |
+|     MAC[8].pfb_mac_q              |     0.002 |
+|     MAC[9].pfb_mac_i              |     0.002 |
+|     MAC[9].pfb_mac_q              |     0.002 |
+|     TAP_DELAY[10].sample_ram_inst |     0.004 |
+|     TAP_DELAY[11].sample_ram_inst |     0.004 |
+|     TAP_DELAY[12].sample_ram_inst |     0.004 |
+|     TAP_DELAY[13].sample_ram_inst |     0.004 |
+|     TAP_DELAY[14].sample_ram_inst |     0.004 |
+|     TAP_DELAY[15].sample_ram_inst |     0.004 |
+|     TAP_DELAY[16].sample_ram_inst |     0.004 |
+|     TAP_DELAY[17].sample_ram_inst |     0.004 |
+|     TAP_DELAY[18].sample_ram_inst |     0.004 |
+|     TAP_DELAY[19].sample_ram_inst |     0.004 |
+|     TAP_DELAY[1].sample_ram_inst  |     0.004 |
+|     TAP_DELAY[20].sample_ram_inst |     0.004 |
+|     TAP_DELAY[21].sample_ram_inst |     0.004 |
+|     TAP_DELAY[22].sample_ram_inst |     0.004 |
+|     TAP_DELAY[23].sample_ram_inst |     0.004 |
+|     TAP_DELAY[24].sample_ram_inst |     0.004 |
+|     TAP_DELAY[25].sample_ram_inst |     0.004 |
+|     TAP_DELAY[26].sample_ram_inst |     0.004 |
+|     TAP_DELAY[27].sample_ram_inst |     0.004 |
+|     TAP_DELAY[28].sample_ram_inst |     0.004 |
+|     TAP_DELAY[29].sample_ram_inst |     0.004 |
+|     TAP_DELAY[2].sample_ram_inst  |     0.004 |
+|     TAP_DELAY[30].sample_ram_inst |     0.004 |
+|     TAP_DELAY[31].sample_ram_inst |     0.004 |
+|     TAP_DELAY[3].sample_ram_inst  |     0.004 |
+|     TAP_DELAY[4].sample_ram_inst  |     0.004 |
+|     TAP_DELAY[5].sample_ram_inst  |     0.004 |
+|     TAP_DELAY[6].sample_ram_inst  |     0.004 |
+|     TAP_DELAY[7].sample_ram_inst  |     0.004 |
+|     TAP_DELAY[8].sample_ram_inst  |     0.004 |
+|     TAP_DELAY[9].sample_ram_inst  |     0.004 |
+|     pfb_mac_i_start               |     0.002 |
+|     pfb_mac_q_start               |     0.002 |
+|     pfb_rnd_i                     |     0.002 |
+|     pfb_rnd_q                     |     0.002 |
+|     pfb_taps_0                    |     0.005 |
+|     sample_ram_0                  |     0.004 |
+|     u_fifo                        |     0.008 |
+|   u_shifter                       |     0.016 |
+|     u_avg_filter                  |     0.011 |
+|       comb_section_0              |     0.008 |
+|       u_fifo                      |     0.002 |
+|     u_fifo                        |     0.002 |
++-----------------------------------+-----------+
+
+

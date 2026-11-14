@@ -421,7 +421,9 @@ generate if (GATING) begin : g_gate
     // times its arm reached it (the host writes the arms one after another; the core reset comes with the arm). The
     // core gets no input between the arm and the release, and the first frame reaches the detector many clocks after
     // the release, so nothing is lost (block 6 gate: detector state and packets identical across DF lanes).
-    wire det_rst = reset_int | ((DET_START_AT_RELEASE != 0) & rel_r);
+    // max_fanout: det_rst resets ~1,500 detector flops; synthesis replicates its LUT (build 20261114: fanout 1,489,
+    // ~630 failing endpoints per lane from rel_r through it). Same function on every clock.
+    (* max_fanout = 64 *) wire det_rst = reset_int | ((DET_START_AT_RELEASE != 0) & rel_r);
     reg [TICK_LOG2-1:0] tick_cnt;
     reg                 det_tick;
     always @(posedge clk) begin
