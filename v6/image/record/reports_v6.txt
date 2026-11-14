@@ -1,0 +1,13 @@
+CHECKPOINT /home/avgarde-imsi-2/MyAV/v6/image/final_20261114/post_route.dcp
+CELLS channelizer 4 noc_block_channelizer_v6 x300_core/inst_channelizer x300_core/inst_channelizer2 x300_core/inst_channelizer3 x300_core/inst_channelizer4
+CELLS ddc 4 v6_noc_block_ddc x300_core/inst_ddc x300_core/inst_ddc2 x300_core/inst_ddc3 x300_core/inst_ddc4
+CELLS sync_ctrl 1 v6_sync_ctrl x300_core/inst_v6_sync_ctrl
+CELLS fp_uart 1 fp_uart_x300 x300_core/fp_uart_x300_i
+CELLS lane 4 v6_lane x300_core/inst_channelizer/u_lane x300_core/inst_channelizer2/u_lane x300_core/inst_channelizer3/u_lane x300_core/inst_channelizer4/u_lane
+CELLS resampler 4 v6_resampler x300_core/inst_channelizer/u_lane/u_rs x300_core/inst_channelizer2/u_lane/u_rs x300_core/inst_channelizer3/u_lane/u_rs x300_core/inst_channelizer4/u_lane/u_rs
+CELLS core 4 v6_chan_top x300_core/inst_channelizer/u_lane/u_core x300_core/inst_channelizer2/u_lane/u_core x300_core/inst_channelizer3/u_lane/u_core x300_core/inst_channelizer4/u_lane/u_core
+CELLS sync_lane 4 v6_sync_lane x300_core/inst_channelizer/u_lane/u_sync x300_core/inst_channelizer2/u_lane/u_sync x300_core/inst_channelizer3/u_lane/u_sync x300_core/inst_channelizer4/u_lane/u_sync
+CLOCK bus_clk setup 0.094 hold 0.049
+CLOCK ce_clk setup 0.054 hold 0.05
+CLOCK radio_clk setup 0.058 hold 0.052
+END

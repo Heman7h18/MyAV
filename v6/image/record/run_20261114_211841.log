@@ -1,0 +1,94 @@
+V6: 2026-11-14 21:18:41 S0 preconditions
+V6: 2026-11-14 21:18:42 MemAvailable 23 GB, disk free 737 GB
+V6: 2026-11-14 21:18:42 S1 generate + make X310_RFNOC_XG (stock build_x300.tcl) in its own session
+V6: 2026-11-14 21:18:42 builder session 660041
+V6: 2026-11-14 22:09:48 Ettus build ended, make exit 0, after 51 min
+    INFO: [Timing 38-35] Done setting XDC timing constraints. [/home/avgarde-imsi-2/MyAV/v6/build/fpga-uhd-3.15-v6/usrp3/top/x300/build-ip/xc7k410tffg900-2/ten_gig_eth_pcs_pma/synth/ten_gig_eth_pcs_pma.xdc:69]
+    INFO: [Timing 38-35] Done setting XDC timing constraints.
+    INFO: [Timing 38-35] Done setting XDC timing constraints.
+    INFO: [Timing 38-35] Done setting XDC timing constraints.
+    INFO: [Timing 38-35] Done setting XDC timing constraints.
+    WARNING: [Timing 38-164] This design has multiple clocks. Inter clock paths are considered valid unless explicitly excluded by timing constraints such as set_clock_groups or set_false_path.
+    synth | Slice Registers            | 273063 |   210 |    508400 | 53.71 |
+    synth | Block RAM Tile    |  628 |     0 |       795 | 78.99 |
+    synth | DSPs           |  847 |     0 |      1540 | 55.00 |
+V6: 2026-11-14 22:09:48 S2 the stock flow met timing: its outputs are final
+V6: 2026-11-14 22:09:48 implementation result exit 0, final outputs /home/avgarde-imsi-2/MyAV/v6/image/final_20261114
+post-build v6 2026-11-14 22:09:49  (final out /home/avgarde-imsi-2/MyAV/v6/image/final_20261114, scripts /home/avgarde-imsi-2/MyAV/v6/image/record/scripts_used)
+  PASS  image sources unchanged since S0 (SOURCES_MD5.txt)
+  PASS  scripts / checkers unchanged since launch (inputs_md5.txt)
+  PASS  generated top-level files of the copy unchanged since the build (GENERATED_MD5.txt)
+  PASS  implementation exit 0 and x300.bin / x300.bit written (exit 0)
+      CHECKPOINT /home/avgarde-imsi-2/MyAV/v6/image/final_20261114/post_route.dcp
+      CELLS channelizer 4 noc_block_channelizer_v6 x300_core/inst_channelizer x300_core/inst_channelizer2 x300_core/inst_channelizer3 x300_core/inst_channelizer4
+      CELLS ddc 4 v6_noc_block_ddc x300_core/inst_ddc x300_core/inst_ddc2 x300_core/inst_ddc3 x300_core/inst_ddc4
+      CELLS sync_ctrl 1 v6_sync_ctrl x300_core/inst_v6_sync_ctrl
+      CELLS fp_uart 1 fp_uart_x300 x300_core/fp_uart_x300_i
+      CELLS lane 4 v6_lane x300_core/inst_channelizer/u_lane x300_core/inst_channelizer2/u_lane x300_core/inst_channelizer3/u_lane x300_core/inst_channelizer4/u_lane
+      CELLS resampler 4 v6_resampler x300_core/inst_channelizer/u_lane/u_rs x300_core/inst_channelizer2/u_lane/u_rs x300_core/inst_channelizer3/u_lane/u_rs x300_core/inst_channelizer4/u_lane/u_rs
+      CELLS core 4 v6_chan_top x300_core/inst_channelizer/u_lane/u_core x300_core/inst_channelizer2/u_lane/u_core x300_core/inst_channelizer3/u_lane/u_core x300_core/inst_channelizer4/u_lane/u_core
+      CELLS sync_lane 4 v6_sync_lane x300_core/inst_channelizer/u_lane/u_sync x300_core/inst_channelizer2/u_lane/u_sync x300_core/inst_channelizer3/u_lane/u_sync x300_core/inst_channelizer4/u_lane/u_sync
+      CLOCK bus_clk setup 0.094 hold 0.049
+      CLOCK ce_clk setup 0.054 hold 0.05
+      CLOCK radio_clk setup 0.058 hold 0.052
+      END
+  PASS  reports_v6.tcl ran on this routed checkpoint (Vivado exit 0, md5 797695c2846cb8c73fed4ec00b78f071)
+        PASS  UART txd register present: x300_core/fp_uart_x300_i/u_uart/txd_reg
+        PASS  UART frames counter bit 0 present: x300_core/fp_uart_x300_i/u_uart/frames_sent_reg[0]
+        PASS  front-panel IOB output register, Data[1]: fp_gpio_atr_inst/gpio_out_iob_reg[1]
+              (1 endpoints from fp_gpio_atr_inst/gpio_out_iob_reg[1]: {FrontPanelGpio[1]})
+        PASS  fp_gpio_atr_inst/gpio_out_iob_reg[1] -> port FrontPanelGpio[1] (DB-15 pin 3)
+              (sources of fp_gpio_atr_inst/gpio_out_iob_reg[1]/D: x300_core/fp_uart_x300_i/u_uart/txd_reg/C)
+        PASS  Data[1] output is the UART's txd and nothing else
+              (Data[1] pad: OUT (T = 0 through ))
+        PASS  Data[1] (DB-15 pin 3) is a constant output
+        PASS  Data[0] (DB-15 pin 2) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[2] (DB-15 pin 4) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[3] (DB-15 pin 5) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[4] (DB-15 pin 6) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[5] (DB-15 pin 7) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[6] (DB-15 pin 8) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[7] (DB-15 pin 9) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[8] (DB-15 pin 10) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[9] (DB-15 pin 11) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[10] (DB-15 pin 12) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  Data[11] (DB-15 pin 13) output and direction from radio 0's stock fp_gpio_atr only
+        PASS  UART status reaches radio 0's readback (1 endpoints, e.g. x300_core/noc_block_radio_core_i0/noc_shell/genblk1[0].rb_data_int_reg[0]/D)
+        PASS  UART status does not reach radio 1 (0 endpoints)
+      NETLIST PASS
+  PASS  routed-netlist wiring check (DB-15 pin 3 = UART, E8; Vivado exit 0)
+      | Slice LUTs                 | 173763 |     0 |    254200 | 68.36 |
+      | Slice Registers            | 256146 |    58 |    508400 | 50.38 |
+      | Slice Registers                            | 256146 |     0 |    508400 | 50.38 |
+      | Block RAM Tile    |  628 |     0 |       795 | 78.99 |
+      | DSPs           |  847 |     0 |      1540 | 55.00 |
+         INFO  evaluation-licence warning [Vivado 12-1790] lines in this build log: 1 (every earlier image had it)
+      == image /home/avgarde-imsi-2/MyAV/v6/image/final_20261114
+         x300.bin md5 b3fc398a16e04da3120d443b3b2e8ca0   x300.bit md5 10bb94edff5c1988568721436e998a94
+        PASS  size == 15,877,916 bytes (same as the working v3 .bin)  15,877,916 (v3 15,877,916)
+        PASS  header: 32 x FF, bus-width pattern 000000BB 11220044, sync word AA995566 at byte 48  000000bb11220044ffffffffffffffffaa995566
+        PASS  device IDCODE == v3 image's  03656093 (v3 03656093)
+        PASS  .bin == configuration data of x300.bit (byte for byte after the .bit header)  .bit header 116 bytes, .bit 15,878,032
+        PASS  .bin differs from every .bin in bitstream_archive/ (it is a new image)  md5 b3fc398a16e04da3120d443b3b2e8ca0; 7 archived images compared
+        PASS  timing summary: "All user specified timing constraints are met."  
+        PASS  design WNS >= 0, WHS >= 0, WPWS >= 0, 0 failing endpoints (setup, hold, pulse width)  WNS 0.016 (797684 endpoints)  WHS 0.003 (797144)  WPWS 0.001 (296270)  failing 0/0/0
+        PASS  radio_clk (fp_uart), bus_clk and ce_clk rows present, setup and hold slack >= 0  bus_clk: WNS 0.094 WHS 0.049  ce_clk: WNS 0.054 WHS 0.050  ioport2_clk: WNS 0.080 WHS 0.054  radio_clk: WNS 0.113 WHS 0.052
+        PASS  route status: 0 nets with routing errors, every routable net fully routed  errors 0, routable 420058, fully routed 420058
+        PASS  DRC: 0 violations of severity Error  errors []; critical warnings []; 21 rule rows
+        PASS  reports_v6 result complete and of this checkpoint  checkpoint /home/avgarde-imsi-2/MyAV/v6/image/final_20261114/post_route.dcp
+        PASS  routed netlist: v6 instances by exact name and module: channelizer x4, lane x4, resampler x4, core x4, sync_lane x4, sync_ctrl x1, ddc x4, fp_uart x1  channelizer (4, 'noc_block_channelizer_v6')  lane (4, 'v6_lane')  resampler (4, 'v6_resampler')  core (4, 'v6_chan_top')  sync_lane (4, 'v6_sync_lane')  sync_ctrl (1, 'v6_sync_ctrl')  ddc (4, 'v6_noc_block_ddc')  fp_uart (1, 'fp_uart_x300')
+        PASS  per lane: >= 40 BRAM tiles and >= 120 DSP48 (nothing optimised away)  inst_channelizer: BRAM 65 DSP 145  inst_channelizer2: BRAM 65 DSP 145  inst_channelizer3: BRAM 65 DSP 145  inst_channelizer4: BRAM 65 DSP 145
+        FAIL  check_timing: every count <= the v5 image's (no clock / unconstrained / missing delay / loops)  16 lines; worse than v5: {('no_output_delay', 'port with no output delay but user ha a false path constraint (MEDIUM)'): (24, 23)}
+        FAIL  constraint critical warnings (12-4739 / 12-180 / 12-508 / 17-55 / 18-* / 20-1280): none beyond the v5 / antsw builds'  34 here, baseline 35; new: ["CRITICAL WARNING: [Designutils 20-1280] Could not find module 'axi64_8k_2clk_fifo'. The XDC file top/x300/build-ip/xc7k410tffg900-2/axi64_8k_2clk_fifo/axi64_8k_2clk_fifo.xdc will not be read for any cell of this module.", "CRITICAL WARNING: [Designutils 20-1280] Could not find module 'axi64_8k_2clk_fifo'. The XDC file top/x300/build-ip/xc7k410tffg900-2/axi64_8k_2clk_fifo/axi64_8k_2clk_fifo_clocks.xdc will not be read for any cell of this module."]
+        PASS  reports written after the final checkpoint (not stale)  
+        IMAGE VERDICT: FAIL -- NOT flashable
+  FAIL  verify_image_v6.py (all checks)
+  NOT archived as flashable: a check failed
+== RESULT: FAILED -- do not flash:  FAIL check_timing: every count <= the v5 image's (no clock / unconstrained / missing delay / loops) 16 lines; worse than v5: {('no_output_delay', 'port with no output delay but user ha a false path constraint (MEDIUM)'): (24, 23)}; FAIL constraint critical warnings (12-4739 / 12-180 / 12-508 / 17-55 / 18-* / 20-1280): none beyond the v5 / antsw builds' 34 here, baseline 35; new: ["CRITICAL WARNING: [Designutils 20-1280] Could not find module 'axi64_8k_2clk_fifo'. The XDC file top/x300/build-ip/xc7k410tffg900-2/axi64_8k_2clk_fifo/axi64_8k_2clk_fifo.xdc will not be read for any cell of this module.", "CRITICAL WARNING: [Designutils 20-1280] Could not find module 'axi64_8k_2clk_fifo'. The XDC file top/x300/build-ip/xc7k410tffg900-2/axi64_8k_2clk_fifo/axi64_8k_2clk_fifo_clocks.xdc will not be read for any cell of this module."]; FAIL verify_image_v6.py (all checks);
+V6: 2026-11-14 22:13:24 renamed /home/avgarde-imsi-2/MyAV/v6/build/fpga-uhd-3.15-v6/usrp3/top/x300/build-X310_RFNOC_XG/x300.bin -> .DO_NOT_FLASH
+V6: 2026-11-14 22:13:24 renamed /home/avgarde-imsi-2/MyAV/v6/build/fpga-uhd-3.15-v6/usrp3/top/x300/build-X310_RFNOC_XG/x300.bit -> .DO_NOT_FLASH
+V6: 2026-11-14 22:13:24 renamed /home/avgarde-imsi-2/MyAV/v6/build/fpga-uhd-3.15-v6/usrp3/top/x300/build/usrp_x310_fpga_RFNOC_XG.bin -> .DO_NOT_FLASH
+V6: 2026-11-14 22:13:24 renamed /home/avgarde-imsi-2/MyAV/v6/build/fpga-uhd-3.15-v6/usrp3/top/x300/build/usrp_x310_fpga_RFNOC_XG.bit -> .DO_NOT_FLASH
+V6: 2026-11-14 22:13:24 renamed /home/avgarde-imsi-2/MyAV/v6/build/fpga-uhd-3.15-v6/usrp3/top/x300/build/usrp_x310_fpga_RFNOC_XG.lvbitx -> .DO_NOT_FLASH
+V6: 2026-11-14 22:13:24 post-build exit 1
+V6: 2026-11-14 22:13:24 DONE

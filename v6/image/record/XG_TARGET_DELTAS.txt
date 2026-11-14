@@ -1,0 +1,19 @@
+Build 3 (20261114, X310_RFNOC_XG + E10): timing MET (WNS +0.016, ce_clk +0.054, bus_clk +0.094, radio_clk +0.113,
+ioport2_clk +0.080; WHS +0.003; 0 failing; 420,058 nets fully routed, 0 errors; DRC 0 errors). verify_image_v6.py
+FAILED two baseline comparisons whose baseline is the v5 / antsw images (target X310_RFNOC_HG). Analysis
+(Claude, 2026-11-14 22:30, read-only check_timing -verbose on both routed checkpoints, files in the session scratchpad):
+
+1. check_timing "ports with no output delay but user has a false path constraint": v6 24, v5 23.
+   Lists diffed port by port: the ONLY extra port is SFPP0_TxDisable. In XG, SFP+ port 0 is 10GbE and its
+   tx_disable is driven by the 10G PHY (x300.v:987 .sfpp_tx_disable(SFPP0_TxDisable)), exactly as SFPP1_TxDisable
+   (x300.v:1067) already was in v5 (present in both lists). Stock timing.xdc:601 false-paths SFPP*_TxDisable.
+   Every other check_timing count identical to v5 (incl. 0 unconstrained internal endpoints, 0 no_clock, 0 loops).
+
+2. CRITICAL WARNING [Designutils 20-1280] module 'axi64_8k_2clk_fifo' not found (x2, its .xdc and _clocks.xdc).
+   That IP is used only by the 1 GbE MAC (lib/simple_gemac/simple_gemac_wrapper.v:104,123), instantiated only for
+   PROTOCOL "1GbE" (top/x300/x300_sfpp_io_core.v:160-202). XG has no 1 GbE port, so the module does not exist and
+   its IP constraints have nothing to bind to. All other constraint critical warnings are within the baseline.
+
+Conclusion: both deltas are consequences of the target change HG -> XG (HemP 2026-11-14: "I may use 2 10g"),
+not of v6 logic. The image stays .DO_NOT_FLASH and un-archived until (a) HemP accepts these two deltas and
+(b) gates 6, 7, 9 pass on these sources.
