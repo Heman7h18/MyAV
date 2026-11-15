@@ -17,3 +17,5 @@ FAILED two baseline comparisons whose baseline is the v5 / antsw images (target 
 Conclusion: both deltas are consequences of the target change HG -> XG (HemP 2026-11-14: "I may use 2 10g"),
 not of v6 logic. The image stays .DO_NOT_FLASH and un-archived until (a) HemP accepts these two deltas and
 (b) gates 6, 7, 9 pass on these sources.
+
+ACCEPTED by HemP 2026-11-15 ~09:20 IST ("Ya I use dual 10G ports"): both deltas accepted as consequences of the X310_RFNOC_XG target. Archive still waits for gates 6 (PASS 13/0, 20261115_022018), 9 (PASS 10/0, 20261114_221923), 7 (running 20261115_080313), and the re-runs of block 8 (elaboration, top changed by E10) and block 3 (GATING 0 regression, v6_chan_top changed by timing fixes round 1).
