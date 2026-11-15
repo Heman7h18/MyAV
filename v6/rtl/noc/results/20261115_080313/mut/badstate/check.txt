@@ -1,0 +1,22 @@
+PASS finish cycles 49625 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 22 readbacks logged, 22 in the script
+FAIL rb_16 lane 0 sync2 (addr 156, clear on an IDLE lane that is not quiet -> clr_bad): 0000000000010044, expected 0000000000000100 under mask 0000000000000100
+FAIL readbacks 5 readbacks with an expected value, 1 wrong
+PASS run1_corein_0 lane 0 run 1: 3040 core input words, model 3040 (128 zeros + resampler model of the samples the time gate must pass)
+PASS run1_sync_0 RB_SYNC 0000000001f2010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 0) notime 0 (model 0)
+PASS run1_vita_0 vita_first 10000001 (model: first passing packet 10000001, T + 1 = 10000001)
+PASS run1_tused_0 RB_T_USED 10000000 == the T written before the arm 10000000
+PASS run1_used_0 RB_USED 0000010000000000 RB_USED2 0000000300000000 == lo 00000000 ant 0 gmask 1 load 0 step 0 n 3
+PASS run1_live_0 RB lvl_max 498 stale 0 notime 0 sat_cnt 0 == the lane ports [498, 0, 0, 0]
+PASS run1_outpkts_0 out_pkts 0 == the packets the bench saw the core hand to the framer since the last reset, 0
+PASS run1_trel_0 t_rel 11982 is a release event of the lane [11982, 28496], t_go 11983 == t_rel + 1
+PASS run1_kwin group [0] released on one edge [11982] = last first-ready 11974 + K 8
+PASS run1_tfirst t_first [11234] (one crossbar port serialises both lanes in this bench: the skew is the bench's, block 9 measures the real one)
+PASS clr_no_beat deframer beats taken within 64 clocks of a clear: 0 (must be 0: the hold keeps the deframer's half-line state at 0)
+PASS clr_fifo_reset after the clear on an IDLE lane with an old packet inside the deframer, its FIFO reset emptied it [6] clocks after clear_tx_seqnum (hold 64)
+PASS clr_counts one UHD connect on a quiet IDLE lane: clr_tx_cnt 1 -> 2, clr_rx_cnt 1 -> 2, clr_bad 0
+PASS clr_126_flush 126 <- 2: flush_tx 1, clr_tx_cnt 4 -> 4 (bit 0 = 0: no clear); 126 <- 0: flush_tx 0
+PASS clr_125 125 <- 1, 0, 2: clr_rx_cnt 4 -> 5 (only bit 0 counts), clr_tx_cnt 4 -> 4, flush_rx 1; 125 <- 0: flush_rx 0
+RESULT FAIL

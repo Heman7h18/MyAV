@@ -1,0 +1,8 @@
+PASS finish cycles 19886 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 21 readbacks logged, 21 in the script
+FAIL rb_16 lane 0 sync (addr 144, one half (t_lo) only: a packet at 0xffffffff00000005 is stale (count 1), the lane stays ARMED): 000000000032000d, expected 0000000100000001 under mask 0000ffff00000003
+FAIL rb_19 lane 0 sync (addr 144, one half (t_hi) only: a packet at 0x200000005 is stale (count 1), the lane stays ARMED): 000000000032000d, expected 0000000100000001 under mask 0000ffff00000003
+FAIL readbacks 21 readbacks with an expected value, 2 wrong
+RESULT FAIL

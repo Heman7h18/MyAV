@@ -933,7 +933,7 @@ def check_runs(e, d, got, ev, stim, rep, stat):
             rep('%s_trel_%d' % (rk, l), tr in rels.get(l, []) and tgo == tr + 1,
                 't_rel %d is a release event of the lane %s, t_go %d == t_rel + 1' % (tr, rels.get(l), tgo))
             trs.append(tr)
-            lastarm = max(t for t in arms[l] if t < tr)
+            lastarm = max([t for t in arms[l] if t < tr] or [0])   # no arm before t_rel: trel above already FAILs
             firstrdy[l] = min([t for t in rdy.get(l, []) if lastarm < t < tr] or [0])
         if c.get('K'):
             rep('%s_kwin' % rk, len(set(trs)) == 1 and trs[0] == max(firstrdy.values()) + c['K'],

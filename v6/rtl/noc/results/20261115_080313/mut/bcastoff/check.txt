@@ -1,0 +1,9 @@
+PASS finish cycles 16214 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 10 readbacks logged, 10 in the script
+FAIL rb_3 lane 2 rs (addr 150, lane 2 (load 0) received nothing): 0000000000000014, expected 0000000000000000 under mask 0000000000003fff
+FAIL rb_8 lane 2 rs (addr 150, after taps_done: no more broadcast): 000100000000001a, expected 0000000000000015 under mask 0000000000003fff
+FAIL readbacks 10 readbacks with an expected value, 2 wrong
+PASS collision own write and broadcast write on one clock: lane write [1, 0, 4660, 0] (we, addr, data, pointer) -> the own one (addr 0, data 4660)
+RESULT FAIL

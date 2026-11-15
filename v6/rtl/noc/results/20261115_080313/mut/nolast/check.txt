@@ -1,0 +1,23 @@
+FAIL finish cycles 2042636 ['TIMEOUT fed 0 1500']
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 47 readbacks logged, 47 in the script
+PASS readbacks 2 readbacks with an expected value, 0 wrong
+FAIL run1_corein_0 lane 0 run 1: 0 core input words, model 5223 (128 zeros + resampler model of the samples the time gate must pass) first difference None
+FAIL run1_sync_0 RB_SYNC 0000000000000001: state 1, vita_ok 0, eob 0, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 2) notime 0 (model 1)
+FAIL run1_vita_0 vita_first 0 (model: first passing packet 10000001, T + 1 = 10000001)
+PASS run1_tused_0 RB_T_USED 10000000 == the T written before the arm 10000000
+PASS run1_used_0 RB_USED 000005400d4b82d7 RB_USED2 0000000300000000 == lo 0d4b82d7 ant 64 gmask 5 load 0 step 0 n 3
+FAIL run1_live_0 RB lvl_max 0 stale 0 notime 0 sat_cnt 0 == the lane ports [0, 0, 0, 0]
+PASS run1_outpkts_0 out_pkts 0 == the packets the bench saw the core hand to the framer since the last reset, 0
+FAIL run1_trel_0 t_rel 0 is a release event of the lane None, t_go 0 == t_rel + 1
+Traceback (most recent call last):
+  File "/home/avgarde-imsi-2/MyAV/v6/rtl/noc/build/../model/gen_noc.py", line 991, in <module>
+    main()
+  File "/home/avgarde-imsi-2/MyAV/v6/rtl/noc/build/../model/gen_noc.py", line 987, in main
+    sys.exit(cmd_check(a))
+  File "/home/avgarde-imsi-2/MyAV/v6/rtl/noc/build/../model/gen_noc.py", line 795, in cmd_check
+    check_runs(e, d, gp, ev, stim, rep, stat)
+  File "/home/avgarde-imsi-2/MyAV/v6/rtl/noc/build/../model/gen_noc.py", line 936, in check_runs
+    lastarm = max(t for t in arms[l] if t < tr)
+ValueError: max() arg is an empty sequence

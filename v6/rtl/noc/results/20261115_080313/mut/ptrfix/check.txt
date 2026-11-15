@@ -1,0 +1,34 @@
+PASS finish cycles 305222 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 24 readbacks logged, 24 in the script
+FAIL rb_1 lane 0 tw_sum (addr 151, tw_sum == the host checksum): 00000000ebc23c47, expected 000000007c9b888d under mask 00000000ffffffff
+FAIL rb_3 lane 2 tw_sum (addr 151, tw_sum == the host checksum): 00000000ebc23c47, expected 000000007c9b888d under mask 00000000ffffffff
+FAIL readbacks 4 readbacks with an expected value, 2 wrong
+FAIL run1_corein_0 lane 0 run 1: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass) first difference 136
+PASS run1_sync_0 RB_SYNC 000000000081010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 0) notime 0 (model 0)
+PASS run1_vita_0 vita_first 30000001 (model: first passing packet 30000001, T + 1 = 30000001)
+PASS run1_tused_0 RB_T_USED 30000000 == the T written before the arm 30000000
+PASS run1_used_0 RB_USED 0001050000000000 RB_USED2 000000033a9cbd66 == lo 00000000 ant 0 gmask 5 load 1 step 983350630 n 3
+PASS run1_live_0 RB lvl_max 129 stale 0 notime 0 sat_cnt 1 == the lane ports [129, 0, 0, 1]
+FAIL run1_sat_0 resampler sat_cnt 1 == model 24 (the full-scale step through the real taps)
+PASS run1_outpkts_0 out_pkts 4 == the packets the bench saw the core hand to the framer since the last reset, 4
+PASS run1_trel_0 t_rel 286233 is a release event of the lane [286233], t_go 286234 == t_rel + 1
+FAIL run1_corein_2 lane 2 run 1: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass) first difference 136
+PASS run1_sync_2 RB_SYNC 0000000000ef010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 0) notime 0 (model 0)
+PASS run1_vita_2 vita_first 30000001 (model: first passing packet 30000001, T + 1 = 30000001)
+PASS run1_tused_2 RB_T_USED 30000000 == the T written before the arm 30000000
+PASS run1_used_2 RB_USED 0001050200000000 RB_USED2 000000033a9cbd66 == lo 00000000 ant 2 gmask 5 load 1 step 983350630 n 3
+PASS run1_live_2 RB lvl_max 239 stale 0 notime 0 sat_cnt 1 == the lane ports [239, 0, 0, 1]
+FAIL run1_sat_2 resampler sat_cnt 1 == model 24 (the full-scale step through the real taps)
+PASS run1_outpkts_2 out_pkts 4 == the packets the bench saw the core hand to the framer since the last reset, 4
+PASS run1_trel_2 t_rel 286233 is a release event of the lane [286233], t_go 286234 == t_rel + 1
+PASS run1_kwin group [0, 2] released on one edge [286233, 286233] = last first-ready 286225 + K 8
+PASS run1_tfirst t_first [286224, 286004] (one crossbar port serialises both lanes in this bench: the skew is the bench's, block 9 measures the real one)
+PASS npk_0 lane 0: 4 CHDR packets out, 4 core output packets, nothing left open
+PASS pkts_0 lane 0: every packet: type data, no time, no EOB, length 8 + 4 x words, sequence number consecutive from 0, payload == the core beats, W0 == A5 / antenna, W1 == LO / 2 of its run; odd and even lengths: [1]
+PASS rcv_0 the testbench received 4 packets == the 4 the block sent (header fields)
+PASS npk_2 lane 2: 4 CHDR packets out, 4 core output packets, nothing left open
+PASS pkts_2 lane 2: every packet: type data, no time, no EOB, length 8 + 4 x words, sequence number consecutive from 0, payload == the core beats, W0 == A5 / antenna, W1 == LO / 2 of its run; odd and even lengths: [1]
+PASS rcv_2 the testbench received 4 packets == the 4 the block sent (header fields)
+RESULT FAIL

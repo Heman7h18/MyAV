@@ -1,0 +1,14 @@
+PASS finish cycles 52458 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 572 readbacks logged, 572 in the script
+PASS readbacks 566 readbacks with an expected value, 0 wrong
+FAIL ports reset values: lane ports [0, 2033, 29, 818, 0, 0, 0, 0, 1, 8, 65536], registers [0, 2033, 349, 818, 0, 0, 0, 0, 1, 8, 65536]
+FAIL ports reset values: lane ports [2, 2033, 29, 818, 0, 0, 2, 0, 4, 8, 65536], registers [2, 2033, 349, 818, 0, 0, 2, 0, 4]
+FAIL ports thr <- ffffffff: lane ports [0, 65535, 29, 818, 0, 0, 0, 0, 1, 8, 65536], registers [0, 65535, 349, 818, 0, 0, 0, 0, 1, 8, 65536]
+FAIL ports thr <- 55555555: lane ports [0, 21845, 29, 818, 0, 0, 0, 0, 1, 8, 65536], registers [0, 21845, 349, 818, 0, 0, 0, 0, 1, 8, 65536]
+FAIL ports thr <- aaaaaaaa: lane ports [0, 43690, 29, 818, 0, 0, 0, 0, 1, 8, 65536], registers [0, 43690, 349, 818, 0, 0, 0, 0, 1, 8, 65536]
+FAIL port_values 108 port dumps == the register model (thr fcap win step lo ant n_tick gmask; K / TMO at the controller from lane 0), 16 wrong
+PASS const_0 RB 128 / 137 / 138 = [128, 4, 39], the core ports [128, 4, 39]
+PASS const_2 RB 128 / 137 / 138 = [128, 4, 39], the core ports [128, 4, 39]
+RESULT FAIL

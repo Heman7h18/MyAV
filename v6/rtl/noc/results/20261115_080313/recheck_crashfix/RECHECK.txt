@@ -1,0 +1,19 @@
+Re-check of gate 20261115_080313 (ALL.txt unchanged: it stays EXPECTATIONS NOT MET, PASS 3 FAIL 2).
+2026-11-15 ~11:45 IST, Claude Code.
+
+1. Mutants nolast tswap norel nocnt: the checker crashed (gen_noc.py check_runs, "lastarm = max(...)" of an empty
+   sequence when t_rel is not after any arm), AFTER it had already printed real FAIL lines; a crash is never counted
+   as a catch, so the gate listed them as NOT caught. Fix (one line, gen_noc.py md5 before d0931c42):
+   lastarm = max([t for t in arms[l] if t < tr] or [0])   -- the trel check above it already FAILs that case.
+   The fixed checker was run on the SAME simulation outputs of this gate (no new simulation):
+     nolast 28 FAIL, tswap 32 FAIL, norel 18 FAIL, nocnt 8 FAIL (first real failures: core input 0 words vs model
+     5223 / t_rel 0 not a release event); RESULT FAIL, no traceback. check_<m>.txt here.
+2. Mutant outvalid (out_pkts counted on tvalid & tlast without tready): RESULT PASS in scenario bp = a TEST GAP.
+   The RTL (noc_block_channelizer_v6.v:323) counts valid & ready & tlast as DESIGN.md:180 requires. Why bp cannot see
+   it: chdr_framer_2clk i_tready = header FIFO (32 entries) & body FIFO ready; the testbench pauses whole packets and
+   noc_shell's flow control stops the block at packet starts, so the body FIFO always fills at the same beat of a
+   packet (its capacity mod the packet length), never on the tlast word: out_pkts 80 == 80 in both runs.
+   A scenario that stalls exactly on a tlast beat is needed (open, see HANDOFF).
+3. OOC WNS -0.122 ns: one path, hold_cnt_reg[2] -> clr_hold -> sync_arm_ok OUTPUT PORT (output delay 2.333 ns =
+   half the ce_clk period, the OOC port budget). Same RTL md5 as build 3 (fe2fc90e); in the routed image this path
+   ends inside v6_sync_ctrl and is timed for real: see arm_ok_paths.txt here when added.
