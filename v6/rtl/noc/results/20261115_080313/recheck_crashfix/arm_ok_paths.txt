@@ -1,0 +1,8 @@
+NETS *v6_arm_ok[0]*: 
+NETS *v6_arm_ok[1]*: 
+NETS *v6_arm_ok[2]*: 
+NETS *v6_arm_ok[3]*: 
+FROM x300_core/inst_channelizer/hold_cnt_reg*: slack 0.215 to x300_core/inst_channelizer/u_lane/u_sync/notime_pkts_reg[0]/CE levels 6
+FROM x300_core/inst_channelizer2/hold_cnt_reg*: slack 0.628 to x300_core/inst_channelizer2/u_lane/u_sync/notime_pkts_reg[0]/CE levels 6
+FROM x300_core/inst_channelizer3/hold_cnt_reg*: slack 0.753 to x300_core/inst_channelizer3/u_lane/u_sync/notime_pkts_reg[12]/CE levels 7
+FROM x300_core/inst_channelizer4/hold_cnt_reg*: slack 0.445 to x300_core/inst_channelizer4/u_lane/u_sync/stale_pkts_reg[0]/CE levels 7

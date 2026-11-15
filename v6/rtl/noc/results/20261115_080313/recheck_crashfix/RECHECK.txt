@@ -17,3 +17,7 @@ Re-check of gate 20261115_080313 (ALL.txt unchanged: it stays EXPECTATIONS NOT M
 3. OOC WNS -0.122 ns: one path, hold_cnt_reg[2] -> clr_hold -> sync_arm_ok OUTPUT PORT (output delay 2.333 ns =
    half the ce_clk period, the OOC port budget). Same RTL md5 as build 3 (fe2fc90e); in the routed image this path
    ends inside v6_sync_ctrl and is timed for real: see arm_ok_paths.txt here when added.
+   Routed build 3 (post_route.dcp, read-only, arm_ok_paths.tcl / arm_ok_paths.txt here): the net names v6_arm_ok[*]
+   do not survive flattening, so the paths were taken FROM every hold_cnt_reg* cell of each lane (the OOC failing
+   path starts at hold_cnt_reg[2]): worst setup slack of ALL paths from those cells: lane 0 +0.215 ns, lane 1
+   +0.628, lane 2 +0.753, lane 3 +0.445 ns. The OOC -0.122 ns is the half-period output budget, not the chip.
