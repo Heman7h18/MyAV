@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-11 evening (v6 block 6 DONE: sync release, gate 11/0; block 7 design rev 4, RTL + gate in progress; blocks 1-5 done), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-15 (v6 IMAGE ARCHIVED AS FLASHABLE, NOT flashed: X310_RFNOC_XG dual 10 GbE + E10; all block gates on its sources), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,25 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-15 -- v6 IMAGE READY TO FLASH (HemP decides; NOT flashed): `bitstream_archive/usrp_x310_4x4_v6_xg_20261114.bin`
+- **md5 `b3fc398a16e04da3120d443b3b2e8ca0`**, 15,877,916 B (flash the .bin, never the .bit). ONE image for the 2942 (lanes 0 / 2)
+  and the 2945 (all 4). Target **X310_RFNOC_XG** (both SFP+ = 10 GbE, HemP "I use dual 10G ports"). **E10:** DDC chain 1
+  without DSP (`v6/rtl/top/v6_noc_block_ddc.v`, DSP_CHAINS 1). Build 3 (2026-11-14 21:18-22:13): timing MET, WNS +0.016
+  (DAC fixture), ce_clk +0.054, bus_clk +0.094, radio_clk +0.113, WHS +0.003; 420,058 nets routed, DRC 0 errors; per lane
+  65 BRAM / 145 DSP. Record `v6/image/record/` (POST_BUILD, verify_image_result, XG_TARGET_DELTAS, ARCHIVED_ACCEPTED).
+- **Accepted by HemP (2026-11-15):** 2 verifier deltas caused by the XG target (SFPP0_TxDisable false-path port; 1 GbE MAC
+  FIFO XDC not bound -- no 1 GbE in XG) and 2 block 7 items: OOC -0.122 ns = half-period output budget on sync_arm_ok
+  (routed image: all paths from hold_cnt_reg* >= +0.215 ns), mutant `outvalid` not caught (test gap: bp never stalls a
+  tlast beat; RTL `noc_block_channelizer_v6.v:323` correct by reading). Archived by `v6/image/scripts/archive_accepted.sh`.
+- **Gates on the image sources:** block 9 system sim (radio -> DDC -> crossbar -> 4 lanes) 10/0 `v6/sim/coherent_v6/results/20261114_221923`;
+  block 8 top 2/0 `20261115_115026`; block 7 `20261115_080313` (3/2, items above; 4 mutants caught after a checker crash
+  fix, `recheck_crashfix/`); block 6 13/0 `20261115_022018`; block 5 54/0; block 4 50/0; block 3 34/0 `20261115_112753`.
+- **Architecture PDF** (30 pages): `v6/docs/architecture/v6_architecture.pdf`. **Open:** block 7 tlast-stall scenario; host for v6 + dual 10G
+  (`v5/host` limits 118.7 MS/s per link, block 11); 2945 4-channel crossbar capacity (block 9 finding 4); stale docs
+  (BUILD_PLAN header says HG; CLAUDE.md says 2945 / RFNoC 4.0).
+- **NEXT (HemP, hardware, Monday 2026-11-16):** flash decision (ethtool, check_device_free.sh, ONE flash, ONE power cycle),
+  then `uhd_usrp_probe` (4 x pfbquad + 4 x DDC expected) -- host software for v6 still to be written.
 
 ## 2026-11-11 -- v6 block 6 DONE: sync release (4 lanes + group controller). OFFLINE ONLY. Block 7 RTL in progress
 - **`v6/rtl/sync/`** (DESIGN rev 5, README = results, findings, review record). `v6_sync_lane` (time gate at start of
