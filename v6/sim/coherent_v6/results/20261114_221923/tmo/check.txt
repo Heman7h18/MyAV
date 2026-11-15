@@ -1,0 +1,12 @@
+# run /home/avgarde-imsi-2/MyAV/v6/sim/coherent_v6/results/20261114_221923/tmo/: scn tmo neg 0 retune 0 nrun 8000 ddcf 00000000
+PASS config config line read, the run ended normally (SYS END at 76110), no TIMEOUT / fatal line []
+PASS no_x no X in any core input / output word on lanes [0, 2]
+PASS no_x_packets packet words with X / Z at the testbench: 0
+PASS tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (60771 compared, 0 mismatched)
+PASS ddc_freq DDC frequency words written per lane {0: [0], 2: [0]} (expected {0: [0], 2: [0]}; DDCF 00000000)
+PASS tmo_release lanes 0 / 2 released on [23307] / [23307]; lane 0 first ready 20307 + TMO 3000 = 23307; lane 2 never ready (None)
+PASS tmo_radio_refused radio channel 2 (command time in the past): only the ERR_LATECMD packet (EOB, data 00000002): True [['12338', '2', 'x', '1', '00000002']]; channel 0 sent 99
+PASS tmo_lane2_no_input core input words: lane 0 9137 (>= 8000), lane 2 128 (must be the 128-zero release flush only: ['00000000'])
+PASS run1_proof_0 lane 0 RB_SYNC 00000000031a8108 as expected; RB_T_USED 1006646 == T 1006646; RB_FAULT 0; clr_bad 0
+PASS run1_proof_2 lane 2 RB_SYNC 0000000000008010 as expected; RB_T_USED 1006646 == T 1006646; RB_FAULT 0; clr_bad 0
+RESULT PASS (10 PASS, 0 FAIL)

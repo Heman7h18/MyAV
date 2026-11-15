@@ -1,0 +1,26 @@
+PASS finish cycles 31397 
+PASS corein_0 lane 0 (exact) run 1: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass)
+PASS vita_0 vita_first 10000001 (model 10000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_0 stale 0 / notime 0 (model 0 / 0, saturating at 65535)
+PASS guards_0 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0, X in the detector state 0 / in a core input or output beat 0
+PASS release_0 release pulses 1 (exp 1), t_rel 21802 (testbench 21802; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS tgo_0 t_go 21803 (expected 21803 = max(t_rel + 1, settled 2856))
+PASS lvlmax_0 hold FIFO max level 875 (testbench 875)
+PASS open_0 gate_open 0 (expected 0: RUN, no EOB)
+PASS load_0 tw_cnt 8224 tw_err 0 tw_sum 2090567821 (host 2090567821)
+PASS crst_0 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 0 + hard resets 0 = 2)
+PASS flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 1 up_stall 0 frame_err 0 g_order 0 g_disc 0
+PASS corein_2 lane 2 (none) run 0: 0 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass)
+PASS drops_2 stale 0 / notime 0 (model 0 / 0, saturating at 65535)
+PASS guards_2 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0, X in the detector state 0 / in a core input or output beat 0
+PASS release_2 release pulses 0 (exp 0), t_rel 0 (testbench 0; 0 if the lane must not take it), late 0 (exp 0), state 0 (exp 0)
+PASS tgo_2 t_go 0 (expected None = max(t_rel + 1, settled 4856))
+PASS lvlmax_2 hold FIFO max level 4 (testbench 4)
+PASS open_2 gate_open 0 (expected 0: RUN, no EOB)
+PASS load_2 tw_cnt 8224 tw_err 0 tw_sum 2090567821 (host 2090567821)
+PASS crst_2 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 0 + hard resets 0 = 2)
+PASS flags_2 eob 0 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0 g_order 0 g_disc 0
+PASS ready_0 lane 0 first ready at 20302 = max(first write 20301 + 1, settled 2856)
+PASS ready_2 lane 2 first ready at 20302 = max(first write 20301 + 1, settled 4856)
+PASS tmo_0_2 lanes [0] released at [21802] (= first ready 20302 + TMO 1500)
+RESULT PASS

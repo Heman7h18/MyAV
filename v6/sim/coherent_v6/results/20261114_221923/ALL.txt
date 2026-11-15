@@ -1,0 +1,145 @@
+v6 block 9 gate 20261114_221923
+md5 tb_sys.sv 8ff69911c3f2ac40b3c27a8af2c49bc5
+md5 runone.sh 1e37039935b4757a5313e7cb95069939
+md5 check_sys.py d93f2fabcf228d80f1e0c77f2a9b7712
+md5 gen_stim.py 5bedbf6f207292621046c07577ef3a51
+md5 rfnoc_ce_auto_inst_x310_v6.v 4952f4e2139497b01a52382d1f6f8190
+md5 input_buffer.v 42917d006a1fe7522020d1c2f4c19315
+md5 circ_buffer.v 0152300c67d5f993f206bb16a74ae327
+md5 dp_block_read_first_ram.v 753d7ab92cdddfec99c0047549b08696
+md5 dp_block_write_first_ram.v f1df3e19384dbb6fca7326c67c9787d2
+md5 dsp48_pfb_mac_0.v 3eee0b161cb84060582402e2ea5363b9
+md5 dsp48_pfb_mac.v 51d7124a9ec91c15a8080abeec2887ab
+md5 dsp48_pfb_rnd.v d239708027bb7924f1436c4503f174f4
+md5 axi_fifo_2.v cd191615484e50babbcd02512887f7c3
+md5 axi_fifo_3.v ea58ae491b809d9c3b85ba7d73b501dc
+md5 axi_fifo_18.v 32121490185b6ee5e4ca16e856794814
+md5 axi_fifo_19.v d200fccd1180fc765a65c4369fe6cafa
+md5 axi_fifo_51.v 04a0d8d888c6390a79bb2bcc3dfeb5b1
+md5 axi_fifo_64.v b2d73949f05d5833d07c0f4a2f081368
+md5 count_cycle_cw16_8.v 04e5f5ed7b753557d185e6364cb7ef5d
+md5 count_cycle_cw16_18.v 0de072ab8923ebd6e50d5668f196e131
+md5 count_cycle_cw16_65.v fd8e0da841418103003151c26c5417b2
+md5 exp_shifter_2048Mmax_16iw_256avg_len.v 3b2851bc04ef86e452cf6f6a96eafd79
+md5 cic_M256_N1_R1_iw5_0.v d3638974924eb37e977638d4ef4ae042
+md5 cic_M256_N1_R1_iw5_0_correction_sp_rom.v 26bbeb18c717860a2c64ca9b808e7cfc
+md5 cic_M256_N1_R1_iw5_0_offset_sp_rom.v 12aa59c317db2eef3518a77bfef70976
+md5 comb_M256_N1_iw5_0.v a368e055ffef676f94f1cbbb5a0432d0
+md5 dsp48_cic_M256_N1_R1_iw5_0.v 4ff2105484c98c8beb0686f4e5565cb1
+md5 dsp48_cic_M256_N1_R1_iw5_0_corr.v e3676f9bfcbdfe07ebb8b337a35cd945
+md5 dsp48_comb_M256_N1_iw5_0.v 82f7614c3a17e55012da66221a544973
+md5 downselect_2048.v 285031d215fb38f5478c992c0dd36600
+md5 pipe_mux_16_1.v ce6724618c1616f31f9715398da7311e
+md5 slicer_48_13.v ca32c55d14dbecef604bf001516a38f4
+md5 v6_pfb_2x.v ba6abc288313934e37fb40a6d5bfa654
+md5 v6_mem_ctrl_pfb.v b3eeaecc321d736ac1c38a314968d53e
+md5 v6_tap_rom_m4.v 49c412c22151aeb26fa567ade1da2580
+md5 fft4.v 60eaae3afc026a17629e934766556fdd
+md5 v6_chan_top.v 9103226e9c5ba7794992c6dcf91585b8
+md5 v6_chan_activity_det.v 0f145eea53c4f4389a9dc3e026f0682e
+md5 v6_chan_pkt_gate.v 76c02dbec5f9028eee56edaace60f1a9
+md5 v6_sync_lane.v 2dd82ba4becab37b6e8c8f6220ddc74a
+md5 v6_lane.v f56d773e6f7a71a2fd678bf12d90cde2
+md5 v6_sync_ctrl.v ed4bd501c1c36be3d7a9c99d0d76b164
+md5 v6_resampler.v 53718b69ea826fbdcd207bdc1e498e14
+md5 noc_block_channelizer_v6.v fe2fc90e4ecd81de96affab592f678af
+md5 v6_noc_block_ddc.v 657993213910e370c6871f5e1ebe68e4
+md5 ettus_need.txt 5c956dedc97152349ff7c611825a7584 (93 Ettus / IP files)
+PASS  compile: xvlog + xelab, no ERROR (120 elaboration warnings, all in Ettus files: timescale / width notes)
+PASS  df: RESULT PASS (23 PASS, 0 FAIL) (103m1.869s wall)
+      PASS config config line read, the run ended normally (SYS END at 184530), no TIMEOUT / fatal line []
+      PASS no_x no X in any core input / output word on lanes [0, 2]
+      PASS no_x_packets packet words with X / Z at the testbench: 0
+      PASS tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (161992 compared, 0 mismatched)
+      PASS ddc_freq DDC frequency words written per lane {0: [0], 2: [0]} (expected {0: [0], 2: [0]}; DDCF 00000000)
+      PASS run1_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: (17080, 1006592, 'ffd7ffec'), 2: (17080, 1006592, 'ffd7ffec')}; commanded T ['1006591 (expected first timestamp T + 1)', '1006591 (expected first timestamp T + 1)'
+      PASS run1_release_edge release (v6_rel) on ce_clk counter {0: 20246, 2: 20246}; RB_T_REL {0: 20246, 2: 20246}: one edge for lanes [0, 2]
+      PASS run1_vita_first RB_VITA_FIRST {0: 1006592, 2: 1006592} == the first DDC packet time >= T at each lane input {0: 1006592, 2: 1006592}
+      PASS run1_core_in core input of run 1 identical on lanes [0, 2] over the common 8500 words (>= 8000; lengths [8500, 8591], they end at the untimed stops)
+      PASS run1_core_out core output of run 1 identical on lanes [0, 2] except W0[23:16] / W1 over the common 5969 words (lengths [5969, 5969])
+      PASS run1_packets testbench packets of run 1 identical on lanes [0, 2] except W0[23:16] / W1 (17 common, counts [17, 17]; antenna bytes {0: [0], 2: [2]}, W1 [['0xd4b82d7'], ['0xd4b82d9']])
+      PASS run1_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+      PASS run1_proof_0 lane 0 RB_SYNC 0000000000828108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+      PASS run1_proof_2 lane 2 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+      PASS run2_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: (73830, 1063342, '1213f0cb'), 2: (73830, 1063342, '1213f0cb')}; commanded T ['1063341 (expected first timestamp T + 1)', '1063341 (expected first timestamp T + 1)'
+      PASS run2_release_edge release (v6_rel) on ce_clk counter {0: 81054, 2: 81054}; RB_T_REL {0: 81054, 2: 81054}: one edge for lanes [0, 2]
+      PASS run2_vita_first RB_VITA_FIRST {0: 1063342, 2: 1063342} == the first DDC packet time >= T at each lane input {0: 1063342, 2: 1063342}
+      PASS run2_core_in core input of run 2 identical on lanes [0, 2] over the common 16363 words (>= 8000; lengths [16363, 16436], they end at the untimed stops)
+      PASS run2_core_out core output of run 2 identical on lanes [0, 2] except W0[23:16] / W1 over the common 8775 words (lengths [9126, 8775])
+      PASS run2_packets testbench packets of run 2 identical on lanes [0, 2] except W0[23:16] / W1 (25 common, counts [26, 25]; antenna bytes {0: [0], 2: [2]}, W1 [['0xd4b82d7'], ['0xd4b82d9']])
+      PASS run2_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+      PASS run2_proof_0 lane 0 RB_SYNC 0000000000818108 as expected; RB_T_USED 1063341 == T 1063341; RB_FAULT 0; clr_bad 0
+      PASS run2_proof_2 lane 2 RB_SYNC 0000000000868108 as expected; RB_T_USED 1063341 == T 1063341; RB_FAULT 0; clr_bad 0
+PASS  dfnco: RESULT PASS (25 PASS, 0 FAIL) (104m54.467s wall)
+      PASS config config line read, the run ended normally (SYS END at 185421), no TIMEOUT / fatal line []
+      PASS no_x no X in any core input / output word on lanes [0, 2]
+      PASS no_x_packets packet words with X / Z at the testbench: 0
+      PASS tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (162824 compared, 0 mismatched)
+      PASS ddc_freq DDC frequency words written per lane {0: [134217728], 2: [134217728]} (expected {0: [134217728], 2: [134217728]}; DDCF 08000000)
+      PASS run1_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: (17080, 1006592, 'ffd7ffec'), 2: (17080, 1006592, 'ffd7ffec')}; commanded T ['1006591 (expected first timestamp T + 1)', '1006591 (expected first timestamp T + 1)'
+      PASS run1_release_edge release (v6_rel) on ce_clk counter {0: 20246, 2: 20246}; RB_T_REL {0: 20246, 2: 20246}: one edge for lanes [0, 2]
+      PASS run1_vita_first RB_VITA_FIRST {0: 1006592, 2: 1006592} == the first DDC packet time >= T at each lane input {0: 1006592, 2: 1006592}
+      PASS run1_core_in core input of run 1 identical on lanes [0, 2] over the 8117 words before the last 2 DDC packets reached the lane (>= 4000; per lane {0: 8117, 2: 8117}, cut at counter {0: 53686, 2: 53675}; DDC frequency word 08000000)
+      INFO run1_core_in_whole whole run: lengths [8591, 8591], identical over the common 8591 words: True
+      PASS run1_stop_aligned run 1: last radio packet (time, eob) {0: (1040080, 1), 2: (1040080, 1)} on lanes [0, 2]: the same radio packet ends every DF channel
+      INFO run1_core_out_whole whole run: lengths [5268, 5268], identical over the common 5268 words: True
+      PASS run1_core_out core output of run 1 identical on lanes [0, 2] except W0[23:16] / W1 over the pre-cut 4288 words (lengths [5268, 5268])
+      INFO run1_packets_whole counts [15, 15]
+      PASS run1_packets testbench packets of run 1 identical on lanes [0, 2] except W0[23:16] / W1 (12 common, counts [15, 15]; antenna bytes {0: [0], 2: [2]}, W1 [['0xd4b82d7'], ['0xd4b82d9']])
+      PASS run1_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+      PASS run1_proof_0 lane 0 RB_SYNC 0000000000828108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+      PASS run1_proof_2 lane 2 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+      PASS run2_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: (74022, 1063534, 'fd64e8e6'), 2: (74022, 1063534, 'fd64e8e6')}; commanded T ['1063533 (expected first timestamp T + 1)', '1063533 (expected first timestamp T + 1)'
+      PASS run2_release_edge release (v6_rel) on ce_clk counter {0: 81256, 2: 81256}; RB_T_REL {0: 81256, 2: 81256}: one edge for lanes [0, 2]
+      PASS run2_vita_first RB_VITA_FIRST {0: 1063534, 2: 1063534} == the first DDC packet time >= T at each lane input {0: 1063534, 2: 1063534}
+      PASS run2_core_in core input of run 2 identical on lanes [0, 2] over the 16127 words before the last 2 DDC packets reached the lane (>= 4000; per lane {0: 16127, 2: 16127}, cut at counter {0: 166009, 2: 166012}; DDC frequency word 08000000)
+      INFO run2_core_in_whole whole run: lengths [16508, 16508], identical over the common 16508 words: True
+      PASS run2_stop_aligned run 2: last radio packet (time, eob) {0: (1145070, 1), 2: (1145070, 1)} on lanes [0, 2]: the same radio packet ends every DF channel
+      INFO run2_core_out_whole whole run: lengths [10531, 10531], identical over the common 10531 words: True
+      PASS run2_core_out core output of run 2 identical on lanes [0, 2] except W0[23:16] / W1 over the pre-cut 10531 words (lengths [10531, 10531])
+      INFO run2_packets_whole counts [30, 30]
+      PASS run2_packets testbench packets of run 2 identical on lanes [0, 2] except W0[23:16] / W1 (30 common, counts [30, 30]; antenna bytes {0: [0], 2: [2]}, W1 [['0xd4b82d7'], ['0xd4b82d9']])
+      PASS run2_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+      PASS run2_proof_0 lane 0 RB_SYNC 0000000000828108 as expected; RB_T_USED 1063533 == T 1063533; RB_FAULT 0; clr_bad 0
+      PASS run2_proof_2 lane 2 RB_SYNC 0000000000818108 as expected; RB_T_USED 1063533 == T 1063533; RB_FAULT 0; clr_bad 0
+PASS  monref: RESULT PASS (8 PASS, 0 FAIL) (38m49.652s wall)
+      PASS config config line read, the run ended normally (SYS END at 73433), no TIMEOUT / fatal line []
+      PASS no_x no X in any core input / output word on lanes [0, 2]
+      PASS no_x_packets packet words with X / Z at the testbench: 0
+      PASS tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (58272 compared, 0 mismatched)
+      PASS ddc_freq DDC frequency words written per lane {0: [0], 2: [134217728]} (expected {0: [0], 2: [134217728]}; DDCF 00000000)
+      PASS mon_own_release_0 lane 0: ready [20235], released [20243] (= ready + K 8, its own group)
+      PASS mon_own_release_2 lane 2: ready [20238], released [20246] (= ready + K 8, its own group)
+      PASS run1_proof_0 lane 0 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+PASS  monre: RESULT PASS (12 PASS, 0 FAIL) (46m3.045s wall)
+      PASS config config line read, the run ended normally (SYS END at 87439), no TIMEOUT / fatal line []
+      PASS no_x no X in any core input / output word on lanes [0, 2]
+      PASS no_x_packets packet words with X / Z at the testbench: 0
+      PASS tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (71348 compared, 0 mismatched)
+      PASS ddc_freq DDC frequency words written per lane {0: [0], 2: [134217728, 268435456]} (expected {0: [0], 2: [134217728, 268435456]}; DDCF 00000000)
+      PASS mon_own_release_0 lane 0: ready [20235], released [20243] (= ready + K 8, its own group)
+      PASS mon_own_release_2 lane 2: ready [20238, 53311], released [20246, 53319] (= ready + K 8, its own group)
+      PASS run1_proof_0 lane 0 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+      PASS mon_unaffected_in_0 lane 0 core input identical to the reference run (no retune) over 8500 words (lengths 11776 / 8500)
+      PASS mon_unaffected_out_0 lane 0 core output identical to the reference run over 5969 words (lengths 8426 / 5969)
+      PASS mon_retuned_in_2 lane 2 run 1 (4496 words = 128 flush + 12 DDC packets) == reference over the 4132 words before its EOB packet (364 samples); 70 words differ, the first at 4426 (expected: one contiguous tail inside that packet = its un-mixed end); run 2 (
+      PASS mon_retune_vita lane 2 after the retune: RB_VITA_FIRST 1037451 == first DDC_2 packet time >= T_new 1037450 (1037451)
+PASS  tmo: RESULT PASS (10 PASS, 0 FAIL) (33m39.708s wall)
+      PASS config config line read, the run ended normally (SYS END at 76110), no TIMEOUT / fatal line []
+      PASS no_x no X in any core input / output word on lanes [0, 2]
+      PASS no_x_packets packet words with X / Z at the testbench: 0
+      PASS tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (60771 compared, 0 mismatched)
+      PASS ddc_freq DDC frequency words written per lane {0: [0], 2: [0]} (expected {0: [0], 2: [0]}; DDCF 00000000)
+      PASS tmo_release lanes 0 / 2 released on [23307] / [23307]; lane 0 first ready 20307 + TMO 3000 = 23307; lane 2 never ready (None)
+      PASS tmo_radio_refused radio channel 2 (command time in the past): only the ERR_LATECMD packet (EOB, data 00000002): True [['12338', '2', 'x', '1', '00000002']]; channel 0 sent 99
+      PASS tmo_lane2_no_input core input words: lane 0 9137 (>= 8000), lane 2 128 (must be the 128-zero release flush only: ['00000000'])
+      PASS run1_proof_0 lane 0 RB_SYNC 00000000031a8108 as expected; RB_T_USED 1006646 == T 1006646; RB_FAULT 0; clr_bad 0
+      PASS run1_proof_2 lane 2 RB_SYNC 0000000000008010 as expected; RB_T_USED 1006646 == T 1006646; RB_FAULT 0; clr_bad 0
+PASS  dfnco effective config: DDC frequency word 08000000 on both lanes, paired stops in runs 1 and 2, cut comparison used
+PASS  negative control neg1 caught: FAIL run1_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, dat;FAIL run1_vita_first RB_VITA_FIRST {0: 1006592, 2: 1006593} == the first DDC packet time >;FAIL run1_core_in core input of run 1 identical on lanes [0, 2] over the common 4496 words;
+PASS  negative control neg2 caught: FAIL run1_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, dat;FAIL run1_core_in core input of run 1 identical on lanes [0, 2] over the common 4496 words;FAIL run1_core_out core output of run 1 identical on lanes [0, 2] except W0[23:16] / W1 ov;
+PASS  negative control neg3 (unpaired stops) caught by run1_stop_aligned only: FAIL run1_stop_aligned run 1: last radio packet (time, eob) {0: (1039716, 1), 2: (1040080, 1)} on lanes [0, 2]: the same radio packet ends every DF ch
+INFO  cap4 (both channels of each radio core streaming = the 2945 case): PASS run1_radio_start radio channels [0, 1, 2, 3]: first sample (radio_clk cycle, timestamp, data) {0: (17695, 1007207, '0033ffda'), 1: (17695, 1007207, '0033ffda'), 2: (17695, 1007207, '0033ffda'), 3: (17695, 1007207, '0033ffda')}; commanded T ['1007206 (expected first timestamp T + 1)', '1007206 (expected first timestamp T + 1 PASS run1_core_in core input of run 1 identical on lanes [0, 1, 2, 3] over the common 5588 words (>= 4000; lengths [5588, 5770, 5869, 5961], they end at the untimed stops) 
+----
+PASS 10  FAIL 0
+ALL EXPECTATIONS MET

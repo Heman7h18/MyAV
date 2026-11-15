@@ -1,0 +1,14 @@
+# run /home/avgarde-imsi-2/MyAV/v6/sim/coherent_v6/results/20261114_221923/monre: scn mon neg 0 retune 1 nrun 8000 ddcf 00000000
+PASS config config line read, the run ended normally (SYS END at 87439), no TIMEOUT / fatal line []
+PASS no_x no X in any core input / output word on lanes [0, 2]
+PASS no_x_packets packet words with X / Z at the testbench: 0
+PASS tk_sync radio cores 0 / 1: vita_time equal on every radio_clk after the sync pulse (71348 compared, 0 mismatched)
+PASS ddc_freq DDC frequency words written per lane {0: [0], 2: [134217728, 268435456]} (expected {0: [0], 2: [134217728, 268435456]}; DDCF 00000000)
+PASS mon_own_release_0 lane 0: ready [20235], released [20243] (= ready + K 8, its own group)
+PASS mon_own_release_2 lane 2: ready [20238, 53311], released [20246, 53319] (= ready + K 8, its own group)
+PASS run1_proof_0 lane 0 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+PASS mon_unaffected_in_0 lane 0 core input identical to the reference run (no retune) over 8500 words (lengths 11776 / 8500)
+PASS mon_unaffected_out_0 lane 0 core output identical to the reference run over 5969 words (lengths 8426 / 5969)
+PASS mon_retuned_in_2 lane 2 run 1 (4496 words = 128 flush + 12 DDC packets) == reference over the 4132 words before its EOB packet (364 samples); 70 words differ, the first at 4426 (expected: one contiguous tail inside that packet = its un-mixed end); run 2 (retuned) 4132 words
+PASS mon_retune_vita lane 2 after the retune: RB_VITA_FIRST 1037451 == first DDC_2 packet time >= T_new 1037450 (1037451)
+RESULT PASS (12 PASS, 0 FAIL)
