@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-15 (v6 IMAGE ARCHIVED AS FLASHABLE, NOT flashed: X310_RFNOC_XG dual 10 GbE + E10; all block gates on its sources), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-16 (v6 host rx_channelize_v6 written + offline gate 71/0, NOT run on hardware; v6 image archived as flashable, NOT flashed), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,31 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-16 -- v6 host `rx_channelize_v6` (block 11) written, offline gate ALL EXPECTATIONS MET 71/0. NOT run on hardware
+- **`v6/host/`** (new files; DESIGN rev 2 = contract, review record section 10). HemP: "stream max from ethernet cable".
+  **This PC has ONE 10 GbE port** (`enp3s0` AQC113; `enp4s0` = 2.5 G internet): max = one cable = 294 M IQ words/s at
+  100 % line rate (1,482 B wire per full packet). Worst case all channels open: sum of lane BW <= ~132 MS/s at 90 %
+  (1 lane x 100 MS/s = 68 %; 2 lanes x 66 MS/s). Refused above `--link-pct` 90 % unless `--oversubscribe`; `--addr2`
+  = UHD `second_addr` for a second 10 GbE port (needs a 2nd NIC; untested).
+- Lane l: Radio_<l/2>:<l%2> -> DDC_l -> pfbquad_l. BW -> largest DDC N + resampler r/step; taps ported from
+  resamp_model (C++ == Python table exactly, 10 r; == the block 7 RTL tap file); start = halt/drain, registers, T,
+  arm (checked), tap load (broadcast via lane 0 in DF, tw_cnt/tw_sum checked), timed start, late check through every
+  radio, DF proof line "T" (vita_first == T + 1, t_rel equal, flags). Per lane rx thread (recv only) -> ring -> work
+  thread (parse, ZMQ XPUB per channel :5600 + 4 l + c, only subscribed channels converted, `--record` .v6pk).
+- **Review finding (RTL, confirmed): a radio overflow / late command never reaches UHD** -- the radio ends the burst
+  with EOB (`rx_control_gen3.v:236-243`), the DDC re-sends its error packet as data (`axi_rate_change.v:424`), the
+  lane closes for good (`v6_sync_lane.v:211`). Host: dead-lane watchdog (RB_SYNC eob/fifo_full/time_err/gate,
+  RB_FRAME_COUNT stall) + automatic restart with a DDC->pfbquad edge clear (126 on DDC, 125 on pfbquad; unverified
+  on HW). UHD clears blocks in get_rx_stream -> radios stopped + lanes quiet first.
+- Gate `v6/host/results/20261116_090133`: unit 77/0 (+ASan/UBSan), replay of 9 real RTL captures (host demux ==
+  independent reference), bench: parse 3.8x / record 1.2x / fc32-ZMQ 1.3x one lane's maximum need (UHD recv itself
+  untestable offline), 25 CLI refusals + 8 accepted, port clash exit 4.
+- **Before the first run (HemP's go):** copy `v6/rtl/noc/uhd/pfb_quad_v6.xml` into
+  `~/miniforge3/envs/rfnoc3/share/uhd/rfnoc/blocks/` (H14); flash the v6 .bin (ONE flash, ONE power cycle).
+  Root tuning for line rate: `./v6/host/rx_channelize_v6 --check-args --tuning` prints it (ring 8184, backlog, RPS).
+- **NEXT:** HW: `./v6/host/rx_channelize_v6 --lanes 0,2 --bw 1e6` (DF proof PASS), then rising BW with channels open
+  until the first loss. Not in rev 2: antenna switch, silence pacing, record reader, check_device_free.sh ports.
 
 ## 2026-11-15 -- v6 IMAGE READY TO FLASH (HemP decides; NOT flashed): `bitstream_archive/usrp_x310_4x4_v6_xg_20261114.bin`
 - **md5 `b3fc398a16e04da3120d443b3b2e8ca0`**, 15,877,916 B (flash the .bin, never the .bit). ONE image for the 2942 (lanes 0 / 2)
