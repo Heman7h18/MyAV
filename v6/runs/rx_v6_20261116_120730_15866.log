@@ -1,0 +1,36 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/runs/rx_v6_20261116_120730_15866.log
+  command line: ./v6/host/rx_channelize_v6 --lanes 0 --bw 80e6 --freq 2.4e9 --gain 0 --devargs recv_buff_size=100000000 
+
+=== rx_channelize_v6: 1 lane(s), mode DF ===
+  lane 0: LO 2400.000000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 0.0 dB  all-open wire 5.44 Gb/s  ZMQ :5600..5603
+  link: 192.168.40.2: worst case 5.44 Gb/s = 54 % of 10 Gb/s line rate
+  device: type=x300,addr=192.168.40.2,recv_frame_size=1472,recv_buff_size=100000000
+  device time 1.845812 s; Radio_1 - Radio_0 = -10.4 us (read spread 119.8 us)
+  settings write 18.2 us each (measured over 68 writes): a tap load of 8224 writes ~ 150 ms
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 2400.000000 MHz (asked 2400.000000) gain 0.0  lock sensor yes  RB_FAULT 0
+  lane 0: after connect RB_SYNC2 00000000f10701ff (clr_bad 1, clear_tx 15, clear_rx 15, flush_tx 0, flush_rx 0)
+  *** lane 0: UHD's connect-time clear hit a lane that was not quiet (clr_bad): the first packets may be cut
+META T 0 why=start T=465442057 vita_first=465442058 t_first=292510707098 t_rel=292510707107 sync=000000000081000e sync2=000000000a0d00ff fault=0 n=2 step=40000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=start T=465442057 vita_first=465442058 t_first=292510707098 t_rel=292510707107 sync=000000000081000e sync2=000000000a0d00ff fault=0 n=2 step=40000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=start lanes=1 T=465442057 cmd_slack_ms=245.268 proof=PASS
+  G start why=start lanes=1 T=465442057 cmd_slack_ms=245.268 proof=PASS
+  t=  1s | lane0 run 351941 pkt/s  122.48 MW/s  4.16 Gb/s mask 7 open% 102 102 102   0 rej 0 gap 0 ovf 0 drop 0 ring 117 | link 4.16 Gb/s = 42 %
+  t=  2s | lane0 run 345355 pkt/s  120.18 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 266 | link 4.08 Gb/s = 41 %
+  t=  3s | lane0 run 345407 pkt/s  120.20 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 164 | link 4.08 Gb/s = 41 %
+  t=  4s | lane0 run 345330 pkt/s  120.17 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 116 | link 4.08 Gb/s = 41 %
+  t=  5s | lane0 run 345562 pkt/s  120.26 MW/s  4.09 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 126 | link 4.09 Gb/s = 41 %
+  t=  6s | lane0 run 345579 pkt/s  120.26 MW/s  4.09 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 122 | link 4.09 Gb/s = 41 %
+  t=  7s | lane0 run 345371 pkt/s  120.19 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 130 | link 4.08 Gb/s = 41 %
+  t=  8s | lane0 run 345417 pkt/s  120.21 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 389 | link 4.08 Gb/s = 41 %
+  t=  9s | lane0 run 345372 pkt/s  120.19 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 117 | link 4.08 Gb/s = 41 %
+  t= 10s | lane0 run 345325 pkt/s  120.17 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 133 | link 4.08 Gb/s = 41 %
+  t= 11s | lane0 run 345250 pkt/s  120.15 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 116 | link 4.08 Gb/s = 41 %
+  t= 12s | lane0 run 345309 pkt/s  120.17 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 117 | link 4.08 Gb/s = 41 %
+  t= 13s | lane0 run 345537 pkt/s  120.25 MW/s  4.09 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 135 | link 4.09 Gb/s = 41 %
+  t= 14s | lane0 run 345388 pkt/s  120.20 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 278 | link 4.08 Gb/s = 41 %
+  t= 15s | lane0 run 345409 pkt/s  120.20 MW/s  4.08 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 128 | link 4.08 Gb/s = 41 %
+
+=== SUMMARY (v6) ===
+  lane 0: packets 5427558, IQ words 1888790184, wire 8.022 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  starts 1, failed 0, automatic 0, RB_FAULT new bits: no, connect-time clear on a busy lane: 1
+  V6 VERDICT: PASS

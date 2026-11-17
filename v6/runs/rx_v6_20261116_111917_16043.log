@@ -1,0 +1,49 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/runs/rx_v6_20261116_111917_16043.log
+  command line: ./v6/host/rx_channelize_v6 --lanes 0,2 --bw 1e6 
+
+=== rx_channelize_v6: 2 lane(s), mode DF ===
+  lane 0: LO 446.106250 MHz  bw 1.000 MS/s -> DDC N 200 (1.000000 MS/s) x r 1.000000000 (step 00000000, bw 1.000000 MS/s)  gain 30.0 dB  all-open wire 0.07 Gb/s  ZMQ :5600..5603
+  lane 2: LO 446.106250 MHz  bw 1.000 MS/s -> DDC N 200 (1.000000 MS/s) x r 1.000000000 (step 00000000, bw 1.000000 MS/s)  gain 30.0 dB  all-open wire 0.07 Gb/s  ZMQ :5608..5611
+  link: 192.168.40.2: worst case 0.14 Gb/s = 1 % of 10 Gb/s line rate
+  device: type=x300,addr=192.168.40.2,recv_frame_size=1472
+  device time 2.002957 s; Radio_1 - Radio_0 = -25.6 us (read spread 363.4 us)
+  settings write 14.7 us each (measured over 68 writes): a tap load of 8224 writes ~ 121 ms
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.105006 MHz (asked 446.106250) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 2: 0/Radio_1:0 -> DDC_2 -> pfbquad_2  LO 446.105006 MHz (asked 446.106250) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 0: after connect RB_SYNC2 0000000000000023 (clr_bad 0, clear_tx 3, clear_rx 2, flush_tx 0, flush_rx 0)
+  lane 2: after connect RB_SYNC2 0000000000000023 (clr_bad 0, clear_tx 3, clear_rx 2, flush_tx 0, flush_rx 0)
+META T 0 why=start T=528712864 vita_first=528712865 t_first=80958601617 t_rel=80958601626 sync=000000000081000e sync2=0000000000000023 fault=0 n=200 step=00000000 lo_half=223052503 gmask=5 bad=-
+  T 0 why=start T=528712864 vita_first=528712865 t_first=80958601617 t_rel=80958601626 sync=000000000081000e sync2=0000000000000023 fault=0 n=200 step=00000000 lo_half=223052503 gmask=5 bad=-
+META T 2 why=start T=528712864 vita_first=528712865 t_first=80958601612 t_rel=80958601626 sync=000000000083000e sync2=0000000000000023 fault=0 n=200 step=00000000 lo_half=223052503 gmask=5 bad=-
+  T 2 why=start T=528712864 vita_first=528712865 t_first=80958601612 t_rel=80958601626 sync=000000000083000e sync2=0000000000000023 fault=0 n=200 step=00000000 lo_half=223052503 gmask=5 bad=-
+META G start why=start lanes=5 T=528712864 cmd_slack_ms=146.482 proof=PASS
+  G start why=start lanes=5 T=528712864 cmd_slack_ms=146.482 proof=PASS
+  t=  1s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  2s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  3s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  4s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  5s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  6s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  7s | lane0 run    601 pkt/s    0.21 MW/s  0.01 Gb/s mask 1 open%  42   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.01 Gb/s = 0 %
+  t=  8s | lane0 run   1439 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t=  9s | lane0 run   1440 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 1 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 10s | lane0 run   1440 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 11s | lane0 run   1440 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 12s | lane0 run   1440 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 13s | lane0 run   1440 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 14s | lane0 run   1441 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 15s | lane0 run   1440 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 16s | lane0 run   1441 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 17s | lane0 run   1440 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 18s | lane0 run   1440 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 19s | lane0 run   1441 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 20s | lane0 run   1439 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 21s | lane0 run   1439 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 22s | lane0 run   1440 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 1 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+  t= 23s | lane0 run   1441 pkt/s    0.50 MW/s  0.02 Gb/s mask 1 open% 101   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 2 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.02 Gb/s = 0 %
+
+=== SUMMARY (v6) ===
+  lane 0: packets 23658, IQ words 8256642, wire 0.035 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  lane 2: packets 0, IQ words 0, wire 0.000 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  starts 1, failed 0, automatic 0, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: PASS

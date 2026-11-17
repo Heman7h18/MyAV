@@ -1,0 +1,39 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/runs/rx_v6_20261116_112323_16906.log
+  command line: ./v6/host/rx_channelize_v6 --lanes 0,2 --bw 50e6 
+
+=== rx_channelize_v6: 2 lane(s), mode DF ===
+  lane 0: LO 446.106250 MHz  bw 50.000 MS/s -> DDC N 4 (50.000000 MS/s) x r 1.000000000 (step 00000000, bw 50.000000 MS/s)  gain 30.0 dB  all-open wire 3.40 Gb/s  ZMQ :5600..5603
+  lane 2: LO 446.106250 MHz  bw 50.000 MS/s -> DDC N 4 (50.000000 MS/s) x r 1.000000000 (step 00000000, bw 50.000000 MS/s)  gain 30.0 dB  all-open wire 3.40 Gb/s  ZMQ :5608..5611
+  link: 192.168.40.2: worst case 6.80 Gb/s = 68 % of 10 Gb/s line rate
+  device: type=x300,addr=192.168.40.2,recv_frame_size=1472
+  device time 2.091012 s; Radio_1 - Radio_0 = -19.1 us (read spread 285.8 us)
+  settings write 15.7 us each (measured over 68 writes): a tap load of 8224 writes ~ 129 ms
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.105006 MHz (asked 446.106250) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 2: 0/Radio_1:0 -> DDC_2 -> pfbquad_2  LO 446.105006 MHz (asked 446.106250) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 0: after connect RB_SYNC2 00000000c361007d (clr_bad 0, clear_tx 13, clear_rx 7, flush_tx 0, flush_rx 0)
+  lane 2: after connect RB_SYNC2 00000000c835007a (clr_bad 0, clear_tx 10, clear_rx 7, flush_tx 0, flush_rx 0)
+META T 0 why=start T=541790274 vita_first=541790275 t_first=133745639309 t_rel=133745639321 sync=000000000082000e sync2=00000000c361007d fault=0 n=4 step=00000000 lo_half=223052503 gmask=5 bad=-
+  T 0 why=start T=541790274 vita_first=541790275 t_first=133745639309 t_rel=133745639321 sync=000000000082000e sync2=00000000c361007d fault=0 n=4 step=00000000 lo_half=223052503 gmask=5 bad=-
+META T 2 why=start T=541790274 vita_first=541790275 t_first=133745639312 t_rel=133745639321 sync=000000000081000e sync2=00000000c835007a fault=0 n=4 step=00000000 lo_half=223052503 gmask=5 bad=-
+  T 2 why=start T=541790274 vita_first=541790275 t_first=133745639312 t_rel=133745639321 sync=000000000081000e sync2=00000000c835007a fault=0 n=4 step=00000000 lo_half=223052503 gmask=5 bad=-
+META G start why=start lanes=5 T=541790274 cmd_slack_ms=224.646 proof=PASS
+  G start why=start lanes=5 T=541790274 cmd_slack_ms=224.646 proof=PASS
+  t=  1s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run  68215 pkt/s   23.81 MW/s  0.81 Gb/s mask 4 open%   0   0  95   0 rej 0 gap 0 ovf 0 drop 0 ring 128 | link 0.81 Gb/s = 8 %
+  t=  2s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run  71891 pkt/s   25.09 MW/s  0.85 Gb/s mask 4 open%   0   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 43 | link 0.85 Gb/s = 9 %
+  t=  3s | lane0 run  15588 pkt/s    5.43 MW/s  0.18 Gb/s mask d open%   9   0   6   6 rej 0 gap 0 ovf 0 drop 0 ring 90 | lane2 run  78600 pkt/s   27.42 MW/s  0.93 Gb/s mask 5 open%   9   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 51 | link 1.12 Gb/s = 11 %
+  t=  4s | lane0 run 245314 pkt/s   85.37 MW/s  2.90 Gb/s mask f open% 100  41 100 100 rej 0 gap 0 ovf 0 drop 0 ring 142 | lane2 run 144053 pkt/s   50.13 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 97 | link 4.60 Gb/s = 46 %
+  t=  5s | lane0 run 288115 pkt/s  100.26 MW/s  3.41 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 569 | lane2 run 144035 pkt/s   50.12 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 67 | link 5.11 Gb/s = 51 %
+  t=  6s | lane0 run 288166 pkt/s  100.28 MW/s  3.41 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 213 | lane2 run 144069 pkt/s   50.14 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 143 | link 5.11 Gb/s = 51 %
+  t=  7s | lane0 run 287919 pkt/s  100.20 MW/s  3.40 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 110 | lane2 run 143988 pkt/s   50.11 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 192 | link 5.11 Gb/s = 51 %
+  t=  8s | lane0 run 285030 pkt/s   99.19 MW/s  3.37 Gb/s mask f open%  99  99  99  99 rej 0 gap 0 ovf 0 drop 0 ring 154 | lane2 run 143997 pkt/s   50.11 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 72 | link 5.07 Gb/s = 51 %
+  t=  9s | lane0 run 290970 pkt/s  101.26 MW/s  3.44 Gb/s mask f open% 101 101 101 101 rej 0 gap 0 ovf 0 drop 0 ring 158 | lane2 run 144021 pkt/s   50.12 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 65 | link 5.14 Gb/s = 51 %
+  t= 10s | lane0 run 239945 pkt/s   83.50 MW/s  2.84 Gb/s mask d open% 100  33 100 100 rej 0 gap 0 ovf 0 drop 0 ring 238 | lane2 run 144055 pkt/s   50.13 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 70 | link 4.54 Gb/s = 45 %
+  t= 11s | lane0 run 216263 pkt/s   75.26 MW/s  2.56 Gb/s mask d open% 100   0 100 100 rej 0 gap 0 ovf 0 drop 0 ring 77 | lane2 run 144130 pkt/s   50.16 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 51 | link 4.26 Gb/s = 43 %
+  t= 12s | lane0 run 216087 pkt/s   75.20 MW/s  2.56 Gb/s mask d open% 100   0 100 100 rej 0 gap 0 ovf 0 drop 0 ring 1336 | lane2 run 144100 pkt/s   50.15 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 227 | link 4.26 Gb/s = 43 %
+  t= 13s | lane0 run 114946 pkt/s   40.04 MW/s  1.36 Gb/s mask 4 open%  46   0 100  14 rej 0 gap 0 ovf 0 drop 0 ring 815 | lane2 run 104284 pkt/s   36.33 MW/s  1.23 Gb/s mask 4 open%  45   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 77 | link 2.59 Gb/s = 26 %
+
+=== SUMMARY (v6) ===
+  lane 0: packets 2575430, IQ words 896330341, wire 3.807 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  lane 2: packets 1707999, IQ words 594667892, wire 2.526 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  starts 1, failed 0, automatic 0, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: PASS

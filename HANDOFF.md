@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-16 (v6 host rx_channelize_v6 written + offline gate 71/0, NOT run on hardware; v6 image archived as flashable, NOT flashed), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-17 (v6 FLASHED + first hardware runs 2026-11-16: synchronised start proven on HW, 1 lane 80 MS/s loss-free after PC tuning; project backed up to private GitHub), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,37 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-17 -- private GitHub backup: https://github.com/Heman7h18/MyAV (HemP: "make this all online git hub backup")
+- `origin` = that repo (PRIVATE, account Heman7h18, `gh` login). History rewritten ONCE by `git lfs migrate` for the 178 MB
+  `v6/rtl/noc/results/20261115_080313/recheck_crashfix/check_norel.txt` (my slip, > GitHub's 100 MB): old HEAD 436fe74 ->
+  7deedcb, every commit identical apart from that file + `.gitattributes`. Pre-rewrite bundle: `~/MyAV_pre_github_20261117/`.
+  The "LOCAL ONLY" pre-push hook is renamed `.git/hooks/pre-push.local_only_off_20261117`. Push only when HemP asks.
+- Big files not in git = release **`backup-20261117`** (35 assets, 5.47 GB, downloaded back: 34/34 md5 OK): every image .bin +
+  .md5/.rpt, one .tar per `bitstream_archive/*_build_outputs_*`, the backup tarballs (migration one WITHOUT
+  `install_vivado_2018_3.sh`, never uploaded), `MD5SUMS.txt`. How-to: `GITHUB_GUIDE.html`.
+
+## 2026-11-16 -- v6 ON HARDWARE (HemP flashed `usrp_x310_4x4_v6_xg_20261114.bin`, b3fc398a). Logs `v6/runs/` (23 runs)
+- Probe `v6/runs/probe_after_v6_flash.txt`: DDC_0..3 + pfbquad_0..3 (NOC ID 56364348414E3434, default controller), FPGA 36.0,
+  **serial 326CF02** (HANDOFF said 326CEFE -- which unit is it? HemP to confirm). 10 GbE `--addr 192.168.40.2`.
+- **Synchronised start PROVEN ON HARDWARE:** 59 group starts (incl. automatic restarts), all `proof=PASS`; 86 lane start records,
+  every one `vita_first == T + 1`, `bad=-`; 26 two-lane (DF) starts: `t_rel` equal, |t_first lane 0 - lane 2| <= 16 ce_clk.
+- **Loss = the PC, not the FPGA:** before tuning, lanes died at 4-5 Gb/s (eob_seen + fifo_full_seen = radio overflow, as the review
+  predicted; watchdog restarts worked); `nstat` UdpRcvbufErrors 15,837 = kernel socket buffer. HemP's root tuning (lost at
+  reboot, not yet permanent): `ethtool -G enp3s0 rx 8184`, `net.core.rmem_max/rmem_default` 128 MB,
+  `netdev_max_backlog 250000`, CPU governor performance, RPS `fff` on enp3s0; host `--devargs recv_buff_size=100000000`.
+- After tuning, `--freq 2.4e9 / 2.437e9 --gain 0`:
+  | run | args | result |
+  |---|---|---|
+  | 120730 | `--lanes 0 --bw 80e6` | **PASS**, 15 s, 5.43 M pkt, 8.0 GB, 0 gaps 0 ovf, 4.08 Gb/s (3 ch open) |
+  | 121204 | `--lanes 0 --bw 80e6` | **PASS**, 14 s, 9.7 GB, 0 gaps, 5.45 Gb/s (all 4 ch open) |
+  | 120757 | `--lanes 0 --bw 100e6` | FAIL: radio overflow after ~3 s at 6.8 Gb/s, 1 restart |
+  | 120839 | `--lanes 0,2 --bw 65e6` | PASS 9 s, but lane 2 sent 0 packets (no channel above threshold on chain B, so nothing tested there) |
+  | 120912 | `--lanes 0,2 --bw 65e6` (2.437 GHz) | FAIL 59 s: lane 0 clean (22.4 M pkt, 0 gaps); lane 2 3 ovf, 4 dead, 8 gaps -- not investigated |
+- Not proven yet: 100 MS/s on one lane; two lanes both carrying signal at > 50 MS/s each; runs longer than 60 s.
+  End each run with ONE Ctrl-C and wait for "V6 VERDICT" (an unclean end leaves `clr_bad` for the next start).
+- **NEXT:** make the tuning permanent (HemP, root) + recv_buff_size as host default (propose first); lane 2 overflow at 2 x 65;
+  60 s runs; 100 MS/s on one lane.
 
 ## 2026-11-16 -- v6 host `rx_channelize_v6` (block 11) written, offline gate ALL EXPECTATIONS MET 71/0. NOT run on hardware
 - **`v6/host/`** (new files; DESIGN rev 2 = contract, review record section 10). HemP: "stream max from ethernet cable".

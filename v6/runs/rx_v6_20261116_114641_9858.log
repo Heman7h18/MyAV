@@ -1,0 +1,32 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/runs/rx_v6_20261116_114641_9858.log
+  command line: ./v6/host/rx_channelize_v6 --lanes 0,2 --bw 50e6 
+
+=== rx_channelize_v6: 2 lane(s), mode DF ===
+  lane 0: LO 446.106250 MHz  bw 50.000 MS/s -> DDC N 4 (50.000000 MS/s) x r 1.000000000 (step 00000000, bw 50.000000 MS/s)  gain 30.0 dB  all-open wire 3.40 Gb/s  ZMQ :5600..5603
+  lane 2: LO 446.106250 MHz  bw 50.000 MS/s -> DDC N 4 (50.000000 MS/s) x r 1.000000000 (step 00000000, bw 50.000000 MS/s)  gain 30.0 dB  all-open wire 3.40 Gb/s  ZMQ :5608..5611
+  link: 192.168.40.2: worst case 6.80 Gb/s = 68 % of 10 Gb/s line rate
+  device: type=x300,addr=192.168.40.2,recv_frame_size=1472
+  device time 2.016027 s; Radio_1 - Radio_0 = 10.0 us (read spread 468.9 us)
+  settings write 23.7 us each (measured over 68 writes): a tap load of 8224 writes ~ 195 ms
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.105006 MHz (asked 446.106250) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 2: 0/Radio_1:0 -> DDC_2 -> pfbquad_2  LO 446.105006 MHz (asked 446.106250) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 0: after connect RB_SYNC2 0000000000000012 (clr_bad 0, clear_tx 2, clear_rx 1, flush_tx 0, flush_rx 0)
+  lane 2: after connect RB_SYNC2 0000000000000012 (clr_bad 0, clear_tx 2, clear_rx 1, flush_tx 0, flush_rx 0)
+META T 0 why=start T=559753290 vita_first=559753291 t_first=25076659234 t_rel=25076659243 sync=000000000081000e sync2=0000000000000012 fault=0 n=4 step=00000000 lo_half=223052503 gmask=5 bad=-
+  T 0 why=start T=559753290 vita_first=559753291 t_first=25076659234 t_rel=25076659243 sync=000000000081000e sync2=0000000000000012 fault=0 n=4 step=00000000 lo_half=223052503 gmask=5 bad=-
+META T 2 why=start T=559753290 vita_first=559753291 t_first=25076659229 t_rel=25076659243 sync=000000000083000e sync2=0000000000000012 fault=0 n=4 step=00000000 lo_half=223052503 gmask=5 bad=-
+  T 2 why=start T=559753290 vita_first=559753291 t_first=25076659229 t_rel=25076659243 sync=000000000083000e sync2=0000000000000012 fault=0 n=4 step=00000000 lo_half=223052503 gmask=5 bad=-
+META G start why=start lanes=5 T=559753290 cmd_slack_ms=346.975 proof=PASS
+  G start why=start lanes=5 T=559753290 cmd_slack_ms=346.975 proof=PASS
+  t=  1s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run  71650 pkt/s   25.01 MW/s  0.85 Gb/s mask 4 open%   0   0 100   0 rej 0 gap 0 ovf 0 drop 0 ring 25 | link 0.85 Gb/s = 8 %
+  t=  2s | lane0 run  70627 pkt/s   24.65 MW/s  0.84 Gb/s mask 1 open%  99   0   0   0 rej 0 gap 1 ovf 0 drop 0 ring 530 | lane2 run 141990 pkt/s   49.41 MW/s  1.68 Gb/s mask 5 open%  99   0  99   0 rej 0 gap 1 ovf 0 drop 0 ring 95 | link 2.52 Gb/s = 25 %
+  t=  3s | lane0 run  71870 pkt/s   25.08 MW/s  0.85 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 1 ovf 0 drop 0 ring 71 | lane2 run 144154 pkt/s   50.17 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 1 ovf 0 drop 0 ring 90 | link 2.56 Gb/s = 26 %
+  t=  4s | lane0 run  71865 pkt/s   25.08 MW/s  0.85 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 1 ovf 0 drop 0 ring 38 | lane2 run 144135 pkt/s   50.16 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 1 ovf 0 drop 0 ring 47 | link 2.56 Gb/s = 26 %
+  t=  5s | lane0 run  71867 pkt/s   25.08 MW/s  0.85 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 1 ovf 0 drop 0 ring 36 | lane2 run 144140 pkt/s   50.16 MW/s  1.70 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 1 ovf 0 drop 0 ring 50 | link 2.56 Gb/s = 26 %
+  t=  6s | lane0 run  71896 pkt/s   25.09 MW/s  0.85 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 1 ovf 0 drop 0 ring 39 | lane2 run 144227 pkt/s   50.19 MW/s  1.71 Gb/s mask 5 open% 100   0 100   0 rej 0 gap 1 ovf 0 drop 0 ring 101 | link 2.56 Gb/s = 26 %
+
+=== SUMMARY (v6) ===
+  lane 0: packets 385879, IQ words 134671771, wire 0.572 GB, rejected 0, seq gaps 1, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> FAIL
+  lane 2: packets 850402, IQ words 296011855, wire 1.257 GB, rejected 0, seq gaps 1, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> FAIL
+  starts 1, failed 0, automatic 0, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: FAIL
