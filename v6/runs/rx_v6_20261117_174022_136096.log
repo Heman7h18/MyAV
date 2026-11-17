@@ -1,0 +1,47 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/runs/rx_v6_20261117_174022_136096.log
+  command line: ./v6/host/rx_channelize_v6 --lanes 0 --bw 60e6 --freq 2.4e9 --gain 0 --devargs recv_buff_size=100000000 
+
+=== rx_channelize_v6: 1 lane(s), mode DF ===
+  lane 0: LO 2400.000000 MHz  bw 60.000 MS/s -> DDC N 3 (66.666667 MS/s) x r 0.900000000 (step 1c71c71c, bw 60.000000 MS/s)  gain 0.0 dB  all-open wire 4.08 Gb/s  ZMQ :5600..5603
+  link: 192.168.40.2: worst case 4.08 Gb/s = 41 % of 10 Gb/s line rate
+  device: type=x300,addr=192.168.40.2,recv_frame_size=1472,recv_buff_size=100000000
+  device time 1.826156 s; Radio_1 - Radio_0 = 30.6 us (read spread 137.3 us)
+  settings write 8.3 us each (measured over 68 writes): a tap load of 8224 writes ~ 68 ms
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 2400.000000 MHz (asked 2400.000000) gain 0.0  lock sensor yes  RB_FAULT 0
+  lane 0: after connect RB_SYNC2 00000000233d00ff (clr_bad 0, clear_tx 15, clear_rx 15, flush_tx 0, flush_rx 0)
+META T 0 why=start T=430560189 vita_first=430560190 t_first=100330108323 t_rel=100330108332 sync=000000000081000e sync2=00000000367900ff fault=0 n=3 step=1c71c71c lo_half=1200000000 gmask=1 bad=-
+  T 0 why=start T=430560189 vita_first=430560190 t_first=100330108323 t_rel=100330108332 sync=000000000081000e sync2=00000000367900ff fault=0 n=3 step=1c71c71c lo_half=1200000000 gmask=1 bad=-
+META G start why=start lanes=1 T=430560189 cmd_slack_ms=37.577 proof=PASS
+  G start why=start lanes=1 T=430560189 cmd_slack_ms=37.577 proof=PASS
+  t=  1s | lane0 run 232634 pkt/s   80.96 MW/s  2.75 Gb/s mask 7 open%  90  90  90   0 rej 0 gap 0 ovf 0 drop 0 ring 94 | link 2.75 Gb/s = 28 %
+  t=  2s | lane0 run 254845 pkt/s   88.69 MW/s  3.01 Gb/s mask 7 open%  99  99  99   0 rej 0 gap 0 ovf 0 drop 0 ring 108 | link 3.01 Gb/s = 30 %
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0 halt: packets still arriving after --drain-ms
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+META T 0 why=auto T=1010183827 vita_first=1010183828 t_first=100951133195 t_rel=100951133204 sync=000000000081000e sync2=00000000357a00ff fault=0 n=3 step=1c71c71c lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=1010183827 vita_first=1010183828 t_first=100951133195 t_rel=100951133204 sync=000000000081000e sync2=00000000357a00ff fault=0 n=3 step=1c71c71c lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=1010183827 cmd_slack_ms=29.772 proof=PASS
+  G start why=auto lanes=1 T=1010183827 cmd_slack_ms=29.772 proof=PASS
+META T 0 why=auto T=1050889291 vita_first=1050889292 t_first=100994746169 t_rel=100994746178 sync=000000000081000e sync2=00000000ae8e00ff fault=0 n=3 step=1c71c71c lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=1050889291 vita_first=1050889292 t_first=100994746169 t_rel=100994746178 sync=000000000081000e sync2=00000000ae8e00ff fault=0 n=3 step=1c71c71c lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=1050889291 cmd_slack_ms=29.757 proof=PASS
+  G start why=auto lanes=1 T=1050889291 cmd_slack_ms=29.757 proof=PASS
+  t=  3s | lane0 run 290253 pkt/s  101.01 MW/s  3.43 Gb/s mask 7 open% 112 112 112   0 rej 0 gap 3 ovf 1 drop 0 ring 104 | link 3.43 Gb/s = 34 %
+  t=  4s | lane0 run 259087 pkt/s   90.16 MW/s  3.06 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 91 | link 3.06 Gb/s = 31 %
+  t=  5s | lane0 run 259112 pkt/s   90.17 MW/s  3.06 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 85 | link 3.06 Gb/s = 31 %
+  t=  6s | lane0 run 259095 pkt/s   90.17 MW/s  3.06 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 89 | link 3.06 Gb/s = 31 %
+  t=  7s | lane0 run 259228 pkt/s   90.21 MW/s  3.07 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 101 | link 3.07 Gb/s = 31 %
+  t=  8s | lane0 run 259174 pkt/s   90.19 MW/s  3.06 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 106 | link 3.06 Gb/s = 31 %
+  t=  9s | lane0 run 259274 pkt/s   90.23 MW/s  3.07 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 95 | link 3.07 Gb/s = 31 %
+  t= 10s | lane0 run 259268 pkt/s   90.23 MW/s  3.07 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 140 | link 3.07 Gb/s = 31 %
+  t= 11s | lane0 run 259168 pkt/s   90.19 MW/s  3.06 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 89 | link 3.06 Gb/s = 31 %
+  t= 12s | lane0 run 258996 pkt/s   90.13 MW/s  3.06 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 87 | link 3.06 Gb/s = 31 %
+  t= 13s | lane0 run 259057 pkt/s   90.15 MW/s  3.06 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 88 | link 3.06 Gb/s = 31 %
+  t= 14s | lane0 run 259173 pkt/s   90.19 MW/s  3.06 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 104 | link 3.06 Gb/s = 31 %
+  t= 15s | lane0 run 259244 pkt/s   90.22 MW/s  3.07 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 3 ovf 1 drop 0 ring 86 | link 3.07 Gb/s = 31 %
+
+=== SUMMARY (v6) ===
+  lane 0: packets 4067501, IQ words 1415490582, wire 6.012 GB, rejected 0, seq gaps 3, uhd ovf 1 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 2, proof fails 0, dead 1 (last: eob_seen (radio overflow or late command) fifo_full_seen gate_closed) -> FAIL
+  starts 3, failed 0, automatic 2, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: FAIL

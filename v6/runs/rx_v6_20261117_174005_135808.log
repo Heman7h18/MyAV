@@ -1,0 +1,31 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/runs/rx_v6_20261117_174005_135808.log
+  command line: ./v6/host/rx_channelize_v6 --lanes 0 --bw 40e6 --freq 2.4e9 --gain 0 --devargs recv_buff_size=100000000 
+
+=== rx_channelize_v6: 1 lane(s), mode DF ===
+  lane 0: LO 2400.000000 MHz  bw 40.000 MS/s -> DDC N 5 (40.000000 MS/s) x r 1.000000000 (step 00000000, bw 40.000000 MS/s)  gain 0.0 dB  all-open wire 2.72 Gb/s  ZMQ :5600..5603
+  link: 192.168.40.2: worst case 2.72 Gb/s = 27 % of 10 Gb/s line rate
+  device: type=x300,addr=192.168.40.2,recv_frame_size=1472,recv_buff_size=100000000
+  device time 1.824931 s; Radio_1 - Radio_0 = -25.4 us (read spread 131.9 us)
+  settings write 8.6 us each (measured over 68 writes): a tap load of 8224 writes ~ 71 ms
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 2400.000000 MHz (asked 2400.000000) gain 0.0  lock sensor yes  RB_FAULT 0
+  lane 0: after connect RB_SYNC2 00000000359f00fd (clr_bad 0, clear_tx 13, clear_rx 15, flush_tx 0, flush_rx 0)
+META T 0 why=start T=431631610 vita_first=431631611 t_first=96844190892 t_rel=96844190901 sync=000000000081000e sync2=000000003f4e00fd fault=0 n=5 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=start T=431631610 vita_first=431631611 t_first=96844190892 t_rel=96844190901 sync=000000000081000e sync2=000000003f4e00fd fault=0 n=5 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=start lanes=1 T=431631610 cmd_slack_ms=120.985 proof=PASS
+  G start why=start lanes=1 T=431631610 cmd_slack_ms=120.985 proof=PASS
+  t=  1s | lane0 run 175268 pkt/s   60.99 MW/s  2.07 Gb/s mask 7 open% 102 102 101   0 rej 0 gap 0 ovf 0 drop 0 ring 61 | link 2.07 Gb/s = 21 %
+  t=  2s | lane0 run 172818 pkt/s   60.14 MW/s  2.04 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 70 | link 2.04 Gb/s = 20 %
+  t=  3s | lane0 run 172682 pkt/s   60.09 MW/s  2.04 Gb/s mask 7 open% 100 100 100   0 rej 0 gap 0 ovf 0 drop 0 ring 76 | link 2.04 Gb/s = 20 %
+  t=  4s | lane0 run 219405 pkt/s   76.35 MW/s  2.59 Gb/s mask f open% 100 100 100  81 rej 0 gap 0 ovf 0 drop 0 ring 80 | link 2.59 Gb/s = 26 %
+  t=  5s | lane0 run 230295 pkt/s   80.14 MW/s  2.72 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 282 | link 2.72 Gb/s = 27 %
+  t=  6s | lane0 run 230329 pkt/s   80.15 MW/s  2.72 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 99 | link 2.72 Gb/s = 27 %
+  t=  7s | lane0 run 230421 pkt/s   80.19 MW/s  2.72 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 90 | link 2.72 Gb/s = 27 %
+  t=  8s | lane0 run 230490 pkt/s   80.21 MW/s  2.73 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 98 | link 2.73 Gb/s = 27 %
+  t=  9s | lane0 run 230399 pkt/s   80.18 MW/s  2.72 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 110 | link 2.72 Gb/s = 27 %
+  t= 10s | lane0 run 230444 pkt/s   80.19 MW/s  2.72 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 80 | link 2.72 Gb/s = 27 %
+  t= 11s | lane0 run 230213 pkt/s   80.11 MW/s  2.72 Gb/s mask f open% 100 100 100 100 rej 0 gap 0 ovf 0 drop 0 ring 110 | link 2.72 Gb/s = 27 %
+
+=== SUMMARY (v6) ===
+  lane 0: packets 2420126, IQ words 842204255, wire 3.577 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  starts 1, failed 0, automatic 0, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: PASS

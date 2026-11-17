@@ -1,0 +1,2295 @@
+options:
+  parameters:
+    alias: ''
+    author: Avgarde Systems
+    catch_exceptions: 'True'
+    comment: "v6 OPERATOR WINDOW (GR 3.10.12, system python, no conda).\n1. host FIRST (terminal 1, rfnoc3\
+      \ env):\n   ./v6/host/rx_channelize_v6 --lanes 0,2 --bw 1e6 ...\n2. GUI (terminal 2, NO conda):\n\
+      \   /usr/bin/python3 v6/grc/chan4_v6_operator.py --lo-mhz <same as --freq/1e6> --bw-msps <same as\
+      \ --bw/1e6>\n   MON host (--mode mon) -> add --mode mon here too; host --lanes 0 -> --lane-b -1\
+      \ here.\n   Tick 'View A/B' to see a channel's samples (the host then sends that channel: leave\
+      \ OFF in throughput tests).\nChannels per lane: ch0 = LO, ch1 = LO + BW/4, ch2 = LO +/- BW/2 (band\
+      \ edge), ch3 = LO - BW/4; each channel BW/4 wide, sampled at BW/2."
+    copyright: ''
+    description: 'v6 operator window: status, start proof, LO / BW / gain / threshold, per-lane channel
+      view'
+    gen_linking: dynamic
+    generate_options: qt_gui
+    generator_class_name: PythonQtGuiGenerator
+    generator_module: gnuradio.grc.workflows.python_qt_gui
+    hier_block_src_path: '.:'
+    id: chan4_v6_operator
+    max_nouts: '0'
+    output_language: python
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    thread_safe_setters: ''
+    title: v6 operator -- 1:4 PFB x 2 lanes (rx_channelize_v6)
+    window_size: 1800,1050
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 8
+    rotation: 0
+    state: enabled
+blocks:
+- name: meta
+  id: parameter
+  parameters:
+    label: host metadata (S/T/G/E lines)
+    type: str
+    value: tcp://127.0.0.1:5591
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 20.0
+- name: ctl
+  id: parameter
+  parameters:
+    label: host control
+    type: str
+    value: tcp://127.0.0.1:5590
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 100.0
+- name: zhost
+  id: parameter
+  parameters:
+    label: host of the channel streams
+    type: str
+    value: 127.0.0.1
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 180.0
+- name: zbase
+  id: parameter
+  parameters:
+    label: first channel port (--zbase)
+    type: intx
+    value: '5600'
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 260.0
+- name: zfmt
+  id: parameter
+  parameters:
+    label: channel sample format (--zfmt)
+    type: str
+    value: fc32
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 340.0
+- name: lane_a
+  id: parameter
+  parameters:
+    label: lane shown as A (first of --lanes)
+    type: intx
+    value: '0'
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 420.0
+- name: lane_b
+  id: parameter
+  parameters:
+    label: lane shown as B (second of --lanes; -1 = one lane only)
+    type: intx
+    value: '2'
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 500.0
+- name: mode
+  id: parameter
+  parameters:
+    label: 'host mode: df or mon (--mode)'
+    type: str
+    value: df
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 580.0
+- name: lo_mhz
+  id: parameter
+  parameters:
+    label: start LO MHz (= host --freq)
+    type: str
+    value: '446.10625'
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 660.0
+- name: bw_msps
+  id: parameter
+  parameters:
+    label: start BW MS/s (= host --bw)
+    type: str
+    value: '1.0'
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 740.0
+- name: gain_db
+  id: parameter
+  parameters:
+    label: start gain dB (= host --gain)
+    type: str
+    value: '30'
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 820.0
+- name: thr_db
+  id: parameter
+  parameters:
+    label: start threshold dB (= host --thr-db)
+    type: str
+    value: '9'
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 900.0
+- name: max_rate
+  id: parameter
+  parameters:
+    label: GUI channel rate cap S/s
+    type: str
+    value: 4e6
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 980.0
+- name: st
+  id: variable_function_probe
+  parameters:
+    block_id: v6link
+    function_name: status
+    function_args: ''
+    poll_rate: '4'
+    value: '''waiting for the host...'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 20.0
+- name: lbl_st
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 0,0,1,8
+    label: Host
+    type: string
+    value: st
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 20.0
+- name: sp
+  id: variable_function_probe
+  parameters:
+    block_id: v6link
+    function_name: start_line
+    function_args: ''
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 110.0
+- name: lbl_sp
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 1,0,1,8
+    label: Start
+    type: string
+    value: sp
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 110.0
+- name: al
+  id: variable_function_probe
+  parameters:
+    block_id: v6link
+    function_name: alerts
+    function_args: ''
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 200.0
+- name: lbl_al
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 2,0,1,8
+    label: Alerts
+    type: string
+    value: al
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 200.0
+- name: ev
+  id: variable_function_probe
+  parameters:
+    block_id: v6link
+    function_name: last_msg
+    function_args: ''
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 290.0
+- name: lbl_ev
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 3,0,1,8
+    label: Last
+    type: string
+    value: ev
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 290.0
+- name: lo_mhz_a
+  id: variable_qtgui_entry
+  parameters:
+    comment: ''
+    entry_signal: editingFinished
+    gui_hint: 5,0,1,2
+    label: LO A MHz (Enter)
+    type: real
+    value: float(lo_mhz)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 20.0
+- name: bw_msps_a
+  id: variable_qtgui_entry
+  parameters:
+    comment: ''
+    entry_signal: editingFinished
+    gui_hint: 5,2,1,2
+    label: BW A MS/s (Enter)
+    type: real
+    value: float(bw_msps)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 110.0
+- name: lo_mhz_b
+  id: variable_qtgui_entry
+  parameters:
+    comment: ''
+    entry_signal: editingFinished
+    gui_hint: 5,4,1,2
+    label: LO B MHz (Enter, MON only)
+    type: real
+    value: float(lo_mhz)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 200.0
+- name: bw_msps_b
+  id: variable_qtgui_entry
+  parameters:
+    comment: ''
+    entry_signal: editingFinished
+    gui_hint: 5,6,1,2
+    label: BW B MS/s (Enter, MON only)
+    type: real
+    value: float(bw_msps)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 290.0
+- name: gain
+  id: variable_qtgui_range
+  parameters:
+    comment: "NBFM demod gain: fs/(2\u03C0\xD7\u0394f) = 48k/(2\u03C0\xD72.5k) \u2248 3.06"
+    gui_hint: 6,0,1,2
+    label: RX gain dB
+    min_len: '110'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: '0.5'
+    stop: '31.5'
+    value: float(gain_db)
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 20.0
+- name: thr
+  id: variable_qtgui_range
+  parameters:
+    comment: "NBFM demod gain: fs/(2\u03C0\xD7\u0394f) = 48k/(2\u03C0\xD72.5k) \u2248 3.06"
+    gui_hint: 6,2,1,2
+    label: Threshold dB
+    min_len: '110'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: '0.5'
+    stop: '24.0'
+    value: float(thr_db)
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 110.0
+- name: btn_start
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 6,4,1,2
+    label: START / RESTART (coherent)
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 200.0
+- name: btn_stop
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 6,6,1,2
+    label: STOP
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 290.0
+- name: sel_a
+  id: variable_qtgui_chooser
+  parameters:
+    label: Lane A channel
+    type: int
+    value: '0'
+    num_opts: '4'
+    widget: radio_buttons
+    orient: Qt.QHBoxLayout
+    gui_hint: 7,0,1,3
+    option0: '0'
+    label0: ch0 centre
+    option1: '1'
+    label1: ch1 +BW/4
+    option2: '2'
+    label2: ch2 band edge
+    option3: '3'
+    label3: ch3 -BW/4
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 20.0
+- name: view_a
+  id: variable_qtgui_check_box
+  parameters:
+    comment: 'ticked = subscribe the selected channel: the host then converts + sends it at full rate
+      (BW/2). Leave OFF during throughput tests.'
+    'false': '0'
+    gui_hint: 7,3,1,1
+    label: View A
+    'true': '1'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 200.0
+- name: sel_b
+  id: variable_qtgui_chooser
+  parameters:
+    label: Lane B channel
+    type: int
+    value: '0'
+    num_opts: '4'
+    widget: radio_buttons
+    orient: Qt.QHBoxLayout
+    gui_hint: 7,4,1,3
+    option0: '0'
+    label0: ch0 centre
+    option1: '1'
+    label1: ch1 +BW/4
+    option2: '2'
+    label2: ch2 band edge
+    option3: '3'
+    label3: ch3 -BW/4
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 110.0
+- name: view_b
+  id: variable_qtgui_check_box
+  parameters:
+    comment: 'ticked = subscribe the selected channel: the host then converts + sends it at full rate
+      (BW/2). Leave OFF during throughput tests.'
+    'false': '0'
+    gui_hint: 7,7,1,1
+    label: View B
+    'true': '1'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 290.0
+- name: hlo_a
+  id: variable
+  parameters:
+    value: float(lo_mhz) * 1e6
+    comment: the LO the host uses (S line); updated by the follow_host snippet in the Qt thread
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 20.0
+- name: hbw_a
+  id: variable
+  parameters:
+    value: float(bw_msps) * 1e6
+    comment: the BW the host uses (S line); updated by the follow_host snippet in the Qt thread
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 110.0
+- name: rate_a
+  id: variable
+  parameters:
+    value: hbw_a / 2.0
+    comment: channel sample rate = BW / 2 (1:4, 2x oversampled)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 200.0
+- name: fc_a
+  id: variable
+  parameters:
+    value: hlo_a + [0.0, 1.0, 2.0, -1.0][sel_a] * hbw_a / 4.0
+    comment: ch2 is centred on +/- BW/2 (both band edges), shown at + BW/2
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 260.0
+- name: hlo_b
+  id: variable
+  parameters:
+    value: float(lo_mhz) * 1e6
+    comment: the LO the host uses (S line); updated by the follow_host snippet in the Qt thread
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 20.0
+- name: hbw_b
+  id: variable
+  parameters:
+    value: float(bw_msps) * 1e6
+    comment: the BW the host uses (S line); updated by the follow_host snippet in the Qt thread
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 110.0
+- name: rate_b
+  id: variable
+  parameters:
+    value: hbw_b / 2.0
+    comment: channel sample rate = BW / 2 (1:4, 2x oversampled)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 200.0
+- name: fc_b
+  id: variable
+  parameters:
+    value: hlo_b + [0.0, 1.0, 2.0, -1.0][sel_b] * hbw_b / 4.0
+    comment: ch2 is centred on +/- BW/2 (both band edges), shown at + BW/2
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 260.0
+- name: tabs
+  id: qtgui_tab_widget
+  parameters:
+    alias: ''
+    comment: ''
+    gui_hint: 8,0,10,8
+    label0: Activity (open % per channel, from the FPGA detector)
+    label1: Channel (spectrum, waterfall, I/Q)
+    label10: Tab 10
+    label11: Tab 11
+    label12: Tab 12
+    label13: Tab 13
+    label14: Tab 14
+    label15: Tab 15
+    label16: Tab 16
+    label17: Tab 17
+    label18: Tab 18
+    label19: Tab 19
+    label2: A vs B (phase, coherence)
+    label3: Tab 3
+    label4: Tab 4
+    label5: Tab 5
+    label6: Tab 6
+    label7: Tab 7
+    label8: Tab 8
+    label9: Tab 9
+    num_tabs: '2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1680.0
+    - 20.0
+- name: v6link
+  id: epy_block
+  parameters:
+    _source_code: "\"\"\"v6 host link -- embedded block of chan4_v6_operator.grc (source of truth: this\
+      \ file). 2026-11-17.\n\nTalks to rx_channelize_v6 (v6/host/DESIGN.md section 6):\n  metadata PUB\
+      \  (--meta-port, 5591): S (per lane per second), T (start proof per lane), G (group start), E (errors)\n\
+      \  control  REP  (--ctl-port,  5590): status | stop | start | thr <dB> | gain <dB> [lane] | freq\
+      \ <Hz> [lane] | bw <S/s> [lane]\nIn DF mode (host default) one LO / one bandwidth for every lane:\
+      \ LO A / BW A go to all lanes (no lane number, the host\nrefuses a lane number in DF), LO B / BW\
+      \ B are refused here with a message. In MON mode each lane gets its own.\nlane_b = -1: the host\
+      \ runs one lane only (--lanes 0); nothing about lane B is shown or alerted.\nOutputs: two vectors\
+      \ of 4 floats, the per-channel open % of lane A and lane B (from the host's S lines = what the\n\
+      FPGA detector opened), for the activity bars and rasters. Subscribes to NO sample stream.\nNothing\
+      \ is sent to the host until a control CHANGES (GRC builds one instance only to inspect it).\n\"\"\
+      \"\nimport queue, threading, time\nimport numpy as np\nfrom gnuradio import gr\n\ntry:\n    import\
+      \ zmq\nexcept ImportError:\n    zmq = None\n\nMAXLEN, MAXPX = 150, 1150            # a Qt toolbar\
+      \ hides a wider label for good (v5 lesson, 2026-10-15)\nCH_NAME = (\"ch0 centre\", \"ch1 +BW/4\"\
+      , \"ch2 band edge\", \"ch3 -BW/4\")\nOUT_RATE = 4000                      # open % vectors per second\
+      \ on each output (see work())\n\n\ndef _px(c):\n    if c in \"WM\": return 17\n    if c.isupper()\
+      \ or c in \"mw%@\": return 13\n    if c.isalnum(): return 9\n    return 5\n\n\ndef cap(t, n=MAXLEN,\
+      \ px=MAXPX):\n    \"\"\"cut a label text to n characters and an estimated px width\"\"\"\n    w,\
+      \ out = 0, []\n    for i, c in enumerate(t):\n        w += _px(c)\n        if i >= n or w > px:\n\
+      \            return \"\".join(out[:-3]) + \"...\"\n        out.append(c)\n    return t\n\n\ndef\
+      \ kv(line):\n    \"\"\"'S 0 t=3 running=1 open=1.0,2.0,..' -> {'_0': 'S', '_1': '0', 't': '3', ...};\
+      \ a T line's bad= keeps the whole\n    rest of the line (the host writes its reasons space-separated\
+      \ after it, rx_channelize_v6.cpp:413)\"\"\"\n    d = {}\n    rest = None\n    if \" bad=\" in line:\n\
+      \        line, rest = line.split(\" bad=\", 1)\n    for i, f in enumerate(line.split()):\n     \
+      \   if \"=\" in f:\n            k, v = f.split(\"=\", 1); d[k] = v\n        else:\n            d[\"\
+      _%d\" % i] = f\n    if rest is not None:\n        d[\"bad\"] = rest.strip() or \"-\"\n    return\
+      \ d\n\n\ndef num(d, k, default=None):\n    try:\n        return float(d[k])\n    except (KeyError,\
+      \ ValueError, TypeError):\n        return default\n\n\nclass blk(gr.sync_block):\n    \"\"\"v6 host\
+      \ link: status / start proof / alerts lines, controls -> host commands, open % vectors\"\"\"\n\n\
+      \    def __init__(self, meta_addr=\"tcp://127.0.0.1:5591\", ctl_addr=\"tcp://127.0.0.1:5590\", lane_a=0,\
+      \ lane_b=2,\n                 mode=\"df\", thr=9.0, gain=30.0, lo_mhz_a=446.10625, lo_mhz_b=446.10625,\
+      \ bw_msps_a=1.0, bw_msps_b=1.0,\n                 btn_start=0, btn_stop=0, timeout_s=20.0, armed=1):\n\
+      \        gr.sync_block.__init__(self, name=\"v6 host link\", in_sig=None, out_sig=[(np.float32,\
+      \ 4), (np.float32, 4)])\n        self._meta, self._ctl, self._tmo = str(meta_addr), str(ctl_addr),\
+      \ float(timeout_s)\n        self._lanes = (int(lane_a), int(lane_b))\n        self._ab = [(k, l)\
+      \ for k, l in enumerate(self._lanes) if l >= 0]        # (0 = A / 1 = B, lane) actually used\n \
+      \       self._mode = \"mon\" if str(mode).lower() == \"mon\" else \"df\"\n        self._armed =\
+      \ bool(int(armed))\n        self._val = {\"thr\": float(thr), \"gain\": float(gain), \"lo_mhz_a\"\
+      : float(lo_mhz_a), \"lo_mhz_b\": float(lo_mhz_b),\n                     \"bw_msps_a\": float(bw_msps_a),\
+      \ \"bw_msps_b\": float(bw_msps_b), \"btn_start\": btn_start, \"btn_stop\": btn_stop}\n        self._lock\
+      \ = threading.Lock()\n        self._S, self._T, self._G = {}, {}, {}          # per lane: last S,\
+      \ last T, last G holding that lane (line, t, d, n)\n        self._E = []                       \
+      \              # last 3 E lines (line, time)\n        self._fault0 = {}                        \
+      \        # per lane: RB_FAULT at the first S line (the host's baseline, H10)\n        self._nstarts\
+      \ = 0\n        self._last, self._local, self._err = \"no command sent yet\", None, None   # last\
+      \ reply; local refusal; host ERR (text, t)\n        self._ver, self._press = {}, {}\n        self._q\
+      \ = queue.Queue()\n        self._run, self._threads = False, []\n        self._ctx = None\n    \
+      \    self._t_out = 0.0\n        self.sent = []                                                 \
+      \  # every command sent (the offline test reads it)\n        self.n_out = 0                    \
+      \                               # open % vectors produced per output (the offline test reads it)\n\
+      \n    # ------------------------------------------------------------------ GRC callbacks (Qt thread)\n\
+      \    def _setter(key):\n        def get(self):\n            return self._val[key]\n\n        def\
+      \ put(self, v):\n            old = self._val[key]\n            if key.startswith(\"btn_\"):\n  \
+      \              self._val[key] = v\n                if v and not old:\n                    now =\
+      \ time.time()\n                    if now - self._press.get(key, 0.0) >= 1.0:\n                \
+      \        self._press[key] = now; self._post(key, key[4:], None)\n                    else:\n   \
+      \                     self._refuse(\"%s pressed twice within 1 s: the 2nd press was ignored\" %\
+      \ key[4:].upper())\n                return\n            if v == old:                     # (a value\
+      \ the host refused is stored as NaN, so retyping it sends again)\n                return\n     \
+      \       if key in (\"thr\", \"gain\"):\n                self._val[key] = v\n                self._post(key,\
+      \ \"thr %.2f\" % float(v) if key == \"thr\" else \"gain %.1f\" % float(v), key)\n              \
+      \  return\n            ab = key[-1]; k = 0 if ab == \"a\" else 1; lane = self._lanes[k]\n      \
+      \      hz = float(v) * 1e6\n            what = \"freq\" if key.startswith(\"lo\") else \"bw\"\n\
+      \            if lane < 0:\n                self._refuse(\"lane %s is not used (--lane-b -1)\" %\
+      \ ab.upper()); return\n            if what == \"bw\" and not (0.1e6 <= hz <= 100e6):          #\
+      \ refused values are not kept: the host keeps its own\n                self._refuse(\"BW %s %.3f\
+      \ MS/s refused here: 0.1 .. 100 MS/s\" % (ab.upper(), float(v))); return\n            if self._mode\
+      \ == \"df\" and ab == \"b\":\n                self._refuse(\"DF mode: one LO / BW for every lane\
+      \ -- use LO A / BW A (start the host with --mode mon \"\n                             \"and this\
+      \ GUI with --mode mon for separate values)\"); return\n            self._val[key] = v\n        \
+      \    if self._mode == \"df\":\n                self._post(what, \"%s %.0f\" % (what, hz), key)\n\
+      \            else:\n                self._post(what + ab, \"%s %.0f %d\" % (what, hz, lane), key)\n\
+      \        return property(get, put)\n\n    thr = _setter(\"thr\"); gain = _setter(\"gain\")\n   \
+      \ lo_mhz_a = _setter(\"lo_mhz_a\"); lo_mhz_b = _setter(\"lo_mhz_b\")\n    bw_msps_a = _setter(\"\
+      bw_msps_a\"); bw_msps_b = _setter(\"bw_msps_b\")\n    btn_start = _setter(\"btn_start\"); btn_stop\
+      \ = _setter(\"btn_stop\")\n    del _setter\n\n    def _refuse(self, text):\n        with self._lock:\n\
+      \            self._local = (text, time.time())\n\n    def _post(self, key, cmd, vkey):\n       \
+      \ if not self._armed:\n            return\n        with self._lock:\n            v = self._ver.get(key,\
+      \ 0) + 1; self._ver[key] = v\n        self._q.put((key, v, cmd, vkey))\n\n    # ------------------------------------------------------------------\
+      \ threads\n    def start(self):\n        if zmq is None or not self._armed:\n            return\
+      \ True\n        while not self._q.empty():                       # nothing from before the start\
+      \ goes out\n            try: self._q.get_nowait()\n            except queue.Empty: break\n     \
+      \   self._run = True; self._ctx = zmq.Context()\n        self._threads = [threading.Thread(target=f,\
+      \ daemon=True) for f in (self._meta_loop, self._ctl_loop)]\n        for t in self._threads:\n  \
+      \          t.start()\n        return True\n\n    def stop(self):\n        self._run = False\n  \
+      \      for t in self._threads:\n            t.join(5.0)                                # both loops\
+      \ poll in 100 ms steps and close their own socket\n        self._threads = []\n        if self._ctx\
+      \ is not None:\n            self._ctx.term(); self._ctx = None\n        return True\n\n    def _meta_loop(self):\n\
+      \        s = self._ctx.socket(zmq.SUB); s.setsockopt(zmq.LINGER, 0); s.setsockopt(zmq.SUBSCRIBE,\
+      \ b\"\")\n        s.connect(self._meta)\n        while self._run:\n            if not s.poll(100):\n\
+      \                continue\n            try:\n                line = s.recv(zmq.NOBLOCK).decode(\"\
+      ascii\", \"replace\").strip()\n            except zmq.Again:\n                continue\n       \
+      \     self._take(line)\n        s.close()\n\n    def _take(self, line):\n        now = time.time();\
+      \ d = kv(line); kind = d.get(\"_0\", \"\")\n        with self._lock:\n            if kind in (\"\
+      S\", \"T\"):\n                try: l = int(d.get(\"_1\", \"-1\"))\n                except ValueError:\
+      \ return\n                (self._S if kind == \"S\" else self._T)[l] = dict(d, _t=now)\n       \
+      \         if kind == \"S\" and l not in self._fault0:\n                    try: self._fault0[l]\
+      \ = int(d.get(\"fault\", \"0\"), 16)\n                    except ValueError: pass\n            elif\
+      \ kind == \"G\":\n                self._nstarts += 1\n                try: gm = int(d.get(\"lanes\"\
+      , \"0\"), 16)\n                except ValueError: gm = 0\n                for l in range(4):\n \
+      \                   if (gm >> l) & 1: self._G[l] = (line, now, d, self._nstarts)\n            elif\
+      \ kind == \"E\":\n                self._E = (self._E + [(line, now)])[-3:]\n\n    def _ctl_loop(self):\n\
+      \        def mk():\n            c = self._ctx.socket(zmq.REQ); c.setsockopt(zmq.LINGER, 0)\n   \
+      \         c.setsockopt(zmq.IMMEDIATE, 1)               # no connection to the host -> the send fails\
+      \ now, never queues\n            c.connect(self._ctl); return c\n        c = mk()\n        while\
+      \ self._run:\n            try:\n                key, v, cmd, vkey = self._q.get(timeout=0.1)\n \
+      \           except queue.Empty:\n                continue\n            with self._lock:\n      \
+      \          if self._ver.get(key, 0) != v:          # a newer value of the same control is queued:\
+      \ skip this one\n                    continue\n                self._last = \"sending: \" + cmd\n\
+      \            self.sent.append(cmd)\n            rep, t0, ok = None, time.time(), False\n       \
+      \     try:\n                c.send_string(cmd, zmq.NOBLOCK)\n                while self._run and\
+      \ rep is None and time.time() - t0 < self._tmo:\n                    if c.poll(100):\n         \
+      \               rep = c.recv_string()\n                ok = rep is not None and rep.startswith(\"\
+      OK\")\n            except zmq.Again:\n                rep = \"NOT SENT: the host's control port\
+      \ is not connected (host not running?)\"\n            except zmq.ZMQError as e:\n              \
+      \  rep = \"ZMQ error %s\" % e\n                c.close(); c = mk()\n            if rep is None:\n\
+      \                if not self._run:\n                    break\n                rep = \"NO REPLY\
+      \ within %.0f s (host stopped or busy) -- the host may or may not have applied it\" % self._tmo\n\
+      \                c.close(); c = mk()                        # a REQ socket without a reply is stuck:\
+      \ make a new one\n            with self._lock:\n                self._last = \"%s -> %s\" % (cmd,\
+      \ rep)\n                if not ok:\n                    self._err = (\"%s -> %s\" % (cmd, rep),\
+      \ time.time())\n                    if vkey is not None and self._ver.get(key, 0) == v:\n      \
+      \                  self._val[vkey] = float(\"nan\")    # not in force: retyping the same value sends\
+      \ it again\n        c.close()\n\n    # ------------------------------------------------------------------\
+      \ open % vectors\n    # The latest S-line values, repeated OUT_RATE times a second: GNU Radio's\
+      \ Qt number / vector sinks do not draw at\n    # all when items arrive only a few times a second\
+      \ (measured offscreen 2026-11-17: nothing drawn at 4..100 items/s,\n    # drawn at 4000/s). 4000\
+      \ x 16 bytes a second costs nothing; the raster keeps 1 in 1000 (4 rows a second).\n    def work(self,\
+      \ input_items, output_items):\n        if not self._run:\n            time.sleep(0.1)\n        else:\n\
+      \            dt = self._t_out + 0.1 - time.time()\n            if dt > 0:\n                time.sleep(min(dt,\
+      \ 0.1))\n        self._t_out = time.time()\n        n = min(len(output_items[0]), len(output_items[1]),\
+      \ OUT_RATE // 10)\n        for k in range(2):\n            s = self._fresh_S(self._lanes[k]) if\
+      \ self._lanes[k] >= 0 else None\n            v = np.zeros(4, np.float32)\n            if s is not\
+      \ None and s.get(\"running\") == \"1\":\n                try: v[:] = [float(x) for x in s.get(\"\
+      open\", \"0,0,0,0\").split(\",\")][:4]\n                except ValueError: pass\n            output_items[k][:n]\
+      \ = np.clip(v, 0.0, 100.0)\n        self.n_out += n\n        return n\n\n    # ------------------------------------------------------------------\
+      \ probes (GUI thread, a few per second)\n    def _fresh_S(self, lane, age=3.0):\n        with self._lock:\n\
+      \            s = self._S.get(lane)\n        return dict(s) if s and time.time() - s[\"_t\"] <= age\
+      \ else None\n\n    def lo_a(self): return self._host_val(0, \"lo\", self._val[\"lo_mhz_a\"] * 1e6)\n\
+      \    def lo_b(self): return self._host_val(1, \"lo\", self._val[\"lo_mhz_b\"] * 1e6)\n    def bw_a(self):\
+      \ return self._host_val(0, \"bw\", self._val[\"bw_msps_a\"] * 1e6)\n    def bw_b(self): return self._host_val(1,\
+      \ \"bw\", self._val[\"bw_msps_b\"] * 1e6)\n\n    def _host_val(self, k, key, gui):\n        \"\"\
+      \"what the host really uses (S line), else the GUI's value: the displays' frequency axes follow\
+      \ the host\"\"\"\n        with self._lock:\n            s = self._S.get(self._lanes[k])\n      \
+      \  x = num(s, key) if s else None\n        if x and x > 0:\n            return float(x)\n      \
+      \  return float(gui) if gui == gui else (446.10625e6 if key == \"lo\" else 1e6)     # NaN (refused)\
+      \ -> a harmless value\n\n    def status(self):\n        if zmq is None:\n            return \"python3-zmq\
+      \ (pyzmq) is not installed for this python: no host link\"\n        parts = []\n        for k, l\
+      \ in self._ab:\n            ab = \"AB\"[k]; s = self._fresh_S(l)\n            if s is None:\n  \
+      \              with self._lock: old = self._S.get(l)\n                parts.append(\"%s lane%d:\
+      \ %s\" % (ab, l, \"no status (host not running, or lane not in --lanes?)\" if not old else\n   \
+      \                          \"host silent %.0f s\" % (time.time() - old[\"_t\"])))\n            \
+      \    continue\n            st = \"run\" if s.get(\"running\") == \"1\" else \"STOPPED\"\n      \
+      \      parts.append(\"%s lane%d %s LO %.4f MHz BW %.3f MS/s %.2f Gb/s mask %s\" % (\n          \
+      \      ab, l, st, num(s, \"lo\", 0) / 1e6, num(s, \"bw\", 0) / 1e6, num(s, \"gbps\", 0), s.get(\"\
+      mask\", \"?\")))\n        return cap(\" | \".join(parts))\n\n    def _proof(self, G, T, short=False):\n\
+      \        \"\"\"one start's proof: G line + the T lines of its lanes\"\"\"\n        line, t, d, n\
+      \ = G\n        tv = d.get(\"T\", \"?\")\n        out = [\"start #%d (%s, %.0f s ago) proof %s\"\
+      \ % (n, d.get(\"why\", \"?\"), time.time() - t,\n                                              \
+      \            \"PASS\" if d.get(\"proof\", \"\").startswith(\"PASS\") else \"FAIL\")]\n        tf,\
+      \ tr = [], []\n        try: gm = int(d.get(\"lanes\", \"0\"), 16)\n        except ValueError: gm\
+      \ = 0\n        for l in range(4):\n            x = T.get(l)\n            if not (gm >> l) & 1 or\
+      \ not x or x.get(\"T\") != tv:\n                continue\n            try: dv = \"T%+d\" % (int(x.get(\"\
+      vita_first\", \"0\")) - int(tv))\n            except ValueError: dv = \"?\"\n            out.append(\"\
+      lane%d first %s%s\" % (l, dv, \"\" if x.get(\"bad\", \"-\") == \"-\" else \" BAD:\" + x[\"bad\"\
+      ]))\n            tf.append(x.get(\"t_first\", \"?\")); tr.append(x.get(\"t_rel\", \"?\"))\n    \
+      \    if len(tf) == 2:\n            try:\n                same = tr[0] == tr[1]\n               \
+      \ out.append((\"same release edge\" if same else \"release edges DIFFER\") +\n                 \
+      \          \", first samples %d clk apart\" % abs(int(tf[1]) - int(tf[0])))\n            except\
+      \ ValueError:\n                pass\n        if \"proof=FAIL\" in line and \"BAD:\" not in \" \"\
+      .join(out):\n            out.append(line.split(\"proof=FAIL\", 1)[1].strip())\n        sl = d.get(\"\
+      cmd_slack_ms\")\n        if sl and not short: out.append(\"slack %s ms\" % sl)\n        return \"\
+      \ | \".join(out)\n\n    def start_line(self):\n        with self._lock:\n            G = {l: g for\
+      \ l, g in self._G.items()}; T = {l: dict(t) for l, t in self._T.items()}\n        gs = []      \
+      \                                    # the latest start of each lane shown, each start once\n  \
+      \      for _, l in self._ab:\n            g = G.get(l)\n            if g is not None and all(g[3]\
+      \ != x[3] for x in gs):\n                gs.append(g)\n        if not gs:\n            return \"\
+      no start seen yet (the GUI sees starts that happen while it runs; press START to restart)\"\n  \
+      \      gs.sort(key=lambda g: (g[2].get(\"proof\", \"\").startswith(\"PASS\"), g[3]))          #\
+      \ a failed start first\n        return cap(\" || \".join(self._proof(g, T, len(gs) > 1) for g in\
+      \ gs))\n\n    def alerts(self):\n        now = time.time(); out = []\n        with self._lock:\n\
+      \            E = list(self._E); loc = self._local; err = self._err; G = dict(self._G); f0 = dict(self._fault0)\n\
+      \        for k, l in self._ab:\n            ab = \"AB\"[k]; s = self._fresh_S(l)\n            if\
+      \ s is None:\n                continue\n            for key, lab in ((\"seq_gaps\", \"seq gaps\"\
+      ), (\"uhd_ovf\", \"overflows\"), (\"host_drop\", \"host drops\"), (\"rejected\", \"rejected\"),\n\
+      \                             (\"restarts\", \"restarts\"), (\"proof_fail\", \"proof fails\"), (\"\
+      lo_mismatch\", \"LO mismatch\"), (\"uhd_late\", \"late\")):\n                x = num(s, key, 0)\n\
+      \                if x: out.append(\"lane%d %s %d\" % (l, lab, x))\n            try:\n          \
+      \      fnew = int(s.get(\"fault\", \"0\"), 16) & ~f0.get(l, 0) & 0x1E      # new bits only, as the\
+      \ host counts them\n                if fnew: out.append(\"lane%d RB_FAULT new bits %x\" % (l, fnew))\n\
+      \            except ValueError:\n                pass\n            hl, hb = num(s, \"lo\"), num(s,\
+      \ \"bw\")\n            src = ab.lower() if self._mode == \"mon\" else \"a\"\n            g_lo =\
+      \ self._val[\"lo_mhz_\" + src] * 1e6; g_bw = self._val[\"bw_msps_\" + src] * 1e6\n            if\
+      \ hl and abs(hl - g_lo) > 5e3:\n                out.append(\"lane%d LO host %.4f != GUI %.4f MHz\"\
+      \ % (l, hl / 1e6, g_lo / 1e6))\n            if hb and abs(hb - g_bw) > 0.002 * g_bw:\n         \
+      \       out.append(\"lane%d BW host %.3f != GUI %.3f MS/s\" % (l, hb / 1e6, g_bw / 1e6))\n     \
+      \   if err and now - err[1] < 60: out.append(\"REFUSED / FAILED: \" + err[0])\n        for e in\
+      \ E:\n            if now - e[1] < 60: out.append(\"HOST: \" + e[0][2:])\n        if loc and now\
+      \ - loc[1] < 20: out.append(loc[0])\n        if self._mode == \"df\" and len(self._ab) == 2:\n \
+      \           g = G.get(self._ab[0][1])\n            if g and now - g[1] < 60:\n                try:\
+      \ gm = int(g[2].get(\"lanes\", \"0\"), 16)\n                except ValueError: gm = 0\n        \
+      \        if gm and not all((gm >> l) & 1 for _, l in self._ab):\n                    out.append(\"\
+      GUI --mode df but the last start held one lane only (host in MON mode?)\")\n        return cap(\"\
+      OK -- no errors (totals since the host started)\" if not out else \" | \".join(out))\n\n    def\
+      \ last_msg(self):\n        with self._lock:\n            return cap(self._last)\n"
+    affinity: ''
+    alias: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    comment: 'host link: metadata SUB + control REQ, outputs open % of lane A / B'
+    meta_addr: meta
+    ctl_addr: ctl
+    lane_a: lane_a
+    lane_b: lane_b
+    mode: mode
+    thr: thr
+    gain: gain
+    lo_mhz_a: lo_mhz_a
+    lo_mhz_b: lo_mhz_b
+    bw_msps_a: bw_msps_a
+    bw_msps_b: bw_msps_b
+    btn_start: btn_start
+    btn_stop: btn_stop
+    timeout_s: '20.0'
+    armed: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 1000.0
+- name: bars_a
+  id: qtgui_number_sink
+  parameters:
+    name: '''Lane A: open % (last s)'''
+    type: float
+    nconnections: '4'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    autoscale: 'False'
+    avg: '0'
+    update_time: '0.25'
+    min: '0'
+    max: '100'
+    gui_hint: 'tabs@0: 0,0,1,1'
+    label1: '''ch0 centre'''
+    unit1: '''%'''
+    factor1: '1'
+    color1: ("black", "black")
+    label2: '''ch1 +BW/4'''
+    unit2: '''%'''
+    factor2: '1'
+    color2: ("black", "black")
+    label3: '''ch2 band edge'''
+    unit3: '''%'''
+    factor3: '1'
+    color3: ("black", "black")
+    label4: '''ch3 -BW/4'''
+    unit4: '''%'''
+    factor4: '1'
+    color4: ("black", "black")
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1100.0
+- name: vs_a
+  id: blocks_vector_to_streams
+  parameters:
+    type: float
+    num_streams: '4'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1100.0
+- name: keep_a
+  id: blocks_keep_one_in_n
+  parameters:
+    type: float
+    n: '1000'
+    vlen: '4'
+    comment: the link repeats each S value 4000 / s (Qt sinks need it); the raster takes 4 rows / s
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1200.0
+- name: v2s_a
+  id: blocks_vector_to_stream
+  parameters:
+    type: float
+    num_items: '4'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1200.0
+- name: raster_a
+  id: qtgui_time_raster_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    axislabels: 'True'
+    color1: '0'
+    color10: '0'
+    color2: '0'
+    color3: '0'
+    color4: '0'
+    color5: '0'
+    color6: '0'
+    color7: '0'
+    color8: '0'
+    color9: '0'
+    comment: ''
+    grid: 'False'
+    gui_hint: 'tabs@0: 1,0,1,1'
+    label1: ''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    mult: '[]'
+    name: '''Lane A: open %, last 30 s, newest row at the bottom'''
+    ncols: '4'
+    nconnections: '1'
+    nrows: '120'
+    offset: '[]'
+    samp_rate: '16'
+    type: float
+    update_time: '0.25'
+    x_end_value: '4'
+    x_label: '''channel'''
+    x_start_value: '0'
+    y_end_value: '30'
+    y_label: '''seconds ago (0 = now)'''
+    y_start_value: '0'
+    zmax: '100'
+    zmin: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1200.0
+- name: src_a
+  id: epy_block
+  parameters:
+    _source_code: "\"\"\"v6 channel source -- embedded block of chan4_v6_operator.grc (source of truth:\
+      \ this file). 2026-11-17.\n\nrx_channelize_v6 publishes every (lane, channel) on its own XPUB port\
+      \ zbase + 4 x lane + ch (default 5600..5615) and\nconverts a channel to fc32 ONLY while it has a\
+      \ subscriber (v6/host/DESIGN.md section 6). This block holds at most ONE\nSUB socket, and only while\
+      \ its View box is ticked (on = 1); unticked = no subscription = no cost to the host.\nOn a channel\
+      \ change it closes the old socket (the host stops converting that channel) and connects the new\
+      \ port.\nTicked, the host converts and sends that channel at full rate (BW/2 complex samples/s,\
+      \ 8 bytes each in fc32): at\n80 MS/s that is 320 MB/s through the host's ZMQ threads -- untick View\
+      \ during throughput tests.\nOutput: that channel's samples (complex, full scale 1.0), rate = lane\
+      \ BW / 2.\n\nRate cap: above max_rate samples/s, or when the displays fall behind (queue > QMAX),\
+      \ whole host messages (~2 ms of\ncontiguous samples each) are dropped here (before decoding) so\
+      \ the GUI never lags; spectra / waterfall stay correct\n(each kept message is contiguous). The cap\
+      \ does NOT lower the host's cost. The label compares what arrives with the\nhost's channel rate\
+      \ (expect), so drops at the host / ZMQ queues show too. Closed channels arrive as zeros; gaps when\n\
+      every channel of the lane is closed, and lost packets, are invisible (no frame counter in the v6\
+      \ packet).\nlane < 0: lane not used (single-lane host), never subscribes.\n\"\"\"\nimport threading,\
+      \ time\nimport numpy as np\nfrom gnuradio import gr\n\ntry:\n    import zmq\nexcept ImportError:\n\
+      \    zmq = None\n\nMAXLEN, MAXPX = 75, 560                       # the label sits in half the window\
+      \ width\nQMAX = 2 * 65536 + 2 * 1024                   # samples queued here at most: 2 of the host's\
+      \ largest messages\nCH_NAME = (\"ch0 centre\", \"ch1 +BW/4\", \"ch2 band edge\", \"ch3 -BW/4\")\n\
+      \n\ndef _px(c):\n    if c in \"WM\": return 17\n    if c.isupper() or c in \"mw%@\": return 13\n\
+      \    if c.isalnum(): return 9\n    return 5\n\n\ndef cap(t, n=MAXLEN, px=MAXPX):\n    w, out = 0,\
+      \ []\n    for i, c in enumerate(t):\n        w += _px(c)\n        if i >= n or w > px:\n       \
+      \     return \"\".join(out[:-3]) + \"...\"\n        out.append(c)\n    return t\n\n\nclass blk(gr.sync_block):\n\
+      \    \"\"\"v6 channel source: one (lane, channel) of rx_channelize_v6, only while View is on, rate-capped\"\
+      \"\"\n\n    def __init__(self, host=\"127.0.0.1\", zbase=5600, lane=0, ch=0, on=0, zfmt=\"fc32\"\
+      , max_rate=4e6, expect=0.5e6, armed=1):\n        gr.sync_block.__init__(self, name=\"v6 channel\
+      \ source\", in_sig=None, out_sig=[np.complex64])\n        self._host, self._zbase, self._zfmt =\
+      \ str(host), int(zbase), str(zfmt)\n        self._bps = 4 if self._zfmt == \"sc16\" else 8\n   \
+      \     self._lane, self._ch, self._on, self._max, self._exp = int(lane), int(ch), int(on), float(max_rate),\
+      \ float(expect)\n        self._armed = bool(int(armed))\n        self._ctx = self._sock = None\n\
+      \        self._cur = None                      # (lane, ch) the socket is connected to, None = no\
+      \ socket\n        self._buf = np.zeros(0, np.complex64)\n        self._tok, self._t_tok = 0.0, 0.0\n\
+      \        self._lock = threading.Lock()\n        self._win, self._t_win = [], 0.0      # (time, samples\
+      \ received, samples given to the displays), every 0.1 s\n        self._n_got = self._n_out = 0\n\
+      \        self._pw, self._t_data, self._badfmt = None, 0.0, 0\n        self.connects = []       \
+      \             # every port connected (the offline test reads it)\n\n    # GRC callbacks: the socket\
+      \ is changed by the work thread (ZMQ sockets are not thread safe)\n    @property\n    def ch(self):\
+      \ return self._ch\n    @ch.setter\n    def ch(self, v): self._ch = int(v)\n    @property\n    def\
+      \ lane(self): return self._lane\n    @lane.setter\n    def lane(self, v): self._lane = int(v)\n\
+      \    @property\n    def on(self): return self._on\n    @on.setter\n    def on(self, v): self._on\
+      \ = int(v)\n    @property\n    def max_rate(self): return self._max\n    @max_rate.setter\n    def\
+      \ max_rate(self, v): self._max = float(v)\n    @property\n    def expect(self): return self._exp\n\
+      \    @expect.setter\n    def expect(self, v): self._exp = float(v)\n\n    def start(self):\n   \
+      \     if zmq is not None and self._armed:\n            self._ctx = zmq.Context()\n        return\
+      \ True\n\n    def stop(self):\n        if self._sock is not None:\n            self._sock.close();\
+      \ self._sock = None\n        if self._ctx is not None:\n            self._ctx.term(); self._ctx\
+      \ = None\n        return True\n\n    def _reset_stats(self):\n        self._buf = np.zeros(0, np.complex64)\n\
+      \        with self._lock:\n            self._win, self._pw, self._t_data, self._badfmt = [], None,\
+      \ 0.0, 0\n\n    def _follow(self):\n        want = (self._lane, self._ch) if (self._on and self._lane\
+      \ >= 0) else None\n        if want == self._cur or self._ctx is None:\n            return\n    \
+      \    if self._sock is not None:\n            self._sock.close(); self._sock = None   # closing unsubscribes:\
+      \ the host stops converting that channel\n        self._cur = want\n        self._reset_stats()\n\
+      \        if want is None:\n            return\n        s = self._ctx.socket(zmq.SUB); s.setsockopt(zmq.LINGER,\
+      \ 0); s.setsockopt(zmq.RCVHWM, 16)\n        s.setsockopt(zmq.SUBSCRIBE, b\"\")\n        p = self._zbase\
+      \ + 4 * want[0] + want[1]\n        s.connect(\"tcp://%s:%d\" % (self._host, p))\n        self._sock\
+      \ = s\n        self.connects.append(p)\n\n    def _decode(self, m):\n        if self._bps == 4:\n\
+      \            a = np.frombuffer(m, dtype=\"<i2\").astype(np.float32) * (1.0 / 32768.0)\n        \
+      \    return (a[0::2] + 1j * a[1::2]).astype(np.complex64)\n        return np.frombuffer(m, dtype=np.complex64).copy()\n\
+      \n    def work(self, input_items, output_items):\n        out = output_items[0]\n        if self._ctx\
+      \ is None:\n            time.sleep(0.1); return 0\n        self._follow()\n        if self._sock\
+      \ is None:\n            time.sleep(0.1); return 0\n        # receive until there is something to\
+      \ give the displays, or 100 ms passed: returning 0 makes GNU Radio call a\n        # source only\
+      \ ~10 times a second, and the cap would then keep far fewer messages than it allows\n        t_end\
+      \ = time.time() + 0.1\n        while True:\n            if not self._sock.poll(0 if len(self._buf)\
+      \ else max(1, int(1000 * (t_end - time.time())))):\n                if len(self._buf) or time.time()\
+      \ >= t_end:\n                    break\n                continue\n            now = time.time()\n\
+      \            self._tok = min(self._tok + (now - self._t_tok) * self._max, self._max * 0.05) if self._t_tok\
+      \ else self._max * 0.01\n            self._t_tok = now\n            got, parts = 0, []\n       \
+      \     room = QMAX - len(self._buf)                           # a short queue: the displays lag at\
+      \ most ~QMAX samples\n            for _ in range(256):\n                try:\n                 \
+      \   m = self._sock.recv(zmq.NOBLOCK, copy=False)\n                except zmq.Again:\n          \
+      \          break\n                nb = len(m.buffer)\n                if nb % self._bps:       \
+      \                          # not whole samples of this format: --zfmt differs\n                \
+      \    self._badfmt += 1; continue\n                ns = nb // self._bps; got += ns\n            \
+      \    if ns <= room and (self._tok >= ns or (self._tok > 0 and ns > self._max * 0.05)):\n       \
+      \             x = self._decode(m.buffer)                     # decode only what is kept\n      \
+      \              if self._bps == 8 and ns and not (np.abs(x.view(np.float32)).max() <= 1.001):\n \
+      \                       self._badfmt += 1; continue                # host fc32 is sc16 / 32768:\
+      \ never beyond +-1, never NaN\n                    parts.append(x); self._tok -= ns; room -= ns\n\
+      \            if parts:\n                self._buf = np.concatenate([self._buf] + parts)\n      \
+      \          self._pw = float(np.mean(np.abs(parts[-1][-4096:]) ** 2))\n            if got:\n    \
+      \            self._t_data = now; self._n_got += got\n            if len(self._buf) or time.time()\
+      \ >= t_end:\n                break\n        now = time.time()\n        n = min(len(out), len(self._buf))\n\
+      \        out[:n] = self._buf[:n]; self._buf = self._buf[n:]\n        self._n_out += n\n        if\
+      \ now - self._t_win >= 0.1:                               # (time, samples received, samples given\
+      \ to the displays)\n            with self._lock:\n                self._win.append((now, self._n_got,\
+      \ self._n_out)); self._t_win = now\n                while self._win and now - self._win[0][0] >\
+      \ 3.0:\n                    self._win.pop(0)\n        return n\n\n    def rates(self):\n       \
+      \ \"\"\"(received S/s, shown S/s = given to the displays) over the last ~3 s, or None\"\"\"\n  \
+      \      with self._lock:\n            w = list(self._win)\n        if len(w) < 2 or w[-1][0] - w[0][0]\
+      \ < 1.0:\n            return None\n        dt = w[-1][0] - w[0][0]\n        return (w[-1][1] - w[0][1])\
+      \ / dt, (w[-1][2] - w[0][2]) / dt\n\n    def line(self):\n        \"\"\"at most MAXLEN characters,\
+      \ problem first\"\"\"\n        if self._lane < 0:\n            return \"lane not used\"\n      \
+      \  name = \"lane%d %s\" % (self._lane, CH_NAME[self._ch & 3])\n        if zmq is None:\n       \
+      \     return cap(name + \": python3-zmq missing\")\n        if not self._on:\n            return\
+      \ cap(name + \": View off (no load on the host)\")\n        with self._lock:\n            t, pw,\
+      \ bad = self._t_data, self._pw, self._badfmt\n        if self._ctx is None:\n            return\
+      \ cap(name + \": not started\")\n        if bad:\n            return cap(name + \": FORMAT MISMATCH\
+      \ -- host --zfmt differs from GUI --zfmt %s\" % self._zfmt)\n        if not t or time.time() - t\
+      \ > 1.5:\n            return cap(name + \": NO DATA (lane stopped, every channel closed, or no host)\"\
+      )\n        db = \"?\" if pw is None else (\"zeros (closed)\" if pw < 1e-14 else \"%.1f dBFS\" %\
+      \ (10 * np.log10(pw)))\n        r = self.rates()\n        if r is None:\n            return cap(\"\
+      %s: %s\" % (name, db))\n        arr = \"\" if self._exp <= 0 else \" = %.0f%% of host\" % min(999.0,\
+      \ 100.0 * r[0] / self._exp)\n        shown = \"all shown\" if r[1] >= 0.98 * r[0] else \"%.0f%%\
+      \ shown\" % (100.0 * r[1] / max(r[0], 1.0))\n        return cap(\"%s %s | %.3f MS/s%s | %s\" % (name,\
+      \ db, r[0] / 1e6, arr, shown))\n"
+    affinity: ''
+    alias: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    comment: 'Lane A: ONLY the selected channel is subscribed (the host converts only subscribed channels)'
+    host: zhost
+    zbase: zbase
+    lane: lane_a
+    ch: sel_a
+    'on': view_a
+    zfmt: zfmt
+    max_rate: float(max_rate)
+    expect: rate_a
+    armed: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 1350.0
+- name: spec_a
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: rate_a
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to about -380 dB'
+    ctrlpanel: 'False'
+    fc: fc_a
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 'tabs@1: 0,0,1,1'
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''Lane A: selected channel spectrum'''
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1350.0
+- name: wf_a
+  id: qtgui_waterfall_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    axislabels: 'True'
+    bw: rate_a
+    color1: '0'
+    color10: '0'
+    color2: '0'
+    color3: '0'
+    color4: '0'
+    color5: '0'
+    color6: '0'
+    color7: '0'
+    color8: '0'
+    color9: '0'
+    comment: ''
+    fc: fc_a
+    fftsize: '512'
+    freqhalf: 'True'
+    grid: 'False'
+    gui_hint: 'tabs@1: 1,0,1,1'
+    int_max: '-20'
+    int_min: '-130'
+    label1: ''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''Lane A: selected channel waterfall'''
+    nconnections: '1'
+    showports: 'False'
+    type: complex
+    update_time: '0.05'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1350.0
+- name: iq_a
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'True'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: a dropout over hours shows here as a gap or a step
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 'tabs@1: 2,0,1,1'
+    label1: '''A vs B'''
+    label10: ''
+    label2: inst1 (ant2)
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '''Lane A: selected channel I/Q'''
+    nconnections: '1'
+    size: '1024'
+    srate: rate_a
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: complex
+    update_time: '0.10'
+    width1: '2'
+    width10: '1'
+    width2: '2'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: '''coherence'''
+    ymax: '1'
+    ymin: '-1'
+    yunit: '''dB'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 1350.0
+- name: pl_a
+  id: variable_function_probe
+  parameters:
+    block_id: src_a
+    function_name: line
+    function_args: ''
+    poll_rate: '2'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1450.0
+- name: lbl_pl_a
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 4,0,1,4
+    label: Lane A
+    type: string
+    value: pl_a
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1530.0
+- name: bars_b
+  id: qtgui_number_sink
+  parameters:
+    name: '''Lane B: open % (last s)'''
+    type: float
+    nconnections: '4'
+    graph_type: qtgui.NUM_GRAPH_HORIZ
+    autoscale: 'False'
+    avg: '0'
+    update_time: '0.25'
+    min: '0'
+    max: '100'
+    gui_hint: 'tabs@0: 0,1,1,1'
+    label1: '''ch0 centre'''
+    unit1: '''%'''
+    factor1: '1'
+    color1: ("black", "black")
+    label2: '''ch1 +BW/4'''
+    unit2: '''%'''
+    factor2: '1'
+    color2: ("black", "black")
+    label3: '''ch2 band edge'''
+    unit3: '''%'''
+    factor3: '1'
+    color3: ("black", "black")
+    label4: '''ch3 -BW/4'''
+    unit4: '''%'''
+    factor4: '1'
+    color4: ("black", "black")
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1550.0
+- name: vs_b
+  id: blocks_vector_to_streams
+  parameters:
+    type: float
+    num_streams: '4'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1550.0
+- name: keep_b
+  id: blocks_keep_one_in_n
+  parameters:
+    type: float
+    n: '1000'
+    vlen: '4'
+    comment: the link repeats each S value 4000 / s (Qt sinks need it); the raster takes 4 rows / s
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1650.0
+- name: v2s_b
+  id: blocks_vector_to_stream
+  parameters:
+    type: float
+    num_items: '4'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1650.0
+- name: raster_b
+  id: qtgui_time_raster_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    axislabels: 'True'
+    color1: '0'
+    color10: '0'
+    color2: '0'
+    color3: '0'
+    color4: '0'
+    color5: '0'
+    color6: '0'
+    color7: '0'
+    color8: '0'
+    color9: '0'
+    comment: ''
+    grid: 'False'
+    gui_hint: 'tabs@0: 1,1,1,1'
+    label1: ''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    mult: '[]'
+    name: '''Lane B: open %, last 30 s, newest row at the bottom'''
+    ncols: '4'
+    nconnections: '1'
+    nrows: '120'
+    offset: '[]'
+    samp_rate: '16'
+    type: float
+    update_time: '0.25'
+    x_end_value: '4'
+    x_label: '''channel'''
+    x_start_value: '0'
+    y_end_value: '30'
+    y_label: '''seconds ago (0 = now)'''
+    y_start_value: '0'
+    zmax: '100'
+    zmin: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1650.0
+- name: src_b
+  id: epy_block
+  parameters:
+    _source_code: "\"\"\"v6 channel source -- embedded block of chan4_v6_operator.grc (source of truth:\
+      \ this file). 2026-11-17.\n\nrx_channelize_v6 publishes every (lane, channel) on its own XPUB port\
+      \ zbase + 4 x lane + ch (default 5600..5615) and\nconverts a channel to fc32 ONLY while it has a\
+      \ subscriber (v6/host/DESIGN.md section 6). This block holds at most ONE\nSUB socket, and only while\
+      \ its View box is ticked (on = 1); unticked = no subscription = no cost to the host.\nOn a channel\
+      \ change it closes the old socket (the host stops converting that channel) and connects the new\
+      \ port.\nTicked, the host converts and sends that channel at full rate (BW/2 complex samples/s,\
+      \ 8 bytes each in fc32): at\n80 MS/s that is 320 MB/s through the host's ZMQ threads -- untick View\
+      \ during throughput tests.\nOutput: that channel's samples (complex, full scale 1.0), rate = lane\
+      \ BW / 2.\n\nRate cap: above max_rate samples/s, or when the displays fall behind (queue > QMAX),\
+      \ whole host messages (~2 ms of\ncontiguous samples each) are dropped here (before decoding) so\
+      \ the GUI never lags; spectra / waterfall stay correct\n(each kept message is contiguous). The cap\
+      \ does NOT lower the host's cost. The label compares what arrives with the\nhost's channel rate\
+      \ (expect), so drops at the host / ZMQ queues show too. Closed channels arrive as zeros; gaps when\n\
+      every channel of the lane is closed, and lost packets, are invisible (no frame counter in the v6\
+      \ packet).\nlane < 0: lane not used (single-lane host), never subscribes.\n\"\"\"\nimport threading,\
+      \ time\nimport numpy as np\nfrom gnuradio import gr\n\ntry:\n    import zmq\nexcept ImportError:\n\
+      \    zmq = None\n\nMAXLEN, MAXPX = 75, 560                       # the label sits in half the window\
+      \ width\nQMAX = 2 * 65536 + 2 * 1024                   # samples queued here at most: 2 of the host's\
+      \ largest messages\nCH_NAME = (\"ch0 centre\", \"ch1 +BW/4\", \"ch2 band edge\", \"ch3 -BW/4\")\n\
+      \n\ndef _px(c):\n    if c in \"WM\": return 17\n    if c.isupper() or c in \"mw%@\": return 13\n\
+      \    if c.isalnum(): return 9\n    return 5\n\n\ndef cap(t, n=MAXLEN, px=MAXPX):\n    w, out = 0,\
+      \ []\n    for i, c in enumerate(t):\n        w += _px(c)\n        if i >= n or w > px:\n       \
+      \     return \"\".join(out[:-3]) + \"...\"\n        out.append(c)\n    return t\n\n\nclass blk(gr.sync_block):\n\
+      \    \"\"\"v6 channel source: one (lane, channel) of rx_channelize_v6, only while View is on, rate-capped\"\
+      \"\"\n\n    def __init__(self, host=\"127.0.0.1\", zbase=5600, lane=0, ch=0, on=0, zfmt=\"fc32\"\
+      , max_rate=4e6, expect=0.5e6, armed=1):\n        gr.sync_block.__init__(self, name=\"v6 channel\
+      \ source\", in_sig=None, out_sig=[np.complex64])\n        self._host, self._zbase, self._zfmt =\
+      \ str(host), int(zbase), str(zfmt)\n        self._bps = 4 if self._zfmt == \"sc16\" else 8\n   \
+      \     self._lane, self._ch, self._on, self._max, self._exp = int(lane), int(ch), int(on), float(max_rate),\
+      \ float(expect)\n        self._armed = bool(int(armed))\n        self._ctx = self._sock = None\n\
+      \        self._cur = None                      # (lane, ch) the socket is connected to, None = no\
+      \ socket\n        self._buf = np.zeros(0, np.complex64)\n        self._tok, self._t_tok = 0.0, 0.0\n\
+      \        self._lock = threading.Lock()\n        self._win, self._t_win = [], 0.0      # (time, samples\
+      \ received, samples given to the displays), every 0.1 s\n        self._n_got = self._n_out = 0\n\
+      \        self._pw, self._t_data, self._badfmt = None, 0.0, 0\n        self.connects = []       \
+      \             # every port connected (the offline test reads it)\n\n    # GRC callbacks: the socket\
+      \ is changed by the work thread (ZMQ sockets are not thread safe)\n    @property\n    def ch(self):\
+      \ return self._ch\n    @ch.setter\n    def ch(self, v): self._ch = int(v)\n    @property\n    def\
+      \ lane(self): return self._lane\n    @lane.setter\n    def lane(self, v): self._lane = int(v)\n\
+      \    @property\n    def on(self): return self._on\n    @on.setter\n    def on(self, v): self._on\
+      \ = int(v)\n    @property\n    def max_rate(self): return self._max\n    @max_rate.setter\n    def\
+      \ max_rate(self, v): self._max = float(v)\n    @property\n    def expect(self): return self._exp\n\
+      \    @expect.setter\n    def expect(self, v): self._exp = float(v)\n\n    def start(self):\n   \
+      \     if zmq is not None and self._armed:\n            self._ctx = zmq.Context()\n        return\
+      \ True\n\n    def stop(self):\n        if self._sock is not None:\n            self._sock.close();\
+      \ self._sock = None\n        if self._ctx is not None:\n            self._ctx.term(); self._ctx\
+      \ = None\n        return True\n\n    def _reset_stats(self):\n        self._buf = np.zeros(0, np.complex64)\n\
+      \        with self._lock:\n            self._win, self._pw, self._t_data, self._badfmt = [], None,\
+      \ 0.0, 0\n\n    def _follow(self):\n        want = (self._lane, self._ch) if (self._on and self._lane\
+      \ >= 0) else None\n        if want == self._cur or self._ctx is None:\n            return\n    \
+      \    if self._sock is not None:\n            self._sock.close(); self._sock = None   # closing unsubscribes:\
+      \ the host stops converting that channel\n        self._cur = want\n        self._reset_stats()\n\
+      \        if want is None:\n            return\n        s = self._ctx.socket(zmq.SUB); s.setsockopt(zmq.LINGER,\
+      \ 0); s.setsockopt(zmq.RCVHWM, 16)\n        s.setsockopt(zmq.SUBSCRIBE, b\"\")\n        p = self._zbase\
+      \ + 4 * want[0] + want[1]\n        s.connect(\"tcp://%s:%d\" % (self._host, p))\n        self._sock\
+      \ = s\n        self.connects.append(p)\n\n    def _decode(self, m):\n        if self._bps == 4:\n\
+      \            a = np.frombuffer(m, dtype=\"<i2\").astype(np.float32) * (1.0 / 32768.0)\n        \
+      \    return (a[0::2] + 1j * a[1::2]).astype(np.complex64)\n        return np.frombuffer(m, dtype=np.complex64).copy()\n\
+      \n    def work(self, input_items, output_items):\n        out = output_items[0]\n        if self._ctx\
+      \ is None:\n            time.sleep(0.1); return 0\n        self._follow()\n        if self._sock\
+      \ is None:\n            time.sleep(0.1); return 0\n        # receive until there is something to\
+      \ give the displays, or 100 ms passed: returning 0 makes GNU Radio call a\n        # source only\
+      \ ~10 times a second, and the cap would then keep far fewer messages than it allows\n        t_end\
+      \ = time.time() + 0.1\n        while True:\n            if not self._sock.poll(0 if len(self._buf)\
+      \ else max(1, int(1000 * (t_end - time.time())))):\n                if len(self._buf) or time.time()\
+      \ >= t_end:\n                    break\n                continue\n            now = time.time()\n\
+      \            self._tok = min(self._tok + (now - self._t_tok) * self._max, self._max * 0.05) if self._t_tok\
+      \ else self._max * 0.01\n            self._t_tok = now\n            got, parts = 0, []\n       \
+      \     room = QMAX - len(self._buf)                           # a short queue: the displays lag at\
+      \ most ~QMAX samples\n            for _ in range(256):\n                try:\n                 \
+      \   m = self._sock.recv(zmq.NOBLOCK, copy=False)\n                except zmq.Again:\n          \
+      \          break\n                nb = len(m.buffer)\n                if nb % self._bps:       \
+      \                          # not whole samples of this format: --zfmt differs\n                \
+      \    self._badfmt += 1; continue\n                ns = nb // self._bps; got += ns\n            \
+      \    if ns <= room and (self._tok >= ns or (self._tok > 0 and ns > self._max * 0.05)):\n       \
+      \             x = self._decode(m.buffer)                     # decode only what is kept\n      \
+      \              if self._bps == 8 and ns and not (np.abs(x.view(np.float32)).max() <= 1.001):\n \
+      \                       self._badfmt += 1; continue                # host fc32 is sc16 / 32768:\
+      \ never beyond +-1, never NaN\n                    parts.append(x); self._tok -= ns; room -= ns\n\
+      \            if parts:\n                self._buf = np.concatenate([self._buf] + parts)\n      \
+      \          self._pw = float(np.mean(np.abs(parts[-1][-4096:]) ** 2))\n            if got:\n    \
+      \            self._t_data = now; self._n_got += got\n            if len(self._buf) or time.time()\
+      \ >= t_end:\n                break\n        now = time.time()\n        n = min(len(out), len(self._buf))\n\
+      \        out[:n] = self._buf[:n]; self._buf = self._buf[n:]\n        self._n_out += n\n        if\
+      \ now - self._t_win >= 0.1:                               # (time, samples received, samples given\
+      \ to the displays)\n            with self._lock:\n                self._win.append((now, self._n_got,\
+      \ self._n_out)); self._t_win = now\n                while self._win and now - self._win[0][0] >\
+      \ 3.0:\n                    self._win.pop(0)\n        return n\n\n    def rates(self):\n       \
+      \ \"\"\"(received S/s, shown S/s = given to the displays) over the last ~3 s, or None\"\"\"\n  \
+      \      with self._lock:\n            w = list(self._win)\n        if len(w) < 2 or w[-1][0] - w[0][0]\
+      \ < 1.0:\n            return None\n        dt = w[-1][0] - w[0][0]\n        return (w[-1][1] - w[0][1])\
+      \ / dt, (w[-1][2] - w[0][2]) / dt\n\n    def line(self):\n        \"\"\"at most MAXLEN characters,\
+      \ problem first\"\"\"\n        if self._lane < 0:\n            return \"lane not used\"\n      \
+      \  name = \"lane%d %s\" % (self._lane, CH_NAME[self._ch & 3])\n        if zmq is None:\n       \
+      \     return cap(name + \": python3-zmq missing\")\n        if not self._on:\n            return\
+      \ cap(name + \": View off (no load on the host)\")\n        with self._lock:\n            t, pw,\
+      \ bad = self._t_data, self._pw, self._badfmt\n        if self._ctx is None:\n            return\
+      \ cap(name + \": not started\")\n        if bad:\n            return cap(name + \": FORMAT MISMATCH\
+      \ -- host --zfmt differs from GUI --zfmt %s\" % self._zfmt)\n        if not t or time.time() - t\
+      \ > 1.5:\n            return cap(name + \": NO DATA (lane stopped, every channel closed, or no host)\"\
+      )\n        db = \"?\" if pw is None else (\"zeros (closed)\" if pw < 1e-14 else \"%.1f dBFS\" %\
+      \ (10 * np.log10(pw)))\n        r = self.rates()\n        if r is None:\n            return cap(\"\
+      %s: %s\" % (name, db))\n        arr = \"\" if self._exp <= 0 else \" = %.0f%% of host\" % min(999.0,\
+      \ 100.0 * r[0] / self._exp)\n        shown = \"all shown\" if r[1] >= 0.98 * r[0] else \"%.0f%%\
+      \ shown\" % (100.0 * r[1] / max(r[0], 1.0))\n        return cap(\"%s %s | %.3f MS/s%s | %s\" % (name,\
+      \ db, r[0] / 1e6, arr, shown))\n"
+    affinity: ''
+    alias: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    comment: 'Lane B: ONLY the selected channel is subscribed (the host converts only subscribed channels)'
+    host: zhost
+    zbase: zbase
+    lane: lane_b
+    ch: sel_b
+    'on': view_b
+    zfmt: zfmt
+    max_rate: float(max_rate)
+    expect: rate_b
+    armed: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 1800.0
+- name: spec_b
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: rate_b
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to about -380 dB'
+    ctrlpanel: 'False'
+    fc: fc_b
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 'tabs@1: 0,1,1,1'
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''Lane B: selected channel spectrum'''
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1800.0
+- name: wf_b
+  id: qtgui_waterfall_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    axislabels: 'True'
+    bw: rate_b
+    color1: '0'
+    color10: '0'
+    color2: '0'
+    color3: '0'
+    color4: '0'
+    color5: '0'
+    color6: '0'
+    color7: '0'
+    color8: '0'
+    color9: '0'
+    comment: ''
+    fc: fc_b
+    fftsize: '512'
+    freqhalf: 'True'
+    grid: 'False'
+    gui_hint: 'tabs@1: 1,1,1,1'
+    int_max: '-20'
+    int_min: '-130'
+    label1: ''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''Lane B: selected channel waterfall'''
+    nconnections: '1'
+    showports: 'False'
+    type: complex
+    update_time: '0.05'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1800.0
+- name: iq_b
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'True'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: a dropout over hours shows here as a gap or a step
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 'tabs@1: 2,1,1,1'
+    label1: '''A vs B'''
+    label10: ''
+    label2: inst1 (ant2)
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '''Lane B: selected channel I/Q'''
+    nconnections: '1'
+    size: '1024'
+    srate: rate_b
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: complex
+    update_time: '0.10'
+    width1: '2'
+    width10: '1'
+    width2: '2'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: '''coherence'''
+    ymax: '1'
+    ymin: '-1'
+    yunit: '''dB'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 1800.0
+- name: pl_b
+  id: variable_function_probe
+  parameters:
+    block_id: src_b
+    function_name: line
+    function_args: ''
+    poll_rate: '2'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1900.0
+- name: lbl_pl_b
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 4,4,1,4
+    label: Lane B
+    type: string
+    value: pl_b
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1980.0
+- name: raster_width
+  id: snippet
+  parameters:
+    alias: ''
+    code: 'self._raster_a_win.setMinimumWidth(1)
+
+      self._raster_b_win.setMinimumWidth(1)
+
+      self._bars_a_win.setMinimumWidth(1)
+
+      self._bars_b_win.setMinimumWidth(1)'
+    comment: allow rasters and bars to shrink (no horizontal scroll at 1366 px)
+    priority: '0'
+    section: main_after_init
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 2000.0
+- name: follow_host
+  id: snippet
+  parameters:
+    alias: ''
+    code: "self._v6_follow = Qt.QTimer()\ndef _v6_follow_host():\n    for s in 'ab':\n        for k in\
+      \ ('lo', 'bw'):\n            v = getattr(self.v6link, '%s_%s' % (k, s))()\n            if v != getattr(self,\
+      \ 'h%s_%s' % (k, s)):\n                getattr(self, 'set_h%s_%s' % (k, s))(v)\nself._v6_follow.timeout.connect(_v6_follow_host)\n\
+      self._v6_follow.start(500)"
+    comment: displays follow the host LO / BW, in the Qt thread
+    priority: '1'
+    section: main_after_init
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 2100.0
+connections:
+- - v6link
+  - '0'
+  - vs_a
+  - '0'
+- - vs_a
+  - '0'
+  - bars_a
+  - '0'
+- - vs_a
+  - '1'
+  - bars_a
+  - '1'
+- - vs_a
+  - '2'
+  - bars_a
+  - '2'
+- - vs_a
+  - '3'
+  - bars_a
+  - '3'
+- - v6link
+  - '0'
+  - keep_a
+  - '0'
+- - keep_a
+  - '0'
+  - v2s_a
+  - '0'
+- - v2s_a
+  - '0'
+  - raster_a
+  - '0'
+- - src_a
+  - '0'
+  - spec_a
+  - '0'
+- - src_a
+  - '0'
+  - wf_a
+  - '0'
+- - src_a
+  - '0'
+  - iq_a
+  - '0'
+- - v6link
+  - '1'
+  - vs_b
+  - '0'
+- - vs_b
+  - '0'
+  - bars_b
+  - '0'
+- - vs_b
+  - '1'
+  - bars_b
+  - '1'
+- - vs_b
+  - '2'
+  - bars_b
+  - '2'
+- - vs_b
+  - '3'
+  - bars_b
+  - '3'
+- - v6link
+  - '1'
+  - keep_b
+  - '0'
+- - keep_b
+  - '0'
+  - v2s_b
+  - '0'
+- - v2s_b
+  - '0'
+  - raster_b
+  - '0'
+- - src_b
+  - '0'
+  - spec_b
+  - '0'
+- - src_b
+  - '0'
+  - wf_b
+  - '0'
+- - src_b
+  - '0'
+  - iq_b
+  - '0'
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0

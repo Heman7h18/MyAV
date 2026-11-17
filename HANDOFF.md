@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-17 (v6 FLASHED + first hardware runs 2026-11-16: synchronised start proven on HW, 1 lane 80 MS/s loss-free after PC tuning; project backed up to private GitHub), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-17 evening (USRP moved to the workstation, v6 re-flashed there, start proof PASS, rate limited by this PC's receive side; v6 operator GUI written, offline-tested), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,23 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-17 evening -- USRP on the WORKSTATION (Xeon Silver 4216) + v6 operator GUI (offline only)
+- **Workstation:** 10 GbE = `enp101s0` (AQC113, profile `usrp10g` 192.168.40.1 + 192.168.30.1, MTU 9000; `enp180s0` = 2nd
+  AQC113, unplugged). The USRP had a stock compat-38 image: **v6 re-flashed 2026-11-17 ~17:26** (b3fc398a), probe
+  `v6/runs/probe_workstation_20261117_1733.txt`: serial 326CF02, FPGA 36.0, DDC_0..3 + pfbquad_0..3. Tuning (ring 8184,
+  rmem 128 MB, backlog, governor, RPS) set by HemP, lost at reboot.
+- **Runs (`v6/runs/rx_v6_20261117_*`):** start proof PASS in every start (incl. all automatic restarts). PASS: 2 lanes 1 MS/s,
+  2 lanes 0.2 MS/s, 1 lane 40 MS/s (11 s). FAIL (radio overflow -> dead lane -> automatic restart): 2 x 65, 2 x 50, 1 x 60,
+  1 x 80 (twice), 1 x 100. NIC counters clean; kernel `UdpRcvbufErrors` rising = the host's receive thread is too slow on
+  this 2.1 GHz CPU (the 11-16 desktop passed 1 x 80). Not the FPGA. Options (none started): IRQ / thread pinning, 2nd 10G.
+- **GUI `v6/grc/chan4_v6_operator.py`** (new files only, README there; system python, no conda): status, start proof,
+  alerts, LO / BW / gain / threshold, START / STOP, channel per lane, open % per channel (S lines), spectrum / waterfall /
+  I/Q of the selected channel. **View A/B off by default** (ticked = the host sends that channel at full rate: leave off
+  in throughput tests). Offline gate `test_v6_gui.py` 46/46 (fake host); fresh-context review: 1 blocker + should-fix
+  acted on. NOT yet run against the real host.
+- **NEXT (HemP, 2026-11-18 morning):** host `--lanes 0,2 --bw 1e6 ...`, then the GUI with the same `--lo-mhz/--bw-msps/
+  --gain-db`; check Start = PASS, change LO / BW / gain from the GUI, tick View with a signal in a channel.
 
 ## 2026-11-17 -- private GitHub backup: https://github.com/Heman7h18/MyAV (HemP: "make this all online git hub backup")
 - `origin` = that repo (PRIVATE, account Heman7h18, `gh` login). History rewritten ONCE by `git lfs migrate` for the 178 MB

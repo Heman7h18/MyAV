@@ -1,0 +1,101 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/runs/rx_v6_20261117_174808_137304.log
+  command line: ./v6/host/rx_channelize_v6 --lanes 0 --bw 100e6 --freq 2.4e9 --gain 0 --devargs recv_buff_size=100000000 
+
+=== rx_channelize_v6: 1 lane(s), mode DF ===
+  lane 0: LO 2400.000000 MHz  bw 100.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 1.000000000 (step 00000000, bw 100.000000 MS/s)  gain 0.0 dB  all-open wire 6.80 Gb/s  ZMQ :5600..5603
+  link: 192.168.40.2: worst case 6.80 Gb/s = 68 % of 10 Gb/s line rate
+  device: type=x300,addr=192.168.40.2,recv_frame_size=1472,recv_buff_size=100000000
+  device time 1.830891 s; Radio_1 - Radio_0 = 4.1 us (read spread 80.2 us)
+  settings write 7.9 us each (measured over 68 writes): a tap load of 8224 writes ~ 65 ms
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 2400.000000 MHz (asked 2400.000000) gain 0.0  lock sensor yes  RB_FAULT 0
+  lane 0: after connect RB_SYNC2 00000000c5dc00ff (clr_bad 0, clear_tx 15, clear_rx 15, flush_tx 0, flush_rx 0)
+META T 0 why=start T=431084380 vita_first=431084381 t_first=200338499830 t_rel=200338499839 sync=000000000081000e sync2=00000000ecd100ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=start T=431084380 vita_first=431084381 t_first=200338499830 t_rel=200338499839 sync=000000000081000e sync2=00000000ecd100ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=start lanes=1 T=431084380 cmd_slack_ms=101.981 proof=PASS
+  G start why=start lanes=1 T=431084380 cmd_slack_ms=101.981 proof=PASS
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+META T 0 why=auto T=542288480 vita_first=542288481 t_first=200457646971 t_rel=200457646980 sync=000000000081000e sync2=000000002c6700ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=542288480 vita_first=542288481 t_first=200457646971 t_rel=200457646980 sync=000000000081000e sync2=000000002c6700ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=542288480 cmd_slack_ms=29.811 proof=PASS
+  G start why=auto lanes=1 T=542288480 cmd_slack_ms=29.811 proof=PASS
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0 halt: packets still arriving after --drain-ms
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+META T 0 why=auto T=633260169 vita_first=633260170 t_first=200555116558 t_rel=200555116567 sync=000000000081000e sync2=00000000d42600ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=633260169 vita_first=633260170 t_first=200555116558 t_rel=200555116567 sync=000000000081000e sync2=00000000d42600ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=633260169 cmd_slack_ms=29.762 proof=PASS
+  G start why=auto lanes=1 T=633260169 cmd_slack_ms=29.762 proof=PASS
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+META T 0 why=auto T=734255206 vita_first=734255207 t_first=200663325418 t_rel=200663325427 sync=000000000081000e sync2=000000009c6200ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=734255206 vita_first=734255207 t_first=200663325418 t_rel=200663325427 sync=000000000081000e sync2=000000009c6200ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=734255206 cmd_slack_ms=29.703 proof=PASS
+  G start why=auto lanes=1 T=734255206 cmd_slack_ms=29.703 proof=PASS
+  t=  1s | lane0 run 574422 pkt/s  199.90 MW/s  6.79 Gb/s mask f open%  98 100 101 101 rej 0 gap 2 ovf 2 drop 0 ring 142 | link 6.79 Gb/s = 68 %
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0 halt: packets still arriving after --drain-ms
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+META T 0 why=auto T=821286346 vita_first=821286347 t_first=200756572962 t_rel=200756572971 sync=000000000081000e sync2=00000000135d00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=821286346 vita_first=821286347 t_first=200756572962 t_rel=200756572971 sync=000000000081000e sync2=00000000135d00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=821286346 cmd_slack_ms=29.693 proof=PASS
+  G start why=auto lanes=1 T=821286346 cmd_slack_ms=29.693 proof=PASS
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+META T 0 why=auto T=914442649 vita_first=914442650 t_first=200856383214 t_rel=200856383223 sync=000000000081000e sync2=000000009e3f00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=914442649 vita_first=914442650 t_first=200856383214 t_rel=200856383223 sync=000000000081000e sync2=000000009e3f00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=914442649 cmd_slack_ms=29.695 proof=PASS
+  G start why=auto lanes=1 T=914442649 cmd_slack_ms=29.695 proof=PASS
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0 halt: packets still arriving after --drain-ms
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+META T 0 why=auto T=991144171 vita_first=991144172 t_first=200938563314 t_rel=200938563323 sync=000000000081000e sync2=000000002bbc00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=991144171 vita_first=991144172 t_first=200938563314 t_rel=200938563323 sync=000000000081000e sync2=000000002bbc00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=991144171 cmd_slack_ms=29.790 proof=PASS
+  G start why=auto lanes=1 T=991144171 cmd_slack_ms=29.790 proof=PASS
+  lane 0 halt: packets still arriving after --drain-ms
+META T 0 why=auto T=1026497288 vita_first=1026497289 t_first=200976441638 t_rel=200976441647 sync=000000000081000e sync2=00000000377d00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=1026497288 vita_first=1026497289 t_first=200976441638 t_rel=200976441647 sync=000000000081000e sync2=00000000377d00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=1026497288 cmd_slack_ms=29.684 proof=PASS
+  G start why=auto lanes=1 T=1026497288 cmd_slack_ms=29.684 proof=PASS
+  t=  2s | lane0 run 532232 pkt/s  185.22 MW/s  6.29 Gb/s mask f open%  92  92  93  93 rej 0 gap 5 ovf 4 drop 0 ring 141 | link 6.29 Gb/s = 63 %
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0 halt: packets still arriving after --drain-ms
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+META T 0 why=auto T=1088166121 vita_first=1088166122 t_first=201042515311 t_rel=201042515320 sync=000000000081000e sync2=00000000a61b00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=1088166121 vita_first=1088166122 t_first=201042515311 t_rel=201042515320 sync=000000000081000e sync2=00000000a61b00ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=1088166121 cmd_slack_ms=29.786 proof=PASS
+  G start why=auto lanes=1 T=1088166121 cmd_slack_ms=29.786 proof=PASS
+META T 0 why=auto T=1130836690 vita_first=1130836691 t_first=201088233753 t_rel=201088233762 sync=000000000081000e sync2=00000000b0c300ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=1130836690 vita_first=1130836691 t_first=201088233753 t_rel=201088233762 sync=000000000081000e sync2=00000000b0c300ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=1130836690 cmd_slack_ms=29.698 proof=PASS
+  G start why=auto lanes=1 T=1130836690 cmd_slack_ms=29.698 proof=PASS
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+META T 0 why=auto T=1225011394 vita_first=1225011395 t_first=201189135115 t_rel=201189135124 sync=000000000081000e sync2=00000000289000ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+  T 0 why=auto T=1225011394 vita_first=1225011395 t_first=201189135115 t_rel=201189135124 sync=000000000081000e sync2=00000000289000ff fault=0 n=2 step=00000000 lo_half=1200000000 gmask=1 bad=-
+META G start why=auto lanes=1 T=1225011394 cmd_slack_ms=29.716 proof=PASS
+  G start why=auto lanes=1 T=1225011394 cmd_slack_ms=29.716 proof=PASS
+META E 0 lane dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed RB_SYNC 000000000800050a
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  *** 10 automatic restarts within 60 s: not restarting (link / host too slow?)
+  t=  3s | lane0 STOP 489675 pkt/s  170.41 MW/s  5.79 Gb/s mask f open%  84  85  86  86 rej 0 gap 7 ovf 7 drop 0 ring 132 | link 5.79 Gb/s = 58 %
+  t=  4s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 7 ovf 7 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  5s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 7 ovf 7 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  6s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 7 ovf 7 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  7s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 7 ovf 7 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  8s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 7 ovf 7 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  9s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 7 ovf 7 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+
+=== SUMMARY (v6) ===
+  lane 0: packets 1596329, IQ words 555523021, wire 2.359 GB, rejected 0, seq gaps 7, uhd ovf 7 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 10, proof fails 0, dead 9 (last: eob_seen (radio overflow or late command) fifo_full_seen gate_closed) -> FAIL
+  starts 11, failed 0, automatic 10, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: FAIL

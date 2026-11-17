@@ -1,0 +1,17 @@
+[INFO] [UHD] linux; GNU C++ version 10.4.0; Boost_107800; UHD_3.15.0.HEAD-release
+[INFO] [X300] X300 initialization sequence...
+Error: RuntimeError: Expected FPGA compatibility number 36, but got 38:
+The FPGA image on your device is not compatible with this host code build.
+Download the appropriate FPGA images for this version of UHD.
+Please run:
+
+ "/home/avgarde-imsi-2/miniforge3/envs/rfnoc3/lib/uhd/utils/uhd_images_downloader.py"
+
+Then burn a new image to the on-board flash storage of your
+USRP X3xx device using the image loader utility. Use this command:
+
+"/home/avgarde-imsi-2/miniforge3/envs/rfnoc3/bin/uhd_image_loader" --args="type=x300,addr=192.168.40.2"
+
+For more information, refer to the UHD manual:
+
+ http://files.ettus.com/manual/page_usrp_x3x0.html#x3x0_flash
