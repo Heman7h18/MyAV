@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-17 evening (USRP moved to the workstation, v6 re-flashed there, start proof PASS, rate limited by this PC's receive side; v6 operator GUI written, offline-tested), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-18 evening (B210 wireless tests: channelizer mapping VERIFIED on hardware; activity detector + retune path UNSUITABLE for 150-300 ms scan dwells -- 2 blockers; design proposal `v6/scan/PROPOSAL.md`, nothing implemented), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,35 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-18 -- B210 wireless tests: channelizer OK; detector + retune NOT fit for scanning. Proposal `v6/scan/PROPOSAL.md`
+- **New requirement (HemP):** a frequency scheduler on an edge SBC (with a drone detector) gives each frequency a
+  **150 ms (worst 200-300 ms) dwell** for LO / BW tune + settle + channel decision + IQ out.
+- **Test tx:** `v6/tools/b210_tx.py` (new, system GR / UHD 4.9): noise or tone, soft-keyed bursts, even interpolation,
+  B210 LO parked outside the X310 band; on USB2 use sc8 at 8 MS/s or sc16 at 2 MS/s. Run log
+  `v6/runs/rx_v6_20261118_145800_319199.log` (HemP stopped it; verdict FAIL = lane 2 ovf 1 / dead 1 at t = 3275 s, BW 60).
+- **VERIFIED on hardware:** channel plan ch0 = LO, ch1 = LO + BW/4, ch2 = +-BW/2 (band edge), ch3 = LO - BW/4; every tone
+  in the predicted channel at the predicted offset, both lanes, BW 8 / 24 / 40 / 60 (8-case matrix, 5 / 5 tone cases).
+- **BLOCKER 1:** detector reset at every release (`v6_chan_top.v:426`, `v6_lane.v:112`) + floor = min of P since the
+  release (`v6_chan_activity_det.v:238-239, 280, 317`; first window roll 1.0 s later) -> a signal on at the dwell start is
+  its own floor, never reported (14:58: B210 on before start -> mask 0 for 45 s).
+- **BLOCKER 2:** EMA 64 frames (`:46`), debounce 2 evaluations (`:50`), hang 350 ms (`:49`) are sample-counted; the site
+  background (60.000 Hz envelope, integer-MHz spurs, us dips -- not thermal; source not found) gives P / floor 14-21.5 dB
+  -> all channels open, held all dwell. Same captures, ~1 ms block means vs the MEDIAN: peaks <= +2.6 dB, dips to -4.7 dB:
+  a host reference floor fixes it, a minimum floor cannot.
+- **MAJOR:** retune measured command -> T ~68 ms (LO), ~185-295 ms with a tap reload (8,224 writes x 7 us); reply at
+  T + 20 ms (host: serial halts done twice, serial >= 7 ms LO waits, 30 ms margin of which ~0.3 ms used). Dwells mixed in
+  ZMQ (`v6_stream.hpp:92` publishes wrong-LO packets, no tags / flush at the boundary). Guards 27 dB leak / 12 dB image
+  hide weaker real signals. Checked correct: arithmetic, BLK_EXP remap, sequencer, gate, register map, start proof.
+- **Proposal (rev 0, single-model review, cross-model skipped by HemP):** RTL `v6_scan_det` = 2^K-frame block mean
+  (~1 ms), host-loaded per-channel reference floor, debounce / hang in blocks, guards as registers, per-channel power
+  readback; host `tune <id> <lo>` (parallel stop, one lock wait, 3-5 ms margin, async proof, target ~10-15 ms), dwell
+  tags + D lines, fcap per BW, scan BWs 200/N (no tap reload); floor from a calibration table + clamped tracking.
+  Order S0 timing log -> S1 host scan path -> S2 bit-exact model on captures -> S3 RTL gate -> S4 image -> S5 cal.
+- **Hardware state at end:** host stopped; GUI pid 319005 left at RX gain 20 dB / threshold 21 dB (set by Claude; HemP had
+  0 / 9.5); B210 off. Captures (scratchpad, not kept): `cap_l0c1`, `cap_l2c2`, `cap_l2c3_stuck` .npy.
+- **NEXT (HemP):** decisions D1-D9 + go / no-go for S0 + S1 (host only, works with today's image) in `v6/scan/PROPOSAL.md`
+  section 7; T-BG (50-ohm loads, then devices off one at a time) to find the 60 Hz envelope / spurs.
 
 ## 2026-11-17 evening -- USRP on the WORKSTATION (Xeon Silver 4216) + v6 operator GUI (offline only)
 - **Workstation:** 10 GbE = `enp101s0` (AQC113, profile `usrp10g` 192.168.40.1 + 192.168.30.1, MTU 9000; `enp180s0` = 2nd
