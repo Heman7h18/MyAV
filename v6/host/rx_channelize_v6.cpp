@@ -217,6 +217,8 @@ struct Ctx {
     std::mutex grp;                              // one start / stop at a time
     std::atomic<int> starts{0}, start_fail{0}, autos{0};
     std::deque<double> auto_times;
+    std::atomic<bool> clear_auto{false};         // set by an operator start / freq / bw: forget the automatic-restart history
+    bool held_said = false;                      // the "restart held" line is printed once per hold
     double write_s = 10e-6;                      // measured time per settings write
     int connect_clr_bad = 0;
 };
@@ -704,7 +706,7 @@ static int run_main(int argc, char** argv) {
             try {
                 if (cmd == "status") { rep = "OK"; for (auto& Lp : C.L) rep += " lane" + std::to_string(Lp->l) + (Lp->running ? "=run" : "=stop"); }
                 else if (cmd == "stop") { std::lock_guard<std::mutex> g(C.grp); for (auto& Lp : C.L) halt_lane(C, *Lp); rep = "OK stopped"; }
-                else if (cmd == "start") { std::string r; for (auto& G : groups()) r += start_group(C, G, "cmd_start"); rep = r.empty() ? "OK started" : "ERR " + r; }
+                else if (cmd == "start") { C.clear_auto = true; std::string r; for (auto& G : groups()) r += start_group(C, G, "cmd_start"); rep = r.empty() ? "OK started" : "ERR " + r; }
                 else if (cmd == "thr") { double db; if (!(is >> db) || db < 0 || db > 24) rep = "ERR thr 0..24";
                     else { o.thr_db = db; for (auto& Lp : C.L) wr(*Lp, SR_THRESH_T, uint32_t(std::min(65535.0, std::round(std::pow(10.0, db / 10.0) * 256.0)))); rep = "OK"; } }
                 else if (cmd == "gain") { double db; int l = -1; if (!(is >> db) || db < 0 || db > 31.5) rep = "ERR gain 0..31.5"; else { is >> l;
@@ -717,6 +719,7 @@ static int run_main(int argc, char** argv) {
                         else if (cmd == "bw" && !v6::plan_bw(v).ok) rep = "ERR " + v6::plan_bw(v).why;
                         else {
                             std::string r;
+                            C.clear_auto = true;
                             for (auto& G : groups()) {
                                 bool hit = false; for (Lane* p : G) if (l < 0 || p->l == l) hit = true;
                                 if (!hit) continue;
@@ -756,12 +759,29 @@ static int run_main(int argc, char** argv) {
             }
             C.grp.unlock();
         }
+        if (C.clear_auto.exchange(false)) {                       // operator start / freq / bw: it restarts the lanes itself
+            C.auto_times.clear(); C.held_said = false;
+            for (auto& Lp : C.L) Lp->need_restart = false;
+        }
         for (auto& G : groups()) {
-            bool need = false; for (Lane* p : G) need = need || p->need_restart.exchange(false);
+            bool need = false; for (Lane* p : G) need = need || p->need_restart.load();
             if (!need) continue;
             const double now = host_s();
             while (!C.auto_times.empty() && now - C.auto_times.front() > 60.0) C.auto_times.pop_front();
-            if (int(C.auto_times.size()) >= o.auto_max) { say("  *** %d automatic restarts within 60 s: not restarting (link / host too slow?)\n", o.auto_max); continue; }
+            // at most --auto-max automatic restarts per 60 s; a further request stays pending (never dropped) and runs as
+            // soon as the oldest restart leaves the 60 s window, so a lane is never left dead for good
+            if (o.auto_max > 0 && int(C.auto_times.size()) >= o.auto_max) {
+                if (!C.held_said) {
+                    const double wait = 60.0 - (now - C.auto_times.front());
+                    say("  *** %d automatic restarts within 60 s: next restart held %.0f s (link / host too slow?)\n", o.auto_max, wait);
+                    C.meta.push("E restart held " + std::to_string(int(wait + 0.5)) + " s: " + std::to_string(o.auto_max) + " automatic restarts within 60 s");
+                    C.held_said = true;
+                }
+                continue;
+            }
+            if (o.auto_max == 0) { for (Lane* p : G) p->need_restart = false; continue; }   // --auto-max 0: automatic restart off
+            for (Lane* p : G) p->need_restart = false;
+            C.held_said = false;
             C.auto_times.push_back(now); ++C.autos; for (Lane* p : G) ++p->restarts;
             start_group(C, G, "auto");
         }

@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-18 evening (B210 wireless tests: channelizer mapping VERIFIED on hardware; activity detector + retune path UNSUITABLE for 150-300 ms scan dwells -- 2 blockers; design proposal `v6/scan/PROPOSAL.md`, nothing implemented), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-21 (lane deaths traced to BW 100, not link %; host restart fix -- never dead for good -- verified on hardware), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,28 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+
+## 2026-11-21 -- lane deaths = BW 100 (not "68 % link"); host never stays dead any more (HW-verified)
+- **USRP reverted to a stock compat-38 image twice** (found 11-20 and 11-21 mornings, after v6 had probed 36.0 the day
+  before; cause unknown: overnight power-up falling back to the stock image, or a reflash). Re-flashed v6 (b3fc398a) each
+  time + one power cycle -> 36.0, DDC_0..3, pfbquad_0..3. The PC also rebooted 11-21 01:23: root tuning had to be redone.
+- **Death trigger = BW 100 on a lane, not link %** (one lane, same B210 2-channel noise, 150 s each, logs
+  `v6/runs/ab_20261121/`): BW 100 / 2 ch / 3.42 Gb/s (34 % link) -> **17 deaths**; BW 80 / 2 ch / 2.70 Gb/s -> 1 death
+  (only at the B210 switch-on); BW 65 / 2 ch -> 0 steady. 11-20 logs: 31 of 32 deaths at n=2 (BW 100). Every death
+  `eob_seen fifo_full_seen` (hold FIFO full -> radio overflow). Leading explanation (not proven): at BW 100 the lane's
+  resampler / PFB (1 sample per 2 ce_clk = 107 MS/s) run at 93 % with 7 % headroom, so any output stall overfills the
+  hold FIFO; BW 100 and ~288k pkt/s per lane coincide, so a host packet-rate limit is not fully excluded.
+- **Second trigger: all 4 channels opening at once** (hard switch-on of a strong signal, `mask f`, about 340-460k pkt/s
+  on one lane) killed the lane even at BW 65 / 80. Third: the runtime `bw` command skips the startup link-budget check.
+- **500 MHz B210 "in ch2" was an alias** (outside the band at LO 446.106: BW 100 -> ch2 at an apparent 400.0 MHz;
+  BW 60/65 -> ch3 at ~433.3 MHz). Lanes differing in open channels: not explained (RF level per antenna suspected).
+- **Host fix (HemP asked; backups `*.bak_pre_noDead_20261121`)** in `v6/host/rx_channelize_v6.cpp`: an automatic restart
+  over `--auto-max` per 60 s is now HELD (never dropped) and runs when the window frees ("next restart held N s" + meta
+  E line); operator `start` / `freq` / `bw` clear the history and pending requests. HW test (BW 100, --auto-max 2):
+  held 58 s -> restarted by itself at t=62 s; manual start at t=106 s cleared the hold. Before: one give-up = dead for good.
+- **NEXT:** run at BW <= 80 MS/s; keep <= 2-3 open channels per lane on this PC; decide (HemP) on: runtime bw budget
+  check, detector switch-on spike (all channels open), RTL headroom at BW 100. B210: on USB power it drops off USB about
+  10-15 s into TX -> use its 6 V supply.
 
 ## 2026-11-18 -- B210 wireless tests: channelizer OK; detector + retune NOT fit for scanning. Proposal `v6/scan/PROPOSAL.md`
 - **New requirement (HemP):** a frequency scheduler on an edge SBC (with a drone detector) gives each frequency a

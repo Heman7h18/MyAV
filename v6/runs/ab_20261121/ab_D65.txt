@@ -1,0 +1,220 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/runs/rx_v6_20261121_094927_24999.log
+  command line: ./v6/host/rx_channelize_v6 --lanes 0 --freq 446.106e6 --bw 65e6 --gain 20 --thr-db 9 --secs 160 --auto-max 100 --devargs recv_buff_size=100000000 
+
+=== rx_channelize_v6: 1 lane(s), mode DF ===
+  lane 0: LO 446.106000 MHz  bw 65.000 MS/s -> DDC N 3 (66.666667 MS/s) x r 0.975000000 (step 06906907, bw 65.000000 MS/s)  gain 20.0 dB  all-open wire 4.42 Gb/s  ZMQ :5600..5603
+  link: 192.168.40.2: worst case 4.42 Gb/s = 44 % of 10 Gb/s line rate
+  device: type=x300,addr=192.168.40.2,recv_frame_size=1472,recv_buff_size=100000000
+[INFO] [UHD] linux; GNU C++ version 10.4.0; Boost_107800; UHD_3.15.0.HEAD-release
+[INFO] [X300] X300 initialization sequence...
+[INFO] [X300] Maximum frame size: 1472 bytes.
+[WARNING] [X300] For the 192.168.40.2 connection, UHD recommends a send frame size of at least 4000 for best
+performance, but your configuration will only allow 1472.This may negatively impact your maximum achievable sample rate.
+Check the MTU on the interface and/or the send_frame_size argument.
+[WARNING] [X300] For the 192.168.40.2 connection, UHD recommends a receive frame size of at least 8000 for best
+performance, but your configuration will only allow 1472.This may negatively impact your maximum achievable sample rate.
+Check the MTU on the interface and/or the recv_frame_size argument.
+[INFO] [X300] Radio 1x clock: 200 MHz
+[INFO] [0/DmaFIFO_0] Initializing block control (NOC ID: 0xF1F0D00000000000)
+[INFO] [0/DmaFIFO_0] BIST passed (Throughput: 1304 MB/s)
+[INFO] [0/DmaFIFO_0] BIST passed (Throughput: 1302 MB/s)
+[INFO] [0/Radio_0] Initializing block control (NOC ID: 0x12AD100000000001)
+[INFO] [0/Radio_1] Initializing block control (NOC ID: 0x12AD100000000001)
+[INFO] [0/DDC_0] Initializing block control (NOC ID: 0xDDC0000000000000)
+[INFO] [0/DDC_1] Initializing block control (NOC ID: 0xDDC0000000000000)
+[INFO] [0/DDC_2] Initializing block control (NOC ID: 0xDDC0000000000000)
+[INFO] [0/DDC_3] Initializing block control (NOC ID: 0xDDC0000000000000)
+[WARNING] [RFNOC] Can't find a block controller for key pfbquad, using default block controller!
+[INFO] [0/pfbquad_0] Initializing block control (NOC ID: 0x56364348414E3434)
+[WARNING] [RFNOC] Can't find a block controller for key pfbquad, using default block controller!
+[INFO] [0/pfbquad_1] Initializing block control (NOC ID: 0x56364348414E3434)
+[WARNING] [RFNOC] Can't find a block controller for key pfbquad, using default block controller!
+[INFO] [0/pfbquad_2] Initializing block control (NOC ID: 0x56364348414E3434)
+[WARNING] [RFNOC] Can't find a block controller for key pfbquad, using default block controller!
+[INFO] [0/pfbquad_3] Initializing block control (NOC ID: 0x56364348414E3434)
+  device time 1.846531 s; Radio_1 - Radio_0 = -36.2 us (read spread 163.3 us)
+  settings write 10.0 us each (measured over 68 writes): a tap load of 8224 writes ~ 83 ms
+[WARNING] [RFNOC] The requested decimation is odd; the user should expect passband CIC rolloff.
+Select an even decimation to ensure that a halfband filter is enabled.
+Decimations factorable by 4 will enable 2 halfbands, those factorable by 8 will enable 3 halfbands.
+decimation = dsp_rate/samp_rate -> 3 = (200.000000 MHz)/(66.666667 MHz)
+
+[WARNING] [RFNOC] Assuming max packet size for 0/Radio_0
+[WARNING] [RFNOC] Assuming max packet size for 0/DDC_0
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.105006 MHz (asked 446.106000) gain 20.0  lock sensor yes  RB_FAULT 0
+  lane 0: after connect RB_SYNC2 00000000129d00ff (clr_bad 0, clear_tx 15, clear_rx 15, flush_tx 0, flush_rx 0)
+  T 0 why=start T=440297066 vita_first=440297067 t_first=1035394813786 t_rel=1035394813795 sync=000000000081000e sync2=00000000192f00ff fault=0 n=3 step=06906907 lo_half=223052503 gmask=1 bad=-
+  G start why=start lanes=1 T=440297066 cmd_slack_ms=69.380 proof=PASS
+  t=  1s | lane0 run  95070 pkt/s   33.18 MW/s  1.13 Gb/s mask 1 open% 102   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 37 | link 1.13 Gb/s = 11 %
+  t=  2s | lane0 run  93349 pkt/s   32.58 MW/s  1.11 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 35 | link 1.11 Gb/s = 11 %
+  t=  3s | lane0 run  96728 pkt/s   33.75 MW/s  1.15 Gb/s mask f open%  99   1   1   1 rej 0 gap 0 ovf 0 drop 0 ring 73 | link 1.15 Gb/s = 11 %
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+O  lane 0: DDC -> pfbquad edge cleared (recovery)
+  T 0 why=auto T=1145261052 vita_first=1145261053 t_first=1036150130950 t_rel=1036150130959 sync=000000000081000e sync2=000000000e5a00ff fault=0 n=3 step=06906907 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=1145261052 cmd_slack_ms=29.830 proof=PASS
+  t=  4s | lane0 run 249002 pkt/s   86.66 MW/s  2.94 Gb/s mask 7 open%  87  76  75  29 rej 0 gap 0 ovf 1 drop 0 ring 104 | link 2.94 Gb/s = 29 %
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+DDO  lane 0: DDC -> pfbquad edge cleared (recovery)
+  T 0 why=auto T=1415632182 vita_first=1415632183 t_first=1036439813780 t_rel=1036439813789 sync=000000000081000e sync2=000000008af500ff fault=0 n=3 step=06906907 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=1415632182 cmd_slack_ms=29.838 proof=PASS
+  t=  5s | lane0 run 193827 pkt/s   67.50 MW/s  2.29 Gb/s mask 1 open% 103  52  52   0 rej 0 gap 2 ovf 2 drop 0 ring 90 | link 2.29 Gb/s = 23 %
+  t=  6s | lane0 run  93268 pkt/s   32.55 MW/s  1.11 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 2 ovf 2 drop 0 ring 33 | link 1.11 Gb/s = 11 %
+  t=  7s | lane0 run  93303 pkt/s   32.56 MW/s  1.11 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 2 ovf 2 drop 0 ring 29 | link 1.11 Gb/s = 11 %
+  t=  8s | lane0 run  93352 pkt/s   32.58 MW/s  1.11 Gb/s mask 1 open% 100   0   0   0 rej 0 gap 2 ovf 2 drop 0 ring 29 | link 1.11 Gb/s = 11 %
+  t=  9s | lane0 run 186492 pkt/s   64.95 MW/s  2.21 Gb/s mask f open%  93  36  36  36 rej 0 gap 2 ovf 2 drop 0 ring 116 | link 2.21 Gb/s = 22 %
+  t= 10s | lane0 run 308672 pkt/s  107.42 MW/s  3.65 Gb/s mask 7 open% 105 105 105  14 rej 0 gap 2 ovf 2 drop 0 ring 94 | link 3.65 Gb/s = 36 %
+  t= 11s | lane0 run 270660 pkt/s   94.19 MW/s  3.20 Gb/s mask 6 open%  84 103 103   0 rej 0 gap 2 ovf 2 drop 0 ring 104 | link 3.20 Gb/s = 32 %
+  t= 12s | lane0 run 187283 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 89 | link 2.21 Gb/s = 22 %
+  t= 13s | lane0 run 187055 pkt/s   65.10 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 84 | link 2.21 Gb/s = 22 %
+  t= 14s | lane0 run 187032 pkt/s   65.09 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 98 | link 2.21 Gb/s = 22 %
+  t= 15s | lane0 run 187082 pkt/s   65.10 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 70 | link 2.21 Gb/s = 22 %
+  t= 16s | lane0 run 187099 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.21 Gb/s = 22 %
+  t= 17s | lane0 run 187020 pkt/s   65.08 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.21 Gb/s = 22 %
+  t= 18s | lane0 run 187084 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 78 | link 2.21 Gb/s = 22 %
+  t= 19s | lane0 run 187243 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.21 Gb/s = 22 %
+  t= 20s | lane0 run 187116 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 77 | link 2.21 Gb/s = 22 %
+  t= 21s | lane0 run 187173 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.21 Gb/s = 22 %
+  t= 22s | lane0 run 187214 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 92 | link 2.21 Gb/s = 22 %
+  t= 23s | lane0 run 187163 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 85 | link 2.21 Gb/s = 22 %
+  t= 24s | lane0 run 187140 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.21 Gb/s = 22 %
+  t= 25s | lane0 run 187136 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.21 Gb/s = 22 %
+  t= 26s | lane0 run 187149 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 79 | link 2.21 Gb/s = 22 %
+  t= 27s | lane0 run 187240 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 93 | link 2.21 Gb/s = 22 %
+  t= 28s | lane0 run 187257 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 87 | link 2.21 Gb/s = 22 %
+  t= 29s | lane0 run 187195 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 93 | link 2.21 Gb/s = 22 %
+  t= 30s | lane0 run 187095 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 91 | link 2.21 Gb/s = 22 %
+  t= 31s | lane0 run 187179 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 82 | link 2.21 Gb/s = 22 %
+  t= 32s | lane0 run 187355 pkt/s   65.20 MW/s  2.22 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 72 | link 2.22 Gb/s = 22 %
+  t= 33s | lane0 run 187170 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t= 34s | lane0 run 187115 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 68 | link 2.21 Gb/s = 22 %
+  t= 35s | lane0 run 187198 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t= 36s | lane0 run 187291 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 65 | link 2.21 Gb/s = 22 %
+  t= 37s | lane0 run 187177 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 82 | link 2.21 Gb/s = 22 %
+  t= 38s | lane0 run 187120 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 76 | link 2.21 Gb/s = 22 %
+  t= 39s | lane0 run 187146 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 77 | link 2.21 Gb/s = 22 %
+  t= 40s | lane0 run 187188 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 75 | link 2.21 Gb/s = 22 %
+  t= 41s | lane0 run 187124 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 91 | link 2.21 Gb/s = 22 %
+  t= 42s | lane0 run 187253 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 76 | link 2.21 Gb/s = 22 %
+  t= 43s | lane0 run 187165 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 101 | link 2.21 Gb/s = 22 %
+  t= 44s | lane0 run 187098 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 83 | link 2.21 Gb/s = 22 %
+  t= 45s | lane0 run 187188 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 91 | link 2.21 Gb/s = 22 %
+  t= 46s | lane0 run 187173 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 70 | link 2.21 Gb/s = 22 %
+  t= 47s | lane0 run 187277 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 80 | link 2.21 Gb/s = 22 %
+  t= 48s | lane0 run 187286 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 79 | link 2.21 Gb/s = 22 %
+  t= 49s | lane0 run 187206 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t= 50s | lane0 run 187261 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 84 | link 2.21 Gb/s = 22 %
+  t= 51s | lane0 run 187195 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 80 | link 2.21 Gb/s = 22 %
+  t= 52s | lane0 run 187132 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t= 53s | lane0 run 187144 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 75 | link 2.21 Gb/s = 22 %
+  t= 54s | lane0 run 187111 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 87 | link 2.21 Gb/s = 22 %
+  t= 55s | lane0 run 187177 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 74 | link 2.21 Gb/s = 22 %
+  t= 56s | lane0 run 187168 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 65 | link 2.21 Gb/s = 22 %
+  t= 57s | lane0 run 187234 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t= 58s | lane0 run 187226 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.21 Gb/s = 22 %
+  t= 59s | lane0 run 187228 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 71 | link 2.21 Gb/s = 22 %
+  t= 60s | lane0 run 187197 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 92 | link 2.21 Gb/s = 22 %
+  t= 61s | lane0 run 187109 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 85 | link 2.21 Gb/s = 22 %
+  t= 62s | lane0 run 187096 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 89 | link 2.21 Gb/s = 22 %
+  t= 63s | lane0 run 187201 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t= 64s | lane0 run 187161 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t= 65s | lane0 run 187394 pkt/s   65.21 MW/s  2.22 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.22 Gb/s = 22 %
+  t= 66s | lane0 run 187310 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t= 67s | lane0 run 187241 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 77 | link 2.21 Gb/s = 22 %
+  t= 68s | lane0 run 187128 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t= 69s | lane0 run 187177 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 76 | link 2.21 Gb/s = 22 %
+  t= 70s | lane0 run 187152 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 77 | link 2.21 Gb/s = 22 %
+  t= 71s | lane0 run 187140 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 85 | link 2.21 Gb/s = 22 %
+  t= 72s | lane0 run 187164 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 71 | link 2.21 Gb/s = 22 %
+  t= 73s | lane0 run 187255 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t= 74s | lane0 run 187281 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 75 | link 2.21 Gb/s = 22 %
+  t= 75s | lane0 run 187288 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 73 | link 2.21 Gb/s = 22 %
+  t= 76s | lane0 run 187196 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t= 77s | lane0 run 187119 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 62 | link 2.21 Gb/s = 22 %
+  t= 78s | lane0 run 187294 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 65 | link 2.21 Gb/s = 22 %
+  t= 79s | lane0 run 187273 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 70 | link 2.21 Gb/s = 22 %
+  t= 80s | lane0 run 187387 pkt/s   65.21 MW/s  2.22 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 80 | link 2.22 Gb/s = 22 %
+  t= 81s | lane0 run 187226 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t= 82s | lane0 run 187174 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 62 | link 2.21 Gb/s = 22 %
+  t= 83s | lane0 run 187181 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 66 | link 2.21 Gb/s = 22 %
+  t= 84s | lane0 run 187064 pkt/s   65.10 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t= 85s | lane0 run 187251 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t= 86s | lane0 run 187324 pkt/s   65.19 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 62 | link 2.21 Gb/s = 22 %
+  t= 87s | lane0 run 187322 pkt/s   65.19 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 60 | link 2.21 Gb/s = 22 %
+  t= 88s | lane0 run 187249 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 88 | link 2.21 Gb/s = 22 %
+  t= 89s | lane0 run 187248 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 82 | link 2.21 Gb/s = 22 %
+  t= 90s | lane0 run 187149 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t= 91s | lane0 run 187080 pkt/s   65.10 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 65 | link 2.21 Gb/s = 22 %
+  t= 92s | lane0 run 187209 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t= 93s | lane0 run 187240 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 62 | link 2.21 Gb/s = 22 %
+  t= 94s | lane0 run 187212 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 71 | link 2.21 Gb/s = 22 %
+  t= 95s | lane0 run 187274 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 62 | link 2.21 Gb/s = 22 %
+  t= 96s | lane0 run 187181 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 72 | link 2.21 Gb/s = 22 %
+  t= 97s | lane0 run 187188 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 65 | link 2.21 Gb/s = 22 %
+  t= 98s | lane0 run 187109 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 71 | link 2.21 Gb/s = 22 %
+  t= 99s | lane0 run 187111 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 61 | link 2.21 Gb/s = 22 %
+  t=100s | lane0 run 187162 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.21 Gb/s = 22 %
+  t=101s | lane0 run 187239 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 67 | link 2.21 Gb/s = 22 %
+  t=102s | lane0 run 187361 pkt/s   65.20 MW/s  2.22 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 74 | link 2.22 Gb/s = 22 %
+  t=103s | lane0 run 187243 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 65 | link 2.21 Gb/s = 22 %
+  t=104s | lane0 run 187229 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t=105s | lane0 run 187218 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 70 | link 2.21 Gb/s = 22 %
+  t=106s | lane0 run 187059 pkt/s   65.10 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 84 | link 2.21 Gb/s = 22 %
+  t=107s | lane0 run 187190 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t=108s | lane0 run 187293 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 84 | link 2.21 Gb/s = 22 %
+  t=109s | lane0 run 187290 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 60 | link 2.21 Gb/s = 22 %
+  t=110s | lane0 run 187257 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t=111s | lane0 run 187245 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t=112s | lane0 run 187060 pkt/s   65.10 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 73 | link 2.21 Gb/s = 22 %
+  t=113s | lane0 run 187123 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 70 | link 2.21 Gb/s = 22 %
+  t=114s | lane0 run 187086 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 72 | link 2.21 Gb/s = 22 %
+  t=115s | lane0 run 187101 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 73 | link 2.21 Gb/s = 22 %
+  t=116s | lane0 run 187157 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 84 | link 2.21 Gb/s = 22 %
+  t=117s | lane0 run 187193 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t=118s | lane0 run 187096 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 78 | link 2.21 Gb/s = 22 %
+  t=119s | lane0 run 187208 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 70 | link 2.21 Gb/s = 22 %
+  t=120s | lane0 run 187154 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 77 | link 2.21 Gb/s = 22 %
+  t=121s | lane0 run 187047 pkt/s   65.09 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t=122s | lane0 run 187133 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 65 | link 2.21 Gb/s = 22 %
+  t=123s | lane0 run 187161 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t=124s | lane0 run 187223 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 69 | link 2.21 Gb/s = 22 %
+  t=125s | lane0 run 187241 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 78 | link 2.21 Gb/s = 22 %
+  t=126s | lane0 run 187314 pkt/s   65.19 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 84 | link 2.21 Gb/s = 22 %
+  t=127s | lane0 run 187287 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 86 | link 2.21 Gb/s = 22 %
+  t=128s | lane0 run 187100 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 84 | link 2.21 Gb/s = 22 %
+  t=129s | lane0 run 187235 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 84 | link 2.21 Gb/s = 22 %
+  t=130s | lane0 run 187143 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 84 | link 2.21 Gb/s = 22 %
+  t=131s | lane0 run 187217 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 66 | link 2.21 Gb/s = 22 %
+  t=132s | lane0 run 187292 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 70 | link 2.21 Gb/s = 22 %
+  t=133s | lane0 run 187235 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 78 | link 2.21 Gb/s = 22 %
+  t=134s | lane0 run 187255 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 71 | link 2.21 Gb/s = 22 %
+  t=135s | lane0 run 187228 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t=136s | lane0 run 187163 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+  t=137s | lane0 run 187181 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t=138s | lane0 run 187206 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 61 | link 2.21 Gb/s = 22 %
+  t=139s | lane0 run 187154 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 67 | link 2.21 Gb/s = 22 %
+  t=140s | lane0 run 187203 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t=141s | lane0 run 187196 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 78 | link 2.21 Gb/s = 22 %
+  t=142s | lane0 run 187211 pkt/s   65.15 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 62 | link 2.21 Gb/s = 22 %
+  t=143s | lane0 run 187129 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 70 | link 2.21 Gb/s = 22 %
+  t=144s | lane0 run 187148 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t=145s | lane0 run 187194 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 66 | link 2.21 Gb/s = 22 %
+  t=146s | lane0 run 187323 pkt/s   65.19 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 72 | link 2.21 Gb/s = 22 %
+  t=147s | lane0 run 187268 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t=148s | lane0 run 187421 pkt/s   65.22 MW/s  2.22 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 61 | link 2.22 Gb/s = 22 %
+  t=149s | lane0 run 187238 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 75 | link 2.21 Gb/s = 22 %
+  t=150s | lane0 run 187093 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 78 | link 2.21 Gb/s = 22 %
+  t=151s | lane0 run 187119 pkt/s   65.12 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 89 | link 2.21 Gb/s = 22 %
+  t=152s | lane0 run 187281 pkt/s   65.17 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 70 | link 2.21 Gb/s = 22 %
+  t=153s | lane0 run 187198 pkt/s   65.14 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 76 | link 2.21 Gb/s = 22 %
+  t=154s | lane0 run 187320 pkt/s   65.19 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 80 | link 2.21 Gb/s = 22 %
+  t=155s | lane0 run 187235 pkt/s   65.16 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 61 | link 2.21 Gb/s = 22 %
+  t=156s | lane0 run 187331 pkt/s   65.19 MW/s  2.22 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 78 | link 2.22 Gb/s = 22 %
+  t=157s | lane0 run 187090 pkt/s   65.11 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 63 | link 2.21 Gb/s = 22 %
+  t=158s | lane0 run 187141 pkt/s   65.13 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 66 | link 2.21 Gb/s = 22 %
+  t=159s | lane0 run 187303 pkt/s   65.18 MW/s  2.21 Gb/s mask 6 open%   0 100 100   0 rej 0 gap 2 ovf 2 drop 0 ring 64 | link 2.21 Gb/s = 22 %
+
+=== SUMMARY (v6) ===
+  lane 0: packets 29552671, IQ words 10284999576, wire 43.682 GB, rejected 0, seq gaps 2, uhd ovf 2 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 2, proof fails 0, dead 2 (last: eob_seen (radio overflow or late command) fifo_full_seen gate_closed) -> FAIL
+  starts 3, failed 0, automatic 2, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: FAIL
+b210 launches: 2

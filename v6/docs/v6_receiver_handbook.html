@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>v6 Receiver Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#f4f3ee; --paper:#fffefa; --ink:#1d2129; --ink2:#4a5160; --muted:#7d8492; --line:#d8d6cc; --line2:#e9e7df;
+  --accent:#1f4e79; --accent2:#a4441b; --ok:#2f6b3a; --warn:#9a6a00; --bad:#a32424;
+  --core-bg:#eef3f8; --core-bd:#1f4e79; --field-bg:#fbf3e8; --field-bd:#a4441b; --deep-bg:#f6f5f0;
+  --c1:#1f4e79; --c2:#2f6b3a; --c3:#a4441b; --c4:#6b3fa0; --c5:#0e7490; --c6:#9a6a00;
+  --grid:#e2e0d7; --plotbg:#fffefa;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#13161b; --paper:#1a1e25; --ink:#e3e6ec; --ink2:#b3b9c6; --muted:#8a91a0; --line:#2e343e; --line2:#262b33;
+    --accent:#7fb2e5; --accent2:#f0955f; --ok:#7cc48a; --warn:#e3b341; --bad:#f07575;
+    --core-bg:#1b2836; --core-bd:#7fb2e5; --field-bg:#2b2119; --field-bd:#f0955f; --deep-bg:#1d2129;
+    --c1:#7fb2e5; --c2:#7cc48a; --c3:#f0955f; --c4:#b996e8; --c5:#5fc6dc; --c6:#e3b341;
+    --grid:#2a3039; --plotbg:#171b21;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#13161b; --paper:#1a1e25; --ink:#e3e6ec; --ink2:#b3b9c6; --muted:#8a91a0; --line:#2e343e; --line2:#262b33;
+    --accent:#7fb2e5; --accent2:#f0955f; --ok:#7cc48a; --warn:#e3b341; --bad:#f07575;
+    --core-bg:#1b2836; --core-bd:#7fb2e5; --field-bg:#2b2119; --field-bd:#f0955f; --deep-bg:#1d2129;
+    --c1:#7fb2e5; --c2:#7cc48a; --c3:#f0955f; --c4:#b996e8; --c5:#5fc6dc; --c6:#e3b341;
+    --grid:#2a3039; --plotbg:#171b21;
+    color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg); color:var(--ink); font:16px/1.62 var(--serif); padding-inline:16px; padding-block:0 60px}
+.layout{max-width:1240px; margin:0 auto; display:grid; grid-template-columns:250px minmax(0,1fr); gap:34px}
+@media (max-width:980px){ .layout{grid-template-columns:1fr} nav.toc{position:static; max-height:none} }
+nav.toc{position:sticky; top:env(safe-area-inset-top,0px); align-self:start; max-height:100vh; overflow:auto; padding:22px 0; font:13px/1.45 var(--sans)}
+nav.toc .part{font-weight:600; color:var(--accent2); margin:14px 0 4px; text-transform:uppercase; letter-spacing:.06em; font-size:11.5px}
+nav.toc a{display:block; color:var(--ink2); text-decoration:none; padding:2px 0}
+nav.toc a:hover{color:var(--accent)}
+main{min-width:0; padding-top:10px}
+.cover{background:var(--paper); border:1px solid var(--line); border-top:6px solid var(--accent); border-radius:4px; padding:28px 26px; margin:16px 0 26px}
+.cover .kicker{font:600 12px var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--accent2)}
+h1{font-size:36px; line-height:1.12; margin:8px 0 10px; text-wrap:balance}
+h2{font-size:27px; line-height:1.2; margin:54px 0 6px; padding-top:10px; border-top:2px solid var(--line); text-wrap:balance}
+h2 .num{color:var(--accent2); font-family:var(--sans); font-weight:600; margin-right:8px}
+h3{font:600 18px/1.3 var(--sans); margin:26px 0 6px; text-wrap:balance}
+h4{font:600 15px var(--sans); margin:18px 0 4px; color:var(--ink2)}
+p{margin:8px 0; max-width:76ch}
+li{max-width:74ch; margin:3px 0}
+ul,ol{padding-left:22px}
+code,.mono{font-family:var(--mono); font-size:.84em; background:var(--line2); padding:1px 4px; border-radius:3px}
+.partbanner{font:600 13px var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--paper); background:var(--accent); padding:10px 16px; border-radius:4px; margin:60px 0 0}
+.core{background:var(--core-bg); border-left:5px solid var(--core-bd); padding:12px 16px 10px; margin:14px 0; border-radius:0 6px 6px 0}
+.core .lbl, .field .lbl{font:600 11.5px var(--sans); letter-spacing:.12em; text-transform:uppercase}
+.core .lbl{color:var(--core-bd)} .field .lbl{color:var(--field-bd)}
+.core ol{margin:6px 0 4px}
+.field{background:var(--field-bg); border-left:5px solid var(--field-bd); padding:12px 16px 10px; margin:14px 0; border-radius:0 6px 6px 0}
+.deep{background:var(--deep-bg); border:1px solid var(--line2); border-radius:6px; padding:12px 16px; margin:14px 0}
+.fig{background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:14px; margin:16px 0}
+.fig svg{display:block; width:100%; height:auto}
+.figcap{font:13px/1.5 var(--sans); color:var(--ink2); margin-top:8px}
+.figcap b{color:var(--ink)}
+.scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+.scroll > svg{min-width:680px}
+table{border-collapse:collapse; width:100%; font:14px/1.45 var(--sans); margin:10px 0}
+th,td{border-bottom:1px solid var(--line2); padding:6px 8px; text-align:left; vertical-align:top}
+th{background:var(--deep-bg); font-weight:600; color:var(--ink2)}
+td.n,th.n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+.tag{font:600 10.5px/1 var(--mono); padding:3px 5px; border-radius:4px; border:1px solid currentColor; white-space:nowrap; vertical-align:1px}
+.tag.rtl{color:var(--ok)} .tag.sim{color:var(--accent)} .tag.hw{color:var(--c2)} .tag.der{color:var(--c4)} .tag.pub{color:var(--warn)} .tag.open{color:var(--bad)}
+details{background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:8px 12px; margin:8px 0; font-family:var(--sans); font-size:14.5px}
+details summary{cursor:pointer; font-weight:600}
+details > div{margin-top:6px; color:var(--ink2)}
+.qs{margin:12px 0}
+.qs .lbl{font:600 11.5px var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--c4)}
+.eq{font-family:var(--mono); font-size:14px; background:var(--paper); border:1px solid var(--line2); border-radius:4px; padding:8px 12px; margin:8px 0; overflow-x:auto; white-space:pre}
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px}
+#spectra{grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
+.kv{font:14px var(--sans)}
+.kv b{font-weight:600}
+svg text{font-family:var(--sans)}
+.plot text{font-size:11px; fill:var(--ink2)}
+.btn{font:500 13px var(--sans); color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:5px; padding:5px 10px; cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.small{font:13px/1.5 var(--sans); color:var(--ink2)}
+.legend{display:flex; flex-wrap:wrap; gap:12px; font:12.5px var(--sans); color:var(--ink2); margin-top:4px}
+.legend i{display:inline-block; width:16px; height:3px; vertical-align:middle; margin-right:5px; border-radius:2px}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" id="toc"></nav>
+<main>
+
+<div class="cover">
+  <div class="kicker">Technical handbook &middot; v6 four-lane 1:4 channelizer &middot; USRP-2942 (X310)</div>
+  <h1>From the antenna to the host: the v6 receiver, block by block</h1>
+  <p>This handbook is written for an engineer with a master's degree and no prior knowledge of this project, SDR or RFNoC. It starts from first principles (what a sample is) and ends at clock-level behaviour of every block in the FPGA image <code>usrp_x310_4x4_v6_xg_20261114.bin</code> (md5 b3fc398a) and the host program <code>rx_channelize_v6</code>.</p>
+  <p><b>How every chapter is built (the 80/20 rule):</b></p>
+  <ul>
+    <li><b>Core 20 %</b> (blue box) - the few ideas that explain 80 % of the block. Read only these boxes and you understand the whole receiver.</li>
+    <li><b>Deep dive</b> - the exact mechanism: equations, bit widths, cycle timing, file and line references.</li>
+    <li><b>Field notes</b> (orange box) - what goes wrong in practice, what to check, what numbers to expect.</li>
+    <li><b>Check yourself</b> - questions with hidden answers. If you can answer them, you own the chapter.</li>
+  </ul>
+  <p class="small">Evidence tags: <span class="tag rtl">RTL</span> read in a source file &middot; <span class="tag sim">SIM</span> proven by a project simulation gate &middot; <span class="tag hw">HW</span> measured on this hardware &middot; <span class="tag der">DERIVED</span> arithmetic from the above &middot; <span class="tag pub">PUBLIC</span> general / datasheet knowledge, not checked in project files &middot; <span class="tag open">OPEN</span> known limitation. Companion page: <code>v6/docs/v6_signal_path.html</code> (interactive 29-step map with clock-by-clock waveforms). Written 2026-11-19 from the project sources; nothing in the design was changed.</p>
+</div>
+
+<div class="fig">
+  <div class="scroll"><svg id="overview" viewBox="0 0 1100 330" role="img" aria-label="Overview of the receive chain with the rate at each stage for the worked example"></svg></div>
+  <div class="figcap"><b>Figure 0. The whole receiver on one line.</b> Upper labels: what the block does. Lower labels: the data rate there for the worked example (LO 1000 MHz, BW 24 MS/s, one channel open). Colours mark the clock domain.</div>
+</div>
+
+<div class="core">
+  <div class="lbl">Core 20 % of the whole system</div>
+  <ol>
+    <li>The SBX shifts a slice of the radio spectrum around the LO down to 0 Hz as a <b>complex (I/Q) signal</b>; the ADC samples it at <b>200 MS/s</b>.</li>
+    <li>Every sample gets a <b>64-bit timestamp</b> (vita_time, one tick = 5 ns). Starting from a timestamp, not from "now", is what lets two antennas start on the same ADC sample.</li>
+    <li>The <b>DDC</b> divides 200 MS/s by a whole number N; the <b>resampler</b> fine-tunes the rate by r (2/3 &lt; r &le; 1) so the stream is exactly <b>BW</b> samples per second.</li>
+    <li>The <b>1:4 polyphase channelizer</b> (PFB + 4-point FFT) cuts that band into <b>4 channels</b> at LO, LO+BW/4, the band edge, and LO-BW/4. Each channel stream runs at <b>BW/2</b> (2x oversampled).</li>
+    <li>An <b>activity detector</b> decides per channel whether it holds a signal; the <b>packet gate</b> sends only the active channels, in self-describing packets, over <b>10 GbE</b>.</li>
+    <li>The host program <code>rx_channelize_v6</code> receives, checks, splits and republishes each channel on its own <b>ZMQ port 5600 + 4 x lane + channel</b>.</li>
+  </ol>
+</div>
+
+<div class="fig">
+  <div class="grid2" id="spectra" role="img" aria-label="Spectrum of the worked example at six points of the chain"></div>
+  <div class="figcap"><b>Figure 1. The worked example, as a spectrum, at six points.</b> A CW tone at 995.5 MHz, LO 1000 MHz, BW 24 MS/s. (a) and (b) are sketches; (d), (e) and (f) are the real responses computed from the tap tables in the design (the resampler taps for r = 0.96 from <code>resamp_model.py</code>, the PFB prototype from <code>v6_tap_rom_m4.v</code>). The tone ends in channel 3 at +1.5 MHz, exactly what the B210 test showed on hardware. <span class="tag hw">HW</span> <span class="tag der">DERIVED</span></div>
+</div>
+
+<div class="partbanner" id="part1">Part I - Foundations from zero</div>
+
+<h2 id="ch1"><span class="num">1</span>Signals as numbers: sampling, Nyquist, aliasing</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>A <b>sample</b> is one measurement of a voltage at one instant. The <b>sample rate</b> fs is how many per second.</li>
+<li>With complex (I/Q) samples, a sample rate of fs shows a band <b>fs wide</b>: from -fs/2 to +fs/2. That is why in this design "bandwidth BW" and "sample rate" are the same number (24 MS/s shows 24 MHz).</li>
+<li>Anything outside -fs/2..+fs/2 does not disappear when you sample: it <b>folds back</b> (aliases) onto a frequency inside. The only defence is filtering <b>before</b> the rate is lowered.</li>
+</ol></div>
+<p>Imagine a wheel with one spoke filmed at 24 frames per second. If the wheel turns 1 turn per second, the film shows it turning slowly. If it turns 25 turns per second, it advances 25/24 of a turn per frame, which looks exactly like 1/24 turn per frame: the film shows the same slow rotation. The camera cannot tell 1 Hz from 25 Hz. That is aliasing: a frequency f and f + fs give identical samples.</p>
+<p>For a complex signal this is all there is: the samples define frequency only modulo fs. The receiver therefore always does two things in this order: <b>(1) filter</b> away everything outside the band it wants to keep, <b>(2) reduce the rate</b>. The DDC, the resampler and the polyphase channelizer are all variations of this pair.</p>
+<div class="deep"><h4>Deep dive: decimation</h4>
+<p>Decimation by D = keep one sample out of D. The new rate is fs/D and the new visible band is -fs/(2D)..+fs/(2D). Everything between fs/(2D) and fs/2 must be filtered out first, otherwise it folds into the new band. A filter that is flat in the band you keep and very low ("in the stopband") where aliases would come from is called an <b>anti-alias</b> or decimation filter. Its steepness (transition band) and depth (stopband attenuation, in dB) decide how clean the result is.</p></div>
+<div class="field"><div class="lbl">Field notes</div><p>On a spectrum display, an alias is recognised by moving the wrong way: retune the LO up by 1 MHz and a real signal moves down by 1 MHz, an alias from beyond the band edge moves the other way. In v6 the band edge is channel 2; treat its content with care (chapter 14).</p></div>
+<div class="qs"><div class="lbl">Check yourself</div>
+<details><summary>A complex stream at 24 MS/s: what frequency range does it show?</summary><div>-12 MHz to +12 MHz around the LO (24 MHz in total).</div></details>
+<details><summary>Why must the filter come before the decimation, not after?</summary><div>After decimation the alias already sits on the same frequency as the wanted signal; the samples are identical, so no filter can separate them any more.</div></details>
+</div>
+
+<h2 id="ch2"><span class="num">2</span>Complex baseband: I, Q and negative frequencies</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>A complex sample is a pair (I, Q) = a point in a plane, or an arrow (phasor). A pure tone at frequency f is that arrow <b>rotating</b> f turns per second.</li>
+<li>Positive frequency = anticlockwise rotation, negative = clockwise. With only I (real samples) you could not tell them apart; with I and Q you can.</li>
+<li>Mixing with the LO subtracts the LO from every frequency: RF 995.5 MHz becomes baseband 995.5 - 1000 = <b>-4.5 MHz</b>.</li>
+</ol></div>
+<div class="fig">
+  <div class="grid2" style="align-items:center">
+    <svg id="phasor" viewBox="0 0 520 260" role="img" aria-label="Rotating phasor with its I and Q projections"></svg>
+    <div class="small">
+      <p><b>Figure 2. A tone is a rotating arrow.</b> The arrow's horizontal projection is I, the vertical projection is Q; drawn over time they are a cosine and a sine. Our tone at -4.5 MHz rotates clockwise. At 200 MS/s it advances 4.5/200 of a turn (8.1 degrees) per sample; at the channel output (12 MS/s, +1.5 MHz) it advances 1.5/12 of a turn (45 degrees) per sample.</p>
+      <p><button class="btn" id="phdir">Reverse direction (+4.5 MHz)</button> <button class="btn" id="phpause">Pause</button></p>
+    </div>
+  </div>
+</div>
+<div class="deep"><h4>Deep dive: what the IQ demodulator does</h4>
+<p>The RF voltage is multiplied by cos(2 pi f_LO t) to give I and by -sin(2 pi f_LO t) to give Q; a low-pass filter keeps only the difference frequencies. Mathematically the complex output is the RF signal multiplied by e^(-j 2 pi f_LO t): every frequency moves down by f_LO. If the two mixer paths are not exactly equal in gain and exactly 90 degrees apart (IQ imbalance), a weak mirror image appears at the opposite frequency (+4.5 MHz for our tone). On this hardware the uncorrected image was measured at -19.89 dB on 2026-09-08; the FPGA frontend's IQ correction (chapter 10) reduces it. <span class="tag hw">HW</span></p>
+<p>A strong spur at exactly 0 Hz (the LO frequency) is the <b>DC offset</b> of the mixers and ADC; the frontend removes it too. In v6, 0 Hz is the centre of channel 0, so a DC residue shows up there.</p></div>
+<div class="qs"><div class="lbl">Check yourself</div>
+<details><summary>LO = 1000 MHz. A transmitter at 1006 MHz appears at which baseband frequency, and in which v6 channel at BW 24?</summary><div>+6 MHz, the centre of channel 1 (LO + BW/4).</div></details>
+<details><summary>Where would an IQ-imbalance image of our -4.5 MHz tone appear?</summary><div>At +4.5 MHz, i.e. inside channel 1 (centre +6 MHz), at -1.5 MHz from its centre.</div></details>
+</div>
+
+<h2 id="ch3"><span class="num">3</span>Decibels, dBFS, quantisation and headroom</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>dB is a ratio on a log scale: power ratio in dB = 10 log10(P1/P0). +3 dB = double power, +10 dB = 10x, +20 dB = 100x.</li>
+<li><b>dBFS</b> = level relative to the largest number the format can hold (full scale). 0 dBFS = full scale; -20 dBFS = 1/100 of full-scale power.</li>
+<li>Each bit of resolution is worth about <b>6 dB</b> of dynamic range. Too little gain wastes bits (signal sits in the noise of the numbers); too much gain overflows (saturation or, worse, wrap-around).</li>
+</ol></div>
+<p>The ADC has 14 bits (about 86 dB ideal), the datapath is 16 bits (about 98 dB). Inside the chain some stages can <b>gain</b> on certain signals: the resampler's worst-case gain is 2.24 (+7 dB) at r 0.99, and the PFB's output register wraps (no saturation) for arbitrary input above -7.3 dBFS. Combined, a v6 lane is guaranteed safe for any input only below about <b>-14.2 dBFS</b> at r 0.99 (a steady tone is safe up to full scale because its passband gain is 1.0). <span class="tag sim">SIM</span></p>
+<table><tr><th>effect</th><th>what happens</th><th>where in v6</th></tr>
+<tr><td>saturation</td><td>value clamped to the largest number: distortion, but the sign is right</td><td>resampler output (<code>sat16</code>), DDC clip, frontend clip</td></tr>
+<tr><td>wrap-around</td><td>a value just above the maximum becomes a large negative number: violent broadband garbage</td><td>PFB output (theseus <code>dsp48_pfb_rnd.v:10</code>, p = p_s[39:24]) <span class="tag open">OPEN</span></td></tr>
+<tr><td>too little level</td><td>signal only a few LSB: it is drowned by quantisation noise; weak channels get few output codes</td><td>exp_shifter HEAD_ROOM 2 gives 12 dB fewer codes than the old 1:16 core</td></tr></table>
+<div class="field"><div class="lbl">Field notes</div><p>The RF gain (SBX, 0-31.5 dB) is the operator's main lever. On 2026-11-19 HemP fixed "all channels open" by adjusting the RF gain: the activity detector compares channel power against a noise floor, and the gain sets where both the wanted signal and the site background (60 Hz envelope, integer-MHz spurs found 2026-11-18) sit relative to the threshold and to the overflow limits above. <span class="tag hw">HW</span></p></div>
+
+<h2 id="ch4"><span class="num">4</span>Digital filters, taps and the polyphase idea</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>An FIR filter output is a weighted sum of the last T input samples: y[n] = h[0] x[n] + h[1] x[n-1] + ... + h[T-1] x[n-T+1]. The weights h are the <b>taps</b> (coefficients).</li>
+<li>The taps ARE the impulse response; their Fourier transform is the frequency response (passband, transition, stopband).</li>
+<li><b>Polyphase</b>: if you only keep every D-th output, you never need to compute the others. Split the taps into D sub-filters ("phases"); each runs at the low rate. Same result, D times less work. Every block from the DDC halfbands to the channelizer uses this.</li>
+</ol></div>
+<div class="deep">
+<p>A long filter is sharp; a short one is gentle. The v6 PFB prototype has 128 taps (32 per phase x 4 phases); the resampler 32 taps per row, with 257 rows of slightly shifted versions (chapter 12). Taps are stored as signed fixed-point integers (chapter 5) in block RAM or ROM and multiplied in DSP48E1 slices (25 x 18-bit multiplier + 48-bit accumulator each).</p>
+<p><b>Linear phase / delay.</b> A symmetric FIR delays every frequency by the same (T-1)/2 samples: the resampler's taps are centred on tap 16, so its output is delayed by 16 input samples (the identity row H[p][16] = 1.0 gives exactly y[m] = x[m-16]). <span class="tag rtl">RTL</span> (<code>v6/rtl/resamp/DESIGN.md</code> 2)</p></div>
+
+<h2 id="ch5"><span class="num">5</span>Fixed point and two's complement</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>FPGAs here work with integers. A fraction is an integer with an agreed scale: "unit 2^-22" means the integer 4,194,304 (2^22) represents 1.0.</li>
+<li>Signed numbers are two's complement: a 16-bit sample spans -32,768..+32,767. The top bit is the sign.</li>
+<li>Multiplying adds bit widths; adding T terms adds log2(T) bits. The design keeps full precision inside and rounds once at the end.</li>
+</ol></div>
+<table><tr><th>quantity</th><th>format</th><th>meaning of the integer</th></tr>
+<tr><td>sample (sc16)</td><td>signed 16 I + signed 16 Q in one 32-bit word, I in [31:16]</td><td>1.0 = 32,768 = full scale</td></tr>
+<tr><td>PFB taps</td><td>signed 25, q(25,24)</td><td>2^24 - 1 = 16,777,215 = 1.0 (largest tap)</td></tr>
+<tr><td>resampler taps</td><td>signed 25, unit 2^-22</td><td>4,194,304 = 1.0; range -4..+4</td></tr>
+<tr><td>resampler step</td><td>unsigned 32, unit 2^-32</td><td>0x0AAAAAAB = 0.041667 = 1/r - 1 for r 0.96</td></tr>
+<tr><td>detector threshold thr_t</td><td>unsigned 16, "8.8"</td><td>256 = 1.0 (0 dB); 2033 = 7.94 = 9.0 dB; minimum 1019 = 6.0 dB</td></tr>
+<tr><td>detector power</td><td>62-bit "46.16"</td><td>16 fractional bits</td></tr>
+<tr><td>vita_time</td><td>unsigned 64</td><td>radio_clk ticks, 5 ns each</td></tr></table>
+<p>Rounding modes matter for bit-exact tests: the resampler rounds half up (adds 2^37 then floors by 2^38), fft4 uses convergent (round-half-even) rounding, the host computes the step with round-half-even (<code>std::nearbyint</code>, matching Python's <code>round</code>). <span class="tag rtl">RTL</span></p>
+
+<h2 id="ch6"><span class="num">6</span>FPGA basics that this design depends on</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>Everything happens on <b>clock edges</b>. A register takes its new value on an edge; logic between registers must settle in one clock period (4.667 ns at 214.286 MHz). "Timing met" means it does, everywhere.</li>
+<li>Data moves on <b>AXI-Stream</b>: a word passes only on a clock where <code>tvalid</code> (sender has data) AND <code>tready</code> (receiver can take it) are both 1. <code>tlast</code> marks the last word of a packet. When tready is 0 the sender must hold: that is <b>back-pressure</b>.</li>
+<li>Signals crossing from one clock to another unrelated clock need a <b>clock-domain crossing</b> (a dual-clock FIFO). v6 has four domains (radio_clk 200, bus_clk 187.5, ce_clk 214.286, xgmii 156.25 MHz).</li>
+</ol></div>
+<div class="fig"><div class="scroll" id="w_axi"></div><div class="figcap"><b>Figure 3. AXI-Stream handshake.</b> A word passes only on an edge where tvalid and tready are both 1 (row "word passed"). On edges 3 and 4 the receiver is not ready, so the sender holds D2 until edge 5. Every v6 block follows these rules.</div></div>
+<div class="deep"><h4>Latency vs throughput, pipelines</h4>
+<p>A <b>pipeline</b> cuts a long calculation into stages separated by registers. Each stage is short enough for one clock, so a new input can enter every clock (throughput 1 per clock) while each result takes several clocks to come out (latency). Example: fft4 accepts 1 word per clock and needs 6 clocks from its last input word to its first output word. <span class="tag sim">SIM</span></p>
+<h4>Resources used by one v6 lane</h4>
+<p>Per lane in the routed image: 65 BRAM tiles and 145 DSP48E1. The chip (XC7K410T) has 795 BRAM tiles and 1,540 DSPs. Timing met in build 3: WNS +0.016 ns overall (a DAC fixture), ce_clk +0.054 ns. <span class="tag rtl">RTL</span> (image record)</p></div>
+
+<h2 id="ch7"><span class="num">7</span>RFNoC 3 in one chapter</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>RFNoC = "RF network on chip". Each function (Radio, DDC, pfbquad = a v6 lane) is a <b>block</b> plugged into a <b>crossbar</b>. The host connects blocks at run time.</li>
+<li>Data travels in <b>CHDR packets</b> (64-bit header + payload). Each block has one 64-bit crossbar port at bus_clk 187.5 MHz = <b>1,500 MB/s</b>.</li>
+<li>The host configures a block by writing <b>settings registers</b> (8-bit address, 32-bit data) and reads <b>readback registers</b> (64-bit). Delivery is credit-based <b>flow control</b>: a block only sends a packet when the receiver has room.</li>
+</ol></div>
+<div class="fig"><div class="scroll"><svg id="rfnoc" viewBox="0 0 1060 300" role="img" aria-label="RFNoC crossbar with radio, DDC, lane and Ethernet ports"></svg></div><div class="figcap"><b>Figure 4. The v6 image as RFNoC sees it.</b> Each lane is Radio -> DDC -> pfbquad, every arrow is a hop through the crossbar. One DDC per radio channel, because two 800 MB/s radio channels through one 1,500 MB/s port overflow it (the v3 "50 % loss" bug, 2026-09-23). <span class="tag hw">HW</span></div></div>
+<div class="deep">
+<h4>The block shell</h4>
+<p>Every block has a stock <code>noc_shell</code> (input FIFO, packet routing, settings bus, readbacks, flow control) and an <code>axi_wrapper</code> (turns CHDR packets into a plain 32-bit sample stream on ce_clk with the header in a 128-bit tuser, and back). <code>chdr_deframer</code> outputs the upper half of each 64-bit line first: <code>o_tdata = second_half ? body[31:0] : body[63:32]</code> (<code>chdr_deframer.v:99</code>). <span class="tag rtl">RTL</span></p>
+<h4>Crossbar arbitration</h4>
+<p>One <code>axi_slave_mux</code> per output, packet-atomic round robin: an input that wins an output keeps it until tlast (<code>axi_slave_mux.v:59-95</code>). Packets never interleave; a busy output only stalls the inputs that want it.</p>
+<h4>Stream IDs (SID)</h4>
+<p>A 32-bit SID = 16-bit source + 16-bit destination address. UHD sets every block's next destination when the host calls <code>graph-&gt;connect</code> (<code>rx_channelize_v6.cpp:649-650</code>). The Ethernet framer also uses the low 8 bits of the destination to look up the host's IP, UDP port and MAC (chapter 18).</p>
+<h4>Flow control</h4>
+<p><code>source_flow_control.v</code>: credit in bytes. The block knows the receiver's window size; it sends a packet only if it fits in the remaining window; the receiver (the next block, or UHD on the host) returns "bytes consumed" packets that free the window again. Consequence: a slow host never causes silent loss inside the FPGA; it causes back-pressure, all the way back to the radio, where it becomes an <b>overflow</b> (chapter 10).</p></div>
+
+<div class="partbanner" id="part2">Part II - The signal chain, block by block</div>
+
+<h2 id="ch8"><span class="num">8</span>Antenna and SBX daughterboard</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>The SBX selects an antenna port (v6 uses <b>RX2</b>), amplifies (gain <b>0-31.5 dB</b>), and mixes the RF down to complex baseband with a tunable LO (<b>400-4400 MHz</b>).</li>
+<li>Its analog bandwidth (40 MHz on the SBX, 120 MHz on the SBX-120) limits what the ADC can see; which variant is fitted on this 2942 is unchecked.</li>
+<li>Retuning the LO is the slowest step in a frequency change: about 68 ms command-to-start measured on 2026-11-18 (most of it host sequencing and PLL lock wait). <span class="tag hw">HW</span></li>
+</ol></div>
+<div class="deep">
+<p>Antenna port: <code>set_rx_antenna("RX2", rport)</code> at <code>rx_channelize_v6.cpp:644</code>; LO: <code>set_rx_frequency</code> at <code>:264</code>; gain: <code>set_rx_gain</code> at <code>:265</code> and the live <code>gain</code> command at <code>:711</code>. <span class="tag rtl">RTL</span></p>
+<p>Inside the SBX (Ettus public description, not checked against a schematic here) <span class="tag pub">PUBLIC</span>: RF switch, LNA, filtering, a digital step attenuator for the gain, an IQ demodulator (ADL5380) driven by a PLL synthesizer (ADF4351), baseband amplifiers and anti-alias filters. The synthesizer lands on its own frequency grid: requested 446.10625 MHz once landed 1,244 Hz low (HANDOFF C13). The achieved LO is what goes into every packet (W1 = LO/2).</p></div>
+<div class="field"><div class="lbl">Field notes</div><ul>
+<li>Too much gain: site background and spurs rise above the detector threshold in every channel (all channels open), and strong signals approach the -14.2 dBFS lane limit.</li>
+<li>Too little gain: weak signals sit only a few LSB above zero after exp_shifter; the detector cannot separate them from the floor.</li>
+<li>Chain B was found about 18 dB weaker than chain A in the 2026-10-27 coherence test (RF path B); check cables and the divider before blaming the FPGA.</li></ul></div>
+
+<h2 id="ch9"><span class="num">9</span>ADC and the capture into the FPGA</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>One dual 14-bit ADC per daughterboard (ADS62P48, named at <code>x300.v:562</code>) converts I and Q at 200 MS/s.</li>
+<li>Bits arrive on LVDS pairs at double data rate (2 bits per pair per clock); the FPGA catches them with IDDR flops, fine-tuned by IDELAY so the capture sits in the middle of the 2.5 ns data eye.</li>
+<li>No FIFO is used: the sample delay through the capture is fixed, identical every run and for both ADCs - a precondition for coherent multi-antenna work.</li>
+</ol></div>
+<div class="deep">
+<p>Path per bit (<code>capture_ddrlvds.v</code>): IBUFDS -> IDELAYE2 (VAR_LOAD, tap from radio misc_out[8:4], reset value 16) -> IDDR SAME_EDGE_PIPELINED on the ADC's own clock (<code>:116</code>) -> two registers on radio_clk (<code>:136</code>: <code>{adc_data_rclk_sync, adc_data_rclk} &lt;= {adc_data_rclk, adc_data_aclk}</code>). A built-in ramp pattern checker lets UHD calibrate the IDELAY at start-up. <span class="tag rtl">RTL</span></p>
+<p>Bit placement (<code>x300.v:587</code>): <code>rx0 = {rx0_i, 2'b00, ~rx0_q_inv, 2'b00}</code>. The 14-bit code sits in the top of each 16-bit half (so 14-bit full scale = 16-bit full scale) and Q is inverted because the PCB swaps its differential pairs.</p></div>
+
+<h2 id="ch10"><span class="num">10</span>Radio core: corrections, time, packets</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li><b>Frontend</b>: removes DC offset and IQ imbalance, rounds to sc16. One sample every 5 ns.</li>
+<li><b>Timekeeper</b>: vita_time += 1 every radio_clk. Both radios' timekeepers are loaded by one shared sync pulse, so their times are equal.</li>
+<li><b>rx_control_gen3</b>: waits for a (timed) stream command, then packs samples into packets whose header carries the timestamp of their first sample. A timed start at T produces a first sample stamped <b>T + 1</b>. If the next stage cannot take a sample, that is an <b>overflow</b>: the radio ends the burst and stops.</li>
+</ol></div>
+<div class="fig"><div class="scroll" id="w_radio"></div><div class="figcap"><b>Figure 5. Timed start, clock by clock.</b> <code>now</code> = (vita_time == T) is combinational (<code>time_compare.v:49</code>); the command is popped on that clock (<code>rx_control_gen3.v:178</code>); RUNNING one edge later; the first strobe latches start_time = T+1 (<code>:203-204</code>). Hardware 2026-11-16: 86 lane starts, every <code>vita_first == T + 1</code>. <span class="tag hw">HW</span></div></div>
+<div class="deep">
+<p>Frontend: <code>x300_db_fe_core.v:63-72</code> instantiates <code>rx_frontend_gen3</code> with <code>adc_stb(1'b1)</code>; DC offset (<code>rx_dcoffset</code>, 24 bit, <code>rx_frontend_gen3.v:93-97</code>), IQ correction (<code>mult_add_clip</code> with magnitude and phase registers, <code>:115, :135</code>), rounding 24 -> 16 (<code>round_sd</code>, <code>:238-240</code>).</p>
+<p>Packet header (128-bit tuser inside the FPGA): <code>{2'b00, use_timestamps, eob, seqnum[11:0], len, sid, start_time[63:0]}</code> (<code>:139</code>). Overflow: <code>overflow = rx_reg_tvalid &amp; ~rx_reg_tready</code> (<code>:42</code>); on overflow the radio sets tlast + EOB, sends an error packet (ERR_OVERRUN = 8) and waits (<code>:236-242</code>). In v6 the DDC forwards that EOB, the lane's time gate closes for the rest of the run, and the host's dead-lane watchdog restarts the lane. <span class="tag rtl">RTL</span></p>
+<p>A stop command is popped at the end of the running packet without a time compare; two DF lanes therefore cannot be stopped inside the same radio packet by the host. <span class="tag sim">SIM</span></p></div>
+<div class="field"><div class="lbl">Field notes</div><p>"Radio overflow -> dead lane -> automatic restart" in the run log means some later stage (usually the PC receive side) did not keep up; on 2026-11-17 the workstation's UDP receive buffer errors rose while the NIC counters were clean: the PC's receive thread, not the FPGA. <span class="tag hw">HW</span></p></div>
+
+<h2 id="ch11"><span class="num">11</span>DDC: the coarse rate reduction (divide by N)</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>The DDC (digital down-converter) lowers 200 MS/s by a whole number <b>N = c x 2^h</b>: a CIC filter divides by c (1..255), then up to three halfband filters each divide by 2. N max = 255 x 8 = 2040.</li>
+<li>The host picks the <b>largest N with 200/N &ge; BW</b>; the resampler then trims the rest. BW 24 -> N 8 (c 1, three halfbands) -> 25 MS/s.</li>
+<li>It keeps the timestamps correct: first output = first input's time, then +N ticks per output sample.</li>
+</ol></div>
+<div class="fig"><div class="scroll"><svg id="ddc" viewBox="0 0 1060 190" role="img" aria-label="DDC internal chain"></svg></div><div class="figcap"><b>Figure 6. Inside DDC chain 0</b> (<code>lib/rfnoc/ddc.v</code>, used through <code>v6/rtl/top/v6_noc_block_ddc.v</code>). Line numbers in <code>ddc.v</code>. <span class="tag rtl">RTL</span></div></div>
+<div class="deep">
+<h4>The parts</h4>
+<ul>
+<li><b>NCO mixer</b> (<code>dds_freq_tune</code>, <code>:251</code>): multiplies by a complex exponential to shift the band. Phase increment = SR_FREQ (32 bit): +6.25 MHz at 200 MS/s = 2^32 x 6.25/200 = 0x08000000. v6 leaves it at 0 (the SBX LO does the tuning).</li>
+<li><b>CIC decimator</b> (<code>cic_decimate</code>, N = 4 stages, <code>:283-291</code>): integrators at the input rate, combs at the output rate, no multipliers. Its response is a (sin x / x)^4 shape: cheap and good at removing far-away energy, but it droops in the passband, which is why it is followed by halfbands and why v6 uses c = 1 whenever possible.</li>
+<li><b>Halfbands</b> (<code>hbdec1..3</code>, from <code>:459</code>): FIR filters whose every other tap is zero, each cutting the band in half and halving the rate.</li>
+<li><b>Scale, clip, round</b>: scale (SR_SCALE_IQ, 18 bit, compensates the CIC gain c^4) -> <code>clip_reg</code> 29 -> 24 bit (<code>:616-619</code>) -> <code>round_sd</code> 24 -> 16 bit (<code>:621-624</code>).</li>
+<li><b>Timestamps</b>: <code>axi_rate_change</code> carries the input packet time and adds N per output sample (<code>axi_rate_change.v:388-412</code>).</li></ul>
+<h4>Bandwidth plan examples (<code>v6_plan.hpp</code>)</h4>
+<table><tr><th class="n">BW MS/s</th><th class="n">N</th><th class="n">DDC out</th><th class="n">r</th><th>step</th><th>note</th></tr>
+<tr><td class="n">1</td><td class="n">200</td><td class="n">1.0</td><td class="n">1.0</td><td>0</td><td>resampler = identity</td></tr>
+<tr><td class="n">24</td><td class="n">8</td><td class="n">25.0</td><td class="n">0.96</td><td>0x0AAAAAAB</td><td>worked example</td></tr>
+<tr><td class="n">30</td><td class="n">6</td><td class="n">33.33</td><td class="n">0.9</td><td>0x1C71C71C</td><td></td></tr>
+<tr><td class="n">40</td><td class="n">5</td><td class="n">40.0</td><td class="n">1.0</td><td>0</td><td>odd N: CIC only, no halfband</td></tr>
+<tr><td class="n">60</td><td class="n">3</td><td class="n">66.67</td><td class="n">0.9</td><td>0x1C71C71C</td><td>odd N</td></tr>
+<tr><td class="n">80</td><td class="n">2</td><td class="n">100.0</td><td class="n">0.8</td><td>0x40000000</td><td></td></tr>
+<tr><td class="n">100</td><td class="n">2</td><td class="n">100.0</td><td class="n">1.0</td><td>0</td><td>93 % of the core's ceiling</td></tr></table></div>
+<div class="field"><div class="lbl">Field notes</div><ul>
+<li>Odd N (BW 40, 60): the DDC has no halfband; the resampler's stopband (about -83 to -85 dB) is then the only alias protection for ch0/1/3.</li>
+<li>With SR_FREQ &ne; 0 the end of every stopped run is un-mixed for a few samples (stock Ettus behaviour, BUILD_PLAN H.12); v6 avoids it by leaving the NCO at 0.</li>
+<li>E10 (v6 change): DDC chain 1 has no DSP in this image (routing congestion fix); only chain 0 is used.</li></ul></div>
+
+<h2 id="ch12"><span class="num">12</span>The resampler: exact bandwidth, and how its taps are loaded</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>It converts the DDC rate (200/N) into exactly BW by a ratio <b>r = BW / (200/N)</b>, 2/3 &lt; r &le; 1. For r 0.96 it outputs 24 samples for every 25 it takes in.</li>
+<li>Each output is computed at a <b>fractional</b> position between input samples: a 32-bit accumulator says where. Its top 8 bits pick one of 256 pre-computed filter rows (phases), the next 16 bits interpolate linearly between that row and the next.</li>
+<li>The taps (257 rows x 32) depend on r and are <b>written by the host</b> through settings registers - 8,224 writes, about 57-77 ms - only when the bandwidth changes, and checked with a count and a checksum before the lane is released.</li>
+</ol></div>
+<div class="fig"><div class="scroll"><svg id="rstime" viewBox="0 0 1060 250" role="img" aria-label="Input and output sample positions of the resampler at r 0.96"></svg></div><div class="figcap"><b>Figure 7. Where the outputs fall (r = 0.96).</b> Outputs (orange) are spaced 1/r = 1.0417 input periods apart. The accumulator fraction mu grows by 0.0417 each output; when it wraps (output 24) one extra input is skipped: 25 inputs per 24 outputs. p = mu x 256 picks the filter row. <span class="tag der">DERIVED</span></div></div>
+<div class="deep">
+<h4>The exact arithmetic (contract shared by model and RTL)</h4>
+<div class="eq">after each output:  {carry, acc} = acc + step        (33-bit add)
+                   k = k + 1 + carry                 (input index)
+p = acc[31:24]        row 0..255 (row p+1 also read: 257 rows)
+w = acc[23:8]         16-bit interpolation weight
+A = sum over j=0..31 of H[p][j]   * x[k-j]
+B = sum over j=0..31 of H[p+1][j] * x[k-j]
+y = sat16( floor( (A * 2^16 + (B - A) * w + 2^37) / 2^38 ) )</div>
+<p>Source: <code>v6_resampler.v:4-7</code>, <code>v6/rtl/resamp/DESIGN.md</code> 1. Taps are signed 25 bit, unit 2^-22 (DSP48 25-bit port), I and Q computed separately and exactly, saturated (never wrapped) to 16 bit. <span class="tag rtl">RTL</span> <span class="tag sim">SIM</span> bit-exact at 9 values of r.</p>
+<h4>The taps</h4>
+<p>Windowed sinc: H[p][j] = g(j + p/256 - 16), g(t) = 2 fc sinc(2 fc t) x Kaiser(t/16, beta 8.6), cutoff fc = 0.485 r (in input-rate units), every row scaled to DC gain exactly 1.0 after rounding. The table of integers is the golden reference; the C++ port in <code>v6/host/v6_taps.hpp</code> reproduces it exactly. Row 0 = a filter centred exactly on tap 16; row 128 = centred half-way between taps 15 and 16 (for r 0.96 its centre taps are 2,644,102 and 2,644,098, i.e. 0.63 each).</p>
+<div class="fig" style="margin:10px 0"><div class="scroll"><svg id="rsresp" viewBox="0 0 1000 300" role="img" aria-label="Resampler row 0 frequency response at r 0.96"></svg></div><div class="figcap"><b>Figure 8. Frequency response of resampler row 0 at r = 0.96</b> (computed from the real integer taps). Flat to 3/8 of the output rate (0.36 of the input rate: 0.0 dB), -6 dB at 0.466 fin (the cutoff 0.485 r), -95 dB at 0.6 fin. Why 3/8: channels 0, 1, 3 cover |f| &le; 3/8 fout; channel 2 is the band edge. <span class="tag der">DERIVED</span></div></div>
+<h4>Throughput and storage</h4>
+<p>Clock A: taps 0-15 of rows p and p+1 (I and Q = 64 products); clock B: taps 16-31. One output per 2 ce_clk at most = 107 MS/s. Start edge to output FIFO write: 18 edges (<code>:65</code>). Taps live in 16 RAMB36, each 514 x 25, true dual port: port A reads row p, port B row p+1. 70 DSP48E1 per lane. Output FIFO 32 deep with credits: nothing is ever dropped, the input stalls instead.</p>
+<h4>Power-up and identity</h4>
+<p>The bitstream initialises the tap RAMs with identity rows (H[p][16] = 1.0) and step 0 after reset: an unloaded lane passes its input through with a 16-sample delay instead of going silent. Reset does NOT restore the taps after a load. For r exactly 1 the host uses step 0 and no load.</p>
+<h4>Tap loading, step by step (host <code>rx_channelize_v6.cpp</code> <code>start_group</code>, around <code>:300-370</code>)</h4>
+<ol>
+<li>Halt and drain the lane (state IDLE).</li>
+<li>Write lane registers while IDLE, including <code>SR_RS_STEP</code> (146): the step is sampled on the clock the arm's clear acts, so it must be written first.</li>
+<li>Choose the start time T far enough ahead to cover the load: margin = loads x 8,224 writes x measured write time x 2 + margin.</li>
+<li><code>SR_ARM</code> (151) with data bit 0 = <b>load</b>. The arm clears the resampler (delay line, phase, FIFOs, counters; not the taps) and opens the "loadable" window. The sync lane holds the resampler input from the arm until "taps done" (obligation O1), because the first input sample closes the window and any later write would be rejected.</li>
+<li>Read RB_SYNC: the arm must have been accepted (state ARMED, arm_refused 0).</li>
+<li>Write <code>SR_TW_ADDR</code> (154) = 0, then 8,224 x <code>SR_TW_DATA</code> (155): address auto-increments, row x 32 + tap, rows 0..256. In DF mode lanes 1-3 set <code>SR_TW_BCAST</code> (156) = 1 and take lane 0's writes on the same clock: one load serves the whole group.</li>
+<li>Check every loading lane: <code>RB_RS</code> (150) tw_cnt == 8,224 and tw_err == 0, <code>RB_TW_SUM</code> (151) == the host's own checksum. The checksum is order-sensitive: tw_sum = rotl1(tw_sum) + ({tw_addr, 18'd0} xor sext32(tw_data)). Mismatch -> re-arm.</li>
+<li><code>SR_TAPS_DONE</code> (153): releases the resampler input; the time gate's first passing packet starts the stream.</li></ol>
+<p>Rejected writes (outside the loadable window, or row &gt; 256) set the sticky tw_err and are ignored. <span class="tag rtl">RTL</span> <span class="tag sim">SIM</span> (block 5 54/0, block 7 tap broadcast + collision checks)</p></div>
+<div class="field"><div class="lbl">Field notes</div><ul>
+<li>A bandwidth change that changes r costs a tap load: command -> start measured ~185-295 ms on 2026-11-18, against ~68 ms without. For scanning, prefer bandwidths 200/N (r = 1, no load). <span class="tag hw">HW</span></li>
+<li>The worst-case gain of a row (sum of |taps|) reaches 2.24 at r 0.99: an adversarial signal can saturate above ~45 % FS (counted in sat_cnt, RB_RS bits 31:16).</li>
+<li>The first ~32 outputs after a clear see a zero history: a loud signal can saturate a few of them.</li></ul></div>
+<div class="qs"><div class="lbl">Check yourself</div>
+<details><summary>BW 30 MS/s: what are N, the DDC rate, r and the step?</summary><div>N = 6 (200/6 = 33.33 &ge; 30; 200/7 = 28.6 is too small), r = 30/33.33 = 0.9, step = round(2^32 x (1/0.9 - 1)) = 477,218,588 = 0x1C71C71C.</div></details>
+<details><summary>Why is the step written before the arm, not after?</summary><div>The resampler samples the step on the clock the clear acts; the arm generates that clear. A later write has no effect until the next arm.</div></details>
+<details><summary>What would happen if one input sample reached the resampler in the middle of the tap load?</summary><div>The loadable window closes on the first input sample; every later tap write is rejected (tw_err = 1, tw_cnt &lt; 8,224). The host's check catches it and re-arms; without the check the lane would run with a partial, mixed table.</div></details></div>
+
+<h2 id="ch13"><span class="num">13</span>Sync lane and the group release (one edge for all antennas)</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>Each lane is <b>armed</b> with a start time T. Its <b>time gate</b> discards every packet older than T and opens on the first packet with timestamp &ge; T (vita_first, = T+1 on hardware).</li>
+<li>Resampled samples wait in a 2,048-word <b>hold FIFO</b>. A single controller releases all lanes of a group on <b>one ce_clk edge</b>: K clocks after the last member is ready (K = 8), or TMO after the first is ready, or when any FIFO is half full.</li>
+<li>On release, 128 zero samples flush the PFB's old history, then the real samples follow. From output frame 64 on, every lane's output is old-sample-free and frame-aligned with the others.</li>
+</ol></div>
+<div class="fig"><div class="scroll" id="w_sync"></div><div class="figcap"><b>Figure 9. DF release of lanes 0 and 2 (mask 0101), K = 8.</b> <code>v6_sync_ctrl.v</code>: all_r registered (<code>:106</code>), kc counts (<code>:110-111</code>), trig at kc == K-2 (<code>:73-75</code>), rel = OR over the group (<code>:76-80</code>), release_out registered (<code>:82-83</code>): release edge = R + K. <span class="tag sim">SIM</span> <span class="tag hw">HW</span> (59 group starts, equal t_rel)</div></div>
+<div class="deep">
+<h4>Why release by timestamp and one edge</h4>
+<p>radio_clk (200 MHz) and ce_clk (214.286 MHz) are unrelated. Two lanes receive the same ADC sample at slightly different ce_clk times (different DDC and crossbar timing). If each lane simply started when its first sample arrived, the two channelizers would be off by a few clocks and their output frames would not line up. Selecting the first sample by timestamp makes the content identical; releasing on one edge makes the frame boundaries identical. Direction finding needs both.</p>
+<h4>Lane states (<code>v6_sync_lane.v</code>)</h4>
+<ul>
+<li><b>IDLE -&gt; ARMED</b>: <code>arm_a = arm &amp; ~wr_any &amp; ~halt &amp; (state == IDLE) &amp; quiet</code>, quiet = 1,024 idle clocks (<code>:114</code>). Latches T, n_tick, load, LO/2, antenna; clears proof latches, counters and the hold FIFO; pulses the core soft reset and the resampler clear. t_start resets to all ones: nothing passes before a real arm.</li>
+<li><b>Time gate</b> (<code>:153-212</code>): <code>ge = h_ht &amp; (h_time &gt;= t_start_l)</code>, decided at start of packet; failing packets are discarded whole and counted (stale_pkts, notime_pkts). While open, each packet must start at previous time + N x previous length, else sticky time_err. The EOB packet passes and closes the gate.</li>
+<li><b>Ready</b>: <code>st_ready = ARMED &amp; lvl != 0 &amp; settled</code> (<code>:256</code>); settled = 1,024 clocks without reset.</li>
+<li><b>ARMED -&gt; RUN</b> on release: latch t_rel, late = ~st_ready; first settled RUN clock: go, 128 zeros, then the FIFO.</li></ul>
+<h4>The proof the host checks after every start</h4>
+<p>Every lane of the group must show the same RB_VITA_FIRST (148), the same RB_T_REL (146), |t_first lane i - lane j| small, and the flags late, time_err, mask_err, member_missing, rst_seen, arm_refused, early_data, fifo_full_seen, eob_seen all 0. The host prints this as the "T" proof line with PASS/FAIL.</p></div>
+<div class="field"><div class="lbl">Field notes</div><ul>
+<li>"arm not accepted": the lane was not IDLE or not quiet for 1,024 clocks; halt first.</li>
+<li>stale_pkts &gt; 0 is normal (old packets before T). notime_pkts &gt; 0 means packets without timestamps: has_time must be on for every lane (host obligation H1).</li>
+<li>At 100 MS/s, after a fill release only 1,024 free FIFO entries remain: 10.2 us of total stall before the radio is back-pressured.</li></ul></div>
+
+<h2 id="ch14"><span class="num">14</span>The polyphase filter bank (PFB): cutting the band into 4 channels</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>A channelizer is a <b>bank of band-pass filters + decimators</b>. Done naively that is 4 long filters at the full rate. The polyphase trick does it with <b>one</b> prototype low-pass filter split into 4 phases, followed by a 4-point FFT.</li>
+<li>v6 is <b>2x oversampled</b>: a new 4-channel frame every <b>2</b> input samples (hop = M/2), so each channel runs at BW/2 and adjacent channels overlap. A signal on a channel boundary appears complete in at least one channel.</li>
+<li>The prototype filter (128 taps) gives each channel: flat to &plusmn;0.4 spacing, -6 dB exactly at the channel edge (&plusmn;0.5 spacing), and at least 86 dB rejection beyond &plusmn;0.75 spacing.</li>
+</ol></div>
+<div class="fig"><div class="scroll"><svg id="pfbdiag" viewBox="0 0 1060 360" role="img" aria-label="Polyphase filter bank structure"></svg></div><div class="figcap"><b>Figure 10. Structure of the v6 1:4 channelizer</b> (<code>v6_chan_top.v</code>): input_buffer -> v6_pfb_2x (4 phases x 32 taps) -> circ_buffer (circular shift on alternate frames) -> fft4 -> exp_shifter -> downselect -> detector + gate. Each new frame consumes 2 new input samples.</div></div>
+<div class="deep">
+<h4>The mathematics in plain text</h4>
+<p>Channel c (c = 0..3) of an M-channel bank with prototype h[n] and hop M/2 is</p>
+<div class="eq">y_c[m] = sum over n of  h[n] * x[m*M/2 - n] * e^(+j 2 pi c n / M)
+
+write n = j*M + k   (k = 0..M-1 phase, j = 0..31 tap within the phase):
+v_k[m] = sum over j of  h[j*M + k] * x[m*M/2 - j*M - k]        (4 short FIRs: the PFB)
+y_c[m] = sum over k of  v_k[m] * e^(+j 2 pi c k / M)            (a 4-point inverse DFT: fft4)
+        times a correction (-1)^(c*m) because the hop is M/2, not M</div>
+<p>The last factor is why <b>circ_buffer</b> exists: with hop M/2 the alignment between samples and phases slides by M/2 every frame; rotating the 4 phase outputs by M/2 on alternate frames before the FFT removes the (-1)^(c m) sign. theseus calls this "the circular shifting functionality" from harris et al., "A Versatile Multichannel Filter Bank with Multiple Channel Bandwidths" (<code>circ_buffer.v</code> header). Channel order out of the FFT: ch0 = 0, ch1 = +BW/4, ch2 = &plusmn;BW/2, ch3 = -BW/4 (verified on hardware 2026-11-18). <span class="tag hw">HW</span></p>
+<h4>The prototype filter (real data)</h4>
+<div class="fig" style="margin:10px 0"><div class="scroll"><svg id="impulse" viewBox="0 0 1000 230" role="img" aria-label="PFB prototype impulse response"></svg></div><div class="figcap"><b>Figure 11. Prototype impulse response</b>, 128 taps from <code>v6_tap_rom_m4.v</code> (ROM layout addr = column x 16 + phase; phases 4..15 zero). Peak tap = 2^24 - 1 at index 64; the four phases are interleaved: tap n belongs to phase n mod 4. Generated by theseus' own generator: Channelizer(M=4, gen_2X=True, taps_per_phase=32, desired_msb=39, qvec_coef=(25,24)), K = 22.086093. <span class="tag rtl">RTL</span></div></div>
+<div class="fig" style="margin:10px 0"><div class="scroll"><svg id="bank" viewBox="0 0 1000 330" role="img" aria-label="Four channel responses of the 1:4 bank"></svg></div><div class="figcap"><b>Figure 12. The four channel responses at BW 24 (spacing 6 MHz)</b>, computed from the ROM taps. Neighbouring channels cross at -6 dB, exactly half-way: the 2x oversampling plus this crossover means energy anywhere in the band is fully captured. Rejection at 0.75 spacing and beyond: &le; -86.5 dB. ch2 is split across the band edge (+12 = -12 MHz) and also sits on the resampler's transition band: treat it as a guard channel. <span class="tag der">DERIVED</span></div></div>
+<h4>The hardware: v6_pfb_2x</h4>
+<ul>
+<li>Sample memories per phase hold the history; 4 DSP48 MAC chains compute v_k; output is truncated at bit 39 (p = p_s[39:24], PFB_MSB 39) and <b>wraps</b> on overflow (theseus <code>dsp48_pfb_rnd.v:10</code>): any input safe only below 14,205 = 43.4 % FS (-7.3 dBFS); a steady tone is safe to full scale (arm gain 1.0002).</li>
+<li>Throughput: one input sample per 2 ce_clk (107.14 MS/s ceiling).</li>
+<li>Per sample accepted at edge T: addresses advance at T+3, MACs at T+7, FIFO write (data + phase tag) at T+8.</li>
+<li>The PFB taps are <b>fixed in the bitstream</b> (ROM); the host never loads them. (Only the resampler taps are loaded.)</li></ul>
+<h4>The block 2 fix (the most important bug fixed in v6)</h4>
+<p>Each PFB output word carries a phase tag so circ_buffer can file it. In the original theseus code the tag chain shifted one edge earlier (T+6, <code>tvalid_d[5]</code>) than the data (T+7). With back-to-back input this happened to line up; <b>after an input gap the last word before the gap left with the previous word's phase</b>, and circ_buffer misfiled it: one corrupted frame per input gap (~2.2 % of frames on the v5 image, defects C20/C21). Fix: one token, shift the tag on <code>tvalid_d[6]</code> (<code>v6_pfb_2x.v:309</code>). Gate: all stages identical to back-to-back at 8 input cadences, 0 bad frames, 80.6 dB vs the model. <span class="tag sim">SIM</span></p></div>
+<div class="field"><div class="lbl">Field notes</div><ul>
+<li>A tone appears in two neighbouring channels when it sits near a channel boundary (both at about -6 dB at the exact boundary). That is the design, not leakage.</li>
+<li>Leakage into far channels is &le; 1 output LSB (-75 dBc at 12 % FS, -84 dBc at 50 % FS) in simulation; on air, the IQ image (chapter 2) and DC are the usual "ghosts".</li></ul></div>
+<div class="qs"><div class="lbl">Check yourself</div>
+<details><summary>BW 24: what are the centre frequencies and output rates of the 4 channels at LO 1000 MHz?</summary><div>ch0 1000, ch1 1006, ch2 988 / 1012 (band edge), ch3 994 MHz; each 12 MS/s complex.</div></details>
+<details><summary>Why is each channel BW/2 and not BW/4?</summary><div>The bank is 2x oversampled: a frame every M/2 = 2 input samples, so each channel produces fs/2 samples per second although its spacing is fs/4. The extra rate gives room for the filter's transition band without aliasing.</div></details>
+<details><summary>Our tone (-4.5 MHz) - how much of it leaks into channel 0?</summary><div>It is 0.75 spacing from ch0's centre: the prototype response there is below -86 dB. Practically nothing.</div></details></div>
+
+<h2 id="ch15"><span class="num">15</span>fft4, block floating point and exp_shifter</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>fft4 is a 4-point inverse DFT with only additions (the twiddles of a 4-point DFT are 1, j, -1, -j). 1 word per clock, 6 clocks latency.</li>
+<li><b>Block floating point</b>: per 4-word frame it picks one shift e (0..3) so all 4 results fit 16 bits, and reports e (BLK_EXP).</li>
+<li><b>exp_shifter</b> shifts each frame by BLK_EXP - 2, so all frames share one absolute scale (12 dB headroom, avg_len 0). downselect passes all 4 channels.</li>
+</ol></div>
+<div class="fig"><div class="scroll"><svg id="fftdiag" viewBox="0 0 900 260" role="img" aria-label="fft4 butterfly diagram"></svg></div><div class="figcap"><b>Figure 13. fft4 data flow</b> (<code>fft4.v:12-15</code>): A = x0+x2, B = x1+x3, C = x0-x2, D = x1-x3 (17 bit); X0 = A+B, X2 = A-B, X1 = C + jD, X3 = C - jD (18 bit); no 1/N. <span class="tag rtl">RTL</span> <span class="tag sim">SIM</span> 32/0</div></div>
+<div class="deep">
+<p>Multiplying by j means swapping real and imaginary parts and negating one: (a + jb) x j = -b + ja. That is wiring, not a multiplier - fft4 uses 0 DSPs and 0 BRAM (888 LUT). Pipeline: +1 butterflies, +2 outputs (18 bit), +3 rounding at e = 0..3 with fit flags, +4 choose e, +5 output register. tuser = {BLK_EXP in [12:8], bin in [3:0]}, tlast on bin 3. <code>v6_chan_top.v</code> swaps I/Q halves at fft4's ports (<code>:177-178</code>) and remaps tuser to the theseus layout (bin [10:0], BLK_EXP [20:16], <code>:180-184</code>).</p>
+<p>exp_shifter with HEAD_ROOM 2 and avg_len 0 applies shift = BLK_EXP - 2: frames are on one absolute scale (the activity detector, however, taps the FFT output before exp_shifter and uses BLK_EXP itself, so it never sees a wrapped value). Weak signals get 12 dB fewer output codes than the old 1:16 core (60-LSB tone SNR 38.8 vs 49.9 dB): recorded design choice.</p></div>
+
+<h2 id="ch16"><span class="num">16</span>The activity detector</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>Per channel it measures power P (average of I^2 + Q^2, exponent-corrected) and compares it with that channel's own <b>noise floor</b>: open when P &gt; floor x T, stay open while P &gt; floor x T/2.</li>
+<li>Time constants: evaluation every 1.2233 ms (a tick of 2^18 ce_clk), open after 2 consecutive "on" evaluations, stay open 350 ms (hang) after the signal goes.</li>
+<li>It never touches the data; it only tells the packet gate which channels to send. Threshold (dB) and RF gain are the operator's controls.</li>
+</ol></div>
+<div class="fig"><div class="scroll"><svg id="detsm" viewBox="0 0 1000 250" role="img" aria-label="Detector state machine"></svg></div><div class="figcap"><b>Figure 14. Per-channel decision</b> (<code>v6_chan_activity_det.v:42-66, 205-223</code>). <span class="tag rtl">RTL</span></div></div>
+<div class="deep">
+<table><tr><th>item</th><th>value</th><th>source</th></tr>
+<tr><td>power</td><td>p = (I^2 + Q^2) &lt;&lt; (2 x BLK_EXP) + (2^e)^2/6 quantisation term</td><td><code>:33-41</code></td></tr>
+<tr><td>integrator</td><td>P += (p - P) x 2^-6 per channel sample (EMA of 64 samples), 62-bit 46.16</td><td><code>:46</code></td></tr>
+<tr><td>floor</td><td>windowed minimum of P over 1..2 half-windows of win_half ticks (818 = 1.0 s)</td><td><code>:56-57, 238-253</code></td></tr>
+<tr><td>threshold</td><td>thr_t 8.8 linear, reset 2033 = 9.0 dB, clamped &ge; 6.0 dB; host <code>thr &lt;dB&gt;</code> 0..24</td><td><code>:42-52</code></td></tr>
+<tr><td>debounce / hang</td><td>2 evaluations / 286 ticks = 350 ms</td><td><code>:49-50</code></td></tr>
+<tr><td>guards</td><td>leakage 27 dB (a channel far below a loud neighbour is held off), image 12 dB (mirror pair ch1/ch3)</td><td><code>:47-48</code></td></tr>
+<tr><td>lane start</td><td>restarts at the release; skips the 64 flush frames; warm-up 320 frames</td><td><code>v6_lane.v:102-112</code>, <code>v6_chan_top.v:426</code></td></tr></table>
+<p>Register access: SR_THRESH_T 137, SR_WIN_HALF 140; the live mask is RB_STATUS (131) bits [3:0], the gate's open mask bits [19:16].</p></div>
+<div class="field"><div class="lbl">Field notes</div><ul>
+<li><span class="tag open">OPEN</span> The floor is the minimum since the last release and the first window roll comes 1.0 s later: a signal already present at the start of a short dwell can become its own floor and never be reported; site background with deep short dips makes P / floor large, opening every channel. Fine for continuous monitoring; not fit for 150-300 ms scan dwells. Redesign proposed in <code>v6/scan/PROPOSAL.md</code> (block-mean power, host-loaded reference floor), deferred by HemP 2026-11-19.</li>
+<li>All channels open: lower the RF gain or raise the threshold; check the "open %" per channel in the S lines / GUI.</li>
+<li>A strong channel switching on opens its neighbours for one hang (spectral splatter of a hard switch-on).</li></ul></div>
+
+<h2 id="ch17"><span class="num">17</span>The packet gate and the v6 packet</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>The gate packs <b>whole frames</b> of only the open channels into a packet: header words W0 (marker A5 + antenna), W1 (LO/2 in Hz), W2 (which channels), then the IQ words, frame-interleaved.</li>
+<li>Frames per packet F = 349 / k for k open channels (349, 174, 116, 87): every packet is at most 352 words = 1,416 bytes as CHDR, one Ethernet frame.</li>
+<li>Its input is never blocked; if the output side stalls it holds the core input (backlog_hold) and, only as a last resort, discards a <b>whole</b> packet and raises a flag - never a fragment.</li>
+</ol></div>
+<div class="fig"><div class="scroll"><svg id="pkt" viewBox="0 0 1060 210" role="img" aria-label="v6 packet layout"></svg></div><div class="figcap"><b>Figure 15. v6 lane packet</b> (<code>v6_chan_pkt_gate.v:310-314</code>, <code>noc_block_channelizer_v6.v:111-112</code>). Example with ch1 and ch3 open: W2 = 01 03 FF FF, payload = 174 frames x (ch1, ch3). <span class="tag rtl">RTL</span></div></div>
+<div class="deep">
+<ul>
+<li>Mask + F snapshot at the ch0 that opens a packet; payload RAM 1,024 x 33 (one RAMB36), header queue 64 x 44; commit one edge after the last word; reader 1 word per clock.</li>
+<li>F = min(clamp(fcap, 1, 349), floor(349/k)) (<code>:33, 80-87</code>); fcap = SR_FCAP 138 (9 bit, reset 349).</li>
+<li>backlog_hold when committed occupancy &ge; 448 or header queue &ge; 40 entries (<code>:256-267</code>).</li>
+<li>Sticky flags (RB_STATUS [47:40]): [0] cap hit, [1] channel-order error (early close), [3] packet discarded, [4] up_stall (inserted by v6_chan_top: an upstream stage was refused - must never happen).</li>
+<li>LO and antenna are latched on the release and carried in every packet, so the host always knows which tuning a packet belongs to. The packet has no timestamp and no frame counter: the host re-derives time from the start time T and the frame count (RB_FRAME_COUNT 134).</li></ul></div>
+<div class="field"><div class="lbl">Field notes</div><p>Per open channel the wire load is BW/2 x 32 bit x 1,482/1,396: at BW 24 that is 0.41 Gb/s, at 100 MS/s 1.70 Gb/s. One lane with all 4 open at 80 MS/s = 5.44 Gb/s (hardware PASS 2026-11-16); the limit is usually the PC, not the link. <span class="tag hw">HW</span> <span class="tag der">DERIVED</span></p></div>
+
+<h2 id="ch18"><span class="num">18</span>Out of the FPGA: framing, crossbar, Ethernet, 10G MAC and PHY</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>The lane adds a CHDR header and hands the packet (2 words per 64-bit line, 177 lines) to the crossbar, but only when flow-control credit allows.</li>
+<li><code>chdr_eth_framer</code> puts Ethernet + IPv4 + UDP headers in front (6 lines). The destination address comes from tables UHD wrote, indexed by the stream's destination.</li>
+<li>The 10G MAC holds a frame until it is <b>complete</b> in its FIFO (a 10G frame cannot pause), adds preamble, CRC-32 and the gap; the PHY codes it 64b/66b at 10.3125 Gbaud. One largest frame = 1,482 wire bytes = <b>1.186 us</b>.</li>
+</ol></div>
+<div class="fig"><div class="scroll"><svg id="wire" viewBox="0 0 1060 160" role="img" aria-label="Wire frame layout"></svg></div><div class="figcap"><b>Figure 16. The largest frame on the wire (1,482 bytes, not to scale).</b> IPv4 total length 1,444, UDP length 1,424, CHDR length 1,416, payload 1,396 bytes = 94.2 % of the wire time. Values from <code>chdr_eth_framer.v:52-60, 121-128</code>.</div></div>
+<div class="deep">
+<ul>
+<li>Lane output: <code>cvita_hdr_encoder</code> pkt_type 0, has_time 0, eob 0; <code>chdr_framer_2clk</code> fills length and 12-bit sequence number and crosses ce_clk -> bus_clk; <code>noc_output_port</code> with <code>source_flow_control</code>.</li>
+<li>Crossbar -> <code>eth_interface</code> of the SFP+ port (<code>bus_int.v:432-468</code>): <code>vitaout_fifo</code> (1,024 lines) -> <code>chdr_eth_framer</code>: state IDLE latches sid = in_tdata[7:0] and chdr_len = in_tdata[47:32]; states 1-6 emit {6 pad bytes, MACs, EtherType 0x0800, IP header (TTL 0x10, protocol 0x11, don't-fragment, computed header checksum), UDP header (checksum 0)}; state 7 passes the CHDR lines (<code>:42-51, 121-128</code>) -> <code>axi_mux4</code> (with firmware and crossover traffic) -> <code>ethout_fifo</code>.</li>
+<li><code>xge_mac_wrapper</code> (<code>:313-390</code>): dual-clock FIFO bus_clk -> 156.25 MHz; <code>axi64_to_xge64</code> strips the 6 pad bytes (they only served to align the IP header on 8 bytes inside the FPGA); <code>txfifo_2</code> (1,024 lines) with <code>axi_count_packets_in_fifo</code>: <code>enable_tx = (pkt_count != 0) &amp;&amp; ~pause_tx</code> (<code>:152</code>) = store and forward; <code>xge_mac</code> adds preamble/SFD, CRC-32, inter-frame gap; XGMII 64 data + 8 control bits per 156.25 MHz clock = 10 Gb/s.</li>
+<li>PHY (in <code>x300_sfpp_io_core.v</code>): 10GBASE-R, 64b/66b coding and scrambling, GTX serialiser <span class="tag pub">PUBLIC</span>. Image target X310_RFNOC_XG: both SFP+ ports are 10 GbE.</li></ul></div>
+
+<h2 id="ch19"><span class="num">19</span>The host: NIC, UHD and rx_channelize_v6</h2>
+<div class="core"><div class="lbl">Core 20 %</div><ol>
+<li>The NIC writes each frame into PC memory by <b>DMA</b> (a ring of buffers); the kernel delivers the UDP payload to a socket buffer. On receive, this is the only DMA in the path - the X310's DmaFIFO block is not used.</li>
+<li><code>rx_channelize_v6</code> owns the USRP: it plans the bandwidth, starts lanes (halt, registers, T, arm, taps, timed start, proof), and runs one <b>receive thread</b> (recv only) and one <b>work thread</b> (parse, split, publish) per lane.</li>
+<li>Each channel is published on its own ZMQ port; consumers (GNU Radio GUI, drone detector) subscribe only to what they need. A slow consumer loses messages; it can never stall the receiver.</li>
+</ol></div>
+<div class="fig"><div class="scroll"><svg id="hostdiag" viewBox="0 0 1060 260" role="img" aria-label="Host software pipeline"></svg></div><div class="figcap"><b>Figure 17. Host data path and control.</b> <code>rx_channelize_v6.cpp:133-201</code>, <code>v6_packet.hpp:47-52</code>, <code>v6_stream.hpp</code>. <span class="tag rtl">RTL</span></div></div>
+<div class="deep">
+<h4>Receive path</h4>
+<ul>
+<li>Kernel side (workstation <code>enp101s0</code>, AQC113, MTU 9000): HemP's tuning for line rate - rx ring 8,184, rmem 128 MB, netdev_max_backlog 250,000, RPS, CPU governor performance (lost at reboot). Symptom of a slow host: <code>nstat</code> UdpRcvbufErrors rising.</li>
+<li>UHD 3.15 (conda env <code>rfnoc3</code>): CHDR and sequence checks, flow-control acknowledgements to the FPGA. rx thread: <code>recv(dst, PKT_MAX_WORDS + 4, md, 0.1, true)</code> - one packet per call (<code>:140</code>) into a lock-free ring; a full ring is counted (host_drop), never blocks recv (<code>:152</code>).</li>
+<li>Work thread: <code>parse_packet</code> rejects a packet without the A5 marker or with a bad slot list / length; splits frame-interleaved words per channel; converts sc16 -&gt; fc32 only for subscribed channels; <code>zmq_send(..., ZMQ_DONTWAIT)</code> (<code>:163</code>); optional <code>--record</code> to .v6pk.</li>
+<li>Ports: data XPUB tcp://127.0.0.1:(5600 + 4 x lane + ch) - lane 0: 5600-5603, lane 2: 5608-5611; metadata PUB :5591 (S status, T start proof, G, E error lines); control REP :5590 (status, stop, start, thr, gain, freq, bw).</li></ul>
+<h4>Start sequence (every start, every retune)</h4>
+<ol><li>Halt and drain the lanes; on recovery clear the DDC -> pfbquad edge.</li>
+<li>Lane registers while IDLE: threshold, fcap, win_half, LO/2, antenna, step, N, group mask.</li>
+<li>T = device time + margin (covering any tap load).</li>
+<li>Arm (with or without load), check the arm was accepted.</li>
+<li>Tap load + check if r changed (chapter 12), taps done.</li>
+<li>Timed start of every radio at T; late-command check through every radio.</li>
+<li>Read the proof registers; print "T ... proof=PASS".</li></ol>
+<h4>Dead-lane watchdog</h4>
+<p>A radio overflow or late command never reaches UHD as an error in this design (the radio ends the burst with EOB, the DDC forwards it as data, the lane closes). The host therefore watches RB_SYNC (eob_seen, fifo_full_seen, time_err) and RB_FRAME_COUNT; a stalled or flagged lane triggers an automatic restart.</p></div>
+<div class="field"><div class="lbl">Field notes</div><ul>
+<li>End a run with ONE Ctrl-C and wait for the "V6 VERDICT" line; an unclean end leaves clr_bad set for the next start.</li>
+<li>Never run offline test benches on the same PC while a host is streaming (a 2026-10-28 fault came from that).</li>
+<li>GUI "View" off by default: ticking it makes the host convert and send that channel at full rate.</li></ul></div>
+
+<div class="partbanner" id="part3">Part III - Operations</div>
+
+<h2 id="ch20"><span class="num">20</span>The worked example, every number in one table</h2>
+<table>
+<tr><th>point</th><th>what the tone looks like</th><th class="n">rate</th><th>time per sample</th></tr>
+<tr><td>air</td><td>CW at 995.5 MHz</td><td class="n">-</td><td>-</td></tr>
+<tr><td>after SBX (LO 1000)</td><td>complex tone at -4.5 MHz</td><td class="n">analog</td><td>-</td></tr>
+<tr><td>ADC / radio</td><td>sc16, rotates -8.1 degrees per sample</td><td class="n">200 MS/s</td><td>5.000 ns</td></tr>
+<tr><td>DDC (N 8)</td><td>still -4.5 MHz, timestamps +8 per sample</td><td class="n">25 MS/s</td><td>40 ns</td></tr>
+<tr><td>resampler (r 0.96)</td><td>still -4.5 MHz</td><td class="n">24 MS/s</td><td>41.7 ns</td></tr>
+<tr><td>PFB + fft4</td><td>ch3 (centre -6 MHz), offset +1.5 MHz</td><td class="n">12 MS/s per channel</td><td>83.3 ns per frame</td></tr>
+<tr><td>packet gate (only ch3 open)</td><td>W2 = 03 FF FF FF, F = 349 frames</td><td class="n">one packet / 29.1 us</td><td>-</td></tr>
+<tr><td>wire</td><td>1,482 bytes per packet</td><td class="n">0.41 Gb/s</td><td>1.186 us on the cable (4.1 %)</td></tr>
+<tr><td>host</td><td>fc32 on tcp://127.0.0.1:5603</td><td class="n">12 MS/s</td><td>-</td></tr></table>
+
+<h2 id="ch21"><span class="num">21</span>Register quick reference (lane, per pfbquad_N)</h2>
+<div class="grid2">
+<table><tr><th>SR</th><th>name</th><th>use</th></tr>
+<tr><td>137</td><td>THRESH_T</td><td>detector threshold, 8.8 linear</td></tr>
+<tr><td>138</td><td>FCAP</td><td>frames per packet cap (349)</td></tr>
+<tr><td>139</td><td>SOFT_RESET</td><td>lane -> IDLE</td></tr>
+<tr><td>140</td><td>WIN_HALF</td><td>floor window, ticks (818)</td></tr>
+<tr><td>144</td><td>LO_HALF</td><td>LO/2 Hz -> W1</td></tr>
+<tr><td>145</td><td>ANT</td><td>antenna -> W0</td></tr>
+<tr><td>146</td><td>RS_STEP</td><td>resampler step</td></tr>
+<tr><td>147/148</td><td>T_START_LO/HI</td><td>start time T</td></tr>
+<tr><td>149</td><td>N_TICK</td><td>DDC N (time checks)</td></tr>
+<tr><td>150</td><td>GMASK</td><td>group mask</td></tr>
+<tr><td>151</td><td>ARM</td><td>arm; bit 0 = load taps</td></tr>
+<tr><td>152</td><td>HALT</td><td>halt</td></tr>
+<tr><td>153</td><td>TAPS_DONE</td><td>end of tap load</td></tr>
+<tr><td>154/155</td><td>TW_ADDR/DATA</td><td>tap pointer / data</td></tr>
+<tr><td>156</td><td>TW_BCAST</td><td>take lane 0's tap writes</td></tr>
+<tr><td>157/158</td><td>K / TMO</td><td>release window / timeout (lane 0)</td></tr></table>
+<table><tr><th>RB</th><th>name</th><th>use</th></tr>
+<tr><td>131</td><td>STATUS</td><td>det mask [3:0], open mask [19:16], flags [47:40]</td></tr>
+<tr><td>134</td><td>FRAME_COUNT</td><td>gate frame counter</td></tr>
+<tr><td>141</td><td>FAULT</td><td>up_stall, frame_err, discard, order</td></tr>
+<tr><td>142</td><td>VERSION</td><td>0x5636_0004_0000_0001</td></tr>
+<tr><td>144</td><td>SYNC</td><td>state, flags, stale/notime counts</td></tr>
+<tr><td>145-147</td><td>T_FIRST/REL/GO</td><td>start proof (ce_clk counts)</td></tr>
+<tr><td>148</td><td>VITA_FIRST</td><td>first sample time (= T+1)</td></tr>
+<tr><td>150</td><td>RS</td><td>tw_cnt, sat_cnt, sat, tw_err</td></tr>
+<tr><td>151</td><td>TW_SUM</td><td>tap checksum</td></tr>
+<tr><td>other</td><td>-</td><td>0BADC0DE0BADC0DE</td></tr></table></div>
+<p class="small">Full map: <code>v6/docs/architecture/v6_architecture.html</code> section 6; RTL <code>noc_block_channelizer_v6.v:118-162, 355-381</code>; block XML <code>v6/rtl/noc/uhd/pfb_quad_v6.xml</code> (NOC ID 5636_4348_414E_3434 = "V6CHAN44").</p>
+
+<h2 id="ch22"><span class="num">22</span>Troubleshooting matrix</h2>
+<table>
+<tr><th>symptom</th><th>most likely cause</th><th>check</th></tr>
+<tr><td>all channels open on noise</td><td>RF gain too high for the site background; detector floor rule</td><td>lower gain / raise thr; open % per channel; capture a channel and compare level to the floor</td></tr>
+<tr><td>a known signal never opens</td><td>signal present at start became the floor; threshold too high; guard (leak 27 dB / image 12 dB) holding it off</td><td>key the transmitter after the start; lower thr; check the neighbour channel's level</td></tr>
+<tr><td>signal in the wrong channel</td><td>channel order misread (ch1 = +BW/4, ch3 = -BW/4); LO not what was asked</td><td>W1 in the packet; T line LO</td></tr>
+<tr><td>proof=FAIL, late=1</td><td>start time T too close (tap load longer than margin)</td><td>retry uses 2x margin automatically; check the write rate</td></tr>
+<tr><td>lane dead, eob_seen=1</td><td>radio overflow (back-pressure from host)</td><td>UdpRcvbufErrors; lower BW / fewer open channels; tuning</td></tr>
+<tr><td>tw_cnt &ne; 8,224 or tw_err</td><td>input reached resampler during the load, or a write outside the window</td><td>re-arm; check SR_TAPS_DONE order</td></tr>
+<tr><td>up_stall / frame_err set</td><td>an upstream stage was refused (must never happen)</td><td>RB_FAULT; report with run log - this is an FPGA-level fault</td></tr>
+<tr><td>harsh noise on strong signals</td><td>PFB wrap (input above -7.3 dBFS for arbitrary signals)</td><td>reduce RF gain</td></tr></table>
+
+<h2 id="ch23"><span class="num">23</span>Glossary</h2>
+<div class="grid2 small" id="glossary"></div>
+
+<p class="small" style="margin-top:40px">Sources: v6 RTL (<code>v6/rtl/*</code>), Ettus UHD-3.15 FPGA tree copy (<code>v6/build/fpga-uhd-3.15-v6/usrp3</code>), theseus-cores (<code>fpga-src/axi_m2_channelizer</code>), host (<code>v6/host</code>), block READMEs and DESIGN files, <code>v6/docs/architecture/v6_architecture.html</code>, HANDOFF.md, hardware logs <code>v6/runs/</code>. Filter plots computed from <code>v6_tap_rom_m4.v</code> and <code>resamp_model.design_taps(0.96)</code>.</p>
+</main>
+</div>
+
+<script>
+"use strict";
+const PD = {"pfb":[[-2.0,-140.0],[-1.9951,-140.0],[-1.9902,-140.0],[-1.9851,-140.0],[-1.9802,-140.0],[-1.9751,-140.0],[-1.9702,-140.0],[-1.9651,-140.0],[-1.9602,-138.41],[-1.9551,-135.98],[-1.9502,-136.14],[-1.9451,-139.75],[-1.9402,-140.0],[-1.9351,-138.95],[-1.9302,-133.0],[-1.925,-130.44],[-1.9202,-130.2],[-1.915,-132.51],[-1.9102,-140.0],[-1.905,-140.0],[-1.9001,-131.31],[-1.895,-127.67],[-1.8901,-126.68],[-1.885,-127.85],[-1.8801,-132.05],[-1.8752,-140.0],[-1.8701,-133.17],[-1.8652,-127.72],[-1.8601,-125.86],[-1.8552,-126.49],[-1.8501,-130.44],[-1.8452,-140.0],[-1.8401,-131.59],[-1.8352,-125.82],[-1.8301,-123.67],[-1.8252,-123.93],[-1.8201,-127.01],[-1.8152,-137.24],[-1.8101,-132.17],[-1.8052,-124.74],[-1.8,-121.91],[-1.7952,-121.57],[-1.79,-123.64],[-1.7852,-129.9],[-1.78,-137.52],[-1.7751,-125.1],[-1.77,-121.12],[-1.7651,-120.07],[-1.7603,-121.13],[-1.7551,-125.38],[-1.7502,-140.0],[-1.7451,-127.38],[-1.7402,-121.83],[-1.7351,-120.02],[-1.7302,-120.73],[-1.7251,-124.8],[-1.7202,-140.0],[-1.7151,-125.81],[-1.7102,-120.15],[-1.7051,-118.04],[-1.7002,-118.25],[-1.6951,-121.1],[-1.6902,-129.7],[-1.6851,-128.95],[-1.6802,-120.46],[-1.675,-117.4],[-1.6702,-116.98],[-1.665,-118.95],[-1.6602,-124.9],[-1.655,-134.85],[-1.6501,-121.15],[-1.6453,-117.19],[-1.6401,-116.07],[-1.6353,-117.26],[-1.6301,-121.93],[-1.6252,-140.0],[-1.6201,-122.0],[-1.6152,-116.94],[-1.6101,-115.23],[-1.6052,-115.85],[-1.6001,-119.46],[-1.5952,-131.7],[-1.5901,-123.4],[-1.5852,-116.86],[-1.5801,-114.5],[-1.5752,-114.6],[-1.5701,-117.35],[-1.5652,-125.66],[-1.5601,-125.71],[-1.5552,-116.96],[-1.55,-113.85],[-1.5452,-113.42],[-1.54,-115.4],[-1.5352,-121.42],[-1.53,-130.87],[-1.5251,-117.46],[-1.5203,-113.52],[-1.5151,-112.39],[-1.5103,-113.53],[-1.5051,-118.03],[-1.5002,-138.9],[-1.4951,-118.87],[-1.4902,-113.61],[-1.4851,-111.81],[-1.4802,-112.38],[-1.4751,-115.86],[-1.4702,-127.31],[-1.4651,-120.45],[-1.4602,-113.66],[-1.4551,-111.21],[-1.4502,-111.24],[-1.4451,-113.88],[-1.4402,-121.71],[-1.4351,-123.32],[-1.4302,-114.03],[-1.425,-110.82],[-1.4202,-110.36],[-1.415,-112.36],[-1.4102,-118.46],[-1.4053,-129.0],[-1.4001,-114.25],[-1.3953,-110.38],[-1.3901,-109.31],[-1.3853,-110.55],[-1.3801,-115.33],[-1.3752,-140.0],[-1.3701,-115.06],[-1.3652,-110.11],[-1.3601,-108.44],[-1.3552,-109.1],[-1.3501,-112.74],[-1.3452,-125.2],[-1.3401,-116.54],[-1.3352,-110.06],[-1.3301,-107.71],[-1.3252,-107.79],[-1.3201,-110.49],[-1.3152,-118.52],[-1.3101,-119.52],[-1.3052,-110.45],[-1.3,-107.28],[-1.2952,-106.83],[-1.2903,-108.64],[-1.2852,-114.85],[-1.2803,-125.91],[-1.2751,-110.8],[-1.2703,-106.88],[-1.2651,-105.77],[-1.2603,-106.94],[-1.2551,-111.56],[-1.2502,-135.55],[-1.2451,-111.89],[-1.2402,-106.76],[-1.2351,-105.01],[-1.2302,-105.6],[-1.2251,-109.13],[-1.2202,-120.89],[-1.2151,-113.45],[-1.2102,-106.76],[-1.2051,-104.34],[-1.2002,-104.4],[-1.1951,-107.09],[-1.1902,-115.21],[-1.1851,-115.81],[-1.1802,-106.85],[-1.1753,-103.77],[-1.1702,-103.22],[-1.1653,-105.01],[-1.1602,-111.13],[-1.1553,-122.8],[-1.1501,-107.27],[-1.1453,-103.31],[-1.1401,-102.18],[-1.1353,-103.35],[-1.1301,-108.01],[-1.1252,-134.34],[-1.1201,-108.03],[-1.1152,-102.95],[-1.1101,-101.21],[-1.1052,-101.79],[-1.1001,-105.31],[-1.0952,-117.03],[-1.0901,-109.6],[-1.0852,-102.89],[-1.0801,-100.45],[-1.0752,-100.5],[-1.0701,-103.17],[-1.0652,-111.29],[-1.0601,-111.79],[-1.0552,-102.84],[-1.0503,-99.74],[-1.0452,-99.17],[-1.0403,-100.93],[-1.0352,-107.0],[-1.0303,-118.83],[-1.0251,-103.15],[-1.0203,-99.15],[-1.0151,-97.98],[-1.0103,-99.12],[-1.0051,-103.71],[-1.0002,-128.54],[-0.9951,-103.84],[-0.9902,-98.69],[-0.9851,-96.91],[-0.9802,-97.46],[-0.9751,-100.97],[-0.9702,-112.84],[-0.9651,-105.04],[-0.9602,-98.35],[-0.9551,-95.89],[-0.9502,-95.9],[-0.9451,-98.52],[-0.9402,-106.52],[-0.9353,-108.21],[-0.9302,-98.2],[-0.9253,-95.05],[-0.9202,-94.44],[-0.9153,-96.18],[-0.9102,-102.28],[-0.9053,-113.49],[-0.9001,-98.16],[-0.8953,-94.15],[-0.8901,-92.96],[-0.8853,-94.07],[-0.8801,-98.66],[-0.8752,-124.81],[-0.8701,-98.55],[-0.8652,-93.4],[-0.8601,-91.58],[-0.8552,-92.1],[-0.8501,-95.57],[-0.8452,-107.44],[-0.8401,-99.5],[-0.8352,-92.78],[-0.8301,-90.27],[-0.8252,-90.23],[-0.8203,-92.6],[-0.8152,-100.78],[-0.8103,-102.29],[-0.8052,-92.27],[-0.8003,-89.07],[-0.7952,-88.39],[-0.7903,-90.06],[-0.7852,-96.07],[-0.7803,-107.48],[-0.7751,-91.9],[-0.7703,-87.81],[-0.7651,-86.55],[-0.7603,-87.59],[-0.7551,-92.11],[-0.7502,-118.53],[-0.7451,-91.82],[-0.7402,-86.6],[-0.7351,-84.7],[-0.7302,-85.15],[-0.7251,-88.54],[-0.7202,-100.39],[-0.7151,-92.26],[-0.7102,-85.47],[-0.7053,-82.94],[-0.7002,-82.75],[-0.6953,-85.04],[-0.6902,-93.13],[-0.6853,-94.54],[-0.6802,-84.43],[-0.6753,-81.14],[-0.6702,-80.37],[-0.6653,-81.96],[-0.6602,-87.91],[-0.6553,-98.78],[-0.6501,-83.36],[-0.6453,-79.13],[-0.6401,-77.59],[-0.6353,-78.08],[-0.6301,-80.74],[-0.6252,-86.13],[-0.6201,-95.31],[-0.6152,-90.58],[-0.6101,-77.8],[-0.6052,-69.08],[-0.6001,-62.17],[-0.5952,-56.82],[-0.5901,-51.98],[-0.5852,-47.86],[-0.5803,-44.07],[-0.5752,-40.33],[-0.5703,-36.96],[-0.5652,-33.58],[-0.5603,-30.53],[-0.5552,-27.48],[-0.5503,-24.75],[-0.5452,-22.06],[-0.5403,-19.66],[-0.5352,-17.33],[-0.5303,-15.28],[-0.5251,-13.3],[-0.5203,-11.58],[-0.5151,-9.94],[-0.5103,-8.53],[-0.5051,-7.2],[-0.5002,-6.07],[-0.4951,-5.03],[-0.4902,-4.16],[-0.4851,-3.37],[-0.4802,-2.72],[-0.4751,-2.14],[-0.4702,-1.68],[-0.4653,-1.3],[-0.4602,-0.98],[-0.4553,-0.74],[-0.4502,-0.53],[-0.4453,-0.39],[-0.4402,-0.27],[-0.4353,-0.19],[-0.4302,-0.13],[-0.4253,-0.09],[-0.4202,-0.06],[-0.4153,-0.04],[-0.4102,-0.02],[-0.4053,-0.01],[-0.4001,-0.01],[-0.3953,-0.0],[-0.3901,-0.0],[-0.3853,-0.0],[-0.3801,-0.0],[-0.3752,-0.0],[-0.3701,-0.0],[-0.3652,-0.0],[-0.3601,-0.0],[-0.3552,-0.0],[-0.3503,-0.0],[-0.3452,-0.0],[-0.3403,0.0],[-0.3352,0.0],[-0.3303,0.0],[-0.3252,0.0],[-0.3203,0.0],[-0.3152,0.0],[-0.3103,-0.0],[-0.3052,-0.0],[-0.3003,-0.0],[-0.2952,-0.0],[-0.2903,-0.0],[-0.2852,-0.0],[-0.2803,0.0],[-0.2751,0.0],[-0.2703,0.0],[-0.2651,0.0],[-0.2603,0.0],[-0.2551,0.0],[-0.2502,0.0],[-0.2451,-0.0],[-0.2402,-0.0],[-0.2354,-0.0],[-0.2302,-0.0],[-0.2253,-0.0],[-0.2202,-0.0],[-0.2153,0.0],[-0.2102,0.0],[-0.2053,0.0],[-0.2002,0.0],[-0.1953,0.0],[-0.1902,0.0],[-0.1853,-0.0],[-0.1802,-0.0],[-0.1753,-0.0],[-0.1702,-0.0],[-0.1653,-0.0],[-0.1602,-0.0],[-0.1553,0.0],[-0.1501,0.0],[-0.1453,0.0],[-0.1401,0.0],[-0.1353,0.0],[-0.1301,0.0],[-0.1252,0.0],[-0.1201,-0.0],[-0.1152,-0.0],[-0.1104,-0.0],[-0.1052,-0.0],[-0.1003,-0.0],[-0.0952,-0.0],[-0.0903,0.0],[-0.0852,0.0],[-0.0803,0.0],[-0.0752,0.0],[-0.0703,0.0],[-0.0652,0.0],[-0.0603,-0.0],[-0.0552,-0.0],[-0.0503,-0.0],[-0.0452,-0.0],[-0.0403,-0.0],[-0.0352,-0.0],[-0.0303,0.0],[-0.0251,0.0],[-0.0203,0.0],[-0.0151,0.0],[-0.0103,0.0],[-0.0051,0.0],[-0.0002,0.0],[0.0046,0.0],[0.0098,0.0],[0.0146,0.0],[0.0198,0.0],[0.0247,0.0],[0.0298,0.0],[0.0347,-0.0],[0.0398,-0.0],[0.0447,-0.0],[0.0498,-0.0],[0.0547,-0.0],[0.0598,-0.0],[0.0647,0.0],[0.0698,0.0],[0.0747,0.0],[0.0798,0.0],[0.0847,0.0],[0.0898,0.0],[0.0947,-0.0],[0.0999,-0.0],[0.1047,-0.0],[0.1099,-0.0],[0.1147,-0.0],[0.1196,-0.0],[0.1248,-0.0],[0.1296,0.0],[0.1348,0.0],[0.1396,0.0],[0.1448,0.0],[0.1497,0.0],[0.1548,0.0],[0.1597,-0.0],[0.1648,-0.0],[0.1697,-0.0],[0.1748,-0.0],[0.1797,-0.0],[0.1848,-0.0],[0.1897,0.0],[0.1948,0.0],[0.1997,0.0],[0.2048,0.0],[0.2097,0.0],[0.2148,0.0],[0.2197,-0.0],[0.2249,-0.0],[0.2297,-0.0],[0.2349,-0.0],[0.2397,-0.0],[0.2446,-0.0],[0.2498,-0.0],[0.2546,0.0],[0.2598,0.0],[0.2646,0.0],[0.2698,0.0],[0.2747,0.0],[0.2798,0.0],[0.2847,-0.0],[0.2898,-0.0],[0.2947,-0.0],[0.2998,-0.0],[0.3047,-0.0],[0.3098,-0.0],[0.3147,0.0],[0.3198,0.0],[0.3247,0.0],[0.3298,0.0],[0.3347,0.0],[0.3398,0.0],[0.3447,-0.0],[0.3499,-0.0],[0.3547,-0.0],[0.3596,-0.0],[0.3647,-0.0],[0.3696,-0.0],[0.3748,-0.0],[0.3796,-0.0],[0.3848,-0.0],[0.3896,-0.0],[0.3948,-0.0],[0.3997,-0.01],[0.4048,-0.01],[0.4097,-0.02],[0.4148,-0.04],[0.4197,-0.05],[0.4248,-0.08],[0.4297,-0.12],[0.4348,-0.18],[0.4397,-0.26],[0.4448,-0.37],[0.4497,-0.52],[0.4548,-0.71],[0.4597,-0.95],[0.4648,-1.27],[0.4697,-1.64],[0.4746,-2.09],[0.4797,-2.66],[0.4846,-3.3],[0.4897,-4.08],[0.4946,-4.94],[0.4998,-5.97],[0.5046,-7.08],[0.5098,-8.39],[0.5146,-9.79],[0.5198,-11.42],[0.5247,-13.12],[0.5298,-15.08],[0.5347,-17.12],[0.5398,-19.43],[0.5447,-21.81],[0.5498,-24.49],[0.5547,-27.2],[0.5598,-30.23],[0.5647,-33.27],[0.5698,-36.63],[0.5747,-39.99],[0.5798,-43.7],[0.5847,-47.47],[0.5896,-51.55],[0.5947,-56.33],[0.5996,-61.59],[0.6047,-68.35],[0.6096,-76.79],[0.6147,-89.24],[0.6196,-95.96],[0.6248,-86.88],[0.6296,-81.13],[0.6348,-78.23],[0.6396,-77.56],[0.6448,-78.88],[0.6497,-82.75],[0.6548,-95.39],[0.6597,-89.0],[0.6648,-82.28],[0.6697,-80.42],[0.6748,-80.96],[0.6797,-83.95],[0.6848,-92.79],[0.6897,-94.8],[0.6948,-85.45],[0.6997,-82.86],[0.7048,-82.82],[0.7097,-85.09],[0.7146,-91.19],[0.7197,-103.86],[0.7246,-89.11],[0.7297,-85.32],[0.7346,-84.65],[0.7397,-86.3],[0.7446,-91.04],[0.7498,-117.17],[0.7546,-92.88],[0.7598,-87.83],[0.7646,-86.55],[0.7698,-87.58],[0.7747,-91.3],[0.7798,-103.98],[0.7847,-97.15],[0.7898,-90.39],[0.7947,-88.45],[0.7998,-88.9],[0.8047,-91.79],[0.8098,-100.55],[0.8147,-102.46],[0.8198,-93.02],[0.8247,-90.34],[0.8296,-90.17],[0.8347,-92.4],[0.8396,-98.44],[0.8447,-110.89],[0.8496,-96.15],[0.8547,-92.28],[0.8596,-91.54],[0.8647,-93.11],[0.8696,-97.78],[0.8748,-124.13],[0.8796,-99.44],[0.8848,-94.32],[0.8896,-92.97],[0.8948,-93.93],[0.8997,-97.57],[0.9048,-110.07],[0.9097,-103.38],[0.9148,-96.51],[0.9197,-94.51],[0.9248,-94.89],[0.9297,-97.73],[0.9348,-106.47],[0.9397,-108.19],[0.9446,-98.97],[0.9497,-96.02],[0.9546,-95.79],[0.9597,-97.98],[0.9646,-103.98],[0.9697,-116.26],[0.9746,-101.55],[0.9797,-97.65],[0.9846,-96.87],[0.9897,-98.4],[0.9946,-103.06],[0.9998,-130.89],[1.0046,-104.49],[1.0098,-99.37],[1.0146,-98.0],[1.0198,-98.93],[1.0247,-102.56],[1.0298,-115.26],[1.0347,-108.09],[1.0398,-101.26],[1.0447,-99.23],[1.0498,-99.58],[1.0547,-102.37],[1.0596,-110.24],[1.0647,-113.0],[1.0696,-103.63],[1.0747,-100.62],[1.0796,-100.36],[1.0847,-102.52],[1.0896,-108.54],[1.0947,-120.33],[1.0996,-105.89],[1.1047,-101.97],[1.1096,-101.17],[1.1147,-102.67],[1.1196,-107.27],[1.1248,-133.45],[1.1296,-108.8],[1.1348,-103.61],[1.1396,-102.2],[1.1448,-103.09],[1.1497,-106.68],[1.1548,-119.28],[1.1597,-112.22],[1.1648,-105.35],[1.1697,-103.29],[1.1748,-103.61],[1.1797,-106.39],[1.1846,-114.25],[1.1897,-116.91],[1.1946,-107.55],[1.1997,-104.53],[1.2046,-104.25],[1.2097,-106.39],[1.2146,-112.38],[1.2197,-124.21],[1.2246,-109.72],[1.2297,-105.79],[1.2346,-104.97],[1.2397,-106.47],[1.2446,-111.11],[1.2498,-140.0],[1.2546,-112.33],[1.2598,-107.2],[1.2646,-105.79],[1.2698,-106.67],[1.2747,-110.22],[1.2798,-122.55],[1.2847,-115.96],[1.2898,-108.98],[1.2947,-106.9],[1.2996,-107.14],[1.3047,-109.98],[1.3096,-117.93],[1.3147,-120.18],[1.3196,-110.95],[1.3247,-107.92],[1.3296,-107.62],[1.3347,-109.7],[1.3396,-115.52],[1.3447,-128.96],[1.3496,-113.35],[1.3547,-109.29],[1.3596,-108.41],[1.3647,-109.83],[1.3696,-114.32],[1.3748,-137.72],[1.3796,-116.13],[1.3848,-110.81],[1.3896,-109.33],[1.3948,-110.17],[1.3997,-113.67],[1.4048,-125.78],[1.4097,-119.59],[1.4146,-112.72],[1.4197,-110.43],[1.4246,-110.68],[1.4297,-113.56],[1.4346,-121.68],[1.4397,-123.31],[1.4446,-114.32],[1.4497,-111.36],[1.4546,-111.11],[1.4597,-113.29],[1.4646,-119.36],[1.4697,-130.44],[1.4746,-116.44],[1.4797,-112.56],[1.4846,-111.77],[1.4897,-113.32],[1.4946,-118.07],[1.4998,-140.0],[1.5046,-118.78],[1.5098,-113.78],[1.5146,-112.4],[1.5198,-113.3],[1.5247,-116.88],[1.5295,-128.02],[1.5347,-122.52],[1.5396,-115.76],[1.5447,-113.49],[1.5496,-113.71],[1.5547,-116.5],[1.5596,-124.21],[1.5647,-127.42],[1.5696,-117.81],[1.5747,-114.73],[1.5796,-114.41],[1.5847,-116.5],[1.5896,-122.36],[1.5947,-135.33],[1.5996,-120.06],[1.6047,-116.04],[1.6096,-115.19],[1.6147,-116.66],[1.6196,-121.23],[1.6248,-140.0],[1.6296,-122.72],[1.6348,-117.51],[1.6396,-116.09],[1.6448,-116.97],[1.6497,-120.56],[1.6545,-131.9],[1.6597,-125.99],[1.6646,-119.3],[1.6697,-117.05],[1.6746,-117.26],[1.6797,-120.01],[1.6846,-127.51],[1.6897,-131.56],[1.6946,-121.58],[1.6997,-118.39],[1.7046,-117.97],[1.7097,-119.83],[1.7146,-124.95],[1.7197,-140.0],[1.7246,-125.49],[1.7297,-120.94],[1.7346,-119.99],[1.7397,-121.53],[1.7446,-126.52],[1.7498,-140.0],[1.7546,-126.08],[1.7598,-121.36],[1.7646,-120.08],[1.7695,-120.91],[1.7747,-124.53],[1.7795,-135.01],[1.7847,-131.07],[1.7896,-124.01],[1.7947,-121.65],[1.7996,-121.78],[1.8047,-124.33],[1.8096,-130.98],[1.8147,-139.83],[1.8196,-127.54],[1.8247,-124.07],[1.8296,-123.6],[1.8347,-125.49],[1.8396,-130.71],[1.8447,-140.0],[1.8496,-131.12],[1.8547,-126.7],[1.8596,-125.82],[1.8647,-127.41],[1.8696,-132.34],[1.8748,-140.0],[1.8796,-132.77],[1.8845,-128.1],[1.8896,-126.69],[1.8945,-127.48],[1.8997,-130.8],[1.9045,-139.19],[1.9097,-140.0],[1.9146,-132.92],[1.9197,-130.29],[1.9246,-130.32],[1.9297,-132.63],[1.9346,-138.08],[1.9397,-140.0],[1.9446,-140.0],[1.9497,-136.3],[1.9546,-135.89],[1.9597,-138.05],[1.9646,-140.0],[1.9697,-140.0],[1.9746,-140.0],[1.9797,-140.0],[1.9846,-140.0],[1.9897,-140.0],[1.9946,-140.0],[1.9998,-140.0]],"rs":[[0.0,0.0],[0.0012,0.0],[0.0024,0.0],[0.0037,0.0],[0.0049,0.0],[0.0062,0.0],[0.0074,0.0],[0.0087,0.0],[0.0099,0.0],[0.0112,0.0],[0.0125,0.0],[0.0137,0.0],[0.015,0.0],[0.0162,0.0],[0.0175,0.0],[0.0187,0.0],[0.02,0.0],[0.0212,0.0],[0.0225,0.0],[0.0237,0.0],[0.025,0.0],[0.0262,0.0],[0.0275,0.0],[0.0287,0.0],[0.03,0.0],[0.0312,0.0],[0.0325,0.0],[0.0337,0.0],[0.035,0.0],[0.0362,0.0],[0.0375,0.0],[0.0387,0.0],[0.04,0.0],[0.0412,0.0],[0.0425,0.0],[0.0437,0.0],[0.045,0.0],[0.0462,0.0],[0.0475,0.0],[0.0487,0.0],[0.05,0.0],[0.0512,0.0],[0.0525,0.0],[0.0537,0.0],[0.055,0.0],[0.0562,0.0],[0.0575,0.0],[0.0587,0.0],[0.06,0.0],[0.0612,0.0],[0.0625,0.0],[0.0637,0.0],[0.0649,0.0],[0.0662,0.0],[0.0674,0.0],[0.0687,0.0],[0.0699,0.0],[0.0712,0.0],[0.0724,0.0],[0.0737,0.0],[0.075,0.0],[0.0762,0.0],[0.0775,0.0],[0.0787,0.0],[0.08,0.0],[0.0812,0.0],[0.0825,0.0],[0.0837,0.0],[0.085,0.0],[0.0862,0.0],[0.0875,0.0],[0.0887,0.0],[0.09,0.0],[0.0912,0.0],[0.0925,0.0],[0.0938,0.0],[0.095,0.0],[0.0962,0.0],[0.0975,0.0],[0.0987,0.0],[0.1,0.0],[0.1012,0.0],[0.1025,0.0],[0.1037,0.0],[0.105,0.0],[0.1062,0.0],[0.1075,0.0],[0.1087,0.0],[0.11,0.0],[0.1112,0.0],[0.1125,0.0],[0.1137,0.0],[0.115,0.0],[0.1162,0.0],[0.1175,0.0],[0.1187,0.0],[0.12,0.0],[0.1212,0.0],[0.1225,-0.0],[0.1237,-0.0],[0.125,-0.0],[0.1262,-0.0],[0.1274,-0.0],[0.1287,-0.0],[0.1299,-0.0],[0.1312,-0.0],[0.1324,-0.0],[0.1337,-0.0],[0.1349,0.0],[0.1362,0.0],[0.1375,0.0],[0.1387,0.0],[0.14,0.0],[0.1412,0.0],[0.1425,0.0],[0.1437,0.0],[0.145,0.0],[0.1462,0.0],[0.1475,0.0],[0.1487,0.0],[0.15,0.0],[0.1512,0.0],[0.1525,0.0],[0.1537,0.0],[0.155,0.0],[0.1562,0.0],[0.1575,0.0],[0.1587,0.0],[0.16,0.0],[0.1612,0.0],[0.1625,0.0],[0.1637,0.0],[0.165,0.0],[0.1662,0.0],[0.1675,0.0],[0.1687,0.0],[0.17,0.0],[0.1712,0.0],[0.1725,0.0],[0.1737,0.0],[0.175,0.0],[0.1762,0.0],[0.1775,0.0],[0.1787,0.0],[0.18,0.0],[0.1812,0.0],[0.1825,-0.0],[0.1837,-0.0],[0.185,-0.0],[0.1862,-0.0],[0.1875,-0.0],[0.1887,-0.0],[0.1899,-0.0],[0.1912,-0.0],[0.1924,-0.0],[0.1937,-0.0],[0.1949,-0.0],[0.1962,-0.0],[0.1974,-0.0],[0.1987,-0.0],[0.2,0.0],[0.2012,0.0],[0.2025,0.0],[0.2037,0.0],[0.205,0.0],[0.2062,0.0],[0.2075,0.0],[0.2087,0.0],[0.21,0.0],[0.2112,0.0],[0.2125,0.0],[0.2137,0.0],[0.215,0.0],[0.2162,0.0],[0.2175,0.0],[0.2188,0.0],[0.22,0.0],[0.2212,0.0],[0.2225,0.0],[0.2237,0.0],[0.225,0.0],[0.2262,0.0],[0.2275,0.0],[0.2287,0.0],[0.23,0.0],[0.2312,0.0],[0.2325,0.0],[0.2337,0.0],[0.235,0.0],[0.2362,0.0],[0.2375,0.0],[0.2387,0.0],[0.24,0.0],[0.2412,-0.0],[0.2425,-0.0],[0.2437,-0.0],[0.245,-0.0],[0.2462,-0.0],[0.2475,-0.0],[0.2487,-0.0],[0.25,-0.0],[0.2512,-0.0],[0.2524,-0.0],[0.2537,-0.0],[0.2549,-0.0],[0.2562,-0.0],[0.2574,-0.0],[0.2587,-0.0],[0.2599,-0.0],[0.2612,-0.0],[0.2625,0.0],[0.2637,0.0],[0.265,0.0],[0.2662,0.0],[0.2675,0.0],[0.2687,0.0],[0.27,0.0],[0.2712,0.0],[0.2725,0.0],[0.2737,0.0],[0.275,0.0],[0.2762,0.0],[0.2775,0.0],[0.2787,0.0],[0.28,0.0],[0.2812,0.0],[0.2825,0.0],[0.2837,0.0],[0.285,0.0],[0.2862,0.0],[0.2875,0.0],[0.2887,0.0],[0.29,0.0],[0.2912,0.0],[0.2925,0.0],[0.2937,0.0],[0.295,0.0],[0.2962,0.0],[0.2975,-0.0],[0.2987,-0.0],[0.3,-0.0],[0.3012,-0.0],[0.3025,-0.0],[0.3037,-0.0],[0.305,-0.0],[0.3062,-0.0],[0.3075,-0.0],[0.3087,-0.0],[0.31,-0.0],[0.3112,-0.0],[0.3125,-0.0],[0.3137,-0.0],[0.3149,-0.0],[0.3162,-0.0],[0.3174,-0.0],[0.3187,-0.0],[0.3199,0.0],[0.3212,0.0],[0.3224,0.0],[0.3237,0.0],[0.325,0.0],[0.3262,0.0],[0.3275,0.0],[0.3287,0.0],[0.33,0.0],[0.3312,0.0],[0.3325,0.0],[0.3337,0.0],[0.335,0.0],[0.3362,0.0],[0.3375,0.0],[0.3387,0.0],[0.34,0.0],[0.3412,0.0],[0.3425,0.0],[0.3438,0.0],[0.345,0.0],[0.3462,0.0],[0.3475,0.0],[0.3487,-0.0],[0.35,-0.0],[0.3512,-0.0],[0.3525,-0.0],[0.3537,-0.0],[0.355,-0.0],[0.3562,-0.0],[0.3575,-0.0],[0.3587,-0.0],[0.36,-0.0],[0.3612,-0.0],[0.3625,-0.0],[0.3637,-0.0],[0.365,-0.0],[0.3662,-0.0],[0.3675,-0.0],[0.3687,0.0],[0.37,0.0],[0.3712,0.0],[0.3725,0.0],[0.3737,0.0],[0.375,0.0],[0.3762,0.0],[0.3774,0.0],[0.3787,0.0],[0.3799,-0.0],[0.3812,-0.0],[0.3824,-0.0],[0.3837,-0.0],[0.3849,-0.0],[0.3862,-0.01],[0.3875,-0.01],[0.3887,-0.01],[0.39,-0.01],[0.3912,-0.02],[0.3925,-0.02],[0.3937,-0.03],[0.395,-0.03],[0.3962,-0.04],[0.3975,-0.05],[0.3987,-0.05],[0.4,-0.06],[0.4012,-0.08],[0.4025,-0.09],[0.4037,-0.1],[0.405,-0.12],[0.4062,-0.14],[0.4075,-0.15],[0.4087,-0.18],[0.41,-0.2],[0.4112,-0.23],[0.4125,-0.26],[0.4137,-0.29],[0.415,-0.32],[0.4162,-0.36],[0.4175,-0.4],[0.4187,-0.44],[0.42,-0.49],[0.4212,-0.54],[0.4225,-0.59],[0.4237,-0.65],[0.425,-0.71],[0.4262,-0.78],[0.4275,-0.85],[0.4287,-0.92],[0.43,-1.01],[0.4312,-1.09],[0.4325,-1.18],[0.4337,-1.28],[0.435,-1.38],[0.4362,-1.48],[0.4375,-1.6],[0.4387,-1.71],[0.4399,-1.84],[0.4412,-1.97],[0.4424,-2.1],[0.4437,-2.25],[0.4449,-2.4],[0.4462,-2.56],[0.4474,-2.72],[0.4487,-2.9],[0.45,-3.07],[0.4512,-3.26],[0.4525,-3.45],[0.4537,-3.66],[0.455,-3.86],[0.4562,-4.08],[0.4575,-4.3],[0.4587,-4.54],[0.46,-4.77],[0.4612,-5.02],[0.4625,-5.27],[0.4637,-5.54],[0.465,-5.8],[0.4662,-6.08],[0.4675,-6.36],[0.4688,-6.65],[0.47,-6.94],[0.4712,-7.23],[0.4725,-7.54],[0.4737,-7.84],[0.475,-8.16],[0.4762,-8.46],[0.4775,-8.78],[0.4787,-9.09],[0.48,-9.4],[0.4812,-9.7],[0.4825,-10.01],[0.4837,-10.3],[0.485,-10.6],[0.4862,-10.87],[0.4875,-11.13],[0.4887,-11.38],[0.49,-11.61],[0.4912,-11.82],[0.4925,-12.01],[0.4937,-12.17],[0.495,-12.31],[0.4962,-12.41],[0.4975,-12.49],[0.4987,-12.54],[0.5,-12.56]],"imp":[0.0,-3e-05,-8e-05,-9e-05,0.0,0.00016,0.00027,0.00024,0.0,-0.00034,-0.00057,-0.00048,0.0,0.00065,0.00107,0.00088,0.0,-0.00117,-0.0019,-0.00154,0.0,0.00202,0.00326,0.00262,0.0,-0.00337,-0.0054,-0.00431,0.0,0.00546,0.00868,0.00688,0.0,-0.00861,-0.0136,-0.01072,0.0,0.01326,0.02083,0.01634,0.0,-0.02005,-0.03138,-0.02455,0.0,0.03002,0.04696,0.03675,0.0,-0.04516,-0.07098,-0.05593,0.0,0.07023,0.1122,0.0903,0.0,-0.12089,-0.20276,-0.17446,0.0,0.29671,0.63341,0.89918,1.0,0.89918,0.63341,0.29671,0.0,-0.17446,-0.20276,-0.12089,0.0,0.0903,0.1122,0.07023,0.0,-0.05593,-0.07098,-0.04516,0.0,0.03675,0.04696,0.03002,0.0,-0.02455,-0.03138,-0.02005,0.0,0.01634,0.02083,0.01326,0.0,-0.01072,-0.0136,-0.00861,0.0,0.00688,0.00868,0.00546,0.0,-0.00431,-0.0054,-0.00337,0.0,0.00262,0.00326,0.00202,0.0,-0.00154,-0.0019,-0.00117,0.0,0.00088,0.00107,0.00065,0.0,-0.00048,-0.00057,-0.00034,0.0,0.00024,0.00027,0.00016,0.0,-9e-05,-8e-05,-3e-05]};
+const NS = "http://www.w3.org/2000/svg";
+const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function E(tag, a, parent, txt){ const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; if (parent) parent.appendChild(e); return e; }
+function arrowDefs(svg, id, col){ const d = E("defs", {}, svg); const m = E("marker", {id, viewBox:"0 0 10 10", refX:"9", refY:"5", markerWidth:"7", markerHeight:"7", orient:"auto-start-reverse"}, d); E("path", {d:"M0 0 L10 5 L0 10 z", fill:col}, m); }
+function box(svg, x, y, w, h, label, sub, col, fillVar){
+  E("rect", {x, y, width:w, height:h, rx:6, fill:cv(fillVar || "--paper"), stroke:col, "stroke-width":1.6}, svg);
+  E("text", {x:x + w/2, y:y + (sub ? h/2 - 3 : h/2 + 5), "text-anchor":"middle", "font-size":13, "font-weight":600, fill:cv("--ink")}, svg, label);
+  if (sub) E("text", {x:x + w/2, y:y + h/2 + 14, "text-anchor":"middle", "font-size":11, fill:cv("--ink2")}, svg, sub);
+}
+function arrow(svg, x1, y1, x2, y2, id, col, label){
+  E("line", {x1, y1, x2, y2, stroke:col, "stroke-width":1.5, "marker-end":`url(#${id})`}, svg);
+  if (label) E("text", {x:(x1 + x2)/2, y:(y1 + y2)/2 - 5, "text-anchor":"middle", "font-size":10.5, fill:cv("--ink2")}, svg, label);
+}
+
+/* -------- generic plot -------- */
+function plot(svg, o){
+  const W = +svg.viewBox.baseVal.width, H = +svg.viewBox.baseVal.height;
+  const L = o.left || 56, R = 16, T = o.top || 18, B = 38, pw = W - L - R, ph = H - T - B;
+  const X = v => L + (v - o.x0) / (o.x1 - o.x0) * pw, Y = v => T + (o.y1 - v) / (o.y1 - o.y0) * ph;
+  const g = E("g", {class:"plot"}, svg);
+  E("rect", {x:L, y:T, width:pw, height:ph, fill:cv("--plotbg"), stroke:cv("--line")}, g);
+  (o.spans || []).forEach(s => E("rect", {x:X(s[0]), y:T, width:X(s[1]) - X(s[0]), height:ph, fill:s[2], opacity:s[3] || 0.12}, g));
+  o.xt.forEach(v => { E("line", {x1:X(v), y1:T, x2:X(v), y2:T + ph, stroke:cv("--grid")}, g); E("text", {x:X(v), y:T + ph + 15, "text-anchor":"middle"}, g, (o.xf || String)(v)); });
+  o.yt.forEach(v => { E("line", {x1:L, y1:Y(v), x2:L + pw, y2:Y(v), stroke:cv("--grid")}, g); E("text", {x:L - 6, y:Y(v) + 4, "text-anchor":"end"}, g, String(v)); });
+  E("text", {x:L + pw/2, y:H - 4, "text-anchor":"middle"}, g, o.xl);
+  E("text", {x:12, y:T + ph/2, "text-anchor":"middle", transform:`rotate(-90 12 ${T + ph/2})`}, g, o.yl);
+  (o.curves || []).forEach(c => {
+    let d = ""; c.pts.forEach((p, i) => { const x = X(p[0]), y = Y(Math.max(o.y0, Math.min(o.y1, p[1]))); d += (i ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1); });
+    E("path", {d, fill:"none", stroke:c.col, "stroke-width":c.w || 1.8, "stroke-dasharray":c.dash || ""}, g);
+  });
+  (o.stems || []).forEach(s => { E("line", {x1:X(s[0]), y1:Y(0), x2:X(s[0]), y2:Y(s[1]), stroke:s[2], "stroke-width":1.4}, g); E("circle", {cx:X(s[0]), cy:Y(s[1]), r:1.8, fill:s[2]}, g); });
+  (o.tones || []).forEach(t => {
+    E("line", {x1:X(t.x), y1:Y(o.y0), x2:X(t.x), y2:Y(t.y), stroke:t.col, "stroke-width":2.4, "stroke-dasharray":t.dash || ""}, g);
+    E("path", {d:`M${X(t.x) - 4} ${Y(t.y) + 7} L${X(t.x)} ${Y(t.y)} L${X(t.x) + 4} ${Y(t.y) + 7}`, fill:"none", stroke:t.col, "stroke-width":2}, g);
+    E("text", {x:X(t.x) + (t.dx || 6), y:Y(t.y) + (t.dy || 4), "text-anchor":t.anchor || "start", style:`fill:${t.col}; font-weight:600`}, g, t.label);
+  });
+  (o.labels || []).forEach(t => E("text", {x:X(t[0]), y:Y(t[1]), "text-anchor":"middle", style:`fill:${t[3] || cv("--ink2")}; font-weight:600`}, g, t[2]));
+  if (o.title) E("text", {x:L, y:T - 5, style:`fill:${cv("--ink")}; font-weight:600; font-size:12px`}, g, o.title);
+  return {X, Y};
+}
+
+/* -------- wave renderer -------- */
+function wave(W){
+  const n = W.cols.length, lw = 170, cw = Math.max(54, Math.min(90, Math.floor(820 / n))), rh = 30, top = 26;
+  const width = lw + n * cw + 10, height = top + W.sig.length * rh + 8;
+  let s = `<svg viewBox="0 0 ${width} ${height}" style="min-width:640px" role="img" aria-label="${W.alt}">`;
+  for (let c = 0; c < n; c++){ const x = lw + c * cw; s += `<line x1="${x}" y1="${top - 4}" x2="${x}" y2="${height - 4}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${x}" y="16" text-anchor="middle" font-size="11" style="fill:var(--ink2);font-family:var(--mono)">${W.cols[c]}</text>`; }
+  W.sig.forEach((g, i) => {
+    const y0 = top + i * rh, yh = y0 + 5, yl = y0 + rh - 7, ym = (yh + yl) / 2;
+    s += `<text x="6" y="${ym + 4}" font-size="11.5" style="fill:var(--ink);font-family:var(--mono)">${g.n}</text>`;
+    if (g.t === "clk"){ let d = `M${lw} ${yl}`; for (let c = 0; c < n; c++){ const x = lw + c * cw; d += ` L${x} ${yh} L${x + cw/2} ${yh} L${x + cw/2} ${yl} L${x + cw} ${yl}`; } s += `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.3"/>`; }
+    else if (g.t === "bit"){ let d = "", prev = null; for (let c = 0; c < n; c++){ const x = lw + c * cw, y = g.v[c] ? yh : yl; if (prev === null) d = `M${x} ${y}`; else if (prev !== y) d += ` L${x} ${y}`; d += ` L${x + cw} ${y}`; prev = y; } s += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="1.8"/>`; }
+    else { const v = g.v; let c = 0; while (c < n){ let e = c; while (e + 1 < n && v[e + 1] === v[c]) e++; const x1 = lw + c * cw, x2 = lw + (e + 1) * cw;
+      if (v[c] === "") s += `<line x1="${x1}" y1="${ym}" x2="${x2}" y2="${ym}" stroke="var(--muted)"/>`;
+      else { s += `<path d="M${x1} ${ym} L${x1 + 3} ${yh} L${x2 - 3} ${yh} L${x2} ${ym} L${x2 - 3} ${yl} L${x1 + 3} ${yl} Z" fill="var(--core-bg)" stroke="var(--ink)" stroke-width="1"/>`;
+        const maxch = Math.floor((x2 - x1 - 6) / 6.6); let t = v[c]; if (t.length > maxch) t = t.slice(0, Math.max(1, maxch - 1)) + "…";
+        s += `<text x="${(x1 + x2)/2}" y="${ym + 4}" text-anchor="middle" font-size="11" style="fill:var(--ink);font-family:var(--mono)">${t}</text>`; }
+      c = e + 1; } }
+  });
+  return s + `</svg>`;
+}
+
+function render(){
+  const col = {a:cv("--c4"), r:cv("--c1"), b:cv("--c5"), c:cv("--c2"), x:cv("--c3"), h:cv("--muted")};
+  /* overview */
+  { const s = document.getElementById("overview"); s.innerHTML = ""; arrowDefs(s, "ov", cv("--ink2"));
+    const items = [
+      ["Antenna + SBX", "LNA, gain, IQ mixer", "RF 995.5 MHz", col.a],
+      ["ADC + radio", "14 bit, timestamps", "200 MS/s", col.r],
+      ["DDC", "/ N = 8", "25 MS/s", col.c],
+      ["Resampler", "x r = 0.96", "24 MS/s", col.c],
+      ["Sync gate", "start at T, one edge", "24 MS/s", col.c],
+      ["PFB + fft4", "4 channels", "4 x 12 MS/s", col.c],
+      ["Detector + gate", "send open only", "1 x 12 MS/s", col.c],
+      ["Ethernet", "UDP, 10 GbE", "0.41 Gb/s", col.x],
+      ["Host", "ZMQ per channel", ":5603", col.h]];
+    const bw = 104, gap = 17, x0 = 10, y = 110;
+    items.forEach((it, i) => { const x = x0 + i * (bw + gap);
+      E("text", {x:x + bw/2, y:y - 34, "text-anchor":"middle", "font-size":11.5, fill:cv("--ink2")}, s, it[1]);
+      E("rect", {x, y:y - 24, width:bw, height:70, rx:8, fill:cv("--paper"), stroke:it[3], "stroke-width":2}, s);
+      E("rect", {x, y:y - 24, width:bw, height:8, rx:3, fill:it[3]}, s);
+      E("text", {x:x + bw/2, y:y + 16, "text-anchor":"middle", "font-size":13, "font-weight":600, fill:cv("--ink")}, s, it[0]);
+      E("text", {x:x + bw/2, y:y + 72, "text-anchor":"middle", "font-size":12, "font-weight":600, fill:it[3]}, s, it[2]);
+      if (i < items.length - 1) arrow(s, x + bw + 1, y + 11, x + bw + gap - 1, y + 11, "ov", cv("--ink2"));
+    });
+    const doms = [["analog", col.a, 0, 0], ["radio_clk 200 MHz", col.r, 1, 1], ["ce_clk 214.286 MHz (crossbar bus_clk 187.5 between blocks)", col.c, 2, 6], ["bus_clk + xgmii 156.25", col.x, 7, 7], ["PC", col.h, 8, 8]];
+    doms.forEach(d => { const xa = x0 + d[2] * (bw + gap), xb = x0 + d[3] * (bw + gap) + bw;
+      E("line", {x1:xa, y1:228, x2:xb, y2:228, stroke:d[1], "stroke-width":4}, s);
+      E("text", {x:(xa + xb)/2, y:248, "text-anchor":"middle", "font-size":11.5, fill:d[1]}, s, d[0]); });
+    E("text", {x:x0, y:292, "font-size":12, fill:cv("--ink2")}, s, "Control: host -> UDP -> settings registers (SR) of each block;  status: readback registers (RB) -> host.  Flow-control credits travel back from the host to the lane.");
+    E("text", {x:x0, y:312, "font-size":12, fill:cv("--ink2")}, s, "Lanes: lane 0 = Radio_0 / SBX A, lane 2 = Radio_1 / SBX B on the 2942 (lanes 1, 3 have no RF front end on this unit).");
+  }
+  /* spectra */
+  if (PD){ const s = document.getElementById("spectra"); s.innerHTML = "";
+    const pw = 460, ph = 230;
+    const sub = (k, o) => { const g = document.createElementNS(NS, "svg"); g.setAttribute("viewBox", `0 0 ${pw} ${ph}`); g.style.display = "block"; g.style.width = "100%"; g.style.height = "auto"; s.appendChild(g); return plot(g, Object.assign({top:24, left:48}, o)); };
+    const tc = cv("--c3"), lc = cv("--c1");
+    sub(0, {title:"(a) RF at the antenna (sketch)", x0:960, x1:1040, y0:-100, y1:0, xt:[960,980,1000,1020,1040], yt:[0,-50,-100], xl:"MHz", yl:"dB",
+      spans:[[980,1020,lc,0.10]], tones:[{x:995.5, y:-10, col:tc, label:"995.5", anchor:"end", dx:-6}, {x:1000, y:-60, col:lc, label:"LO 1000", dash:"4 3"}], labels:[[1010,-88,"SBX band (40 MHz SBX)",lc]]});
+    sub(1, {title:"(b) complex baseband at the ADC, 200 MS/s (sketch)", x0:-100, x1:100, y0:-100, y1:0, xt:[-100,-50,0,50,100], yt:[0,-50,-100], xl:"MHz from LO", yl:"dB",
+      spans:[[-20,20,lc,0.10]], tones:[{x:-4.5, y:-10, col:tc, label:"-4.5", anchor:"end", dx:-6}, {x:4.5, y:-45, col:cv("--muted"), label:"IQ image", dash:"3 3"}, {x:0, y:-55, col:cv("--muted"), label:"DC", dash:"2 2", dx:-28}]});
+    const rs = PD.rs.filter(p => p[0] <= 0.5).map(p => [p[0] * 25, p[1]]); const rsn = rs.map(p => [-p[0], p[1]]).reverse();
+    sub(2, {title:"(c) after the DDC, 25 MS/s (N = 8)", x0:-12.5, x1:12.5, y0:-100, y1:0, xt:[-12.5,-6,0,6,12.5], yt:[0,-50,-100], xl:"MHz from LO", yl:"dB",
+      spans:[[-12.5,12.5,cv("--c2"),0.07]], tones:[{x:-4.5, y:-10, col:tc, label:"tone -4.5", anchor:"end", dx:-6}], labels:[[6,-85,"halfband passband (shape not plotted)"]]});
+    sub(3, {title:"(d) resampler response, r = 0.96 (real taps, row 0)", x0:-12.5, x1:12.5, y0:-120, y1:5, xt:[-12.5,-9,0,9,12.5], yt:[0,-40,-80,-120], xl:"MHz (input 25 MS/s, output 24 MS/s)", yl:"dB",
+      curves:[{pts:rsn.concat(rs), col:cv("--c2")}], spans:[[-12,12,cv("--c2"),0.06]], tones:[{x:-4.5, y:-10, col:tc, label:"tone", anchor:"end", dx:-6}], labels:[[0,-60,"flat to +-9 MHz (3/8 fout)"]]});
+    const bank = [0, 6, 12, -12, -6].map((c, i) => ({pts:PD.pfb.map(p => [p[0] * 6 + c, p[1]]).filter(p => p[0] >= -12 && p[0] <= 12), col:[cv("--c1"), cv("--c2"), cv("--c6"), cv("--c6"), cv("--c3")][i], w:1.6}));
+    sub(4, {title:"(e) the 4 channels at BW 24 (real PFB taps)", x0:-12, x1:12, y0:-120, y1:5, xt:[-12,-6,0,6,12], yt:[0,-40,-80,-120], xl:"MHz from LO", yl:"dB", curves:bank,
+      tones:[{x:-4.5, y:-6, col:tc, label:"", dx:4}], labels:[[0,-110,"ch0",cv("--c1")],[6,-110,"ch1",cv("--c2")],[-6,-110,"ch3",cv("--c3")],[11,-110,"ch2",cv("--c6")],[-11,-110,"ch2",cv("--c6")]]});
+    sub(5, {title:"(f) channel 3 output, 12 MS/s: tone at +1.5 MHz", x0:-6, x1:6, y0:-120, y1:5, xt:[-6,-3,0,1.5,3,6], yt:[0,-40,-80,-120], xl:"MHz from ch3 centre (994 MHz)", yl:"dB",
+      curves:[{pts:PD.pfb.map(p => [p[0] * 6, p[1]]).filter(p => Math.abs(p[0]) <= 6), col:cv("--c3")}], tones:[{x:1.5, y:-6, col:tc, label:"+1.5 MHz"}]});
+  }
+  /* rfnoc */
+  { const s = document.getElementById("rfnoc"); s.innerHTML = ""; arrowDefs(s, "rn", cv("--ink2"));
+    E("rect", {x:300, y:110, width:460, height:70, rx:10, fill:cv("--core-bg"), stroke:cv("--c5"), "stroke-width":2}, s);
+    E("text", {x:530, y:142, "text-anchor":"middle", "font-size":15, "font-weight":600, fill:cv("--ink")}, s, "RFNoC crossbar (bus_clk 187.5 MHz, 64 bit)");
+    E("text", {x:530, y:162, "text-anchor":"middle", "font-size":12, fill:cv("--ink2")}, s, "one port per block = 1,500 MB/s, packet-atomic round robin");
+    const top = [["Radio_0", 40], ["Radio_1", 170], ["DDC_0..3", 330], ["pfbquad_0..3", 520], ["v6_sync_ctrl", 700], ["SFP0 / SFP1 10G", 860]];
+    top.forEach((t, i) => { box(s, t[1], 20, 150, 46, t[0], ["radio_clk","radio_clk","ce_clk","ce_clk","(not a port)","eth_interface"][i], [cv("--c1"),cv("--c1"),cv("--c2"),cv("--c2"),cv("--muted"),cv("--c3")][i]);
+      if (i !== 4) arrow(s, t[1] + 75, 66, Math.max(320, Math.min(740, t[1] + 75)), 108, "rn", cv("--ink2")); });
+    const bottom = ["Lane l:  Radio_(l/2) port (l%2)  ->  DDC_l  ->  pfbquad_l  ->  SFP  ->  host", "2942: lanes 0 and 2 carry RF;  2945 (later): all 4", "Host connects: rx_channelize_v6.cpp:649-650 (graph->connect)"];
+    bottom.forEach((t, i) => E("text", {x:40, y:220 + i * 22, "font-size":13, fill:cv(i ? "--ink2" : "--ink"), "font-weight":i ? 400 : 600}, s, t));
+  }
+  /* ddc */
+  { const s = document.getElementById("ddc"); s.innerHTML = ""; arrowDefs(s, "dd", cv("--ink2"));
+    const b = [["deframer", "bus->ce_clk"], ["axi_tag_time", "timed SR_FREQ"], ["NCO mixer", "dds_freq_tune :251"], ["CIC x4 stages", "/c, 1..255 :283"], ["HB1 HB2 HB3", "/2 each :459"], ["scale", "SR_SCALE_IQ"], ["clip 29->24", ":616"], ["round 24->16", ":621"]];
+    b.forEach((t, i) => { const x = 10 + i * 131; box(s, x, 50, 116, 56, t[0], t[1], cv("--c2")); if (i < b.length - 1) arrow(s, x + 117, 78, x + 130, 78, "dd", cv("--ink2")); });
+    E("text", {x:10, y:140, "font-size":12.5, fill:cv("--ink2")}, s, "axi_rate_change wraps the DSP: carries the packet timestamp, +N ticks per output sample (axi_rate_change.v:388-412).  BW 24: c = 1, three halfbands -> /8 -> 25 MS/s.");
+    E("text", {x:10, y:162, "font-size":12.5, fill:cv("--ink2")}, s, "N = c x 2^h (h = 0..3, halfbands taken greedily, v6_plan.hpp:16-24).  Max N = 255 x 8 = 2040.");
+  }
+  /* resampler timeline */
+  { const s = document.getElementById("rstime"); s.innerHTML = "";
+    const x0 = 40, dx = 37, y = 90; const r = 0.96, step = 1 / r - 1;
+    E("text", {x:x0, y:30, "font-size":12.5, "font-weight":600, fill:cv("--ink")}, s, "input samples x[k] (DDC, 25 MS/s)");
+    for (let k = 0; k <= 26; k++){ const x = x0 + k * dx; E("line", {x1:x, y1:y - 30, x2:x, y2:y, stroke:cv("--c2"), "stroke-width":2}, s); E("circle", {cx:x, cy:y - 30, r:3.2, fill:cv("--c2")}, s); if (k % 5 === 0 || k === 25) E("text", {x, y:y + 15, "text-anchor":"middle", "font-size":11, fill:cv("--ink2")}, s, k); }
+    E("text", {x:x0, y:142, "font-size":12.5, "font-weight":600, fill:cv("--ink")}, s, "output samples y[m] (24 MS/s): position t = m / r");
+    for (let m = 0; m <= 24; m++){ const t = m / r, x = x0 + t * dx; E("line", {x1:x, y1:150, x2:x, y2:182, stroke:cv("--c3"), "stroke-width":2}, s); E("circle", {cx:x, cy:182, r:3.2, fill:cv("--c3")}, s);
+      if (m % 4 === 0 || m === 24){ const mu = (m * step) % 1; E("text", {x, y:200, "text-anchor":"middle", "font-size":10.5, fill:cv("--ink2")}, s, "m" + m); E("text", {x, y:214, "text-anchor":"middle", "font-size":10, fill:cv("--muted")}, s, "p" + Math.floor(mu * 256)); } }
+    E("text", {x:x0, y:240, "font-size":12, fill:cv("--ink2")}, s, "step = 0x0AAAAAAB (0.04167):  p = acc[31:24] = 0, 10, 21, 32, ... ;  at m = 24 the accumulator wraps (carry) and k jumps by 2: 25 inputs for 24 outputs.");
+  }
+  if (PD){
+    plot(document.getElementById("rsresp"), {x0:0, x1:1, y0:-130, y1:5, xt:[0,0.2,0.36,0.466,0.6,0.8,1], yt:[0,-40,-80,-120], xl:"frequency / input rate (fin = 25 MS/s; output Nyquist = 0.48 fin)", yl:"dB",
+      curves:[{pts:PD.rs, col:cv("--c2")}], spans:[[0,0.36,cv("--c2"),0.08]], labels:[[0.18,-20,"flat (ch0, ch1, ch3)"],[0.8,-60,"stopband"]]});
+    const imp = PD.imp; const stems = imp.map((v, i) => [i, v, [cv("--c1"), cv("--c2"), cv("--c3"), cv("--c4")][i % 4]]);
+    plot(document.getElementById("impulse"), {x0:0, x1:128, y0:-0.3, y1:1.1, xt:[0,16,32,48,64,80,96,112,128], yt:[-0.2,0,0.5,1], xl:"tap index n (colour = phase n mod 4)", yl:"tap / max", stems});
+    const bank = [0, 1, 2, -2, -1].map((c, i) => ({pts:PD.pfb.map(p => [p[0] + c, p[1]]).filter(p => p[0] >= -2 && p[0] <= 2), col:[cv("--c1"), cv("--c2"), cv("--c6"), cv("--c6"), cv("--c3")][i], w:1.8}));
+    plot(document.getElementById("bank"), {x0:-2, x1:2, y0:-150, y1:5, xt:[-2,-1.5,-1,-0.5,0,0.5,1,1.5,2], xf:v => (v * 6) + " MHz", yt:[0,-6,-50,-100,-150], xl:"frequency from LO (channel spacing = BW/4 = 6 MHz at BW 24)", yl:"dB", curves:bank,
+      tones:[{x:-0.75, y:-3, col:cv("--c3"), label:"our tone"}], labels:[[0,-140,"ch0",cv("--c1")],[1,-140,"ch1",cv("--c2")],[-1,-140,"ch3",cv("--c3")],[1.85,-140,"ch2",cv("--c6")],[-1.85,-140,"ch2",cv("--c6")]]});
+  }
+  /* pfb structure */
+  { const s = document.getElementById("pfbdiag"); s.innerHTML = ""; arrowDefs(s, "pf", cv("--ink2"));
+    box(s, 10, 140, 120, 60, "x[n]", "BW samples/s", cv("--c2"));
+    box(s, 160, 120, 120, 100, "input_buffer", "commutator, 2 new", cv("--c2"));
+    E("text", {x:220, y:236, "text-anchor":"middle", "font-size":11, fill:cv("--ink2")}, s, "samples per frame");
+    arrow(s, 131, 170, 158, 170, "pf", cv("--ink2"));
+    for (let k = 0; k < 4; k++){ const y = 30 + k * 76;
+      box(s, 330, y, 190, 54, `phase ${k}: 32-tap FIR`, `taps h[4j + ${k}], j = 0..31`, [cv("--c1"),cv("--c2"),cv("--c3"),cv("--c4")][k]);
+      arrow(s, 281, 170, 328, y + 27, "pf", cv("--ink2")); arrow(s, 521, y + 27, 568, 170, "pf", cv("--ink2")); }
+    box(s, 570, 120, 130, 100, "circ_buffer", "rotate by 2 on odd", cv("--c2"));
+    E("text", {x:635, y:236, "text-anchor":"middle", "font-size":11, fill:cv("--ink2")}, s, "frames ((-1)^(c m) fix)");
+    arrow(s, 701, 170, 728, 170, "pf", cv("--ink2"));
+    box(s, 730, 120, 110, 100, "fft4", "inverse 4-pt DFT", cv("--c2"));
+    ["ch0  LO", "ch1  LO + BW/4", "ch2  band edge", "ch3  LO - BW/4"].forEach((t, k) => { const y = 72 + k * 66; arrow(s, 841, 170, 878, y, "pf", cv("--ink2")); E("text", {x:884, y:y + 4, "font-size":13, "font-weight":600, fill:[cv("--c1"),cv("--c2"),cv("--c6"),cv("--c3")][k]}, s, t); });
+    E("text", {x:884, y:340, "font-size":11.5, fill:cv("--ink2")}, s, "each at BW/2 samples/s");
+    E("text", {x:330, y:345, "font-size":11.5, fill:cv("--ink2")}, s, "v6_pfb_2x: DSP48 MACs, taps from ROM v6_tap_rom_m4 (fixed), output wraps above -7.3 dBFS");
+  }
+  /* fft4 */
+  { const s = document.getElementById("fftdiag"); s.innerHTML = ""; const k = cv("--ink2");
+    const xin = 60, xm = 360, xo = 680, ys = [40, 100, 160, 220];
+    ["x0","x1","x2","x3"].forEach((t, i) => E("text", {x:xin - 14, y:ys[i] + 4, "text-anchor":"end", "font-size":14, "font-weight":600, fill:cv("--ink")}, s, t));
+    const mids = [["A = x0 + x2", 0, 2], ["B = x1 + x3", 1, 3], ["C = x0 - x2", 0, 2], ["D = x1 - x3", 1, 3]];
+    mids.forEach((m, i) => { [m[1], m[2]].forEach(j => E("line", {x1:xin, y1:ys[j], x2:xm - 70, y2:ys[i], stroke:k, "stroke-width":1.2}, s)); E("text", {x:xm - 64, y:ys[i] + 4, "font-size":13, fill:cv("--ink")}, s, m[0]); });
+    const outs = [["X0 = A + B", 0, 1], ["X1 = C + jD", 2, 3], ["X2 = A - B", 0, 1], ["X3 = C - jD", 2, 3]];
+    outs.forEach((o, i) => { [o[1], o[2]].forEach(j => E("line", {x1:xm + 40, y1:ys[j], x2:xo - 10, y2:ys[i], stroke:k, "stroke-width":1.2}, s)); E("text", {x:xo, y:ys[i] + 4, "font-size":13, "font-weight":600, fill:[cv("--c1"),cv("--c2"),cv("--c6"),cv("--c3")][i]}, s, o[0] + "   -> ch" + i); });
+    E("text", {x:xin, y:252, "font-size":11.5, fill:cv("--ink2")}, s, "17-bit sums  ->  18-bit outputs  ->  block floating point: one shift e (0..3) per frame so all fit 16 bit; BLK_EXP = e travels in tuser");
+  }
+  /* detector state machine */
+  { const s = document.getElementById("detsm"); s.innerHTML = ""; arrowDefs(s, "dt", cv("--ink2"));
+    box(s, 40, 80, 170, 70, "OFF", "channel not sent", cv("--muted"));
+    box(s, 400, 80, 170, 70, "ON", "channel sent", cv("--c2"));
+    box(s, 760, 80, 190, 70, "HANG", "286 ticks = 350 ms", cv("--c6"));
+    arrow(s, 211, 100, 398, 100, "dt", cv("--ink2")); E("text", {x:305, y:90, "text-anchor":"middle", "font-size":12, fill:cv("--ink")}, s, "P > floor x T  for 2 evaluations");
+    E("text", {x:305, y:126, "text-anchor":"middle", "font-size":11, fill:cv("--ink2")}, s, "(and not held by leak / image guard)");
+    arrow(s, 571, 100, 758, 100, "dt", cv("--ink2")); E("text", {x:665, y:90, "text-anchor":"middle", "font-size":12, fill:cv("--ink")}, s, "P < floor x T / 2");
+    E("path", {d:"M760 140 C 650 200, 600 200, 571 140", fill:"none", stroke:cv("--ink2"), "stroke-width":1.5, "marker-end":"url(#dt)"}, s);
+    E("text", {x:665, y:205, "text-anchor":"middle", "font-size":12, fill:cv("--ink")}, s, "P > floor x T / 2 again");
+    E("path", {d:"M855 151 C 855 240, 125 240, 125 152", fill:"none", stroke:cv("--ink2"), "stroke-width":1.5, "marker-end":"url(#dt)"}, s);
+    E("text", {x:490, y:234, "text-anchor":"middle", "font-size":12, fill:cv("--ink")}, s, "hang counted down to 0");
+    E("text", {x:40, y:40, "font-size":12, fill:cv("--ink2")}, s, "Evaluated once per tick (2^18 ce_clk = 1.2233 ms) per channel.  P = EMA(alpha 2^-6) of exponent-corrected |x|^2;  floor = windowed minimum of P.");
+  }
+  /* packet */
+  { const s = document.getElementById("pkt"); s.innerHTML = "";
+    const f = [["CHDR header", 2, cv("--c1"), "type 0 | has_time 0 | eob 0 | seq 12 | len | SIDs"], ["W0", 1, cv("--c4"), "A5|ant|0"], ["W1", 1, cv("--c4"), "LO/2 Hz"], ["W2", 1, cv("--c4"), "01 03 FF FF"], ["IQ payload: frame 0 (ch1, ch3), frame 1 (ch1, ch3), ... frame 173", 9, cv("--c2"), "174 frames x 2 words = 348 words"]];
+    let x = 10; const total = 14, wpx = 1040;
+    f.forEach(p => { const w = p[1] / total * wpx; E("rect", {x, y:40, width:w - 3, height:58, rx:4, fill:p[2], opacity:0.88}, s); E("text", {x:x + (w - 3)/2, y:p[1] === 1 ? 68 : 74, "text-anchor":"middle", "font-size":12.5, "font-weight":600, fill:"#fff"}, s, p[0]); if (p[1] === 1) E("text", {x:x + (w - 3)/2, y:90, "text-anchor":"middle", "font-size":10, fill:"#fff"}, s, p[3]); else E("text", {x:x + 4, y:120, "font-size":11, fill:cv("--ink2")}, s, p[3]); x += w; });
+    E("text", {x:10, y:26, "font-size":12, fill:cv("--ink2")}, s, "32-bit words, 2 per 64-bit crossbar line; first word of a line = upper half");
+    E("text", {x:10, y:160, "font-size":12.5, fill:cv("--ink")}, s, "k open channels:   1 -> F 349 (349 words)   2 -> F 174 (348)   3 -> F 116 (348)   4 -> F 87 (348).   Packet = 3 + payload <= 352 words; CHDR length = 8 + 4 x words <= 1,416 bytes.");
+    E("text", {x:10, y:184, "font-size":12, fill:cv("--ink2")}, s, "IQ word: I signed 16 in [31:16], Q signed 16 in [15:0]; channels in ascending order inside each frame.");
+  }
+  /* wire */
+  { const s = document.getElementById("wire"); s.innerHTML = "";
+    const f = [["preamble", 8, "--muted"], ["Eth 14", 14, "--c3"], ["IPv4 20", 20, "--c6"], ["UDP 8", 8, "--c5"], ["CHDR 8", 8, "--c1"], ["W0-2 12", 12, "--c4"], ["IQ payload 1,396 bytes", 1396, "--c2"], ["FCS 4", 4, "--c3"], ["IFG 12", 12, "--muted"]];
+    const vis = f.map(p => p[1] > 100 ? 470 : 68); const tot = vis.reduce((a, b) => a + b, 0); let x = 10;
+    f.forEach((p, i) => { const w = vis[i] / tot * 1040; E("rect", {x, y:30, width:w - 2, height:56, fill:cv(p[2]), opacity:0.9, rx:3}, s); E("text", {x:x + (w - 2)/2, y:63, "text-anchor":"middle", "font-size":11.5, "font-weight":600, fill:"#fff"}, s, p[0]); x += w; });
+    E("text", {x:10, y:115, "font-size":12, fill:cv("--ink2")}, s, "Total 1,482 bytes x 8 / 10 Gb/s = 1.186 us.   XGMII: 8 bytes per 156.25 MHz clock.   Line: 64b/66b at 10.3125 Gbaud.");
+    E("text", {x:10, y:137, "font-size":12, fill:cv("--ink2")}, s, "Inside the FPGA the frame starts with 6 pad bytes (IP header alignment); axi64_to_xge64 removes them before the MAC.");
+  }
+  /* host */
+  { const s = document.getElementById("hostdiag"); s.innerHTML = ""; arrowDefs(s, "ho", cv("--ink2"));
+    const b = [["10G NIC", "DMA -> RAM ring"], ["kernel UDP", "socket buffer"], ["UHD recv", "CHDR, seq, FC ack"], ["rx thread", "recv only"], ["packet ring", "lock-free SPSC"], ["work thread", "parse, split, fc32"], ["ZMQ XPUB", "5600 + 4l + ch"]];
+    b.forEach((t, i) => { const x = 10 + i * 150; box(s, x, 40, 132, 60, t[0], t[1], i < 2 ? cv("--muted") : cv("--c1")); if (i < b.length - 1) arrow(s, x + 133, 70, x + 148, 70, "ho", cv("--ink2")); });
+    E("path", {d:"M370 102 C 370 150, 80 150, 76 104", fill:"none", stroke:cv("--c3"), "stroke-width":1.5, "stroke-dasharray":"5 3", "marker-end":"url(#ho)"}, s);
+    E("text", {x:230, y:166, "text-anchor":"middle", "font-size":11.5, fill:cv("--c3")}, s, "flow-control credit back to the lane");
+    box(s, 760, 160, 140, 56, "GUI / detector", "subscribers", cv("--c2"));
+    arrow(s, 986, 102, 900, 160, "ho", cv("--ink2"));
+    box(s, 470, 175, 220, 56, "control REP :5590", "status stop start thr gain freq bw", cv("--c4"));
+    E("text", {x:470, y:252, "font-size":11.5, fill:cv("--ink2")}, s, "metadata PUB :5591 (S / T / G / E lines)");
+  }
+  /* waves */
+  document.getElementById("w_axi").innerHTML = wave({alt:"AXI stream handshake", cols:["0","1","2","3","4","5","6","7"], sig:[
+    {n:"clk", t:"clk"}, {n:"tvalid", t:"bit", v:[0,1,1,1,1,1,1,0]}, {n:"tready", t:"bit", v:[1,1,1,0,0,1,1,1]},
+    {n:"tdata", t:"bus", v:["","D0","D1","D2","D2","D2","D3",""]}, {n:"tlast", t:"bit", v:[0,0,0,0,0,0,1,0]},
+    {n:"word passed", t:"bus", v:["","D0","D1","","","D2","D3",""]}]});
+  document.getElementById("w_radio").innerHTML = wave({alt:"timed start", cols:["T-2","T-1","T","T+1","T+2","T+3","T+4"], sig:[
+    {n:"radio_clk", t:"clk"}, {n:"vita_time", t:"bus", v:["T-2","T-1","T","T+1","T+2","T+3","T+4"]}, {n:"now", t:"bit", v:[0,0,1,0,0,0,0]},
+    {n:"ibs_state", t:"bus", v:["IDLE","IDLE","IDLE","RUNNING","RUNNING","RUNNING","RUNNING"]}, {n:"start_time", t:"bus", v:["","","","T+1","T+1","T+1","T+1"]},
+    {n:"sample taken", t:"bus", v:["","","","S(T+1)","S(T+2)","S(T+3)","S(T+4)"]}]});
+  document.getElementById("w_sync").innerHTML = wave({alt:"group release", cols:["R-1","R","R+1","R+2","R+3","R+4","R+5","R+6","R+7","R+8"], sig:[
+    {n:"ce_clk", t:"clk"}, {n:"lane0 st_ready", t:"bit", v:[1,1,1,1,1,1,1,1,1,1]}, {n:"lane2 st_ready", t:"bit", v:[0,1,1,1,1,1,1,1,1,1]},
+    {n:"all_r", t:"bit", v:[0,0,1,1,1,1,1,1,1,1]}, {n:"kc", t:"bus", v:["","","0","1","2","3","4","5","6",""]},
+    {n:"trig (kc==K-2)", t:"bit", v:[0,0,0,0,0,0,0,0,1,0]}, {n:"release (both)", t:"bit", v:[0,0,0,0,0,0,0,0,0,1]}]});
+}
+
+/* phasor animation */
+(function(){
+  const s = document.getElementById("phasor"); let dir = -1, run = true, t0 = performance.now(), phase = 0, last = t0;
+  function draw(now){
+    if (run) phase += dir * (now - last) / 1000 * 0.45 * 2 * Math.PI; last = now;
+    s.innerHTML = ""; const cx = 110, cy = 130, R = 85;
+    E("circle", {cx, cy, r:R, fill:"none", stroke:cv("--line")}, s);
+    E("line", {x1:cx - R - 10, y1:cy, x2:cx + R + 10, y2:cy, stroke:cv("--grid")}, s); E("line", {x1:cx, y1:cy - R - 10, x2:cx, y2:cy + R + 10, stroke:cv("--grid")}, s);
+    E("text", {x:cx + R + 12, y:cy + 4, "font-size":12, fill:cv("--ink2")}, s, "I"); E("text", {x:cx + 4, y:cy - R - 12, "font-size":12, fill:cv("--ink2")}, s, "Q");
+    const px = cx + R * Math.cos(phase), py = cy - R * Math.sin(phase);
+    E("line", {x1:cx, y1:cy, x2:px, y2:py, stroke:cv("--c3"), "stroke-width":3}, s); E("circle", {cx:px, cy:py, r:5, fill:cv("--c3")}, s);
+    E("line", {x1:px, y1:py, x2:px, y2:cy, stroke:cv("--c1"), "stroke-dasharray":"3 3"}, s); E("line", {x1:px, y1:py, x2:cx, y2:py, stroke:cv("--c2"), "stroke-dasharray":"3 3"}, s);
+    const x0 = 240, w = 260; let dI = "", dQ = "";
+    for (let i = 0; i <= 130; i++){ const ph = phase - dir * i / 130 * 2.2 * Math.PI, x = x0 + i / 130 * w; dI += (i ? " L" : "M") + x.toFixed(1) + " " + (75 - 40 * Math.cos(ph)).toFixed(1); dQ += (i ? " L" : "M") + x.toFixed(1) + " " + (190 - 40 * Math.sin(ph)).toFixed(1); }
+    E("path", {d:dI, fill:"none", stroke:cv("--c1"), "stroke-width":2}, s); E("path", {d:dQ, fill:"none", stroke:cv("--c2"), "stroke-width":2}, s);
+    E("text", {x:x0, y:24, "font-size":12, fill:cv("--c1"), "font-weight":600}, s, "I(t) = cos");
+    E("text", {x:x0, y:244, "font-size":12, fill:cv("--c2"), "font-weight":600}, s, "Q(t) = sin  (newest sample on the left)");
+    E("text", {x:12, y:250, "font-size":12, fill:cv("--ink")}, s, dir < 0 ? "-4.5 MHz: clockwise" : "+4.5 MHz: anticlockwise");
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  document.getElementById("phdir").onclick = e => { dir = -dir; e.target.textContent = dir < 0 ? "Reverse direction (+4.5 MHz)" : "Reverse direction (-4.5 MHz)"; };
+  document.getElementById("phpause").onclick = e => { run = !run; e.target.textContent = run ? "Pause" : "Play"; };
+})();
+
+/* toc */
+(function(){
+  const toc = document.getElementById("toc"); let h = `<div style="font:600 15px var(--sans); color:var(--ink)">v6 Receiver Handbook</div>`;
+  document.querySelectorAll(".partbanner, h2[id]").forEach(el => {
+    if (el.classList.contains("partbanner")) h += `<div class="part">${el.textContent}</div>`;
+    else h += `<a href="#${el.id}">${el.textContent.replace(/^(\d+)/, "$1. ")}</a>`;
+  });
+  toc.innerHTML = h;
+})();
+
+/* glossary */
+document.getElementById("glossary").innerHTML = [
+ ["ADC","analog-to-digital converter (here 14 bit, 200 MS/s)"],["AXI-Stream","valid/ready/last handshake for streaming words"],["BLK_EXP","per-frame shift chosen by fft4's block floating point"],
+ ["BW","lane bandwidth = PFB input rate, 0.1..100 MS/s"],["CHDR","RFNoC 3 packet format, 64-bit header"],["CIC","cascaded integrator-comb decimator, multiplier-free"],
+ ["ce_clk","214.286 MHz clock of the DSP blocks"],["DDC","digital down-converter (mixer + decimating filters)"],["DF","direction-finding mode: lanes start on one edge from one ADC sample"],
+ ["dBFS","level relative to digital full scale"],["DMA","direct memory access: the NIC writes frames into PC RAM"],["EOB","end of burst flag in a packet header"],
+ ["F","frames per packet = 349 / open channels"],["fcap","host cap on F (SR 138)"],["FIR","finite impulse response filter (weighted sum of past samples)"],
+ ["halfband","FIR decimating by 2, every other tap zero"],["hang","time a channel stays open after the signal ends (350 ms)"],["IQ","in-phase / quadrature: the two parts of a complex sample"],
+ ["K","release window in clocks after the last ready lane (8)"],["lane","one Radio -> DDC -> pfbquad chain (0..3)"],["LO","local oscillator frequency = centre of the band"],
+ ["MON","monitor mode: each lane its own group"],["N","DDC decimation"],["NCO","numerically controlled oscillator (digital mixer)"],
+ ["PFB","polyphase filter bank"],["r","resampler ratio BW / (200/N), 2/3 < r <= 1"],["RB / SR","readback / settings register"],
+ ["RFNoC","Ettus 'RF network on chip' framework (version 3 here)"],["sc16","complex sample, 16-bit I and Q"],["SID","stream ID: source + destination address"],
+ ["step","resampler accumulator increment = round(2^32 (1/r - 1))"],["T","start time in radio ticks"],["tick","detector evaluation period 2^18 ce_clk = 1.2233 ms"],
+ ["TMO","release timeout after the first ready lane (65,536 clk)"],["vita_time","64-bit sample time counter, 5 ns per tick"],["XGMII","10G MAC-PHY interface, 64 bit at 156.25 MHz"]
+].map(g => `<div><b>${g[0]}</b> - ${g[1]}</div>`).join("");
+
+render();
+const mq = window.matchMedia("(prefers-color-scheme: dark)");
+if (mq.addEventListener) mq.addEventListener("change", render);
+</script>
+</body>
+</html>
