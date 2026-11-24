@@ -87,7 +87,8 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
     events on lane 0, all at the RPS restore (same timestamp, after the onsets, traffic still flowing = reordering by
     my RPS change; no counter recorded a drop) -> the runner now restores RPS only after the host has stopped.
 - **2026-11-24 PERMANENT FIX in the host (HemP: "full auto pilot", "lane should never die / restart as soon as
-  possible")** -- `v6/host/rx_channelize_v6` md5 2f8040bf (backups `*.bak_pre_permfix_20261124`), new `v6_sys.hpp`;
+  possible")** -- **committed + pushed to GitHub as 0d1649c (2026-11-24)**; `v6/host/rx_channelize_v6` md5 2f8040bf
+  (binary + backups `*.bak_pre_permfix_20261124` NOT in git), new `v6_sys.hpp`;
   proposal + review record `v6/runs/cores_20261123/PERMFIX_PROPOSAL.md` (2 fresh-context reviews, all blockers fixed):
   default device args num_recv_frames=256 + recv_buff_size=100e6 (`--uhd-defaults off`); own thread pinning (`--pin
   auto|on|off`, checks CPUs / NIC IRQs / RPS / cpuset, never fatal); NIC RSS queue prediction per lane (Toeplitz via
