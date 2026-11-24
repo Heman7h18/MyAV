@@ -1,0 +1,137 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/runs/rx_v6_20261121_111910_36737.log
+  command line: ./v6/host/rx_channelize_v6 --lanes 0 --freq 446.106e6 --bw 80e6 --gain 20 --thr-db 9 --secs 50 --oversubscribe --devargs recv_buff_size=100000000 
+
+=== rx_channelize_v6: 1 lane(s), mode DF ===
+  lane 0: LO 446.106000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 20.0 dB  all-open wire 5.44 Gb/s  ZMQ :5600..5603
+  link: 192.168.40.2: worst case 5.44 Gb/s = 54 % of 10 Gb/s line rate
+  device: type=x300,addr=192.168.40.2,recv_frame_size=1472,recv_buff_size=100000000
+[INFO] [UHD] linux; GNU C++ version 10.4.0; Boost_107800; UHD_3.15.0.HEAD-release
+[INFO] [X300] X300 initialization sequence...
+[INFO] [X300] Maximum frame size: 1472 bytes.
+[WARNING] [X300] For the 192.168.40.2 connection, UHD recommends a send frame size of at least 4000 for best
+performance, but your configuration will only allow 1472.This may negatively impact your maximum achievable sample rate.
+Check the MTU on the interface and/or the send_frame_size argument.
+[WARNING] [X300] For the 192.168.40.2 connection, UHD recommends a receive frame size of at least 8000 for best
+performance, but your configuration will only allow 1472.This may negatively impact your maximum achievable sample rate.
+Check the MTU on the interface and/or the recv_frame_size argument.
+[INFO] [X300] Radio 1x clock: 200 MHz
+[INFO] [0/DmaFIFO_0] Initializing block control (NOC ID: 0xF1F0D00000000000)
+[INFO] [0/DmaFIFO_0] BIST passed (Throughput: 1317 MB/s)
+[INFO] [0/DmaFIFO_0] BIST passed (Throughput: 1306 MB/s)
+[INFO] [0/Radio_0] Initializing block control (NOC ID: 0x12AD100000000001)
+[INFO] [0/Radio_1] Initializing block control (NOC ID: 0x12AD100000000001)
+[INFO] [0/DDC_0] Initializing block control (NOC ID: 0xDDC0000000000000)
+[INFO] [0/DDC_1] Initializing block control (NOC ID: 0xDDC0000000000000)
+[INFO] [0/DDC_2] Initializing block control (NOC ID: 0xDDC0000000000000)
+[INFO] [0/DDC_3] Initializing block control (NOC ID: 0xDDC0000000000000)
+[WARNING] [RFNOC] Can't find a block controller for key pfbquad, using default block controller!
+[INFO] [0/pfbquad_0] Initializing block control (NOC ID: 0x56364348414E3434)
+[WARNING] [RFNOC] Can't find a block controller for key pfbquad, using default block controller!
+[INFO] [0/pfbquad_1] Initializing block control (NOC ID: 0x56364348414E3434)
+[WARNING] [RFNOC] Can't find a block controller for key pfbquad, using default block controller!
+[INFO] [0/pfbquad_2] Initializing block control (NOC ID: 0x56364348414E3434)
+[WARNING] [RFNOC] Can't find a block controller for key pfbquad, using default block controller!
+[INFO] [0/pfbquad_3] Initializing block control (NOC ID: 0x56364348414E3434)
+  device time 1.839953 s; Radio_1 - Radio_0 = 1.5 us (read spread 81.5 us)
+  settings write 9.4 us each (measured over 68 writes): a tap load of 8224 writes ~ 77 ms
+[WARNING] [RFNOC] Assuming max packet size for 0/Radio_0
+[WARNING] [RFNOC] Assuming max packet size for 0/DDC_0
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.105006 MHz (asked 446.106000) gain 20.0  lock sensor yes  RB_FAULT 0
+  lane 0: after connect RB_SYNC2 000000002add00ff (clr_bad 0, clear_tx 15, clear_rx 15, flush_tx 0, flush_rx 0)
+  T 0 why=start T=436756897 vita_first=436756898 t_first=273710406726 t_rel=273710406735 sync=000000000081000e sync2=000000002add00ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=start lanes=1 T=436756897 cmd_slack_ms=58.506 proof=PASS
+  t=  1s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  2s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  3s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  4s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  5s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  6s | lane0 run  20733 pkt/s    7.22 MW/s  0.25 Gb/s mask f open%   5   5   5   5 rej 0 gap 0 ovf 0 drop 0 ring 99 | link 0.25 Gb/s = 2 %
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+  T 0 why=auto T=1756949325 vita_first=1756949326 t_first=275124896154 t_rel=275124896163 sync=000000000081000e sync2=0000000028de00ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=1756949325 cmd_slack_ms=29.816 proof=PASS
+  t=  7s | lane0 run 171180 pkt/s   59.57 MW/s  2.02 Gb/s mask f open%  37  37  37  37 rej 0 gap 0 ovf 0 drop 0 ring 102 | link 2.02 Gb/s = 20 %
+  t=  8s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t=  9s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 10s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 11s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 12s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 13s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 14s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 15s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 16s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 17s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 18s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 19s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 20s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 21s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 22s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 23s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 24s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 25s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 26s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 27s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 28s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 29s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 30s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 31s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 32s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 33s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 34s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+D  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+D  T 0 why=auto T=7425582508 vita_first=7425582509 t_first=281198421010 t_rel=281198421019 sync=000000000081000e sync2=000000005ddf00ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=7425582508 cmd_slack_ms=29.717 proof=PASS
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0 halt: packets still arriving after --drain-ms
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+  T 0 why=auto T=7519153504 vita_first=7519153505 t_first=281298675467 t_rel=281298675476 sync=000000000081000e sync2=00000000441300ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=7519153504 cmd_slack_ms=29.831 proof=PASS
+D  t= 35s | lane0 run 386864 pkt/s  134.63 MW/s  4.57 Gb/s mask f open%  83  84  85  84 rej 0 gap 3 ovf 0 drop 0 ring 121 | link 4.57 Gb/s = 46 %
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0 halt: packets still arriving after --drain-ms
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+D  T 0 why=auto T=7570816706 vita_first=7570816707 t_first=281354028800 t_rel=281354028809 sync=000000000081000e sync2=00000000376b00ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=7570816706 cmd_slack_ms=29.822 proof=PASS
+O  T 0 why=auto T=7623464368 vita_first=7623464369 t_first=281410436912 t_rel=281410436921 sync=000000000081000e sync2=000000000d3500ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=7623464368 cmd_slack_ms=29.807 proof=PASS
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+DO  lane 0: DDC -> pfbquad edge cleared (recovery)
+  T 0 why=auto T=7744185260 vita_first=7744185261 t_first=281539780484 t_rel=281539780493 sync=000000000081000e sync2=00000000cfd500ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=7744185260 cmd_slack_ms=29.802 proof=PASS
+  t= 36s | lane0 run 432760 pkt/s  150.60 MW/s  5.12 Gb/s mask f open%  94  94  94  94 rej 0 gap 5 ovf 2 drop 0 ring 134 | link 5.12 Gb/s = 51 %
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+DO  lane 0: DDC -> pfbquad edge cleared (recovery)
+  T 0 why=auto T=7870735756 vita_first=7870735757 t_first=281675370072 t_rel=281675370081 sync=000000000081000e sync2=00000000dd4d00ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=7870735756 cmd_slack_ms=29.744 proof=PASS
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0 halt: packets still arriving after --drain-ms
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+DO  T 0 why=auto T=8027293715 vita_first=8027293716 t_first=281843110429 t_rel=281843110438 sync=000000000081000e sync2=00000000468400ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=8027293715 cmd_slack_ms=29.797 proof=PASS
+  T 0 why=auto T=8068910227 vita_first=8068910228 t_first=281887699467 t_rel=281887699476 sync=000000000081000e sync2=000000001c8d00ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=8068910227 cmd_slack_ms=29.833 proof=PASS
+  t= 37s | lane0 run 452063 pkt/s  157.32 MW/s  5.35 Gb/s mask f open%  98  98  98  98 rej 0 gap 7 ovf 4 drop 0 ring 134 | link 5.35 Gb/s = 53 %
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  lane 0 halt: packets still arriving after --drain-ms
+  lane 0: DDC -> pfbquad edge cleared (recovery)
+D  T 0 why=auto T=8221948071 vita_first=8221948072 t_first=282051668314 t_rel=282051668323 sync=000000000081000e sync2=000000003b6b00ff fault=0 n=2 step=40000000 lo_half=223052503 gmask=1 bad=-
+  G start why=auto lanes=1 T=8221948071 cmd_slack_ms=29.831 proof=PASS
+  t= 38s | lane0 run 402142 pkt/s  139.95 MW/s  4.75 Gb/s mask f open%  87  87  87  87 rej 0 gap 8 ovf 4 drop 0 ring 128 | link 4.75 Gb/s = 48 %
+  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+  *** 10 automatic restarts within 60 s: next restart held 27 s (link / host too slow?)
+  t= 39s | lane0 STOP  70679 pkt/s   24.60 MW/s  0.84 Gb/s mask f open%  15  15  15  15 rej 0 gap 8 ovf 4 drop 0 ring 92 | link 0.84 Gb/s = 8 %
+  t= 40s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 8 ovf 4 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 41s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 8 ovf 4 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 42s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 8 ovf 4 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 43s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 8 ovf 4 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 44s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 8 ovf 4 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 45s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 8 ovf 4 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 46s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 8 ovf 4 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 47s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 8 ovf 4 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+  t= 48s | lane0 STOP      0 pkt/s    0.00 MW/s  0.00 Gb/s mask f open%   0   0   0   0 rej 0 gap 8 ovf 4 drop 0 ring 0 | link 0.00 Gb/s = 0 %
+
+=== SUMMARY (v6) ===
+  lane 0: packets 1936421, IQ words 673875185, wire 2.862 GB, rejected 0, seq gaps 8, uhd ovf 4 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 10, proof fails 0, dead 9 (last: eob_seen (radio overflow or late command) fifo_full_seen gate_closed) -> FAIL
+  starts 11, failed 0, automatic 10, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: FAIL

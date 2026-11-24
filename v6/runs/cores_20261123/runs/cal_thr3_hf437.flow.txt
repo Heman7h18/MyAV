@@ -1,0 +1,12 @@
+== packet flow of cal_thr3_hf437 (counter differences over the whole step)
+  frames into the NIC (InPackets)                  14,946,772
+  dropped by the NIC (InDroppedDma)                   169,807
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 0)
+  UDP datagrams delivered to sockets               14,777,178
+  UDP dropped, socket buffer full (Rcvbuf)                  0   (all UDP errors 0)
+  packets the host received (SUMMARY)              14,744,940
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 32,025
+  lane 0: 7,454,039 packets = 11.017 GB, sequence gaps 21726, UHD overflows 0, host ring drops 0, restarts 0, deaths 0
+  lane 2: 7,290,901 packets = 10.777 GB, sequence gaps 21830, UHD overflows 0, host ring drops 0, restarts 0, deaths 0
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 169,807 = 1.1385 % of the data packets
+  sequence gaps = 43,556 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)

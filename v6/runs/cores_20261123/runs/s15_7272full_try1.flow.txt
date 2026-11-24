@@ -1,0 +1,12 @@
+== packet flow of s15_7272full_try1 (counter differences over the whole step)
+  frames into the NIC (InPackets)                 106,255,800
+  dropped by the NIC (InDroppedDma)                         0
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 12)
+  UDP datagrams delivered to sockets              106,219,674
+  UDP dropped, socket buffer full (Rcvbuf)                  0   (all UDP errors 0)
+  packets the host received (SUMMARY)             106,186,112
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 69,688
+  lane 0: 52,486,242 packets = 77.575 GB, sequence gaps 15, UHD overflows 0, host ring drops 0, restarts 0, deaths 0
+  lane 2: 53,699,870 packets = 79.369 GB, sequence gaps 0, UHD overflows 0, host ring drops 0, restarts 0, deaths 0
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 0 = 0.0000 % of the data packets
+  sequence gaps = 15 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)

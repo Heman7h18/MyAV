@@ -98,7 +98,9 @@ Lane registers are written only while the lane is IDLE. Order of one start of a 
    is not a fault).
 9. **Dead-lane watchdog (review B1).** Every 100 ms for every running lane: RB_SYNC eob_seen, fifo_full_seen,
    time_err or gate closed -> the lane is dead; every second: RB_FRAME_COUNT not advancing -> dead (v5's stall
-   watchdog). A dead lane's group is restarted automatically (at most `--auto-max` per 60 s), with a recovery step
+   watchdog). A dead lane's group is restarted automatically -- since 2026-11-24 at once, then with a backoff of at most
+   `--restart-max-s` (default 2 s) between restarts; a start that fails is retried the same way (`--auto-max N` = the
+   old rule: at most N per 60 s, then held) -- with a recovery step
    first: radio stopped, lane IDLE and drained, then SR 126 (1, 0) on the DDC and SR 125 (1, 0) on the pfbquad -- the
    clear UHD itself does on a connection, here for the DDC -> pfbquad edge only, to reset the DDC's rate changer
    (`v6_noc_block_ddc.v:247,281`). Not yet verified on hardware. Every dead lane is counted; VERDICT FAIL.
@@ -127,8 +129,12 @@ Per lane, three stages, connected by bounded lock-free single-producer / single-
   through a second one (one group operation at a time).
 
 UHD transport: `recv_frame_size=1472` (1,416 B packets fit; v5 measured 1472 better than 8000 on 10 GbE,
-`v5_emit.hpp:44-57`), `recv_buff_size` = 32 MB (= net.core.rmem_max on this PC; UHD caps at it), num_recv_frames
-UHD's default for that buffer. MTU 1500 suffices (1,452 B IP packets); jumbo frames give nothing for 1,416 B packets.
+`v5_emit.hpp:44-57`). Since 2026-11-24 (v6/runs/cores_20261123/PERMFIX_PROPOSAL.md) the host adds
+`num_recv_frames=256` (UHD's own receive thread hands each packet over through a queue of this depth; UHD's default 2
+limited one lane to ~365k pkt/s = the BW 80 lane deaths) and `recv_buff_size=100000000` (the kernel caps it at
+net.core.rmem_max and reports the doubled value; UHD's flow-control window = 0.8 x that) unless given; `--uhd-defaults
+off` drops both. It also pins the lane threads (`--pin`), predicts each lane's NIC RSS queue (`--queue-check`) and
+checks the root tuning at start. MTU 1500 suffices (1,452 B IP packets); jumbo frames give nothing for 1,416 B packets.
 Host tuning that needs root (HemP runs it, printed by `--tuning`): NIC ring `ethtool -G enp3s0 rx <max>`, IRQ
 affinity off the rx threads' cores, rmem_max 64 MB.
 

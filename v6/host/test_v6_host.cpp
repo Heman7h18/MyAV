@@ -4,6 +4,7 @@
 #include "v6_plan.hpp"
 #include "v6_taps.hpp"
 #include "v6_packet.hpp"
+#include "v6_sys.hpp"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -156,11 +157,49 @@ static void test_parser() {
         check(r == v6::REJ_OK && p.frames == 5 && p.partial == 2 && p.k == 3, "early-closed packet: 5 whole frames kept, 2 partial words counted"); }
 }
 
+// permanent receive-path fix (2026-11-24): RSS queue prediction, CPU list / mask parsing, restart backoff
+static void test_sys() {
+    using namespace v6sys;
+    const std::vector<uint8_t> ms = { 0x6d,0x5a,0x56,0xda,0x25,0x5b,0x0e,0xc2,0x41,0x67,0x25,0x3d,0x43,0xa3,0x8f,0xb0,0xd0,0xca,0x2b,0xcb,
+                                      0xae,0x7b,0x30,0xb4,0x77,0xcb,0x2d,0xa3,0x80,0x30,0xf2,0x0c,0x6a,0x42,0xb7,0x3b,0xbe,0xac,0x01,0xfa };
+    check(toeplitz(ms, { 66,9,149,187, 161,142,100,80, 0x0a,0xea, 0x06,0xe6 }) == 0x51ccc178u, "Toeplitz: Microsoft RSS vector IPv4+ports = 0x51ccc178");
+    check(toeplitz(ms, { 66,9,149,187, 161,142,100,80 }) == 0x323e8fc2u, "Toeplitz: Microsoft RSS vector IPv4 only = 0x323e8fc2");
+    // the workstation's AQC113 key (ethtool -x enp101s0, 2026-11-24) + table 0..7 x 8: queues confirmed on hardware by
+    // per-queue counters (S14c ports 51561 / 58365 -> 2 / 4, S16 33225 / 50861 -> 5 / 6, S17 33233 / 43859 -> 4 / 7)
+    const std::vector<uint8_t> aq = { 0x1e,0xad,0x71,0x87,0x65,0xfc,0x26,0x7d,0x0d,0x45,0x67,0x74,0xcd,0x06,0x1a,0x18,0xb6,0xc1,0xf0,0xc7,
+                                      0xbb,0x18,0xbe,0xf8,0x19,0x13,0x4b,0xa9,0xd0,0x3e,0xfe,0x70,0x25,0x03,0xab,0x50,0x6a,0x8b,0x82,0x0c };
+    std::vector<uint32_t> tbl; for (int i = 0; i < 64; ++i) tbl.push_back(uint32_t(i & 7));
+    const uint32_t x310 = (192u << 24) | (168u << 16) | (40u << 8) | 2u, pc = (192u << 24) | (168u << 16) | (40u << 8) | 1u;
+    const int want[6][2] = { { 51561, 2 }, { 58365, 4 }, { 33225, 5 }, { 50861, 6 }, { 33233, 4 }, { 43859, 7 } };
+    for (auto& w : want) check(rss_queue(aq, tbl, x310, pc, 49153, uint16_t(w[0])) == w[1], "RSS queue of port " + std::to_string(w[0]) + " = " + std::to_string(w[1]) + " (hardware-confirmed)");
+    check(rss_queue({}, tbl, x310, pc, 1, 2) == -1 && rss_queue(aq, {}, x310, pc, 1, 2) == -1, "RSS queue: no key / table -> -1");
+    check(parse_cpu_list("0-3,8,10-11\n") == std::set<int>{ 0, 1, 2, 3, 8, 10, 11 }, "cpu list 0-3,8,10-11");
+    check(parse_cpu_list("10,26") == std::set<int>{ 10, 26 } && parse_cpu_list("x").empty(), "cpu list: siblings / garbage");
+    check(parse_cpu_mask("000001ff") == std::set<int>{ 0, 1, 2, 3, 4, 5, 6, 7, 8 }, "RPS mask 1ff = CPUs 0-8");
+    check(parse_cpu_mask("00000000,00020000") == std::set<int>{ 17 } && parse_cpu_mask("0").empty(), "RPS mask with comma / off");
+    check(restart_wait_s(0, 2) == 0 && restart_wait_s(2, 2) == 0 && restart_wait_s(3, 2) == 0.25 && restart_wait_s(5, 2) == 1.0
+          && restart_wait_s(6, 2) == 2.0 && restart_wait_s(50, 2) == 2.0 && restart_wait_s(9, 0.3) == 0.3, "restart backoff 0,0,0,0.25,..,cap");
+    // runtime link budget: lane wire loads from the real plan (all channels open, fcap 349)
+    auto w = [](double bw) { return v6::lane_wire_Bps(v6::plan_bw(bw).bw_actual, 4, 349); };
+    const double L = v6::LINK_10G_BPS, cap = L * 0.9; double need = 0, lim = 0;
+    check(!runtime_bw_ok({ w(80e6), w(40e6) }, { w(80e6), w(72e6) }, 1, L, cap, w(80e6) + w(40e6), need, lim) && need > L,
+          "bw: 80+40 (accepted 82 %) -> 80+72 (103 %) refused (the 2026-11-24 manual run)");
+    check(runtime_bw_ok({ w(72e6), w(72e6) }, { w(72e6), w(60e6) }, 1, L, cap, w(72e6) * 2, need, lim), "bw: 72+72 oversubscribed -> 72+60 (lower) allowed");
+    check(!runtime_bw_ok({ w(72e6), w(72e6) }, { w(80e6), w(72e6) }, 1, L, cap, w(72e6) * 2, need, lim), "bw: 72+72 (98 %) -> 80+72 (103 %) refused even though the start was oversubscribed");
+    check(runtime_bw_ok({ w(80e6), w(72e6) }, { w(80e6), w(60e6) }, 1, L, cap, w(80e6) + w(72e6), need, lim), "bw: started 80+72 (> link) -> 80+60 (lower) allowed");
+    check(!runtime_bw_ok({ w(80e6), w(72e6) }, { w(80e6), w(80e6) }, 1, L, cap, w(80e6) + w(72e6), need, lim), "bw: started 80+72 -> 80+80 (higher, > link) refused");
+    check(runtime_bw_ok({ w(80e6), w(40e6) }, { w(60e6), w(40e6) }, 1, L, cap, w(80e6) + w(40e6), need, lim), "bw: 80+40 -> 60+40 allowed");
+    check(runtime_bw_ok({ w(80e6), w(80e6), w(80e6) }, { w(80e6), w(80e6), w(40e6) }, 2, L, 2 * cap, 0, need, lim)
+          && !runtime_bw_ok({ w(80e6), w(40e6), w(40e6) }, { w(80e6), w(40e6), w(80e6) }, 2, L, cap, w(80e6) + w(40e6), need, lim),
+          "bw with --addr2: per link (lanes 0 and 2 share link 0)");
+}
+
 int main(int argc, char** argv) {
     std::printf("test_v6_host: plan\n");   test_plan();
     std::printf("test_v6_host: budget\n"); test_budget();
     std::printf("test_v6_host: taps\n");   test_taps(argc > 1 ? argv[1] : "taps.txt");
     std::printf("test_v6_host: parser\n"); test_parser();
+    std::printf("test_v6_host: sys\n");    test_sys();
     std::printf("UNIT RESULT: %d PASS %d FAIL\n", npass, nfail);
     return nfail == 0 ? 0 : 1;
 }

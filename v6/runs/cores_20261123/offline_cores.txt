@@ -1,0 +1,35 @@
+== receiver core sweep (3 senders on 9,11,13)
+rx core  0 recv     senders 3: received  1094660 pkt/s (sent  1219360 pkt/s, 10.2 % not received)  rx cpu 100 %  = 12.98 Gb/s on 10GbE wire
+rx core  4 recv     senders 3: received  1078130 pkt/s (sent  1199632 pkt/s, 10.1 % not received)  rx cpu 100 %  = 12.78 Gb/s on 10GbE wire
+rx core 12 recv     senders 3: received  1067320 pkt/s (sent  1208128 pkt/s, 11.7 % not received)  rx cpu 100 %  = 12.65 Gb/s on 10GbE wire
+rx core 15 recv     senders 3: received  1082851 pkt/s (sent  1209920 pkt/s, 10.5 % not received)  rx cpu 100 %  = 12.84 Gb/s on 10GbE wire
+rx core 20 recv     senders 3: received  1080222 pkt/s (sent  1220144 pkt/s, 11.5 % not received)  rx cpu 100 %  = 12.81 Gb/s on 10GbE wire
+== receiver NOT pinned (scheduler decides), 3 senders
+rx core -1 recv     senders 3: received  1086689 pkt/s (sent  1230336 pkt/s, 11.7 % not received)  rx cpu 100 %  = 12.88 Gb/s on 10GbE wire
+== receiver on cpu 4 with its hyperthread sibling cpu 20 busy (spin loop)
+rx core  4 recv     senders 3: received   909051 pkt/s (sent  1245261 pkt/s, 27.0 % not received)  rx cpu 100 %  = 10.78 Gb/s on 10GbE wire
+== receiver sharing cpu 9 with one sender
+rx core  9 recv     senders 3: received   593839 pkt/s (sent  1151392 pkt/s, 48.4 % not received)  rx cpu  50 %  = 7.04 Gb/s on 10GbE wire
+== UHD 3.15 udp_zero_copy::get_recv_buff, receiver core 4
+rx core  4 UHD get_recv_buff senders 1: received   408375 pkt/s (sent   388176 pkt/s, -5.2 % not received)  rx cpu  77 %  = 4.84 Gb/s on 10GbE wire (sock buf 100000000 B)
+rx core  4 UHD get_recv_buff senders 2: received   803393 pkt/s (sent   785328 pkt/s, -2.3 % not received)  rx cpu  99 %  = 9.53 Gb/s on 10GbE wire (sock buf 100000000 B)
+rx core  4 UHD get_recv_buff senders 3: received  1049284 pkt/s (sent  1185424 pkt/s, 11.5 % not received)  rx cpu 100 %  = 12.44 Gb/s on 10GbE wire (sock buf 100000000 B)
+== 2026-11-23 16:xx UHD 3.15 X300 RX transport as eth_manager.cpp:330-353 builds it: udp_zero_copy(num_recv_frames N) +
+   zero_copy_recv_offload ("zero_copy_recv" thread, inbox depth N; UHD default N = 2, eth_manager.cpp:338).
+   offload_ceiling <consumer core> <offload core> 4 s <N>, senders on cores 2 3 4 (1416 B), consumer = get_recv_buff + release only
+N     2 consumer 9 offload 13:  364968 pkt/s   (repeat 360254)
+N     8 consumer 9 offload 13:  592896 pkt/s
+N    32 consumer 9 offload 13:  572415 pkt/s
+N    64 consumer 9 offload 13:  572552 pkt/s
+N   256 consumer 9 offload 13:  553944 pkt/s   (repeat 576346)
+N  1024 consumer 9 offload 13:  564835 pkt/s
+N     2 offload unpinned     :  365772 pkt/s   N 256: 578364
+N     2 offload on sibling 25:  313553 pkt/s   N 256: 566307
+N     2 offload on SAME core 9:  78068 pkt/s   N 256: 139718   <- never put zero_copy_recv on the rx thread's core
+   (power profile power-saver, EPB 15 at the time of these runs)
+== 2026-11-23 after F1 (HemP: powerprofilesctl set performance -> EPB 0 on all 32 CPUs), consumer 11 / offload 10 (new layout)
+N     2: 368831, 362531 pkt/s   (before F1: 360-366k)
+N   256: 588377, 572930 pkt/s   (before F1: 554-578k)
+raw recv() core 11, 3 senders: 1081747 pkt/s (before: 1.07-1.09 M)
+   -> F1 changes nothing measurable in a saturated loopback test (cores already busy = already at full clock). Its
+      possible effect (faster wake-up / clock ramp from idle at an onset) cannot be seen offline.

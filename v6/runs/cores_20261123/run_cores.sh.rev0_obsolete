@@ -1,0 +1,87 @@
+#!/bin/bash
+# One step of the multi-core test, shown live in a terminal tab (every command printed before it runs).
+# Based on w8040b_20261123/run_test.sh (same guard / trap / B210 comb); B210 always in hold-open bursts (0.25 s on /
+# 0.25 s off, the detector's 350 ms hang keeps the channels open = max packet rate) for DUR s.
+#   T0 lane 0 BW 80, unpinned        T1 lane 0 BW 80, pinned        T2 lane 0 BW 100, pinned
+#   T3 80 + 40 pinned                T4 80 + 60 pinned (9.51 Gb/s)  T5 80 + 66.67 pinned (9.97 Gb/s)
+# usage: run_cores.sh <T0..T5> [label]
+set -u
+T=$1; LBL=${2:-a}; TAG=${T}_$LBL; DUR=${DUR:-60}
+D=~/MyAV/v6/runs/cores_20261123; W=~/MyAV/v6/runs/w8040b_20261123; cd ~/MyAV
+C="\033[1;36m"; B="\033[1m"; R="\033[1;31m"; X="\033[0m"
+show() { echo -e "${C}\$ $*${X}"; }
+note() { echo -e "${B}[$(date +%T)] $*${X}"; echo "$(date +%s.%N) $TAG $*" >> $D/phases.txt; }
+TS='import sys,time
+for l in sys.stdin: sys.stdout.write("%.3f %s" % (time.time(), l)); sys.stdout.flush()'
+SYSPY="env -i HOME=$HOME PATH=/usr/bin:/bin /usr/bin/python3"
+B210PAT="^/usr/bin/python3 v6/tools/b210_tx"
+HOSTPAT="^./v6/host/rx_channelize_v6"
+SIG="--mode tone --freq 456.106e6 --comb -20e6,-15e6,5e6,20e6 --rate 46e6 --otw sc8 --lo-offset 0 --gain 45 --ramp 0.001 --burst 0.5"
+PIN=1; LP=""
+case $T in
+  T0) HOST="--lanes 0 --bw 80e6"; PIN=0 ;;
+  T1) HOST="--lanes 0 --bw 80e6" ;;
+  T2) HOST="--lanes 0 --bw 100e6" ;;
+  T3) HOST="--mode mon --lanes 0,2 --bw 80e6,40e6" ;;
+  T4) HOST="--mode mon --lanes 0,2 --bw 80e6,60e6"; LP="--link-pct 100" ;;
+  T5) HOST="--mode mon --lanes 0,2 --bw 80e6,66.6666667e6"; LP="--link-pct 100" ;;
+  *) echo "usage: run_cores.sh T0..T5 [label]"; exit 1 ;;
+esac
+NL=$(echo "$HOST" | grep -q "0,2" && echo 2 || echo 1)
+H=""
+cleanup() {
+    pkill -INT -f "$B210PAT" 2>/dev/null
+    [ -n "$H" ] && kill -INT $H 2>/dev/null
+    for i in $(seq 150); do pgrep -f "$B210PAT" >/dev/null || pgrep -f "$HOSTPAT" >/dev/null || return 0; sleep 0.2; done
+    echo -e "${R}cleanup: something still running:${X}"; pgrep -af "$B210PAT|$HOSTPAT"
+}
+abort() { note "ABORT: $*"; cleanup; exit 2; }
+trap 'abort "interrupted"' INT TERM
+note "=== step $TAG: $HOST $LP (pinned=$PIN) ==="
+show "pgrep -af 'rx_channelize|b210_tx'   # nothing may own the X310 / B210"
+pgrep -af "rx_channelize|b210_tx" | grep -v pgrep && abort "a host or B210 program is still running"
+ss -ltn | grep -qE ":(5590|5591|5600) " && abort "v6 ports busy"
+bash check_device_free.sh | tail -1 | grep -q "device free" || abort "check_device_free.sh: busy"
+IRQ2=$(for i in $(grep -E " enp101s0" /proc/interrupts | cut -d: -f1); do cat /proc/irq/$i/smp_affinity_list; done | sort -u | tr '\n' ' ')
+note "NIC IRQ affinity: $IRQ2 C6 disabled: $(cat /sys/devices/system/cpu/cpu4/cpuidle/state3/disable)"
+[ $PIN = 1 ] && [ "$IRQ2" != "2 " ] && abort "pinned step needs 'sudo bash $D/tune_cores.sh apply' first"
+{ sysctl net.core.rmem_max net.core.rmem_default net.core.netdev_max_backlog; ethtool -g enp101s0 | awk '/Current/{c=1} c&&/^RX:/'
+  cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor | sort | uniq -c; grep . /sys/class/net/enp101s0/queues/rx-*/rps_cpus
+  echo "irq: $IRQ2"; for s in /sys/devices/system/cpu/cpu4/cpuidle/state*; do echo "cpu4 $(cat $s/name) disable=$(cat $s/disable)"; done; } > $D/$TAG.pc_state 2>&1
+ethtool -S enp101s0 > $D/$TAG.eth0; nstat -asz > $D/$TAG.nstat0; cat /proc/net/softnet_stat > $D/$TAG.softnet0
+CMD="./v6/host/rx_channelize_v6 $HOST --freq 446.106e6 --gain 20 --thr-db 18 --secs 0 $LP --devargs recv_buff_size=100000000"
+show "$CMD"
+stdbuf -oL -eL $CMD 2>&1 | python3 -u -c "$TS" > $D/$TAG.host.log &
+sleep 1; H=$(pgrep -n -f "$HOSTPAT"); [ -n "$H" ] || abort "host did not start"; note "host pid $H"
+ok=0; for i in $(seq 900); do grep -q " t= " $D/$TAG.host.log && { ok=1; break; }; kill -0 $H 2>/dev/null || abort "host exited early"; sleep 0.1; done
+[ $ok = 1 ] || abort "no per-second line after 90 s"
+grep -E "lane [02]: LO|G start" $D/$TAG.host.log | cut -c16-170
+# thread map: all tids by creation; the lane threads are the last 2*NL+2 (rx0, wk0, [rx2, wk2,] meta, control)
+TIDS=($(ls /proc/$H/task | sort -n)); N=${#TIDS[@]}; K=$((2 * NL + 2)); LT=("${TIDS[@]:$((N - K))}")
+echo "threads: ${TIDS[*]}  -> lane threads (rx0 wk0 [rx2 wk2] meta ctl): ${LT[*]}" | tee -a $D/$TAG.threads
+if [ $PIN = 1 ]; then
+    show "taskset -a -p -c 12,13 $H   # every host + UHD thread to cores 12,13 first"
+    taskset -a -p -c 12,13 $H > /dev/null
+    CORES=(4 6 8 10)
+    for j in $(seq 0 $((2 * NL - 1))); do show "taskset -p -c ${CORES[$j]} ${LT[$j]}"; taskset -p -c ${CORES[$j]} ${LT[$j]} > /dev/null; done
+    for t in ${TIDS[*]}; do echo "$t $(taskset -c -p $t | awk '{print $NF}')"; done >> $D/$TAG.threads
+fi
+taskset -c 14 python3 $D/thread_mon.py $H $D/$TAG.threads.txt &
+taskset -c 15 python3 $W/sampler.py $H $D/$TAG.sampler.txt &
+sleep 3
+show "/usr/bin/python3 v6/tools/b210_tx.py $SIG"
+$SYSPY v6/tools/b210_tx.py $SIG 2>&1 | python3 -u -c "$TS" > $D/$TAG.b210.log &
+for i in $(seq 120); do grep -q "B210 TX:" $D/$TAG.b210.log && break; sleep 0.5; done
+grep -q "Operating over USB 3" $D/$TAG.b210.log || abort "B210 not on USB 3"
+grep -q "B210 TX:" $D/$TAG.b210.log || abort "B210 did not start transmitting"
+BP=$(pgrep -f "$B210PAT"); [ $PIN = 1 ] && [ -n "$BP" ] && { show "taskset -a -p -c 1,5,7,9,11,17,21,23,25,27 $BP   # B210 tool off the hot cores"; taskset -a -p -c 1,5,7,9,11,17,21,23,25,27 $BP > /dev/null; }
+note "B210 holding channels open for $DUR s"
+for i in $(seq $DUR); do sleep 1; kill -0 $H 2>/dev/null || abort "HOST CRASHED: $(tail -c 300 $D/$TAG.host.log | tail -1)"; done
+pkill -INT -f "$B210PAT"; for i in $(seq 50); do pgrep -f "$B210PAT" >/dev/null || break; sleep 0.2; done; note "B210 off"
+trap - INT TERM
+show "kill -INT $H   # = one Ctrl-C to the host"; kill -INT $H
+while kill -0 $H 2>/dev/null; do sleep 0.2; done; note "host exited"
+ethtool -S enp101s0 > $D/$TAG.eth1; nstat -asz > $D/$TAG.nstat1; cat /proc/net/softnet_stat > $D/$TAG.softnet1
+grep -A6 "=== SUMMARY" $D/$TAG.host.log | cut -c16-260
+python3 $W/losses.py $D $TAG
+note "=== step $TAG done ==="

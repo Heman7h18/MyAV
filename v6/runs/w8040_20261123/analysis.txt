@@ -1,0 +1,54 @@
+== per phase (host per-second lines; 'full' = mask f and every open% >= 98) ==
+-- P0 idle thr 9: 55 s
+   lane 0: running 55/55 s, full-open 0 s, max 0 pkt/s (full-open mean 0), seq-gap events +0, deaths 0
+   lane 2: running 55/55 s, full-open 0 s, max 57562 pkt/s (full-open mean 0), seq-gap events +0, deaths 0
+   both lanes full-open in the same second: 0 s
+-- PA bursts 3 s: 79 s
+   lane 0: running 35/78 s, full-open 0 s, max 345674 pkt/s (full-open mean 0), seq-gap events +43396, deaths 18
+   lane 2: running 65/78 s, full-open 11 s, max 244439 pkt/s (full-open mean 232800), seq-gap events +42925, deaths 1
+   both lanes full-open in the same second: 0 s
+-- PB bursts 0.5 s: 52 s
+   lane 0: running 9/51 s, full-open 0 s, max 348898 pkt/s (full-open mean 0), seq-gap events +51111, deaths 9
+   lane 2: running 14/51 s, full-open 6 s, max 232573 pkt/s (full-open mean 228991), seq-gap events +49014, deaths 0
+   both lanes full-open in the same second: 0 s
+
+== sockets that queued > 1 MB or dropped: [38426, 60075] ==
+
+== every death: NIC DMA drops and socket drops in the 500 ms / 100 ms before it, host line before it ==
+ t(rel PA) lane  NICdrop-500ms NICdrop-100ms  sockdrop-500ms  maxQ(MB)-500ms  lane0 pk/mask  lane2 pk/mask
+     0.85   0           9888         9888              0         26.1              0/0            0/8
+     2.61   0              0            0           1501         52.1         122976/3        34026/2
+     3.80   0          19384         4082              0         49.5         163964/f        82071/f
+     6.21   0          20745         7865              0         41.5              0/f       143199/2
+     6.88   0          20234         7745              0         46.8          33763/f        67412/f
+     9.28   0          41271        16248              0         45.6              0/f       104838/2
+    12.35   0          37875        10584              0         42.9         272932/3        97969/2
+    15.32   0          39498         4080              0         45.1              0/f        37751/d
+    19.59   0          13832          813            531         51.0         235772/f        88552/d
+    21.29   0          27138        22115              0         45.6              0/f        12308/d
+    49.75   2              0            0           1320         52.7              0/f       132714/f
+    63.69   0          16079        16079              0         40.9              0/f            0/f
+    66.76   0          21889        21889              0         34.5              0/f        98068/2
+    69.73   0          25488        25084              0         15.4              0/f            0/d
+    69.98   0          36183        10695              0         45.3              0/f            0/d
+    70.24   0          27607        16912              0         45.3              0/f            0/d
+    71.24   0          40921         9748              0         43.8         105082/f       164155/f
+    74.82   0          44552            0            130         54.9         319013/3       156828/2
+    76.49   0          30014         7769              0         46.5          60202/3        60799/2
+    80.15   0          13414          591            968         50.6              0/f            0/2
+    91.38   2              0            0           1444         53.3              0/f       230368/f
+   121.38   0           9633         9633              0         33.9              0/f            0/f
+   123.34   0          10406            0            225         52.1          18965/f            0/f
+   124.50   0          14280          578            668         50.5         190018/f            0/f
+   127.56   0          10105         3631            340         53.9              0/f            0/f
+   130.39   0          27819          156              0         49.2         101965/f            0/f
+   131.28   0         123688        23586              0         30.6         331451/f       149201/f
+   133.24   0          34032         6302              0         44.6          20695/f       224564/f
+   140.54   0          79917         7698              0         37.9         345097/f       175844/f
+   141.01   0          42190        10513              0         41.3         345097/f       175844/f
+
+restart holds at (rel PA): [21.3, 60.9, 63.7, 71.2, 74.8, 76.5, 80.2, 121.0, 122.7, 124.0, 126.9, 129.8, 131.3, 133.2, 141.0]
+NIC InDroppedDma over the run: 2508496
+   P0 idle thr 9: 0
+   PA bursts 3 s: 1164574
+   PB bursts 0.5 s: 1330170

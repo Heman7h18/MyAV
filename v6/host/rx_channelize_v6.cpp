@@ -8,7 +8,12 @@
 //   ZMQ: per (lane, channel) XPUB tcp://127.0.0.1:<zbase + 4 lane + ch> (only subscribed channels are converted),
 //        metadata PUB <meta-port> (S / T / E / G lines), control REP <ctl-port>.
 // Exit: 0 VERDICT PASS, 1 runtime failure or VERDICT FAIL, 2 bad arguments (nothing opened), 3 wrong image / missing
-//       block or frontend, 4 a ZMQ port is in use.
+//       block or frontend, 4 a ZMQ port is in use, 5 --queue-check exit: two lanes share one NIC RSS queue.
+// Receive-path defaults (2026-11-24, v6/runs/cores_20261123/PERMFIX_PROPOSAL.md rev 2; hardware: 72 + 72 MS/s at
+// >= 9.7 Gb/s for 10 min with 0 drops): UHD device args num_recv_frames=256 + recv_buff_size=100e6 (--uhd-defaults off),
+// thread pinning (--pin auto|on|off), NIC queue check (--queue-check warn|exit|off), runtime link-budget check on `bw`,
+// automatic restart with a short backoff (at most --restart-max-s between restarts, no 60 s hold) unless --auto-max N,
+// a failed start is retried the same way, halt drains a lane's socket until empty (--drain-ms cap, default 1000).
 // --check-args: parse, plan, bind every port, exit 0 without opening the device (offline tests).
 #include <uhd/device3.hpp>
 #include <uhd/rfnoc/block_ctrl_base.hpp>
@@ -20,6 +25,7 @@
 #include <zmq.h>
 #include "v6_plan.hpp"
 #include "v6_taps.hpp"
+#include "v6_sys.hpp"
 #include "v6_packet.hpp"
 #include "v6_stream.hpp"
 #include <algorithm>
@@ -66,10 +72,11 @@ struct Opt {
     std::vector<int> lanes{0, 2};
     std::vector<double> freq{446.10625e6}, bw{1e6}, gain{30.0};   // one value = every lane, else one per lane
     int mode = DF;
-    double thr_db = 9.0, secs = 0, link_pct = 90, margin_ms = 30, lo_min_ms = 7, drain_ms = 200;
+    double thr_db = 9.0, secs = 0, link_pct = 90, margin_ms = 30, lo_min_ms = 7, drain_ms = 1000, restart_max_s = 2.0;
     int fcap = 349, win_half = 818, k = 8, tmo = 65536;
     std::string addr = "192.168.40.2", addr2, devargs, sargs, record, log, zfmt = "fc32";
-    int zbase = 5600, meta_port = 5591, ctl_port = 5590, auto_max = 10;
+    int zbase = 5600, meta_port = 5591, ctl_port = 5590, auto_max = -1;   // -1 = backoff restart (default), N = at most N per 60 s, 0 = off
+    bool uhd_defaults = true; std::string pin = "auto", queue_check = "warn";
     bool oversub = false, check_args = false, tuning = false;
 };
 
@@ -124,6 +131,7 @@ struct Lane {
     v6::RecFile rec; bool rec_on = false;
     uint64_t fault0 = 0;                        // RB_FAULT baseline (H10)
     int restarts = 0, proof_fail = 0;
+    int data_fd = -1, uhd_tid = -1;            // this lane's UDP data socket and UHD receive thread (found at get_rx_stream)
     Lane() { for (auto& s : subs) s = 0; }
 };
 
@@ -221,6 +229,8 @@ struct Ctx {
     bool held_said = false;                      // the "restart held" line is printed once per hold
     double write_s = 10e-6;                      // measured time per settings write
     int connect_clr_bad = 0;
+    double accepted_need = 0;                    // worst-case wire load of the fuller link accepted at start (B/s)
+    double last_auto = -1e9; bool backoff_said = false;
 };
 
 static long long dev_ticks(Ctx& C) { std::lock_guard<std::mutex> g(g_ctl); return C.r0->get_time_now().to_ticks(TICK_HZ); }
@@ -245,9 +255,10 @@ static std::string halt_lane(Ctx& C, Lane& L) {
       std::lock_guard<std::mutex> g(g_ctl); L.st->issue_stream_cmd(c); }
     wr(L, SR_HALT, 1);
     const double t0 = host_s();
-    while (host_s() - t0 < C.o.drain_ms / 1e3) {             // drained: no packet for 10 ms
+    while (host_s() - t0 < C.o.drain_ms / 1e3) {             // drained: socket empty and no packet for 10 ms
         sleep_s(0.005);
-        if (now_ns() - L.last_rx_ns > 10000000ull) break;
+        int q = 0; if (L.data_fd >= 0 && ioctl(L.data_fd, FIONREAD, &q) != 0) q = 0;
+        if (q == 0 && now_ns() - L.last_rx_ns > 10000000ull) break;
     }
     std::string why;
     if (now_ns() - L.last_rx_ns <= 10000000ull) why = "packets still arriving after --drain-ms";
@@ -299,7 +310,21 @@ static void clear_edge(Lane& L) {
 static std::string hex64(uint64_t v) { char b[24]; std::snprintf(b, sizeof b, "%016llx", (unsigned long long)v); return b; }
 
 // one start of group G (D4 steps 3-7). G is every DF lane, or one MON lane. Returns "" when started with a clean proof.
+static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::string& why);
+// start a group; if it fails (refused / late / exception), mark its lanes for an automatic restart (review B1, 2026-11-24:
+// "a lane must never stay dead") -- the main loop retries them with the restart backoff
 static std::string start_group(Ctx& C, std::vector<Lane*> G, const std::string& why) {
+    std::string r;
+    try { r = start_group_once(C, G, why); }
+    catch (const std::exception& e) { r = std::string("exception: ") + e.what(); }
+    if (!r.empty() && C.o.auto_max != 0) {
+        for (Lane* p : G) { p->recover = true; p->need_restart = true; }
+        say("  *** start (%s) failed: %s -- automatic retry\n", why.c_str(), r.c_str());
+        C.meta.push("E start failed, retrying: " + r);
+    }
+    return r;
+}
+static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::string& why) {
     std::lock_guard<std::mutex> grp(C.grp);
     const Opt& o = C.o;
     std::sort(G.begin(), G.end(), [](Lane* a, Lane* b) { return a->l < b->l; });   // lane 0 first: its checks are read first
@@ -476,6 +501,10 @@ static int parse_opts(int argc, char** argv, Opt& o) {
         else if (a == "--margin-ms") { if (!num(v, d) || d < 5 || d > 2000) return bad("--margin-ms 5..2000"); o.margin_ms = d; }
         else if (a == "--lo-min-ms") { if (!num(v, d) || d < 0 || d > 200) return bad("--lo-min-ms 0..200"); o.lo_min_ms = d; }
         else if (a == "--drain-ms") { if (!num(v, d) || d < 20 || d > 5000) return bad("--drain-ms 20..5000"); o.drain_ms = d; }
+        else if (a == "--uhd-defaults") { const std::string m = v; if (m == "on") o.uhd_defaults = true; else if (m == "off") o.uhd_defaults = false; else return bad("--uhd-defaults on|off"); }
+        else if (a == "--pin") { o.pin = v; if (o.pin != "auto" && o.pin != "on" && o.pin != "off") return bad("--pin auto|on|off"); }
+        else if (a == "--queue-check") { o.queue_check = v; if (o.queue_check != "warn" && o.queue_check != "exit" && o.queue_check != "off") return bad("--queue-check warn|exit|off"); }
+        else if (a == "--restart-max-s") { if (!num(v, d) || d < 0.05 || d > 60) return bad("--restart-max-s 0.05..60"); o.restart_max_s = d; }
         else if (a == "--auto-max") { if (!num(v, d) || d != std::floor(d) || d < 0 || d > 100) return bad("--auto-max 0..100"); o.auto_max = int(d); }
         else if (a == "--zbase") { if (!num(v, d) || d != std::floor(d) || d < 1024 || d > 65519) return bad("--zbase 1024..65519"); o.zbase = int(d); }
         else if (a == "--meta-port") { if (!num(v, d) || d != std::floor(d) || d < 1024 || d > 65535) return bad("--meta-port 1024..65535"); o.meta_port = int(d); }
@@ -506,11 +535,13 @@ static int parse_opts(int argc, char** argv, Opt& o) {
         for (size_t i = 1; i < N; ++i) if (o.freq[i] != o.freq[0] || o.bw[i] != o.bw[0]) return bad("--mode df: one LO and one bandwidth for every lane (use --mode mon)");
     }
     {   // link budget, worst case every channel open (D1)
-        double need = 0; for (size_t i = 0; i < N; ++i) need += v6::lane_wire_Bps(v6::plan_bw(o.bw[i]).bw_actual, 4, o.fcap);
-        const double cap = v6::LINK_10G_BPS * (o.addr2.empty() ? 1.0 : 2.0) * o.link_pct / 100.0;
+        const int nl = o.addr2.empty() ? 1 : 2; double per[2] = { 0, 0 };
+        for (size_t i = 0; i < N; ++i) per[i % size_t(nl)] += v6::lane_wire_Bps(v6::plan_bw(o.bw[i]).bw_actual, 4, o.fcap);
+        const double need = per[0] > per[1] ? per[0] : per[1];      // the fuller link
+        const double cap = v6::LINK_10G_BPS * o.link_pct / 100.0;
         if (need > cap && !o.oversub) {
-            char b[320]; std::snprintf(b, sizeof b, "worst case (every channel open) needs %.2f Gb/s of wire, the link%s allow %.2f Gb/s at --link-pct %.0f: lower --bw, or --oversubscribe (the gate must then keep the real traffic below the link)",
-                need * 8e-9, o.addr2.empty() ? "" : "s", cap * 8e-9, o.link_pct);
+            char b[320]; std::snprintf(b, sizeof b, "worst case (every channel open) needs %.2f Gb/s of wire on one link, a link allows %.2f Gb/s at --link-pct %.0f: lower --bw, or --oversubscribe (the gate must then keep the real traffic below the link)",
+                need * 8e-9, cap * 8e-9, o.link_pct);
             return bad(b);
         }
     }
@@ -519,13 +550,12 @@ static int parse_opts(int argc, char** argv, Opt& o) {
 
 static void print_tuning() {
     say("  host tuning for 10 GbE line rate (needs root, HemP runs it; nothing here is done by this program):\n"
-        "    ethtool -g enp3s0                      # show the NIC ring sizes; then: sudo ethtool -G enp3s0 rx <max>\n"
-        "    sudo sysctl -w net.core.rmem_max=67108864 net.core.rmem_default=67108864\n"
-        "    ip link show enp3s0                    # MTU 1500 is enough (largest packet 1,444 B of IP)\n"
-        "    cat /proc/sys/net/core/rmem_max        # now %s\n"
-        "    sudo sysctl -w net.core.netdev_max_backlog=250000   # default 1000\n"
-        "    sudo ethtool -G enp3s0 rx 8184         # the AQC113 allows 8184 (review S6: it ran at 2048)\n"
-        "    echo fff | sudo tee /sys/class/net/enp3s0/queues/rx-*/rps_cpus   # RPS: the NIC cannot hash UDP flows (ethtool -n ... rx-flow-hash udp4 unsupported)\n", [] { static char b[32]; FILE* f = std::fopen("/proc/sys/net/core/rmem_max", "r");
+        "    /etc/sysctl.d/99-uhd-x310.conf: net.core.rmem_max = 134217728, net.core.netdev_max_backlog = 250000\n"
+        "    cat /proc/sys/net/core/rmem_max        # now %s (UHD asks for recv_buff_size 100e6; the kernel caps at rmem_max)\n"
+        "    sudo ethtool -G enp101s0 rx 8184       # AQC113 maximum (or ethtool.ring-rx in the NetworkManager profile)\n"
+        "    RPS off the lane cores 10-15 / 26-31: sudo bash v6/runs/cores_20261123/tune_cores.sh rps 1ff (or rpsmap)\n"
+        "    lanes on separate NIC RSS queues: see the start-up 'queue check' line (--queue-check exit stops on a collision)\n",
+        [] { static char b[32]; FILE* f = std::fopen("/proc/sys/net/core/rmem_max", "r");
             if (f) { if (!std::fgets(b, sizeof b, f)) b[0] = 0; std::fclose(f); char* e = std::strchr(b, '\n'); if (e) *e = 0; } return b; }());
 }
 
@@ -569,6 +599,11 @@ static int run_main(int argc, char** argv) {
             o.lanes[k], o.freq[k] / 1e6, o.bw[k] / 1e6, p.n, p.ddc_rate / 1e6, p.r, p.step, p.bw_actual / 1e6, o.gain[k], w * 8e-9,
             o.zbase + 4 * o.lanes[k], o.zbase + 4 * o.lanes[k] + 3);
     }
+    {   const int nlk = o.addr2.empty() ? 1 : 2; double per[2] = { 0, 0 };
+        for (size_t k = 0; k < N; ++k) per[k % size_t(nlk)] += v6::lane_wire_Bps(v6::plan_bw(o.bw[k]).bw_actual, 4, o.fcap);
+        C.accepted_need = per[0] > per[1] ? per[0] : per[1];
+        if (C.accepted_need > v6::LINK_10G_BPS)
+            say("  WARNING every channel open would need %.2f Gb/s on one 10 GbE link (> 10): with that many channels open the lanes WILL lose data / die\n", C.accepted_need * 8e-9); }
     const double cap = v6::LINK_10G_BPS * (o.addr2.empty() ? 1.0 : 2.0);
     say("  link: %s%s%s: worst case %.2f Gb/s = %.0f %% of %.0f Gb/s line rate%s\n", o.addr.c_str(), o.addr2.empty() ? "" : " + ",
         o.addr2.c_str(), need * 8e-9, 100.0 * need / cap, cap * 8e-9, need > cap * o.link_pct / 100.0 ? "  (--oversubscribe)" : "");
@@ -583,6 +618,25 @@ static int run_main(int argc, char** argv) {
     if (!o.addr2.empty()) args += ",second_addr=" + o.addr2;
     if (!uhd::device_addr_t(o.devargs).has_key("recv_frame_size")) args += ",recv_frame_size=1472";   // D5 (v5_emit.hpp:44-57)
     if (!o.devargs.empty()) args += "," + o.devargs;
+    if (o.uhd_defaults) {                                       // the tested receive-path defaults (PERMFIX H1)
+        const uhd::device_addr_t da(o.devargs);
+        const bool small = da.has_key("recv_buff_size") && std::strtod(da["recv_buff_size"].c_str(), nullptr) < 256.0 * 8000;
+        if (!da.has_key("num_recv_frames") && !small) args += ",num_recv_frames=256";      // UHD's RX hand-off depth (default 2)
+        if (small) say("  WARNING your recv_buff_size is < 256 x 8000 B: num_recv_frames left at UHD's default 2 (the lane-death cause of 2026-11-23)\n");
+        if (!da.has_key("recv_buff_size")) args += ",recv_buff_size=100000000";
+    }
+    {   // start-up check of the root tuning the zero-drop runs had (PERMFIX H5); warnings only
+        const std::string ifn = v6sys::iface_for_peer(ntohl(inet_addr(o.addr.c_str())));
+        const long rmem = v6sys::read_long("/proc/sys/net/core/rmem_max"), blog = v6sys::read_long("/proc/sys/net/core/netdev_max_backlog");
+        const long ring = ifn.empty() ? -1 : v6sys::rx_ring(ifn);
+        std::string w;
+        if (rmem >= 0 && rmem < 100000000) w += " rmem_max " + std::to_string(rmem) + " < 100000000 (the socket buffer is capped);";
+        if (blog >= 0 && blog < 250000) w += " netdev_max_backlog " + std::to_string(blog) + " < 250000;";
+        if (ring >= 0 && ring < 8184) w += " " + ifn + " RX ring " + std::to_string(ring) + " < 8184;";
+        say("  host tuning: interface %s, rmem_max %ld, netdev_max_backlog %ld, RX ring %ld%s\n", ifn.empty() ? "(not found)" : ifn.c_str(), rmem, blog, ring,
+            w.empty() ? "  OK" : "");
+        if (!w.empty()) say("  WARNING host tuning below what the zero-drop runs had:%s see --tuning\n", w.c_str());
+    }
     say("  device: %s\n", args.c_str());
     C.dev = uhd::device3::make(uhd::device_addr_t(args));
     C.tree = C.dev->get_tree();
@@ -659,7 +713,19 @@ static int run_main(int argc, char** argv) {
         sa.args["block_id"] = "0/pfbquad_" + std::to_string(Lp->l); sa.args["block_port"] = "0";
         if (!o.sargs.empty()) { std::string kv; for (char ch : o.sargs + ",") { if (ch != ',') { kv += ch; continue; }
             const size_t e = kv.find('='); if (e != std::string::npos) sa.args[kv.substr(0, e)] = kv.substr(e + 1); kv.clear(); } }
+        const auto fd0 = v6sys::socket_fds(); const auto tk0 = v6sys::tasks();
         Lp->st = C.dev->get_rx_stream(sa);
+        {   // the one new UDP socket connected to the USRP and the one new "zero_copy_recv" thread belong to this lane
+            int best = -1, best_rb = -1, n_best = 0;
+            for (auto& f : v6sys::socket_fds()) {
+                const auto o0 = fd0.find(f.first); if (o0 != fd0.end() && o0->second == f.second) continue;   // same fd AND inode: old
+                const v6sys::UdpEnds u = v6sys::udp_ends(f.first); if (!u.ok || u.rport != 49153) continue;
+                int rb = 0; socklen_t lr = sizeof rb; getsockopt(f.first, SOL_SOCKET, SO_RCVBUF, &rb, &lr);
+                if (rb > best_rb) { best = f.first; best_rb = rb; n_best = 1; } else if (rb == best_rb) ++n_best;
+            }
+            Lp->data_fd = n_best == 1 ? best : (n_best > 1 ? -2 : -1);                          // -2: ambiguous, -1: none
+            for (auto& t : v6sys::tasks()) if (!tk0.count(t.first) && t.second == "zero_copy_recv") { if (Lp->uhd_tid < 0) Lp->uhd_tid = t.first; else Lp->uhd_tid = -2; }
+        }
         const uint64_t s2 = Lp->q->user_reg_read64(RB_SYNC2);       // H12: what UHD's connect-time clear did
         say("  lane %d: after connect RB_SYNC2 %016llx (clr_bad %d, clear_tx %llu, clear_rx %llu, flush_tx %d, flush_rx %d)\n", Lp->l,
             (unsigned long long)s2, int((s2 >> 8) & 1), (unsigned long long)(s2 & 15), (unsigned long long)((s2 >> 4) & 15), int((s2 >> 12) & 1), int((s2 >> 13) & 1));
@@ -678,11 +744,83 @@ static int run_main(int argc, char** argv) {
         }
     }
 
+    // ---- NIC queue check (PERMFIX H4): predict each lane's RSS queue from its data socket's 4-tuple
+    if (o.queue_check != "off" && N >= 2) {
+        std::map<std::string, std::map<int, int>> used;                                // iface -> queue -> lane
+        std::string line, clash; bool unknown = false;
+        for (auto& Lp : C.L) {
+            const v6sys::UdpEnds u = Lp->data_fd >= 0 ? v6sys::udp_ends(Lp->data_fd) : v6sys::UdpEnds();
+            if (!u.ok) { line += " lane" + std::to_string(Lp->l) + ":socket?"; unknown = true; continue; }
+            const std::string ifn = v6sys::iface_of_ip(u.lip);
+            std::vector<uint8_t> key; std::vector<uint32_t> tbl;
+            const int q = v6sys::read_rss(ifn, key, tbl) ? v6sys::rss_queue(key, tbl, u.rip, u.lip, u.rport, u.lport) : -1;
+            if (q < 0 || tbl.size() < 2) unknown = true;
+            line += " lane" + std::to_string(Lp->l) + ":" + v6sys::ip_str(u.lip) + ":" + std::to_string(u.lport) + "->" + ifn + " q" + std::to_string(q);
+            if (q >= 0) { auto& m = used[ifn]; if (m.count(q)) clash += " lanes " + std::to_string(m[q]) + "+" + std::to_string(Lp->l) + " on " + ifn + " q" + std::to_string(q);
+                else m[q] = Lp->l; }
+        }
+        say("  queue check (predicted NIC RSS queue per lane, queue q -> IRQ CPU of that queue):%s%s\n", line.c_str(), !clash.empty() ? "" : unknown ? "  UNKNOWN" : "  OK");
+        if (unknown && clash.empty()) say("  WARNING queue check could not predict every lane's NIC queue (socket not found / no RSS): lanes may share one queue\n");
+        if (!clash.empty()) {
+            say("  WARNING%s share one NIC queue: one CPU takes both lanes' interrupts (2026-11-24 S13: 19,426 NIC drops at 72 + 72)%s\n",
+                clash.c_str(), o.queue_check == "exit" ? " -- stopping (--queue-check exit, exit code 5): start again for new ports" : "; restart for new ports or use --queue-check exit");
+            C.meta.push("E queue clash" + clash);
+            if (o.queue_check == "exit") {
+                for (auto& Lp : C.L) if (Lp->rec_on) { Lp->rec.close(); ::unlink((o.record + "/lane" + std::to_string(Lp->l) + ".v6pk").c_str()); }
+                C.L.clear(); close_all(); if (g_log) { std::fclose(g_log); g_log = nullptr; } return 5; }
+        }
+    }
+    // ---- thread pinning (PERMFIX H3): lane k's UHD receive / rx / work threads on CPUs 10+3k / 11+3k / 12+3k (k < 2),
+    // everything else of this program on CPUs 9 + 25; only on a machine that fits (checked), never fatal.
+    std::vector<int> hot_uz, hot_rx, hot_wk; std::set<int> rest{ 9, 25 }; bool pin = false;
+    cpu_set_t allowed0; CPU_ZERO(&allowed0); sched_getaffinity(0, sizeof allowed0, &allowed0);   // the user's own taskset / cpuset
+    if (o.pin != "off") {
+        std::string why;
+        if (N > 2) why = "more than 2 lanes (the layout has cores for 2)";
+        const long ncpu = sysconf(_SC_NPROCESSORS_CONF);
+        if (why.empty() && ncpu < 32) why = std::to_string(ncpu) + " CPUs (< 32)";
+        for (size_t k = 0; why.empty() && k < N; ++k) { hot_uz.push_back(10 + 3 * int(k)); hot_rx.push_back(11 + 3 * int(k)); hot_wk.push_back(12 + 3 * int(k)); }
+        std::set<int> hot; for (auto* v : { &hot_uz, &hot_rx, &hot_wk }) for (int c : *v) { hot.insert(c); hot.insert(c + 16); }
+        for (int c : { 10, 11, 12, 13, 14, 15 }) if (why.empty() && hot.count(c) && v6sys::siblings(c) != std::set<int>{ c, c + 16 }) why = "CPU " + std::to_string(c) + " siblings are not " + std::to_string(c) + "," + std::to_string(c + 16);
+        std::set<std::string> ifs; for (auto& Lp : C.L) { const v6sys::UdpEnds u = Lp->data_fd >= 0 ? v6sys::udp_ends(Lp->data_fd) : v6sys::UdpEnds(); if (u.ok) ifs.insert(v6sys::iface_of_ip(u.lip)); }
+        if (why.empty() && ifs.empty()) why = "the lanes' network interface was not found";
+        for (const auto& ifn : ifs) {
+            int nirq = 0, nq = 0; const std::set<int> ic = v6sys::irq_cpus(ifn, nirq), rc = v6sys::rps_cpus(ifn, nq);
+            if (why.empty() && nirq == 0) why = "no interrupts found for " + ifn;
+            for (int c : ic) if (why.empty() && hot.count(c)) why = ifn + " interrupt on CPU " + std::to_string(c);
+            for (int c : rc) if (why.empty() && hot.count(c)) why = ifn + " RPS mask includes CPU " + std::to_string(c) + " (sudo bash v6/runs/cores_20261123/tune_cores.sh rps 1ff)";
+        }
+        for (auto& Lp : C.L) if (why.empty() && Lp->uhd_tid < 0) why = "lane " + std::to_string(Lp->l) + ": UHD receive thread not identified";
+        for (auto* v : { &hot_uz, &hot_rx, &hot_wk }) for (int c : *v) if (why.empty() && !CPU_ISSET(c, &allowed0)) why = "CPU " + std::to_string(c) + " is outside this process's allowed CPUs (taskset / cpuset)";
+        for (int c : rest) if (why.empty() && !hot_uz.empty() && !CPU_ISSET(c, &allowed0)) why = "CPU " + std::to_string(c) + " is outside this process's allowed CPUs (taskset / cpuset)";
+        if (!why.empty() && (o.pin == "auto" || hot_uz.empty())) { say("  pinning: OFF (%s) -- above ~60 MS/s per lane expect losses; see --tuning\n", why.c_str()); hot_uz.clear(); }
+        else {
+            if (!why.empty()) say("  WARNING --pin on although: %s\n", why.c_str());
+            pin = !hot_uz.empty();
+            if (pin && !v6sys::set_affinity(0, rest)) { say("  WARNING pinning: sched_setaffinity refused (cpuset?): not pinned\n"); pin = false; }
+            for (auto& t : v6sys::tasks()) if (pin && t.first != int(getpid())) v6sys::set_affinity(t.first, rest);    // ZMQ / UHD helper threads
+        }
+    }
     std::signal(SIGINT, on_signal); std::signal(SIGTERM, on_signal);
     std::atomic<bool> run{true}, run_aux{true};
     std::vector<std::thread> th;
     const v6::ZFmt zf = o.zfmt == "sc16" ? v6::Z_SC16 : v6::Z_FC32;
     for (auto& Lp : C.L) { Lane* p = Lp.get(); th.emplace_back([&, p] { rx_thread(*p, run); }); th.emplace_back([&, p] { work_thread(*p, run, zf, o.fcap); }); }
+    if (pin) {
+        std::string m;
+        for (size_t k = 0; k < N; ++k) {
+            Lane& L = *C.L[k]; bool ok = v6sys::set_affinity(L.uhd_tid, { hot_uz[k] });
+            cpu_set_t a; CPU_ZERO(&a); CPU_SET(hot_rx[k], &a); ok = pthread_setaffinity_np(th[2 * k].native_handle(), sizeof a, &a) == 0 && ok;
+            CPU_ZERO(&a); CPU_SET(hot_wk[k], &a); ok = pthread_setaffinity_np(th[2 * k + 1].native_handle(), sizeof a, &a) == 0 && ok;
+            m += " lane" + std::to_string(L.l) + ": UHD receive " + std::to_string(hot_uz[k]) + " rx " + std::to_string(hot_rx[k]) + " work " + std::to_string(hot_wk[k]) + (ok ? "" : " (FAILED)");
+            if (!ok) pin = false;
+        }
+        if (!pin) {                                               // never leave the lanes squeezed onto the rest core
+            for (auto& t : v6sys::tasks()) sched_setaffinity(t.first, sizeof allowed0, &allowed0);
+            say("  WARNING pinning failed (%s): every thread back on its original CPUs\n", m.c_str());
+        } else
+        say("  pinning: ON%s, everything else on CPUs 9 + 25; keep other load (GUI: taskset -c 0,16 ...) off CPUs 10-15 / 26-31; GUI View at full rate is untested\n", m.c_str());
+    }
     std::thread tm([&] {
         while (run_aux) {
             std::deque<std::string> b; { std::lock_guard<std::mutex> l(C.meta.mu); b.swap(C.meta.q); }
@@ -705,7 +843,7 @@ static int run_main(int argc, char** argv) {
             std::istringstream is(b); std::string cmd; is >> cmd; std::string rep;
             try {
                 if (cmd == "status") { rep = "OK"; for (auto& Lp : C.L) rep += " lane" + std::to_string(Lp->l) + (Lp->running ? "=run" : "=stop"); }
-                else if (cmd == "stop") { std::lock_guard<std::mutex> g(C.grp); for (auto& Lp : C.L) halt_lane(C, *Lp); rep = "OK stopped"; }
+                else if (cmd == "stop") { std::lock_guard<std::mutex> g(C.grp); for (auto& Lp : C.L) { Lp->need_restart = false; halt_lane(C, *Lp); Lp->need_restart = false; } rep = "OK stopped"; }
                 else if (cmd == "start") { C.clear_auto = true; std::string r; for (auto& G : groups()) r += start_group(C, G, "cmd_start"); rep = r.empty() ? "OK started" : "ERR " + r; }
                 else if (cmd == "thr") { double db; if (!(is >> db) || db < 0 || db > 24) rep = "ERR thr 0..24";
                     else { o.thr_db = db; for (auto& Lp : C.L) wr(*Lp, SR_THRESH_T, uint32_t(std::min(65535.0, std::round(std::pow(10.0, db / 10.0) * 256.0)))); rep = "OK"; } }
@@ -717,6 +855,15 @@ static int run_main(int argc, char** argv) {
                         is >> l;
                         if (o.mode == DF && l >= 0) rep = "ERR DF mode: one LO / bandwidth for every lane (mode mon first)";
                         else if (cmd == "bw" && !v6::plan_bw(v).ok) rep = "ERR " + v6::plan_bw(v).why;
+                        else if (l >= 0 && std::none_of(C.L.begin(), C.L.end(), [&](const std::unique_ptr<Lane>& p) { return p->l == l; })) rep = "ERR lane " + std::to_string(l) + " is not in --lanes";
+                        else if (cmd == "bw" && [&] {   // runtime link budget (PERMFIX H2): every lane's current plan, the changed ones at v
+                            std::vector<double> cur, nw;
+                            for (size_t k = 0; k < N; ++k) { cur.push_back(v6::lane_wire_Bps(C.L[k]->plan.bw_actual, 4, o.fcap));
+                                nw.push_back(v6::lane_wire_Bps((l < 0 || C.L[k]->l == l) ? v6::plan_bw(v).bw_actual : C.L[k]->plan.bw_actual, 4, o.fcap)); }
+                            double need = 0, lim = 0;
+                            if (v6sys::runtime_bw_ok(cur, nw, o.addr2.empty() ? 1 : 2, v6::LINK_10G_BPS, v6::LINK_10G_BPS * o.link_pct / 100.0, C.accepted_need, need, lim)) return false;
+                            char b[200]; std::snprintf(b, sizeof b, "ERR link budget: every channel open would need %.2f Gb/s on one link, allowed %.2f Gb/s", need * 8e-9, lim * 8e-9);
+                            rep = b; return true; }()) {}
                         else {
                             std::string r;
                             C.clear_auto = true;
@@ -761,7 +908,7 @@ static int run_main(int argc, char** argv) {
         }
         if (C.clear_auto.exchange(false)) {                       // operator start / freq / bw: it restarts the lanes itself
             C.auto_times.clear(); C.held_said = false;
-            for (auto& Lp : C.L) Lp->need_restart = false;
+            for (auto& Lp : C.L) if (Lp->running) Lp->need_restart = false;
         }
         for (auto& G : groups()) {
             bool need = false; for (Lane* p : G) need = need || p->need_restart.load();
@@ -770,7 +917,16 @@ static int run_main(int argc, char** argv) {
             while (!C.auto_times.empty() && now - C.auto_times.front() > 60.0) C.auto_times.pop_front();
             // at most --auto-max automatic restarts per 60 s; a further request stays pending (never dropped) and runs as
             // soon as the oldest restart leaves the 60 s window, so a lane is never left dead for good
-            if (o.auto_max > 0 && int(C.auto_times.size()) >= o.auto_max) {
+            if (o.auto_max < 0) {                                  // backoff mode (default): never a long hold
+                while (!C.auto_times.empty() && now - C.auto_times.front() > 10.0) C.auto_times.pop_front();
+                const double wait = v6sys::restart_wait_s(int(C.auto_times.size()), o.restart_max_s);
+                if (now - C.last_auto < wait) {
+                    if (!C.backoff_said) { say("  restart backoff %.2f s (%zu automatic restarts in 10 s)\n", wait, C.auto_times.size()); C.backoff_said = true; }
+                    continue;
+                }
+                C.backoff_said = false;
+            }
+            else if (o.auto_max > 0 && int(C.auto_times.size()) >= o.auto_max) {
                 if (!C.held_said) {
                     const double wait = 60.0 - (now - C.auto_times.front());
                     say("  *** %d automatic restarts within 60 s: next restart held %.0f s (link / host too slow?)\n", o.auto_max, wait);
@@ -782,8 +938,8 @@ static int run_main(int argc, char** argv) {
             if (o.auto_max == 0) { for (Lane* p : G) p->need_restart = false; continue; }   // --auto-max 0: automatic restart off
             for (Lane* p : G) p->need_restart = false;
             C.held_said = false;
-            C.auto_times.push_back(now); ++C.autos; for (Lane* p : G) ++p->restarts;
-            start_group(C, G, "auto");
+            C.auto_times.push_back(now); C.last_auto = now; ++C.autos; for (Lane* p : G) ++p->restarts;
+            start_group(C, G, "auto");                            // a failure marks the lanes for the next (backed-off) retry
         }
         if (++tick % 10) continue;
         double tot = 0;

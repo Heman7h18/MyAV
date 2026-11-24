@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-21 (lane deaths traced to BW 100, not link %; host restart fix -- never dead for good -- verified on hardware), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-24 afternoon (PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -30,6 +30,116 @@ and touches nothing else. From a new session always pass the URL, or a NEW page 
 ## AIM
 
 Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kintex-7 XC7K410T, 2x SBX v5, serial **326CEFE**). RF in, 16 channels out, verified on the host.
+Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
+analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
+splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-11-23 evening -- ROOT CAUSE of the BW 80 deaths found + fixed (one lane, HW-verified): UHD's 2-deep hand-off
+- **Cause (UHD 3.15 source + offline + hardware):** per stream UHD runs its own receive thread `zero_copy_recv`
+  (`eth_manager.cpp:350-353`) that hands every packet to the host's rx thread through a queue of depth `num_recv_frames`,
+  **default 2** for X310 data (`eth_manager.cpp:338`). Offline with UHD's real transport (`v6/runs/cores_20261123/
+  offload_ceiling.cpp`): depth 2 = 360-369k pkt/s, depth 8-1024 = 554-593k; UHD's thread on the rx thread's core = 78k.
+  An all-open BW 80 lane needs 460k pkt/s. **Fix = device argument only, no code change:**
+  `--devargs recv_buff_size=100000000,num_recv_frames=256` (data transport only; control path unaffected).
+- **Hardware (USRP re-flashed v6 today -- found on a stock HG image the 4th time; 1st flash try died at 28 % on a 9 s
+  10G link drop, retry OK + power cycle -> XG, 36.0, pfbquad_0..3).** Runner `v6/runs/cores_20261123/run_cores.sh`
+  (GUI + live NIC % view), onsets = RX gain 0 -> 31.5 dB steps at `--thr-db 9` (at thr 18 nothing opened), lane 0 BW 80,
+  unpinned, RPS fff, power profile performance (no measurable effect offline):
+  | step | num_recv_frames | valid onsets (4/4 open) | lane deaths | socket | UHD receive thread |
+  |---|---|---|---|---|---|
+  | S1 | 2 (UHD default) | 10 (run stopped early) | **8 of 10**, 0.4-1.6 s after the onset | 156-161 MB, 1.4-6k drops / death | saturated 101-102 ms per 100 ms |
+  | S2 | **256** | 20 | **0 of 20**, 461k pkt/s = 5.45 Gb/s = 55 % of 10 GbE, 36.5 GB, PASS | <= 0.6 MB, 0 drops | 71-86 ms, never saturated |
+- **80 + 40 (S6, both lanes, depth 256, unpinned): FAIL** -- lane 0 (BW 80) died at 7 of 20 onsets; its socket filled to
+  ~158-167 MB at every death. Socket drops: **4,098 (all at onset 4; kernel UdpRcvbufErrors +4,098 = the per-onset table)**
+  + 794 NIC drops (onset 14); the other 5 deaths had a full socket and no drop (= the flow-control window closing before
+  the socket limit, inferred). CORRECTED 2026-11-23: an earlier line here said "0 socket drops". Lane 2 (BW 40) never died. At t=114 s both lanes lost ~50 packets at once (no socket / NIC /
+  softnet drop counted: cause unknown). Lane 2 had ch2+ch3 open at gain 0 (background on chain B) -> the thread-role
+  check refused -> no per-thread data; role check now uses `/proc/<tid>/wchan` (works with traffic).
+- Details: `v6/runs/cores_20261123/PLAN.md` (rev 3, 4 review cycles, single model; cross-model skipped by HemP),
+  results `v6/runs/cores_20261123/runs/*.onsets_result.txt`.
+- **Pinned (HemP set RPS `1ff`; `pin_threads.py`: per lane UHD receive / rx / work on own cores 10-12 / 13-15, rest on
+  9 + 25), GUI open, thr 9, gain step 0 -> 31.5 dB, 20 onsets each:**
+  | step | lanes | deaths | peak | losses | UHD receive thread (max ms per 100 ms) |
+  |---|---|---|---|---|---|
+  | S7 | 80 + 40 | **0 of 20, PASS** | 461k + 173k pkt/s, NIC 6.96 Gb/s = 69.6 % | 0 drops, 0 gaps, socket <= 4.7 MB | 78-85 (lane 0) |
+  | S8 | 100 (one lane) | **0 of 20, PASS**, 56 GB | 576k pkt/s = 6.8 Gb/s = 68 % | 0 drops, 0 gaps, BUT socket reached 74-81 MB (onsets 8-9) and 133-143 MB (17-18) -- death is at ~160 MB: at the edge | **92-102, >= 90 % in 10-22 samples per onset = at its limit** |
+  | S9 | 80 + 60 (`--oversubscribe`), 4 s onsets | **0 of 20, PASS** | 461k + 260k pkt/s = 8.53 Gb/s = 85 % (lane 2 opened <= 3 of 4) | 0 drops, 0 gaps; both lanes on ONE NIC queue (q5 -> CPU 6 at 88 % irq+softirq) | 97 (lane 0) |
+  | **S10 BRUTAL** | 80 + 60, gain toggled 0 <-> 31.5 dB every 0.25 s + **HackRF** 18 MHz noise at 461.106 MHz keyed 0.25 / 0.25 s (amp off, VGA 0), 240 cycles | **0 deaths, PASS, 146 GB in 126 s** | **>= 80 % of 10 GbE in 119 of 120 s, mean 95 %, max 96 %** (host count) | **0 everywhere** (socket, UdpRcvbufErrors, NIC InDroppedDma, softnet, gaps, ring); socket <= 7.2 MB; lanes on queues 1 / 3 (CPUs 2 / 4) | 97 (lane 0), 74 (lane 2) |
+  Caveats: S7 changed RPS AND pinning together (S6 -> S7); lane 2 (chain B) never opened ch1 at the gain step, so
+  80 + 40 was not fully all-open (634k of 690k pkt/s). The 11-21 "BW 100 deaths" are explained by the 2-deep hand-off too.
+  One BW 100 lane uses about all of one core in UHD's receive thread: more per lane needs fewer packets (FPGA, bigger
+  packets) or a UHD transport change.
+- **2026-11-24 -- 72 + 72 (98 % of 10 GbE) and the NIC-queue problem** (raw counters: `runs/<tag>.flow.txt` via
+  `flow_summary.py`; live view `live_flow.py` = cumulative NIC / softnet / socket / host counters):
+  - S13 (unsteered): both lanes RSS-hashed to ONE queue (q3 -> CPU 4, irq+softirq >= 90 % in 53 samples) ->
+    **19,426 NIC drops (InDroppedDma) = 0.0225 %**, 0 socket drops, no death. Two unsteered calibration probes collided
+    too (q1: 21.7 % NIC drops; q6: 1.1 %). **4 of 6 host starts put both lanes on one queue** (not 1 in 8: UHD's two
+    consecutive ephemeral ports tend to hash alike -- inferred).
+  - Hardware ntuple steering impossible: atlantic in kernel 7.0 has no AQC113 L3/L4 filter ops (`ethtool -N` ->
+    EOPNOTSUPP; upstream since 2026-06-15, ddce0b1bc002). Workaround in `run_cores.sh STEER=1` + `steer.py`: predict
+    each data socket's RSS queue (Toeplitz, key from `ethtool -x`; self-test = Microsoft vector 0x51ccc178), stop +
+    retry on a collision (exit 3), per-queue RPS to fixed CPUs (sudo, typed by HemP), proof from per-queue counters
+    after 6 s of traffic (S14c, S15: prediction confirmed 100 %).
+  - **S15 = the full brutal 72 + 72, steered (q2 / q1, IRQ CPUs 3 / 2, RPS CPUs 4 / 5), THR 3 (at THR 9 lane 2 ch0 / ch3
+    stayed shut: S14c only 74 %), HackRF 18 MHz noise at 437.106 MHz, gain toggled every 0.25 s, 240 cycles:
+    >= 9.7 Gb/s in 122 of 133 s, mean over the onset period 98 %, max 9.82 Gb/s; all 8 channels open 91-99 %;
+    106.2 M packets / 157 GB; NIC drops 0, softnet 0, socket drops 0, ring drops 0, deaths 0.** 15 sequence-gap
+    events on lane 0, all at the RPS restore (same timestamp, after the onsets, traffic still flowing = reordering by
+    my RPS change; no counter recorded a drop) -> the runner now restores RPS only after the host has stopped.
+- **2026-11-24 PERMANENT FIX in the host (HemP: "full auto pilot", "lane should never die / restart as soon as
+  possible")** -- `v6/host/rx_channelize_v6` md5 2f8040bf (backups `*.bak_pre_permfix_20261124`), new `v6_sys.hpp`;
+  proposal + review record `v6/runs/cores_20261123/PERMFIX_PROPOSAL.md` (2 fresh-context reviews, all blockers fixed):
+  default device args num_recv_frames=256 + recv_buff_size=100e6 (`--uhd-defaults off`); own thread pinning (`--pin
+  auto|on|off`, checks CPUs / NIC IRQs / RPS / cpuset, never fatal); NIC RSS queue prediction per lane (Toeplitz via
+  the ETHTOOL_GRSSH ioctl, `--queue-check warn|exit|off`, exit code 5); start-up check of rmem / backlog / ring;
+  runtime `bw` never raises the all-open load above the link; automatic restart at once then backoff <= 2 s
+  (`--restart-max-s`; the 60 s hold only with `--auto-max N`); a start that fails is retried (never left dead); halt
+  drains the socket until empty. Offline gate 79 / 1 (the 1 = this PC's disk-speed benchmark), unit 98 / 0.
+  Hardware (plain host, no runner pinning / steering, RPS 1ff): **S18 (first build) and S19 (final build) 72 + 72
+  brutal 10 min each: 0 drops, 0 gaps, 0 deaths, PASS, mean 9.74 / 9.70 Gb/s**. S19: one lane's IRQ CPU was also its
+  RPS CPU (CPU 2: 16,482 time_squeeze, no drop) = thin margin; RPS CPU not predictable from the NIC hash (tested).
+  **S20 overload 80 + 72 (103 %): 75 deaths of lane 0, 75 / 75 restarted, death -> restart 56 ms .. 1.96 s, 0 holds,
+  2 failed starts retried.** Root tuning still lost at reboot -> `sudo bash v6/runs/cores_20261123/make_permanent.sh
+  apply` (sysctl file, NM ring 8184, udev RPS 1ff; `show` / `undo`), not yet run; the udev rule is unproven until a
+  reboot (the host's start-up check reports RPS).
+- **NEXT:** repeat S10 until both lanes share one NIC queue (the 1-in-8 case: ~805k pkt/s softirq on one CPU) or steer
+  the lanes to fixed queues (`ethtool -N`, needs each lane's UDP port printed by the host); longer soak (10+ min);
+  host defaults (HemP's go): `num_recv_frames=256` + thread pinning built in; make RPS 1ff + tuning permanent (F2).
+
+## 2026-11-23 afternoon -- 80 + 40 retest, untuned vs tuned PC (SUPERSEDES the "FPGA lane config" lead below)
+- Report (reviewed twice): `v6/runs/w8040b_20261123/report.html` = https://claude.ai/artifact/3zfTGqTGhcodAULp5ddz2s .
+  Tests r1 (80 + 40), r2 (swapped), r3 / r4 (one lane, one channel). HemP applied `tune_pc.sh` (sudo, NOT permanent).
+- **Tuning:** NIC drops 3.6-5.7 % -> 0; BW 40 lane deaths 8 -> 0; BW 80 lane with one channel 9 -> 1.
+- **BW 80 lane with all channels open still dies about 22 per running minute** (26-64 untuned), on whichever physical lane
+  it runs. At all 37 tuned deaths its own socket was full (145-165 MB). Mechanism from full socket to FPGA stall (UHD flow
+  control?) NOT proven: in tuned r2 the X310 was still sending into the full socket. Dead time is the main loss.
+- Host crash seen once (`--auto-max 100`, both lanes dead in one poll): `terminate called without an active exception`.
+- **NEXT:**
+  - Tuning permanent (HemP, root).
+  - Host: log flow-control state and gate flags at each death, ms timing; per-lane restart budget; fix the crash.
+  - FPGA: jumbo packets (~5.6x fewer pkt/s); drop whole packets instead of stopping the radio.
+
+## 2026-11-23 -- worst case 80 + 40 (both lanes, all channels): FAIL; deaths follow the lane config, loss = 1 PC core
+- USRP was on a stock compat-38 image AGAIN (3rd time); re-flashed v6 b3fc398a + one power cycle -> 36.0, DDC_0..3,
+  pfbquad_0..3 (`v6/runs/probe_20261123_1008.txt`). The PC is untuned since the 11-22 reboot.
+- Run `v6/runs/w8040_20261123/` (README + analysis; B210 4-tone comb, all 4 channels of both lanes; plan reviewed).
+  Results:
+  - Lane 0 (BW 80) died 28 times, lane 2 (BW 40) twice.
+  - NIC dropped ~10 % (InDroppedDma 2.5M). All traffic was on ONE RX queue and ONE core (CPU 2 softirq), because both
+    lanes come from one source IP.
+  - Link at most ~64 %. The X310 MAC ignores PAUSE frames.
+- **Discriminator, lane 0 alone with one channel bursting:**
+  - BW 80 (DDC 100 MS/s, r 0.8): 12 deaths at about 115k pkt/s.
+  - BW 66.67 (DDC 100 MS/s, r 0.667): 6 deaths.
+  - BW 50 (DDC 50, r 1): 0 deaths.
+  - Deaths follow the 100 MS/s + resampling lane config at hard switch-ons, not the packet rate. Leading candidate,
+    not proven: resampler / PFB / gate at onset.
+- **NEXT:**
+  - (HemP, root) Make the tuning permanent. Steer the two lanes to different NIC queues and cores (`ethtool -N`
+    rules), or put lane 2 on the 2nd 10G port.
+  - RTL sim of `v6_lane` at N 2, r 0.8 with a hard 4-channel onset (where does the hold FIFO fill?).
+  - Host: per-lane restart budget; gate flags in the dead-lane line.
+  - FPGA: bigger packets (fewer pkt/s); deeper hold FIFO.
 
 ## 2026-11-21 -- lane deaths = BW 100 (not "68 % link"); host never stays dead any more (HW-verified)
 - **USRP reverted to a stock compat-38 image twice** (found 11-20 and 11-21 mornings, after v6 had probed 36.0 the day

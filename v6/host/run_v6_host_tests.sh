@@ -100,6 +100,11 @@ done <<'EOF'
 --zbase 80
 --unknown 1
 --bw
+--pin maybe
+--queue-check never
+--uhd-defaults no
+--restart-max-s 0
+--restart-max-s 61
 EOF
 while IFS= read -r a; do
     [ -z "$a" ] && continue
@@ -108,6 +113,10 @@ while IFS= read -r a; do
 done <<'EOF'
 --lanes 0,2 --bw 1e6
 --lanes 0 --bw 100e6
+--mode mon --lanes 0,2 --bw 72e6,72e6 --oversubscribe
+--mode mon --lanes 0,2 --bw 80e6,72e6 --oversubscribe
+--lanes 0,2 --bw 1e6 --pin off --queue-check exit --uhd-defaults off --restart-max-s 1
+--lanes 0,2 --bw 1e6 --pin on --queue-check off --auto-max 10
 --lanes 0,2 --bw 66e6
 --lanes 0,2 --bw 80e6 --oversubscribe
 --lanes 0,2 --bw 80e6 --addr2 192.168.30.2
