@@ -100,9 +100,11 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   brutal 10 min each: 0 drops, 0 gaps, 0 deaths, PASS, mean 9.74 / 9.70 Gb/s**. S19: one lane's IRQ CPU was also its
   RPS CPU (CPU 2: 16,482 time_squeeze, no drop) = thin margin; RPS CPU not predictable from the NIC hash (tested).
   **S20 overload 80 + 72 (103 %): 75 deaths of lane 0, 75 / 75 restarted, death -> restart 56 ms .. 1.96 s, 0 holds,
-  2 failed starts retried.** Root tuning still lost at reboot -> `sudo bash v6/runs/cores_20261123/make_permanent.sh
-  apply` (sysctl file, NM ring 8184, udev RPS 1ff; `show` / `undo`), not yet run; the udev rule is unproven until a
-  reboot (the host's start-up check reports RPS).
+  2 failed starts retried.** Root tuning made PERMANENT by HemP 2026-11-24 14:39
+  (`sudo bash v6/runs/cores_20261123/make_permanent.sh apply`; `show` / `undo`, backups `/etc/v6_permfix_backup/`):
+  `/etc/sysctl.d/99-uhd-x310.conf` rmem_max 134217728 + netdev_max_backlog 250000, profile usrp10g ring-rx 8184,
+  udev rule `/etc/udev/rules.d/90-v6-rps.rules` RPS 1ff. Unproven until the next reboot: then check the host's
+  "host tuning:" start-up line (or `make_permanent.sh show`).
 - **NEXT:** repeat S10 until both lanes share one NIC queue (the 1-in-8 case: ~805k pkt/s softirq on one CPU) or steer
   the lanes to fixed queues (`ethtool -N`, needs each lane's UDP port printed by the host); longer soak (10+ min);
   host defaults (HemP's go): `num_recv_frames=256` + thread pinning built in; make RPS 1ff + tuning permanent (F2).
