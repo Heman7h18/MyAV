@@ -1,0 +1,47 @@
+#!/bin/sh
+# v6 receive path, both 10 GbE NICs (dual 10 GbE plan v6/runs/dual10g_20261125/PLAN.md rev 1, 2026-11-25).
+# NetworkManager dispatcher script, installed by make_permanent.sh apply as /etc/NetworkManager/dispatcher.d/90-v6-net.
+# NM runs it as root at every link-up of every interface ($1 = interface, $2 = action); it acts on the two USRP NICs only:
+#   ring  8184 (AQC113 maximum) -- set here, NEVER in an NM profile: the atlantic driver resets the link on a ring change,
+#         and a profile re-applies it at every activation = endless flap (2026-11-25 09:00-09:02). Set at most ONCE per
+#         boot per NIC (stamp in /run, a tmpfs cleared at boot): if it does not read back 8184 it is logged, never retried.
+#   IRQ   RX queue q = MSI-X vector q of the NIC (/proc/interrupts "MSIX-<pci> q-edge") -> one CPU:
+#           enp101s0: CPU 1 + q (= the kernel default, the tested 2026-11-24 single-link layout)
+#           enp180s0: CPU 17 + q (the second threads of cores 1-8); service vectors (q >= queue count) untouched
+#   RPS   enp101s0 1ff (CPUs 0-8, tested 11-24), enp180s0 1fe0000 (CPUs 17-24)
+#   Lane cores 10-15 / 26-31 and host rest 9 / 25 get no NIC interrupt or RPS work from this.
+# Every action is logged (journalctl -t v6-net). DRY=1 (any user): print what it would do, change nothing.
+IF=$1; ACT=$2
+case "$IF" in
+    enp101s0) BASE=1;  RPS=1ff ;;
+    enp180s0) BASE=17; RPS=1fe0000 ;;
+    *) exit 0 ;;
+esac
+case "$ACT" in up|reapply) ;; *) exit 0 ;; esac
+D=/sys/class/net/$IF; [ -d "$D" ] || exit 0
+say() { if [ "${DRY:-0}" = 1 ]; then echo "v6-net $IF $ACT: $*"; else /usr/bin/logger -t v6-net "$IF $ACT: $*"; fi; }
+put() { if [ "${DRY:-0}" = 1 ]; then echo "  would write $1 > $2"; else echo "$1" > "$2" 2>/dev/null || say "FAILED: $1 > $2"; fi; }
+
+ring=$(/usr/sbin/ethtool -g "$IF" 2>/dev/null | /usr/bin/awk '/Current/{c=1} c&&/^RX:/{print $2; exit}')
+ST=/run/v6-net.$IF.ring
+if [ -n "$ring" ] && [ "$ring" != 8184 ]; then
+    if [ -e "$ST" ]; then say "RX ring $ring, not 8184, although set once this boot: NOT setting it again (no flap loop)"
+    elif [ "${DRY:-0}" = 1 ]; then say "would set RX ring $ring -> 8184 (one link reset)"
+    else touch "$ST"; say "RX ring $ring -> 8184 (the link resets once; IRQ + RPS applied now and again at the next up)"
+        /usr/sbin/ethtool -G "$IF" rx 8184 || say "ethtool -G $IF rx 8184 FAILED"; sleep 2
+    fi
+fi
+
+nq=$(ls -d "$D"/queues/rx-* 2>/dev/null | wc -l)
+pci=$(basename "$(readlink -f "$D/device")")
+irqs=""
+for pair in $(/usr/bin/awk -v t="MSIX-$pci" '{ for (i = 2; i < NF; i++) if ($i ~ t"$" && $(i + 1) ~ /^[0-9]+-edge$/) { split($(i + 1), v, "-"); sub(":", "", $1); print $1 ":" v[1] } }' /proc/interrupts); do
+    irq=${pair%:*}; vec=${pair#*:}
+    [ "$vec" -lt "$nq" ] || continue
+    put $((BASE + vec)) /proc/irq/$irq/smp_affinity_list
+    irqs="$irqs $irq"
+done
+for q in "$D"/queues/rx-*; do put "$RPS" "$q/rps_cpus"; done
+eff=""; for irq in $irqs; do eff="$eff $irq->$(cat /proc/irq/$irq/effective_affinity_list 2>/dev/null)"; done
+say "ring $(/usr/sbin/ethtool -g "$IF" 2>/dev/null | /usr/bin/awk '/Current/{c=1} c&&/^RX:/{print $2; exit}'), $nq RX queues, IRQ CPUs:$eff; RPS $(cat "$D"/queues/rx-*/rps_cpus | sort -u | tr '\n' ' ')"
+exit 0

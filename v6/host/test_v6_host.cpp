@@ -177,6 +177,17 @@ static void test_sys() {
     check(parse_cpu_list("10,26") == std::set<int>{ 10, 26 } && parse_cpu_list("x").empty(), "cpu list: siblings / garbage");
     check(parse_cpu_mask("000001ff") == std::set<int>{ 0, 1, 2, 3, 4, 5, 6, 7, 8 }, "RPS mask 1ff = CPUs 0-8");
     check(parse_cpu_mask("00000000,00020000") == std::set<int>{ 17 } && parse_cpu_mask("0").empty(), "RPS mask with comma / off");
+    {   // dual 10 GbE: RX queue q -> MSI-X vector q of the NIC's PCI function (real /proc/interrupts lines, 2026-11-25)
+        int irq = -1, vec = -1;
+        const std::string l96 = " 96:          0          0  IR-PCI-MSIX-0000:b4:00.0    0-edge      enp180s0";
+        const std::string l104 = "104:          5          1  IR-PCI-MSIX-0000:b4:00.0    8-edge      enp180s0";
+        check(parse_msix_line(l96, "0000:b4:00.0", irq, vec) && irq == 96 && vec == 0, "MSI-X line: irq 96 = vector 0");
+        check(parse_msix_line(l104, "0000:b4:00.0", irq, vec) && irq == 104 && vec == 8, "MSI-X line: irq 104 = vector 8 (service)");
+        check(!parse_msix_line(l96, "0000:65:00.0", irq, vec) && !parse_msix_line(l96, "0000:b4:00", irq, vec), "MSI-X line: other / prefix PCI function refused");
+        check(!parse_msix_line("NMI:   0   0   Non-maskable interrupts", "0000:b4:00.0", irq, vec)
+              && !parse_msix_line(" 97:  0  IR-PCI-MSIX-0000:b4:00.0    x-edge  enp180s0", "0000:b4:00.0", irq, vec), "MSI-X line: not an IRQ line / bad vector refused");
+        check(core_of({ 1, 17 }) == 1 && core_of({ 17, 1 }) == 1 && core_of({}) == -1, "core of a CPU = lowest sibling");
+    }
     check(restart_wait_s(0, 2) == 0 && restart_wait_s(2, 2) == 0 && restart_wait_s(3, 2) == 0.25 && restart_wait_s(5, 2) == 1.0
           && restart_wait_s(6, 2) == 2.0 && restart_wait_s(50, 2) == 2.0 && restart_wait_s(9, 0.3) == 0.3, "restart backoff 0,0,0,0.25,..,cap");
     // runtime link budget: lane wire loads from the real plan (all channels open, fcap 349)

@@ -1,0 +1,13 @@
+== packet flow of d3_linkB_nohackrf_try1 (counter differences over the whole step)
+  frames into the NIC (InPackets)                 504,179,364
+  RX interrupts that carried the run (vector q = RX queue q): eno3-TxRx-0 vector 1 (IRQ 129): 2,385 on CPU 16; eno3-TxRx-1 vector 2 (IRQ 130): 1,517 on CPU 17; eno3-TxRx-3 vector 4 (IRQ 132): 2,053 on CPU 19; eno3-TxRx-4 vector 5 (IRQ 133): 2,031 on CPU 20; eno3-TxRx-5 vector 6 (IRQ 134): 1,420 on CPU 21; eno3-TxRx-6 vector 7 (IRQ 135): 3,529 on CPU 22; enp180s0 vector 0 (IRQ 96): 10,442 on CPU 17; enp180s0 vector 2 (IRQ 98): 31,999 on CPU 19; enp180s0 vector 3 (IRQ 99): 5,466,012 on CPU 20; enp180s0 vector 5 (IRQ 101): 150,358 on CPU 22; enp180s0 vector 6 (IRQ 102): 144,432 on CPU 23; enp180s0 vector 7 (IRQ 103): 5,489,398 on CPU 24
+  dropped by the NIC (InDroppedDma)                         0
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 11)
+  UDP datagrams delivered to sockets              504,181,852
+  UDP dropped, socket buffer full (Rcvbuf)                  0   (all UDP errors 0)
+  packets the host received (SUMMARY)             503,827,031
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 352,333
+  lane 0: 250,706,482 packets = 370.546 GB, sequence gaps 0, UHD overflows 0, host ring drops 0, restarts 0, deaths 0
+  lane 2: 253,120,549 packets = 374.112 GB, sequence gaps 0, UHD overflows 0, host ring drops 0, restarts 0, deaths 0
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 0 = 0.0000 % of the data packets
+  sequence gaps = 0 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)

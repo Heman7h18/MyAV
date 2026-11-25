@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-24 afternoon (PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-25 10:35 (DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,30 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-11-25 -- DUAL 10 GbE working (2 NICs, HW-verified); each NIC 98 % with 0 PC loss; link B has wire errors
+- **Report (read first):** `v6/runs/dual10g_20261125/report.html` = https://claude.ai/artifact/RvkumkXZ5dA2Fmd5YoYc3e ; plan rev 1
+  + review record `v6/runs/dual10g_20261125/PLAN.md` (1 fresh-context review, single model; cross-model skipped by HemP).
+- **Links:** link A = enp101s0 -> X310 SFP+ 1 = 192.168.40.2 (profile usrp10g, 192.168.40.1 ONLY); link B = enp180s0 -> SFP+ 0
+  = 192.168.30.2 (new profile usrp10g-b). Host `--addr 192.168.40.2 --addr2 192.168.30.2`: UHD 3.15 puts RX streamer k (--lanes
+  order) on link k % 2 (x300_eth_mgr.cpp:212-230), control paths alternate too. Proven: sockets, swapped-order run, per-IRQ counts.
+- **Fixed (mine):** 11-24 `ethtool.ring-rx` in the NM profile = endless 14 s link flap (atlantic resets the link on a ring change);
+  11-24 udev RPS rule never fired (queues created as eth0). **Reboot had reset the governor to schedutil** -> NIC softirq x2,
+  5,685 NIC drops in the first two-link run. **Now permanent (HemP's sudo, make_permanent.sh apply):** sysctl file; NM dispatcher
+  `/etc/NetworkManager/dispatcher.d/90-v6-net` (ring 8184 once per boot, IRQ enp101s0 q -> CPU 1+q / enp180s0 -> 17+q, RPS 1ff /
+  1fe0000, logged `journalctl -t v6-net`); `v6-cpu-performance.service`. Dispatcher + governor unit not yet seen across a reboot.
+- **Host** `v6/host/rx_channelize_v6` md5 b9537810 (NOT committed; backups `*.bak_pre_dual_20261125`, old 2f8040bf): real link +
+  NIC per lane, both NICs + governor in the tuning check, queue check -> interrupt CPU (MSI-X vector q), per-link Gb/s, control-
+  read errors reported. Tools: run_cores.sh ADDR / ADDR2 (refuses non-performance governor), per-NIC live_flow / flow_summary /
+  onsets.py, run_try.sh. Gate 79/1 (disk bench), unit 103/0.
+- **Hardware (10 min each, brutal, all channels open, host defaults):** link A alone 72 + 72 (98 %): **PASS, 0 of everything**;
+  link B alone 72 + 72: 0 PC loss but **64 frames damaged on the wire** (rx_errors, 84 gaps in one 73 s burst); two links 72 + 72
+  (9.82 Gb/s): 0 PC loss, 2 wire errors on B; two links **100 + 100 = 13.65 Gb/s while running, FAIL: 128 + 65 deaths (all
+  restarted, 195 starts 0 failed), 0.21 % lost** -- every death after the lane's socket hit ~153-157 MB with its UHD receive
+  thread at 102-104 ms / 100 ms: one core per lane is the limit at 576k pkt/s (CPU, not link). Sustainable: 72-80 MS/s per lane.
+- **NEXT:** cable swap test for link B errors (swap the two cables at the PC end, retest 98 %); link-B outage test (nmcli device
+  disconnect enp180s0 mid-run); after the next reboot `make_permanent.sh show`; commit (HemP's go); 2945: FPGA radio-port limit
+  (block 9 finding 4) + 4-lane CPU layout (proposal in the report).
 
 ## 2026-11-23 evening -- ROOT CAUSE of the BW 80 deaths found + fixed (one lane, HW-verified): UHD's 2-deep hand-off
 - **Cause (UHD 3.15 source + offline + hardware):** per stream UHD runs its own receive thread `zero_copy_recv`

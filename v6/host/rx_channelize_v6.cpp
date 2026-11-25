@@ -132,6 +132,8 @@ struct Lane {
     uint64_t fault0 = 0;                        // RB_FAULT baseline (H10)
     int restarts = 0, proof_fail = 0;
     int data_fd = -1, uhd_tid = -1;            // this lane's UDP data socket and UHD receive thread (found at get_rx_stream)
+    int link = 0; std::string ifn;              // link this lane's data really uses (0 = --addr, 1 = --addr2) and its NIC
+    uint64_t ctl_err = 0;                       // control reads of the watchdog that threw (main thread only)
     Lane() { for (auto& s : subs) s = 0; }
 };
 
@@ -552,9 +554,12 @@ static void print_tuning() {
     say("  host tuning for 10 GbE line rate (needs root, HemP runs it; nothing here is done by this program):\n"
         "    /etc/sysctl.d/99-uhd-x310.conf: net.core.rmem_max = 134217728, net.core.netdev_max_backlog = 250000\n"
         "    cat /proc/sys/net/core/rmem_max        # now %s (UHD asks for recv_buff_size 100e6; the kernel caps at rmem_max)\n"
-        "    sudo ethtool -G enp101s0 rx 8184       # AQC113 maximum (or ethtool.ring-rx in the NetworkManager profile)\n"
-        "    RPS off the lane cores 10-15 / 26-31: sudo bash v6/runs/cores_20261123/tune_cores.sh rps 1ff (or rpsmap)\n"
-        "    lanes on separate NIC RSS queues: see the start-up 'queue check' line (--queue-check exit stops on a collision)\n",
+        "    ring 8184 (AQC113 maximum), IRQ placement and RPS on BOTH NICs, re-applied at every link-up by a NetworkManager\n"
+        "      dispatcher script: sudo bash v6/runs/cores_20261123/make_permanent.sh apply  (show = what is set now)\n"
+        "      NEVER put ethtool.ring-rx in an NM profile: the atlantic driver resets the link at every activation (2026-11-25 flap)\n"
+        "    enp101s0 (--addr 192.168.40.2): queue q IRQ -> CPU 1+q, RPS 1ff; enp180s0 (--addr2 192.168.30.2): IRQ -> CPU 17+q, RPS CPUs 17-24\n"
+        "    lane cores 10-15 / 26-31, host rest 9 / 25, GUI 0 / 16: no NIC interrupt or RPS there\n"
+        "    lanes on separate interrupt CPUs: see the start-up 'queue check' line (--queue-check exit stops on a collision)\n",
         [] { static char b[32]; FILE* f = std::fopen("/proc/sys/net/core/rmem_max", "r");
             if (f) { if (!std::fgets(b, sizeof b, f)) b[0] = 0; std::fclose(f); char* e = std::strchr(b, '\n'); if (e) *e = 0; } return b; }());
 }
@@ -625,16 +630,30 @@ static int run_main(int argc, char** argv) {
         if (small) say("  WARNING your recv_buff_size is < 256 x 8000 B: num_recv_frames left at UHD's default 2 (the lane-death cause of 2026-11-23)\n");
         if (!da.has_key("recv_buff_size")) args += ",recv_buff_size=100000000";
     }
-    {   // start-up check of the root tuning the zero-drop runs had (PERMFIX H5); warnings only
-        const std::string ifn = v6sys::iface_for_peer(ntohl(inet_addr(o.addr.c_str())));
+    {   // start-up check of the root tuning the zero-drop runs had (PERMFIX H5); warnings only; every link's interface
         const long rmem = v6sys::read_long("/proc/sys/net/core/rmem_max"), blog = v6sys::read_long("/proc/sys/net/core/netdev_max_backlog");
-        const long ring = ifn.empty() ? -1 : v6sys::rx_ring(ifn);
-        std::string w;
+        std::string w, ifs;
         if (rmem >= 0 && rmem < 100000000) w += " rmem_max " + std::to_string(rmem) + " < 100000000 (the socket buffer is capped);";
         if (blog >= 0 && blog < 250000) w += " netdev_max_backlog " + std::to_string(blog) + " < 250000;";
-        if (ring >= 0 && ring < 8184) w += " " + ifn + " RX ring " + std::to_string(ring) + " < 8184;";
-        say("  host tuning: interface %s, rmem_max %ld, netdev_max_backlog %ld, RX ring %ld%s\n", ifn.empty() ? "(not found)" : ifn.c_str(), rmem, blog, ring,
-            w.empty() ? "  OK" : "");
+        {   // 2026-11-25 D2: governor schedutil doubled the NIC softirq time per packet -> NIC drops at 49 % per link
+            int other = 0; const long nc = sysconf(_SC_NPROCESSORS_CONF); std::string g0;
+            for (long c = 0; c < nc; ++c) { const std::string g = v6sys::trim(v6sys::read_text("/sys/devices/system/cpu/cpu" + std::to_string(c) + "/cpufreq/scaling_governor"));
+                if (!g.empty() && g != "performance") { ++other; if (g0.empty()) g0 = g; } }
+            if (other) w += " CPU governor " + g0 + " on " + std::to_string(other) + " CPUs (not performance);";
+        }
+        std::set<std::string> seen;
+        for (const std::string* a : { &o.addr, &o.addr2 }) {
+            if (a->empty()) continue;
+            const std::string ifn = v6sys::iface_for_peer(ntohl(inet_addr(a->c_str())));
+            const long ring = ifn.empty() ? -1 : v6sys::rx_ring(ifn);
+            int nq = 0; const std::set<int> rc = ifn.empty() ? std::set<int>() : v6sys::rps_cpus(ifn, nq);
+            ifs += std::string(ifs.empty() ? "" : ", ") + *a + " -> " + (ifn.empty() ? "(no interface)" : ifn) + " RX ring " + std::to_string(ring) + " RPS CPUs " + std::to_string(rc.size());
+            if (ifn.empty()) w += " no local interface reaches " + *a + ";";
+            else if (!seen.insert(ifn).second) w += " " + *a + " uses " + ifn + " too (both links on ONE NIC: no gain from --addr2);";
+            if (ring >= 0 && ring < 8184) w += " " + ifn + " RX ring " + std::to_string(ring) + " < 8184;";
+            if (!ifn.empty() && rc.empty()) w += " " + ifn + " RPS off;";
+        }
+        say("  host tuning: rmem_max %ld, netdev_max_backlog %ld; %s%s\n", rmem, blog, ifs.c_str(), w.empty() ? "  OK" : "");
         if (!w.empty()) say("  WARNING host tuning below what the zero-drop runs had:%s see --tuning\n", w.c_str());
     }
     say("  device: %s\n", args.c_str());
@@ -726,6 +745,21 @@ static int run_main(int argc, char** argv) {
             Lp->data_fd = n_best == 1 ? best : (n_best > 1 ? -2 : -1);                          // -2: ambiguous, -1: none
             for (auto& t : v6sys::tasks()) if (!tk0.count(t.first) && t.second == "zero_copy_recv") { if (Lp->uhd_tid < 0) Lp->uhd_tid = t.first; else Lp->uhd_tid = -2; }
         }
+        {   // the link this lane's data really uses (UHD 3.15 x300_eth_mgr.cpp:212-230: RX streamer k -> link k % 2); the
+            // link budget and the per-link report assume k % 2, so a different answer is said loudly
+            const size_t k = size_t(&Lp - &C.L[0]); const int nl = o.addr2.empty() ? 1 : 2;
+            const v6sys::UdpEnds u = Lp->data_fd >= 0 ? v6sys::udp_ends(Lp->data_fd) : v6sys::UdpEnds();
+            Lp->link = int(k) % nl;
+            if (u.ok) {
+                Lp->ifn = v6sys::iface_of_ip(u.lip);
+                const uint32_t a2 = o.addr2.empty() ? 0 : ntohl(inet_addr(o.addr2.c_str()));
+                const int real = (nl == 2 && u.rip == a2) ? 1 : 0;
+                if (real != Lp->link) say("  WARNING lane %d: data on link %c (%s) although the budget assumed link %c: per-link numbers are wrong\n",
+                                          Lp->l, 'A' + real, v6sys::ip_str(u.rip).c_str(), 'A' + Lp->link);
+                Lp->link = real;
+            }
+            say("  lane %d: data on link %c = %s via %s\n", Lp->l, 'A' + Lp->link, Lp->link ? o.addr2.c_str() : o.addr.c_str(), Lp->ifn.empty() ? "(interface not found)" : Lp->ifn.c_str());
+        }
         const uint64_t s2 = Lp->q->user_reg_read64(RB_SYNC2);       // H12: what UHD's connect-time clear did
         say("  lane %d: after connect RB_SYNC2 %016llx (clr_bad %d, clear_tx %llu, clear_rx %llu, flush_tx %d, flush_rx %d)\n", Lp->l,
             (unsigned long long)s2, int((s2 >> 8) & 1), (unsigned long long)(s2 & 15), (unsigned long long)((s2 >> 4) & 15), int((s2 >> 12) & 1), int((s2 >> 13) & 1));
@@ -744,25 +778,40 @@ static int run_main(int argc, char** argv) {
         }
     }
 
-    // ---- NIC queue check (PERMFIX H4): predict each lane's RSS queue from its data socket's 4-tuple
+    // ---- NIC queue check (PERMFIX H4; dual 10 GbE 2026-11-25): predict each lane's RSS queue from its data socket's
+    // 4-tuple, then that queue's interrupt CPU (MSI-X vector q of the lane's NIC). Two lanes on one IRQ CPU = one CPU takes
+    // both lanes' interrupts (also across two NICs); on the two threads of one core = a warning only.
     if (o.queue_check != "off" && N >= 2) {
-        std::map<std::string, std::map<int, int>> used;                                // iface -> queue -> lane
-        std::string line, clash; bool unknown = false;
+        std::map<std::string, std::map<int, int>> used;                                // iface -> queue -> lane (IRQ CPU unknown)
+        std::map<int, int> on_cpu, on_core;                                            // IRQ CPU / its core -> lane
+        std::string line, clash, share; bool unknown = false;
         for (auto& Lp : C.L) {
             const v6sys::UdpEnds u = Lp->data_fd >= 0 ? v6sys::udp_ends(Lp->data_fd) : v6sys::UdpEnds();
             if (!u.ok) { line += " lane" + std::to_string(Lp->l) + ":socket?"; unknown = true; continue; }
             const std::string ifn = v6sys::iface_of_ip(u.lip);
             std::vector<uint8_t> key; std::vector<uint32_t> tbl;
             const int q = v6sys::read_rss(ifn, key, tbl) ? v6sys::rss_queue(key, tbl, u.rip, u.lip, u.rport, u.lport) : -1;
+            int irq = -1; const int cpu = q >= 0 ? v6sys::queue_irq_cpu(ifn, q, irq) : -1;
             if (q < 0 || tbl.size() < 2) unknown = true;
-            line += " lane" + std::to_string(Lp->l) + ":" + v6sys::ip_str(u.lip) + ":" + std::to_string(u.lport) + "->" + ifn + " q" + std::to_string(q);
-            if (q >= 0) { auto& m = used[ifn]; if (m.count(q)) clash += " lanes " + std::to_string(m[q]) + "+" + std::to_string(Lp->l) + " on " + ifn + " q" + std::to_string(q);
-                else m[q] = Lp->l; }
+            line += " lane" + std::to_string(Lp->l) + ":" + v6sys::ip_str(u.lip) + ":" + std::to_string(u.lport) + "->" + ifn + " q" + std::to_string(q)
+                  + " IRQ " + std::to_string(irq) + " CPU " + std::to_string(cpu);
+            const std::string me = std::to_string(Lp->l);
+            if (cpu >= 0) {
+                const int core = v6sys::core_of(v6sys::siblings(cpu));
+                if (on_cpu.count(cpu)) clash += " lanes " + std::to_string(on_cpu[cpu]) + "+" + me + " on IRQ CPU " + std::to_string(cpu);
+                else if (core >= 0 && on_core.count(core)) share += " lanes " + std::to_string(on_core[core]) + "+" + me + " on core " + std::to_string(core);
+                on_cpu[cpu] = Lp->l; if (core >= 0) on_core[core] = Lp->l;
+            } else if (q >= 0) {
+                unknown = true; auto& m = used[ifn];
+                if (m.count(q)) clash += " lanes " + std::to_string(m[q]) + "+" + me + " on " + ifn + " q" + std::to_string(q); else m[q] = Lp->l;
+            }
         }
-        say("  queue check (predicted NIC RSS queue per lane, queue q -> IRQ CPU of that queue):%s%s\n", line.c_str(), !clash.empty() ? "" : unknown ? "  UNKNOWN" : "  OK");
-        if (unknown && clash.empty()) say("  WARNING queue check could not predict every lane's NIC queue (socket not found / no RSS): lanes may share one queue\n");
+        say("  queue check (predicted NIC RSS queue per lane and that queue's interrupt CPU):%s%s\n", line.c_str(), !clash.empty() ? "" : unknown ? "  UNKNOWN" : "  OK");
+        if (unknown && clash.empty()) say("  WARNING queue check could not predict every lane's NIC queue / IRQ CPU (socket not found / no RSS / no MSI-X line): lanes may share one CPU\n");
+        if (!share.empty() && o.queue_check == "exit") clash += share;   // two NICs share cores 1-8 (enp101s0 CPU 1+q, enp180s0 17+q): exit mode refuses it too
+        else if (!share.empty()) say("  WARNING%s: two lanes' interrupts on the two threads of ONE core (thin margin; --queue-check exit refuses it)\n", share.c_str());
         if (!clash.empty()) {
-            say("  WARNING%s share one NIC queue: one CPU takes both lanes' interrupts (2026-11-24 S13: 19,426 NIC drops at 72 + 72)%s\n",
+            say("  WARNING%s share one interrupt CPU: one CPU takes both lanes' interrupts (2026-11-24 S13: 19,426 NIC drops at 72 + 72)%s\n",
                 clash.c_str(), o.queue_check == "exit" ? " -- stopping (--queue-check exit, exit code 5): start again for new ports" : "; restart for new ports or use --queue-check exit");
             C.meta.push("E queue clash" + clash);
             if (o.queue_check == "exit") {
@@ -895,7 +944,13 @@ static int run_main(int argc, char** argv) {
         if (C.grp.try_lock()) {
             for (auto& Lp : C.L) {
                 Lane& L = *Lp; if (!L.running) continue;
-                uint64_t sy = 0; try { sy = rd(L, RB_SYNC); } catch (...) { continue; }
+                uint64_t sy = 0;
+                try { sy = rd(L, RB_SYNC); }
+                catch (const std::exception& e) {       // dual 10 GbE: UHD spreads the control paths over BOTH links (x300_eth_mgr.cpp:212-230)
+                    if (L.ctl_err++ % 10 == 0) { say("  *** lane %d: control read failed (%s) -- a link down?\n", L.l, e.what());
+                        C.meta.push("E " + std::to_string(L.l) + " control read failed: " + e.what()); }
+                    continue;
+                }
                 std::string w;
                 if ((sy >> 8) & 1) w += " eob_seen (radio overflow or late command)";
                 if ((sy >> 10) & 1) w += " fifo_full_seen";
@@ -942,7 +997,7 @@ static int run_main(int argc, char** argv) {
             start_group(C, G, "auto");                            // a failure marks the lanes for the next (backed-off) retry
         }
         if (++tick % 10) continue;
-        double tot = 0;
+        double tot = 0, per_link[2] = { 0, 0 };
         say("  t=%3ds", tick / 10);
         for (size_t k = 0; k < N; ++k) {
             Lane& L = *C.L[k];
@@ -959,7 +1014,7 @@ static int run_main(int argc, char** argv) {
             const uint64_t pk = L.stats.pkts, wd = L.stats.iq_words, wb = L.stats.wire_bytes;
             uint64_t rej = 0; for (auto& r : L.stats.rejected) rej += r;
             double open[4]; const uint64_t dfr_tot = 0; (void)dfr_tot;
-            const double gbps = double(wb - pv[k].wb) * 8e-9; tot += gbps;
+            const double gbps = double(wb - pv[k].wb) * 8e-9; tot += gbps; per_link[L.link & 1] += gbps;
             const double frames_s = L.plan.bw_actual / 2.0;          // a lane's frame rate (one sample per channel per frame)
             for (int c = 0; c < 4; ++c) { open[c] = 100.0 * double(L.stats.ch_frames[c] - pv[k].fr[c]) / frames_s; pv[k].fr[c] = L.stats.ch_frames[c]; }
             say(" | lane%d %s %6llu pkt/s %7.2f MW/s %5.2f Gb/s mask %x open%% %3.0f %3.0f %3.0f %3.0f rej %llu gap %llu ovf %llu drop %llu ring %llu",
@@ -969,18 +1024,20 @@ static int run_main(int argc, char** argv) {
             char ln[1024];
             std::snprintf(ln, sizeof ln, "S %d t=%d running=%d pkts_s=%llu words_s=%llu gbps=%.3f mask=%x open=%.1f,%.1f,%.1f,%.1f rejected=%llu "
                 "seq_gaps=%llu uhd_ovf=%llu uhd_late=%llu uhd_other=%llu frag=%llu host_drop=%llu lo_mismatch=%llu partial=%llu fault=%llx "
-                "frame_count=%llu rx_pkts=%llu subs=%d,%d,%d,%d rec_fail=%llu lo=%.0f bw=%.0f n=%d step=%08x restarts=%d proof_fail=%d",
+                "frame_count=%llu rx_pkts=%llu subs=%d,%d,%d,%d rec_fail=%llu lo=%.0f bw=%.0f n=%d step=%08x restarts=%d proof_fail=%d link=%d",
                 L.l, tick / 10, int(L.running.load()), (unsigned long long)(pk - pv[k].pk), (unsigned long long)(wd - pv[k].wd), gbps,
                 unsigned(L.stats.last_mask), open[0], open[1], open[2], open[3], (unsigned long long)rej, (unsigned long long)L.stats.seq_gaps.load(),
                 (unsigned long long)L.uhd_ovf.load(), (unsigned long long)L.uhd_late.load(), (unsigned long long)L.uhd_other.load(),
                 (unsigned long long)L.frag.load(), (unsigned long long)L.host_drop.load(), (unsigned long long)L.stats.lo_mismatch.load(),
                 (unsigned long long)L.stats.partial_words.load(), (unsigned long long)flt, (unsigned long long)fc, (unsigned long long)L.rx_pkts.load(),
                 L.subs[0].load(), L.subs[1].load(), L.subs[2].load(), L.subs[3].load(), (unsigned long long)L.rec_fail.load(), L.lo, L.plan.bw_actual,
-                L.plan.n, L.plan.step, L.restarts, L.proof_fail);
+                L.plan.n, L.plan.step, L.restarts, L.proof_fail, L.link);
             C.meta.push(ln);
             pv[k].pk = pk; pv[k].wd = wd; pv[k].wb = wb;
         }
-        say(" | link %.2f Gb/s = %.0f %%\n", tot, 100.0 * tot / (cap * 8e-9));
+        if (o.addr2.empty()) say(" | link %.2f Gb/s = %.0f %%\n", tot, 100.0 * tot / (cap * 8e-9));
+        else say(" | link %.2f Gb/s = %.0f %% (A %.2f Gb/s %.0f %%, B %.2f Gb/s %.0f %%)\n", tot, 100.0 * tot / (cap * 8e-9),
+                 per_link[0], 100.0 * per_link[0] / (v6::LINK_10G_BPS * 8e-9), per_link[1], 100.0 * per_link[1] / (v6::LINK_10G_BPS * 8e-9));
     }
     // shutdown: halt every lane before UHD's destructor (H6)
     run_aux = false; tc.join();
@@ -992,7 +1049,8 @@ static int run_main(int argc, char** argv) {
     for (auto& Lp : C.L) {
         Lane& L = *Lp; uint64_t rej = 0; std::string rs;
         for (int r = 1; r < v6::REJ_NUM; ++r) { rej += L.stats.rejected[r]; if (L.stats.rejected[r]) rs += std::string(" ") + v6::reject_name(r) + "=" + std::to_string(L.stats.rejected[r].load()); }
-        const bool lk = rej == 0 && L.uhd_ovf == 0 && L.stats.seq_gaps == 0 && L.host_drop == 0 && L.uhd_other == 0 && L.frag == 0 && L.proof_fail == 0 && L.rec_fail == 0 && L.dead == 0;
+        const bool lk = rej == 0 && L.uhd_ovf == 0 && L.stats.seq_gaps == 0 && L.host_drop == 0 && L.uhd_other == 0 && L.frag == 0 && L.proof_fail == 0 && L.rec_fail == 0 && L.dead == 0 && L.ctl_err == 0;
+        if (L.ctl_err) say("  lane %d: %llu watchdog control reads failed (link %c)\n", L.l, (unsigned long long)L.ctl_err, 'A' + L.link);
         ok = ok && lk;
         say("  lane %d: packets %llu, IQ words %llu, wire %.3f GB, rejected %llu%s, seq gaps %llu, uhd ovf %llu late %llu other %llu, host_drop %llu, "
             "partial words %llu, LO mismatch %llu, restarts %d, proof fails %d, dead %d%s -> %s\n", L.l, (unsigned long long)L.stats.pkts.load(),

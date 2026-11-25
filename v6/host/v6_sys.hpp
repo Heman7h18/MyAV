@@ -98,6 +98,21 @@ inline bool runtime_bw_ok(const std::vector<double>& cur, const std::vector<doub
     return need <= now + 1.0 || need <= lim;
 }
 
+// one /proc/interrupts line "  96:  0 ... IR-PCI-MSIX-0000:b4:00.0    0-edge      enp180s0" -> irq 96, MSI-X vector 0 of
+// that PCI function (dual 10 GbE 2026-11-25: an atlantic RX queue q is MSI-X vector q, the last vector is the service one)
+inline bool parse_msix_line(const std::string& l, const std::string& pci, int& irq, int& vec) {
+    const std::string tag = "MSIX-" + pci;
+    const size_t at = l.find(tag); if (pci.empty() || at == std::string::npos) return false;
+    const size_t e = at + tag.size(); if (e < l.size() && !std::isspace(static_cast<unsigned char>(l[e]))) return false;   // 0000:b4:00.0 != 0000:b4:00.01
+    std::istringstream a(l); std::string t; a >> t;
+    if (t.size() < 2 || t.back() != ':' || t.find_first_not_of("0123456789") != t.size() - 1) return false;
+    std::istringstream b(l.substr(e)); std::string v; b >> v;
+    const size_t d = v.find("-edge"); if (d == std::string::npos || d == 0 || v.find_first_not_of("0123456789") != d) return false;
+    irq = std::atoi(t.c_str()); vec = std::atoi(v.c_str()); return true;
+}
+// physical core of a CPU = the lowest CPU of its thread siblings (-1 if unknown); sibling_set given for unit tests
+inline int core_of(const std::set<int>& sibling_set) { return sibling_set.empty() ? -1 : *sibling_set.begin(); }
+
 // ---- /proc /sys readers ---------------------------------------------------------------------------------------
 inline std::string read_text(const std::string& p) { std::ifstream f(p); std::stringstream b; b << f.rdbuf(); return b.str(); }
 inline long read_long(const std::string& p, long dflt = -1) { const std::string s = read_text(p); if (s.empty()) return dflt; return std::strtol(s.c_str(), nullptr, 10); }
@@ -189,6 +204,22 @@ inline std::set<int> rps_cpus(const std::string& ifn, int& n_queues) {
     closedir(d); return r;
 }
 inline std::set<int> siblings(int cpu) { return parse_cpu_list(trim(read_text("/sys/devices/system/cpu/cpu" + std::to_string(cpu) + "/topology/thread_siblings_list"))); }
+// PCI function of an interface ("0000:65:00.0"), "" if not a PCI device
+inline std::string pci_of(const std::string& ifn) {
+    char b[512] = { 0 }; const std::string p = "/sys/class/net/" + ifn + "/device";
+    const ssize_t n = readlink(p.c_str(), b, sizeof b - 1); if (n <= 0) return "";
+    const char* s = std::strrchr(b, '/'); return s ? s + 1 : b;
+}
+// the CPU that takes RX queue q's interrupt (MSI-X vector q of the interface's PCI function, effective affinity);
+// -1 if not found or not exactly one CPU. irq_out = the IRQ number (-1 if not found)
+inline int queue_irq_cpu(const std::string& ifn, int q, int& irq_out) {
+    irq_out = -1; const std::string pci = pci_of(ifn); if (pci.empty() || q < 0) return -1;
+    std::ifstream f("/proc/interrupts"); std::string l; int irq = 0, vec = 0;
+    while (std::getline(f, l)) if (parse_msix_line(l, pci, irq, vec) && vec == q) { irq_out = irq; break; }
+    if (irq_out < 0) return -1;
+    const std::set<int> c = parse_cpu_list(trim(read_text("/proc/irq/" + std::to_string(irq_out) + "/effective_affinity_list")));
+    return c.size() == 1 ? *c.begin() : -1;
+}
 inline bool set_affinity(int tid, const std::set<int>& cpus) {
     cpu_set_t s; CPU_ZERO(&s); for (int c : cpus) CPU_SET(c, &s); return sched_setaffinity(tid, sizeof s, &s) == 0;
 }

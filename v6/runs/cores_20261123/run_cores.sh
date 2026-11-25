@@ -22,6 +22,10 @@
 #   STEER=2: the same prediction / collision stop / proof, but NO per-run RPS (tests a permanent RPS map: RPS=0 or
 #   RPS=map = tune_cores.sh rpsmap); no sudo.
 #   Manual cleanup of RPS: echo 000001ff | sudo tee /sys/class/net/enp101s0/queues/rx-*/rps_cpus
+#   ADDR2=192.168.30.2 (dual 10 GbE, v6/runs/dual10g_20261125/PLAN.md): host --addr2; lane k (in --lanes order) -> link
+#   k % 2 (UHD 3.15). ADDR = the first link (default 192.168.40.2). Every NIC counter, ring / RPS precondition and
+#   snapshot is taken for the interface of each address. Dual mode needs HOSTDEF=1 (host pinning + queue check) and refuses
+#   PIN=1 / STEER (both single-NIC tools). RPS=1ff means the dispatcher layout: enp101s0 1ff, enp180s0 1fe0000.
 #   HOSTDEF=1: test the host's OWN defaults (2026-11-24 permanent fix): no --devargs, no runner pinning (use PIN=0),
 #   host --queue-check exit (a lane collision on one NIC queue -> this step exits 3 like STEER, retry loop restarts it).
 #   THR = host --thr-db (detector threshold, dB); HI = gain of the onset up-step (dB, max 31.5; down-step to 0).
@@ -47,6 +51,10 @@ NL=$(echo $LANES | tr ',' '\n' | wc -l)
 MODE=""; [ $NL -gt 1 ] && MODE="--mode mon"
 ONL=$LANES; [ $NL -gt 1 ] && ONL=-1
 HOT="10 11 12"; [ $NL -gt 1 ] && HOT="10 11 12 13 14 15"
+ADDR=${ADDR:-192.168.40.2}; ADDR2=${ADDR2:-}
+nic_of() { ip -o route get "$1" 2>/dev/null | grep -o "dev [^ ]*" | cut -d" " -f2; }
+NIC1=$(nic_of $ADDR); NICS=$NIC1; [ -n "$ADDR2" ] && NICS="$NIC1 $(nic_of $ADDR2)"
+rps_want() { [ "$RPS" = 1ff ] && [ "$1" = enp180s0 ] && { echo $((16#1fe0000)); return; }; case $RPS in map) echo $((1 << ($2 + 17))) ;; *) echo $((16#$RPS)) ;; esac; }
 MON=16                                   # monitors / onset tool: CPU 16 (sibling of 0, off the NIC queue CPUs 1-8)
 GCPU="13,14,29,30"; [ $NL -gt 1 ] && GCPU="0,16"   # operator GUI: away from the hot cores and their siblings
 GP=""
@@ -58,10 +66,16 @@ ss -tanH | grep -v "^TIME-WAIT" | grep -qE ":(559[01]|56(0[0-9]|1[0-5])) " && di
 bash check_device_free.sh | tail -1 | grep -q "device free" || die0 "check_device_free.sh: busy"
 [ "$(cat /proc/sys/net/core/rmem_max)" -ge 134217728 ] || die0 "rmem_max $(cat /proc/sys/net/core/rmem_max) < 128 MB: root tuning missing (reboot?)"
 [ "$(cat /proc/sys/net/core/netdev_max_backlog)" -ge 250000 ] || die0 "netdev_max_backlog < 250000: root tuning missing"
-ethtool -g enp101s0 | awk '/Current/{c=1} c&&/^RX:/{print $2}' | grep -qx 8184 || die0 "NIC RX ring is not 8184: root tuning missing"
-for q in /sys/class/net/enp101s0/queues/rx-*/rps_cpus; do v=$((16#$(cat $q))); n=${q%/rps_cpus}; n=${n##*rx-}
-    case $RPS in map) want=$((1 << (n + 17))) ;; *) want=$((16#$RPS)) ;; esac
-    [ $v = $want ] || die0 "$q = $(cat $q), step expects RPS=$RPS"; done
+[ -n "$NIC1" ] || die0 "no interface reaches $ADDR"
+g=$(cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor | sort -u | tr '\n' ' ')
+[ "$g" = "performance " ] || die0 "CPU governor '$g' is not performance on every CPU (2026-11-25 D2: schedutil doubled the NIC softirq time -> NIC drops): sudo bash $D/make_permanent.sh apply"
+if [ -n "$ADDR2" ]; then [ $(echo $NICS | wc -w) = 2 ] && [ "${NICS% *}" != "${NICS#* }" ] || die0 "ADDR2 $ADDR2: interfaces '$NICS' (need two different NICs)"
+    [ "$HOSTDEF" = 1 ] || die0 "ADDR2 needs HOSTDEF=1 (host pinning + queue check; pin_threads / steer are single-NIC)"
+    [ "$STEER" = 0 ] && [ "$PIN" = 0 ] || die0 "ADDR2: STEER and PIN=1 are single-NIC tools: use STEER=0 PIN=0"; fi
+for N in $NICS; do
+    ethtool -g $N | awk '/Current/{c=1} c&&/^RX:/{print $2}' | grep -qx 8184 || die0 "$N RX ring is not 8184: root tuning missing"
+    for q in /sys/class/net/$N/queues/rx-*/rps_cpus; do v=$((16#$(cat $q))); n=${q%/rps_cpus}; n=${n##*rx-}
+        [ $v = $(rps_want $N $n) ] || die0 "$q = $(cat $q), step expects RPS=$RPS"; done; done
 for c in $HOT; do n=$(for s in /sys/devices/system/cpu/cpu$c/cpuidle/state*; do case $(cat $s/name) in C1E|C6) cat $s/disable;; esac; done | grep -c 1)
     [ "$C6OFF" = 1 ] && [ "$n" != 2 ] && die0 "cpu$c: C1E/C6 not both disabled, step expects C6OFF=1"
     [ "$C6OFF" = 0 ] && [ "$n" != 0 ] && die0 "cpu$c: C1E/C6 disabled, step expects C6OFF=0"; done
@@ -97,7 +111,7 @@ end_step() {     # every path after the host was started: onset tool, host, moni
     steer_off     # only after the host has stopped: changing a queue's RPS CPU under traffic reorders packets (S15: 15 gap events at the restore)
     for i in $(seq 25); do alive=0; for p in "${P[@]}"; do kill -0 $p 2>/dev/null && alive=1; done; [ $alive = 0 ] && break; sleep 0.2; done
     for p in "${P[@]}"; do kill $p 2>/dev/null; done; wait 2>/dev/null
-    ethtool -S enp101s0 > $S/$TAG.eth1; nstat -asz > $S/$TAG.nstat1; cat /proc/net/softnet_stat > $S/$TAG.softnet1
+    for N in $NICS; do ethtool -S $N > $S/$TAG.eth1.$N; done; ethtool -S $NIC1 > $S/$TAG.eth1; nstat -asz > $S/$TAG.nstat1; cat /proc/net/softnet_stat > $S/$TAG.softnet1; cat /proc/interrupts > $S/$TAG.irq1
     grep -A6 "=== SUMMARY" $S/$TAG.host.log | cut -c16-260
     python3 $D/onsets.py $S $TAG | tee $S/$TAG.onsets_result.txt
     python3 $D/flow_summary.py $S $TAG | tee $S/$TAG.flow.txt
@@ -107,7 +121,9 @@ trap 'end_step "interrupted"; exit 2' INT TERM HUP
 
 note "=== step $TAG: lanes $LANES bw $BW num_recv_frames $NRF pin $PIN RPS $RPS C6OFF $C6OFF thr $THR hi $HI oversub $OVERSUB up $UP down $DOWN hackrf '$HACKRF' onsets $CYC ==="
 { echo "# $(date)"; echo "args: $*"; sysctl net.core.rmem_max net.core.rmem_default net.core.netdev_max_backlog
-  ethtool -g enp101s0 | awk '/Current/{c=1} c&&/^RX:/'; ethtool -c enp101s0 | grep -E "rx-usecs|adaptive"; ip -o link show enp101s0 | grep -o "mtu [0-9]*"
+  for N in $NICS; do echo "== $N"; ethtool -g $N | awk '/Current/{c=1} c&&/^RX:/'; ethtool -c $N | grep -E "rx-usecs|adaptive"; ip -o link show $N | grep -o "mtu [0-9]*"
+    echo "rps $N: $(cat /sys/class/net/$N/queues/rx-*/rps_cpus | sort | uniq -c | tr '\n' ' ')"
+    for i in $(grep -E " $N\$" /proc/interrupts | cut -d: -f1); do echo -n "irq$i->$(cat /proc/irq/$i/effective_affinity_list) "; done; echo; done
   echo "power profile: $(powerprofilesctl get 2>&1)"; echo "EPB: $(cat /sys/devices/system/cpu/cpu*/power/energy_perf_bias | sort | uniq -c | tr '\n' ' ')"
   echo "governor: $(cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor | sort | uniq -c | tr '\n' ' ')"
   echo "rps: $(cat /sys/class/net/enp101s0/queues/rx-*/rps_cpus | sort | uniq -c | tr '\n' ' ')"
@@ -115,9 +131,9 @@ note "=== step $TAG: lanes $LANES bw $BW num_recv_frames $NRF pin $PIN RPS $RPS 
   for i in $(grep enp101s0 /proc/interrupts | cut -d: -f1); do echo -n "irq$i->$(cat /proc/irq/$i/effective_affinity_list) "; done; echo
   echo "load: $(cat /proc/loadavg)"; ps -eo pcpu,comm --sort=-pcpu | head -6
   md5sum v6/host/rx_channelize_v6 $D/*.py $D/run_cores.sh; } > $S/$TAG.pc_state 2>&1
-ethtool -S enp101s0 > $S/$TAG.eth0; nstat -asz > $S/$TAG.nstat0; cat /proc/net/softnet_stat > $S/$TAG.softnet0
-CMD="./v6/host/rx_channelize_v6 $MODE --lanes $LANES --bw $BW --freq 446.106e6 --gain 0 --thr-db $THR --secs 0 --auto-max 60 $OS --devargs recv_buff_size=100000000,num_recv_frames=$NRF"
-[ "$HOSTDEF" = 1 ] && CMD="./v6/host/rx_channelize_v6 $MODE --lanes $LANES --bw $BW --freq 446.106e6 --gain 0 --thr-db $THR --secs 0 $OS --queue-check exit"
+for N in $NICS; do ethtool -S $N > $S/$TAG.eth0.$N; done; ethtool -S $NIC1 > $S/$TAG.eth0; nstat -asz > $S/$TAG.nstat0; cat /proc/net/softnet_stat > $S/$TAG.softnet0; cat /proc/interrupts > $S/$TAG.irq0
+CMD="./v6/host/rx_channelize_v6 $MODE --lanes $LANES --bw $BW --freq 446.106e6 --gain 0 --thr-db $THR --secs 0 --auto-max 60 $OS --addr $ADDR --devargs recv_buff_size=100000000,num_recv_frames=$NRF"
+[ "$HOSTDEF" = 1 ] && CMD="./v6/host/rx_channelize_v6 $MODE --lanes $LANES --bw $BW --freq 446.106e6 --gain 0 --thr-db $THR --secs 0 $OS --queue-check exit --addr $ADDR${ADDR2:+ --addr2 $ADDR2}"
 show "$CMD"
 stdbuf -oL -eL python3 -c "$LAUNCH" $CMD 2>&1 | python3 -u -c "$TS" > $S/$TAG.host.log &
 for i in $(seq 25); do H=$(pgrep -n -f "^./v6/host/rx_channelize_v6"); [ -n "$H" ] && break; sleep 0.2; done
@@ -157,7 +173,7 @@ if [ "$GUI" = 1 ]; then
     show "taskset -c $GCPU $GCMD   # operator GUI for watching (View off)"
     env -u PYTHONPATH -u LD_LIBRARY_PATH -u CONDA_PREFIX taskset -c $GCPU $GCMD > $S/$TAG.gui.log 2>&1 & GP=$!
 fi
-taskset -c $MON python3 $D/live_flow.py $H $S/$TAG.host.log & P+=($!)
+taskset -c $MON python3 $D/live_flow.py $H $S/$TAG.host.log $NICS & P+=($!)
 sleep 2
 if [ "$PIN" = 1 ]; then show "pin_threads.py $H $NL"; python3 $D/pin_threads.py $H $NL > $S/$TAG.pin.txt 2>&1 || { cat $S/$TAG.pin.txt; end_step "pin_threads refused"; exit 2; }
 else python3 $D/pin_threads.py $H $NL --show > $S/$TAG.pin.txt 2>&1 || note "thread map not confirmed (no per-thread data): $(head -c 300 $S/$TAG.pin.txt)"; fi

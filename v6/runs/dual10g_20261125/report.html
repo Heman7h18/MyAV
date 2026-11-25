@@ -1,0 +1,403 @@
+<title>Dual 10 GbE Bring-up</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Fraunces:opsz,wght@9..144,600&display=swap">
+<style>
+/* layout: one reading column (max 74ch) with wide tables that scroll in place; a verdict strip up top, then the day in order */
+:root {
+  --bg: #f6f7f5; --paper: #ffffff; --ink: #1b2421; --muted: #5d6b66; --rule: #d6ddd9;
+  --accent: #0e6b5c; --accent-soft: #e2efeb;
+  --good: #1f7a3d; --good-bg: #e3f2e7; --warn: #8a5a00; --warn-bg: #fbf0d9; --bad: #a3261b; --bad-bg: #f8e2df;
+  --f-display: "Fraunces", Georgia, serif; --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121816; --paper: #19211e; --ink: #e3ebe7; --muted: #95a69f; --rule: #2d3a35;
+  --accent: #5fc4ae; --accent-soft: #1d332d;
+  --good: #7fd69a; --good-bg: #183323; --warn: #e8b85c; --warn-bg: #352a12; --bad: #f19185; --bad-bg: #3a1c18; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121816; --paper: #19211e; --ink: #e3ebe7; --muted: #95a69f; --rule: #2d3a35;
+  --accent: #5fc4ae; --accent-soft: #1d332d;
+  --good: #7fd69a; --good-bg: #183323; --warn: #e8b85c; --warn-bg: #352a12; --bad: #f19185; --bad-bg: #3a1c18; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px }
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px }
+h1 { font: 600 clamp(28px, 4.5vw, 40px)/1.15 var(--f-display); margin: 0; text-wrap: balance }
+h2 { font: 600 24px/1.25 var(--f-display); margin: 18px 0 0; text-wrap: balance; border-top: 1px solid var(--rule); padding-top: 22px }
+h3 { font: 700 17px/1.3 var(--f-body); margin: 6px 0 0 }
+p, li { max-width: 74ch; margin: 0 }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px }
+.sub { color: var(--muted); max-width: 74ch }
+.eyebrow { font: 600 12px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent) }
+code, .mono { font-family: var(--f-mono); font-size: .86em }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; word-break: break-word }
+pre { font: 13px/1.5 var(--f-mono); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; overflow-x: auto; margin: 0 }
+.scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper) }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top }
+th { font: 700 12px/1.3 var(--f-body); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; background: var(--bg) }
+tr:last-child td { border-bottom: 0 }
+td.n { text-align: right; white-space: nowrap }
+.pill { display: inline-block; font: 700 11px/1 var(--f-mono); padding: 4px 7px; border-radius: 999px; letter-spacing: .04em; white-space: nowrap }
+.pass { color: var(--good); background: var(--good-bg) } .fail { color: var(--bad); background: var(--bad-bg) } .note { color: var(--warn); background: var(--warn-bg) }
+.verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px }
+.v { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.v b { font: 600 20px/1.2 var(--f-display) }
+.v span { color: var(--muted); font-size: 14px }
+.callout { border-left: 4px solid var(--accent); background: var(--paper); padding: 12px 16px; border-radius: 0 6px 6px 0; display: flex; flex-direction: column; gap: 8px }
+.callout.bad { border-left-color: var(--bad) } .callout.warn { border-left-color: var(--warn) }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px }
+figcaption { color: var(--muted); font-size: 14px; max-width: 74ch }
+svg text { fill: var(--ink); font-family: var(--f-mono) }
+svg .muted { fill: var(--muted) }
+nav.toc { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 16px }
+nav.toc ol { columns: 2 260px; display: block } nav.toc li { margin-bottom: 4px }
+a { color: var(--accent) }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <div class="eyebrow">v6 PFB channelizer · X310 326CF02 · workstation avgarde · 2026-11-25</div>
+  <h1>Dual 10 GbE Bring-up</h1>
+  <p class="sub">Every test run on 2026-11-25, from the reboot check at 08:35 to the 100 + 100 MS/s run on two links. Raw counters only: each number below is a counter difference from the NIC (<code>ethtool -S</code>), the kernel (<code>/proc/net/softnet_stat</code>, <code>nstat</code>, <code>/proc/interrupts</code>) or the host's own SUMMARY. Run files: <code>v6/runs/cores_20261123/runs/&lt;tag&gt;.*</code>; plan and review: <code>v6/runs/dual10g_20261125/PLAN.md</code>.</p>
+</header>
+
+<section class="verdicts" aria-label="Headline results">
+  <div class="v"><span class="pill pass">PASS</span><b>Link A alone, 98 %</b><span>enp101s0, 72 + 72 MS/s, 10 min, 506.0 M frames: 0 drops, 0 errors, 0 gaps, 0 deaths</span></div>
+  <div class="v"><span class="pill pass">PASS × 2</span><b>Link B alone, 98 %</b><span>enp180s0, 10 min twice more (HackRF off, then on): 504.2 M + 507.3 M frames, 0 errors, 0 drops, 0 gaps. An earlier run (D2b) had 64 damaged frames in one 73 s burst; not seen again</span></div>
+  <div class="v"><span class="pill pass">0 LOSS IN PC</span><b>Two links, 72 + 72</b><span>9.82 Gb/s on two NICs, 10 min, 506.0 M frames: 0 PC drops; 2 damaged frames on link B</span></div>
+  <div class="v" id="v-d1"><span class="pill fail">LANES DIE</span><b>Two links, 100 + 100</b><span>13.65 Gb/s total while running; each 100 MS/s lane's UHD receive thread saturates a core: 128 + 65 deaths in 10 min, all restarted, 0.21 % lost (section 11)</span></div>
+</section>
+
+<nav class="toc" aria-label="Contents"><ol>
+  <li><a href="#s1">Answer in brief</a></li>
+  <li><a href="#s2">Hardware and how the two links are used</a></li>
+  <li><a href="#s3">The day in order</a></li>
+  <li><a href="#s4">Reboot check: what survived</a></li>
+  <li><a href="#s5">Bug: endless link flap (mine, fixed)</a></li>
+  <li><a href="#s6">Dual-link setup and proof of the mapping</a></li>
+  <li><a href="#s7">Permanent root settings, both NICs</a></li>
+  <li><a href="#s8">Host and tool changes, review, gate</a></li>
+  <li><a href="#s9">D2 under schedutil: the governor problem</a></li>
+  <li><a href="#s10">Per-NIC tests at 98 % and the two-link 72 + 72</a></li>
+  <li><a href="#s11">D1: 100 + 100 on two links</a></li>
+  <li><a href="#s12">Link B wire errors: evidence and next test</a></li>
+  <li><a href="#s13">What this means for the 2945 (4 lanes)</a></li>
+  <li><a href="#s14">Open items and next steps</a></li>
+  <li><a href="#s15">Commands and files</a></li>
+</ol></nav>
+
+<h2 id="s1">1. Answer in brief</h2>
+<ul>
+  <li><b>Each NIC can carry 9.8 Gb/s (98 % of 10 GbE) with zero loss inside the PC.</b> Both were tested alone for 10 minutes at 72 + 72 MS/s with every channel open: 0 NIC drops (InDroppedDma), 0 kernel backlog drops, 0 socket drops, 0 host ring drops on either NIC.</li>
+  <li><b>Link A (enp101s0 → USRP SFP+ port 1, 192.168.40.2) is clean end to end:</b> 0 receive errors in 879 M frames today.</li>
+  <li><b>Link B (enp180s0 → USRP SFP+ port 0, 192.168.30.2, mapping verified from MAC addresses and the USRP EEPROM) had 66 damaged frames early in the day, then none:</b> 64 of them in one 73-second burst in D2b (09:59:54-10:01:07), 2 in the two-link run before. Since 10:01:07 link B has carried 1.33 billion frames with 0 errors: the 100 + 100 run, and link B alone at 98 % twice more for 10 minutes, once with the HackRF off (D3) and once with it on (D3b), both PASS. The NIC discards a damaged frame; the PC software cannot cause or repair it. The cause is not reproduced (section 12).</li>
+  <li><b>Both links together work:</b> the lanes really travel on separate links (proven from sockets and from per-interrupt counts), the synchronised start proof passes across two links, and 9.82 Gb/s (72 + 72) ran 10 minutes with 0 loss in the PC. 100 + 100 = 13.65 Gb/s also ran on two links, but at 100 MS/s per lane each lane's UHD receive thread uses a whole core and the lanes die repeatedly (all restarted): a per-lane PC CPU limit, not a link limit (section 11).</li>
+  <li><b>Two problems found and fixed today:</b> my 11-24 NetworkManager ring setting made link A flap every 14 s (section 5), and the reboot had silently reset the CPU governor to schedutil, which doubled the per-packet interrupt cost and caused 5,685 NIC drops in the first two-link run (section 9). Both fixes are now permanent and survive reboots.</li>
+  <li><b>98 % on both links at once needs 4 lanes = the 2945</b>; this 2942 has 2 lanes, so one lane per link tops out at 100 MS/s = 6.8 Gb/s = 68 %. The 4-lane case also has an FPGA limit that the PC cannot fix (section 13).</li>
+</ul>
+
+<h2 id="s2">2. Hardware and how the two links are used</h2>
+<div class="scroll"><table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>USRP</td><td>NI 2942 (X310), serial 326CF02, 2 × UBX-160 v2; FPGA v6 XG image (36.0, git 9647d3c, md5 b3fc398a), blocks Radio_0/1, DDC_0..3, pfbquad_0..3</td></tr>
+<tr><td>PC</td><td>Xeon Silver 4216, 16 cores / 32 threads (thread siblings n and n+16), 1 NUMA node, Ubuntu kernel 7.0.0-44 (new at today's reboot), UHD 3.15 in conda env rfnoc3</td></tr>
+<tr><td>Link A</td><td>enp101s0, AQC113 (PCI 0000:65:00.0), NM profile <code>usrp10g</code> 192.168.40.1/24, MTU 9000 → X310 SFP+ port 1 = 192.168.40.2</td></tr>
+<tr><td>Link B</td><td>enp180s0, AQC113 (PCI 0000:b4:00.0), NM profile <code>usrp10g-b</code> (new today) 192.168.30.1/24, MTU 9000 → X310 SFP+ port 0 = 192.168.30.2</td></tr>
+<tr><td>Test transmitter</td><td>HackRF One via splitter: 18 MHz noise at 437.106 MHz, keyed 0.25 s on / 0.25 s off; RX gain toggled 0 ↔ 31.5 dB every 0.25 s ("brutal")</td></tr>
+</table></div>
+
+<figure>
+<div class="scroll" style="padding:8px">
+<svg viewBox="0 0 900 330" width="100%" role="img" aria-label="Lane 0 travels over link A from X310 SFP+ port 1 to enp101s0, lane 2 over link B from SFP+ port 0 to enp180s0; each NIC's interrupts are on their own CPUs, and the host threads of each lane are pinned to cores 10-12 and 13-15">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g style="color:var(--accent)" fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect x="20" y="30" width="190" height="270" rx="8" fill="var(--paper)"/>
+    <rect x="345" y="45" width="210" height="105" rx="8" fill="var(--paper)"/>
+    <rect x="345" y="185" width="210" height="105" rx="8" fill="var(--paper)"/>
+    <rect x="660" y="45" width="220" height="105" rx="8" fill="var(--paper)"/>
+    <rect x="660" y="185" width="220" height="105" rx="8" fill="var(--paper)"/>
+    <line x1="210" y1="95" x2="342" y2="95" marker-end="url(#ar)"/>
+    <line x1="210" y1="235" x2="342" y2="235" marker-end="url(#ar)"/>
+    <line x1="555" y1="95" x2="657" y2="95" marker-end="url(#ar)"/>
+    <line x1="555" y1="235" x2="657" y2="235" marker-end="url(#ar)"/>
+  </g>
+  <text x="115" y="56" text-anchor="middle" font-size="14" font-weight="600">X310 (v6 XG)</text>
+  <text x="115" y="88" text-anchor="middle" font-size="12">lane 0: Radio_0 → DDC_0</text>
+  <text x="115" y="104" text-anchor="middle" font-size="12">→ pfbquad_0 → SFP+ 1</text>
+  <text x="115" y="228" text-anchor="middle" font-size="12">lane 2: Radio_1 → DDC_2</text>
+  <text x="115" y="244" text-anchor="middle" font-size="12">→ pfbquad_2 → SFP+ 0</text>
+  <text x="276" y="86" text-anchor="middle" font-size="12">link A</text><text x="276" y="113" text-anchor="middle" font-size="11" class="muted">192.168.40.2</text>
+  <text x="276" y="226" text-anchor="middle" font-size="12">link B</text><text x="276" y="253" text-anchor="middle" font-size="11" class="muted">192.168.30.2</text>
+  <text x="450" y="72" text-anchor="middle" font-size="14" font-weight="600">enp101s0</text>
+  <text x="450" y="96" text-anchor="middle" font-size="12">queue q IRQ → CPU 1+q</text>
+  <text x="450" y="114" text-anchor="middle" font-size="12">RPS CPUs 0-8 (1ff)</text>
+  <text x="450" y="132" text-anchor="middle" font-size="12">ring 8184</text>
+  <text x="450" y="212" text-anchor="middle" font-size="14" font-weight="600">enp180s0</text>
+  <text x="450" y="236" text-anchor="middle" font-size="12">queue q IRQ → CPU 17+q</text>
+  <text x="450" y="254" text-anchor="middle" font-size="12">RPS CPUs 17-24 (1fe0000)</text>
+  <text x="450" y="272" text-anchor="middle" font-size="12">ring 8184</text>
+  <text x="770" y="72" text-anchor="middle" font-size="14" font-weight="600">host lane 0</text>
+  <text x="770" y="96" text-anchor="middle" font-size="12">UHD receive CPU 10</text>
+  <text x="770" y="114" text-anchor="middle" font-size="12">rx CPU 11 · work CPU 12</text>
+  <text x="770" y="132" text-anchor="middle" font-size="11" class="muted">siblings 26-28 kept free</text>
+  <text x="770" y="212" text-anchor="middle" font-size="14" font-weight="600">host lane 2</text>
+  <text x="770" y="236" text-anchor="middle" font-size="12">UHD receive CPU 13</text>
+  <text x="770" y="254" text-anchor="middle" font-size="12">rx CPU 14 · work CPU 15</text>
+  <text x="770" y="272" text-anchor="middle" font-size="11" class="muted">siblings 29-31 kept free</text>
+</svg></div>
+<figcaption>How the two links are used (<code>--addr 192.168.40.2 --addr2 192.168.30.2</code>). Host "rest" threads run on CPUs 9 + 25, the GUI and monitors on 0 + 16. UHD control traffic for the blocks also alternates over both links.</figcaption>
+</figure>
+
+<p><b>Why lane 0 goes to link A and lane 2 to link B.</b> UHD 3.15 (<code>host/lib/usrp/x300/x300_eth_mgr.cpp</code>, UHD-3.15.LTS) keeps the links in a list, <code>eth_conns[0]</code> = <code>addr</code> and <code>[1]</code> = <code>second_addr</code> (lines 525-527). Every new RX data transport takes <code>eth_conns[_next_rx_src_addr]</code> and then advances that counter (lines 212-230), and each link has its own crossbar destination in the FPGA (<code>XB_DST_E0</code> / <code>XB_DST_E1</code>). So RX streamer k, in creation order, uses link k mod 2. The host creates its streamers in <code>--lanes</code> order, so lane 0 (first) is on link A and lane 2 (second) on link B. Control and async-message transports alternate over both links the same way, through a separate counter.</p>
+
+<h2 id="s3">3. The day in order</h2>
+<div class="scroll"><table>
+<tr><th>Time</th><th>What</th><th>Result</th></tr>
+<tr><td class="mono">08:35</td><td>HemP rebooted the PC (kernel 7.0.0-43 → -44)</td><td>sysctl kept; ring, RPS and governor not kept (section 4)</td></tr>
+<tr><td class="mono">08:59</td><td>USRP powered; second NIC cabled</td><td>link A flapping every 14 s (section 5)</td></tr>
+<tr><td class="mono">09:03</td><td>ring removed from NM profile; link B profile added</td><td>both links up, both USRP ports answer, v6 image confirmed by probe</td></tr>
+<tr><td class="mono">09:05-09:18</td><td>plan rev 0, adversarial review, host / tool changes, gate</td><td>unit 103/0, gate 79/1 (known disk benchmark)</td></tr>
+<tr><td class="mono">09:19</td><td>D0: 2 lanes on 2 links at 1 MS/s</td><td><span class="pill pass">PASS</span> lane 0 link A, lane 2 link B, start proof PASS</td></tr>
+<tr><td class="mono">09:20</td><td>D0b: addresses swapped</td><td><span class="pill pass">PASS</span> lane 0 follows the first address</td></tr>
+<tr><td class="mono">09:38</td><td>root apply 1 (HemP's sudo): dispatcher for both NICs</td><td>ring 8184, IRQ 1+q / 17+q, RPS on both; each link reset once</td></tr>
+<tr><td class="mono">09:40-09:45</td><td>D2: 72 + 72 on two links (stopped at 282 s)</td><td><span class="pill fail">FAIL</span> 5,685 NIC drops: governor schedutil (section 9)</td></tr>
+<tr><td class="mono">09:46</td><td>root apply 2: governor boot unit</td><td>performance on all 32 CPUs</td></tr>
+<tr><td class="mono">09:47-09:57</td><td>D2 again, 10 min</td><td><span class="pill pass">0 PC LOSS</span> 2 damaged frames on link B</td></tr>
+<tr><td class="mono">09:58-10:08</td><td>D2b: link B alone, 72 + 72 (98 %)</td><td><span class="pill fail">WIRE</span> 0 PC loss, 64 damaged frames</td></tr>
+<tr><td class="mono">10:09-10:19</td><td>D2a: link A alone, 72 + 72 (98 %)</td><td><span class="pill pass">PASS</span> nothing lost, nothing damaged</td></tr>
+<tr><td class="mono">10:35-10:46</td><td>D3: link B alone, 72 + 72 (98 %), HackRF OFF</td><td><span class="pill pass">PASS</span> 504.2 M frames, 0 errors, 0 drops, 0 gaps</td></tr>
+<tr><td class="mono">10:44</td><td>port mapping checked on the hardware</td><td>enp180s0 sees USRP MAC …:0e = EEPROM mac-addr0 = SFP+ port 0; enp101s0 sees …:0f = mac-addr1 = SFP+ port 1</td></tr>
+<tr><td class="mono">10:46-10:57</td><td>D3b: link B alone, 72 + 72 (98 %), HackRF ON</td><td><span class="pill pass">PASS</span> 507.3 M frames, 0 errors, 0 drops, 0 gaps</td></tr>
+<tr><td class="mono">10:19-10:30</td><td>D1: 100 + 100 on two links</td><td id="d1-row"><span class="pill fail">FAIL</span> 13.65 Gb/s while running; 128 + 65 deaths, all restarted; 0.21 % lost (section 11)</td></tr>
+</table></div>
+
+<h2 id="s4">4. Reboot check: what survived</h2>
+<p>The PC rebooted at 08:35:23. Read back at 08:41:</p>
+<div class="scroll"><table>
+<tr><th>Setting</th><th>After reboot</th><th>Why</th></tr>
+<tr><td><code>net.core.rmem_max</code> / <code>netdev_max_backlog</code></td><td>134217728 / 250000 <span class="pill pass">KEPT</span></td><td><code>/etc/sysctl.d/99-uhd-x310.conf</code> works. <code>rmem_default</code> fell back to 212992 as expected (not in the file; UHD sets its own buffer).</td></tr>
+<tr><td>RPS on enp101s0</td><td><code>00000000</code> on all 8 queues <span class="pill fail">LOST</span></td><td>The 11-24 udev rule matched <code>*/net/enp101s0/queues/*</code>, but the kernel creates the queues while the card is still <code>eth0</code> and renames it 1 s later (boot log 08:35:31 "enp101s0: renamed from eth0"). The rule never matched.</td></tr>
+<tr><td>RX ring</td><td>2048 (link down) <span class="pill note">NOT TESTED</span></td><td>Was in the NM profile; applied only at link-up. That turned out to be the flap bug (section 5).</td></tr>
+<tr><td>CPU governor</td><td>schedutil on all 32 CPUs <span class="pill fail">LOST</span></td><td>11-24 runs had "performance", set by hand and never made permanent. Its effect showed up only under load (section 9).</td></tr>
+</table></div>
+
+<h2 id="s5">5. Bug: endless link flap (mine, fixed)</h2>
+<div class="callout bad">
+<p><b>Cause.</b> On 11-24 <code>make_permanent.sh</code> wrote <code>ethtool.ring-rx 8184</code> into the NM profile <code>usrp10g</code>. NetworkManager applies it at every activation. The atlantic driver resets the NIC to change the ring size, the carrier drops, NM sees "carrier-changed", and activates the profile again when the link returns about 14 s later. This repeats forever. It never showed on 11-24 because the link was down from 12:49 until the USRP was powered today.</p>
+<p><b>Evidence</b> (one cycle, <code>journalctl -o short-precise</code>): 09:02:14.6153 carrier connected → 09:02:14.6186 NM enters "config" (ethtool settings applied) → 09:02:14.7675 kernel "link change old 10000 new 0", 149 ms later. Same pattern every 14-15 s from 09:00:03.</p>
+<p><b>Fix.</b> The ring is no longer in any NM profile. The NM dispatcher script sets it once per boot per NIC, with a stamp file in <code>/run</code> so it can never loop (section 7). The link was stable as soon as the profile setting was removed.</p>
+</div>
+
+<h2 id="s6">6. Dual-link setup and proof of the mapping</h2>
+<ul>
+  <li>New NM profile <code>usrp10g-b</code>: enp180s0, 192.168.30.1/24, MTU 9000, never-default, autoconnect. 192.168.30.1 was removed from <code>usrp10g</code> (it had both addresses; with both NICs up that would route link B traffic through the wrong card).</li>
+  <li><code>uhd_usrp_probe --args type=x300,addr=192.168.40.2,second_addr=192.168.30.2</code> opens the device over both links: FPGA 36.0, v6 blocks present.</li>
+  <li><b>D0</b> (09:19, 1 MS/s, 15 s): host prints <code>lane 0: data on link A = 192.168.40.2 via enp101s0</code>, <code>lane 2: data on link B = 192.168.30.2 via enp180s0</code>. Synchronised start across two links: <code>proof=PASS</code>, both lanes <code>vita_first = T + 1</code>, first-sample times 4 ce_clk apart. 0 gaps, 0 drops.</li>
+  <li><b>D0b</b> (09:20, addresses swapped): lane 0 → 192.168.30.2 via enp180s0, lane 2 → 192.168.40.2 via enp101s0. The mapping follows streamer creation order, exactly as the UHD source says.</li>
+  <li><b>Interrupt-level proof in every run:</b> the host predicts each lane's NIC queue (Toeplitz hash of the socket's 4-tuple) and that queue's interrupt CPU; the runner then counts each interrupt vector. Example D2 rerun: predicted lane 0 → enp101s0 queue 2 (IRQ 87, CPU 3), lane 2 → enp180s0 queue 3 (IRQ 99, CPU 20); counted: IRQ 87 took 5,538,482 interrupts on CPU 3, IRQ 99 took 5,486,479 on CPU 20, every other vector ≤ 143,460. Prediction confirmed in every run today.</li>
+</ul>
+
+<h2 id="s7">7. Permanent root settings, both NICs</h2>
+<p><code>sudo bash v6/runs/cores_20261123/make_permanent.sh apply</code> (run by HemP at 09:38 and 09:46; <code>show</code> prints the state, <code>undo</code> removes it). Everything below survives reboots and USRP power cycles:</p>
+<div class="scroll"><table>
+<tr><th>Setting</th><th>Where</th><th>enp101s0 (link A)</th><th>enp180s0 (link B)</th></tr>
+<tr><td>Socket buffer limit, backlog</td><td><code>/etc/sysctl.d/99-uhd-x310.conf</code></td><td colspan="2">rmem_max 134217728, netdev_max_backlog 250000 (verified after today's reboot)</td></tr>
+<tr><td>RX ring</td><td rowspan="3">dispatcher <code>/etc/NetworkManager/dispatcher.d/90-v6-net</code> (md5 27eb3aba), runs at every link-up; source <code>v6/runs/cores_20261123/90-v6-net</code></td><td>8184 (once per boot)</td><td>8184 (once per boot)</td></tr>
+<tr><td>RX queue interrupt CPU</td><td>queue q → CPU 1+q (1-8)</td><td>queue q → CPU 17+q (17-24)</td></tr>
+<tr><td>RPS</td><td><code>1ff</code> (CPUs 0-8)</td><td><code>1fe0000</code> (CPUs 17-24)</td></tr>
+<tr><td>CPU governor</td><td><code>v6-cpu-performance.service</code> (enabled)</td><td colspan="2">performance on all 32 CPUs at boot</td></tr>
+<tr><td>Address, MTU</td><td>NM profiles</td><td><code>usrp10g</code> 192.168.40.1/24, 9000</td><td><code>usrp10g-b</code> 192.168.30.1/24, 9000</td></tr>
+<tr><td>Already right, unchanged</td><td colspan="3">irqbalance not installed (nothing moves the interrupts); power profile "performance" saved by power-profiles-daemon; coalescing rx-usecs 112, GRO / LRO / checksum offload identical on both NICs</td></tr>
+</table></div>
+<p>Removed: the udev rule <code>90-v6-rps.rules</code> and <code>ethtool.ring-rx</code> in both profiles. Dispatcher log at apply time (<code>journalctl -t v6-net</code>): "enp101s0 up: RX ring 2048 → 8184" then "ring 8184, 8 RX queues, IRQ CPUs: 85→1 86→2 … 92→8; RPS 000001ff"; "enp180s0 up: … 96→17 97→18 … 103→24; RPS 01fe0000". Each link reset exactly once for the ring and the next link-up found everything set (no loop).</p>
+<p class="sub">Not yet proven across a reboot: the dispatcher and the governor unit were installed after this morning's reboot. After the next reboot, <code>sudo bash v6/runs/cores_20261123/make_permanent.sh show</code> or the host's "host tuning:" start-up line tells it at once; the runner also refuses to start a test if the governor or the ring is wrong.</p>
+
+<h2 id="s8">8. Host and tool changes, review, gate</h2>
+<h3>Host <code>v6/host/rx_channelize_v6</code> (md5 b9537810; backups <code>*.bak_pre_dual_20261125</code>, old binary 2f8040bf)</h3>
+<ul>
+  <li>Each lane records the link its data really uses (from its UDP socket's peer address) and its NIC, and says so; a mismatch with the budget's assumption (k mod 2) is printed as a warning.</li>
+  <li>Start-up "host tuning:" line checks every link's interface (RX ring, RPS), rmem / backlog, both links on one NIC, and the CPU governor.</li>
+  <li>Queue check now goes one step further: lane → NIC → predicted RSS queue → that queue's MSI-X vector (read from <code>/proc/interrupts</code> "MSIX-&lt;pci&gt; q-edge") → its effective interrupt CPU. Two lanes on one interrupt CPU, or (with <code>--queue-check exit</code>) on the two threads of one core, stop the start with exit code 5; the runner retries with new ports.</li>
+  <li>Per-second line shows each link: <code>link 13.46 Gb/s = 67 % (A 6.63 Gb/s 66 %, B 6.82 Gb/s 68 %)</code>; S lines carry <code>link=</code>.</li>
+  <li>Watchdog control-read errors are counted and printed (UHD also sends block control over both links; a dead link B must not hide behind a silent skip) and fail the verdict.</li>
+  <li><code>--tuning</code> text rewritten for two NICs.</li>
+</ul>
+<h3>Test tools (<code>v6/runs/cores_20261123/</code>, backups <code>*.bak_pre_dual_20261125</code>)</h3>
+<ul>
+  <li><code>run_cores.sh</code>: <code>ADDR</code> / <code>ADDR2</code>; every precondition, snapshot and PC-state line per NIC; snapshots of <code>/proc/interrupts</code>; refuses to start unless the governor is "performance" on every CPU; dual mode refuses the single-NIC tools (PIN=1, STEER).</li>
+  <li><code>live_flow.py</code>: NIC counters summed over both NICs plus each NIC's own rx Gb/s (its <code>rx_bytes</code>) and drops. <code>flow_summary.py</code>: per-NIC frames / drops / octets and the interrupt vectors that carried the run. <code>onsets.py</code>: per-link load. <code>run_try.sh</code>: the retry loop for exit code 3.</li>
+  <li><code>make_permanent.sh</code> + <code>90-v6-net</code>: section 7.</li>
+</ul>
+<h3>Fresh-context adversarial review of the plan (single model; cross-model skipped, HemP's choice)</h3>
+<div class="scroll"><table>
+<tr><th>Finding</th><th>Action</th></tr>
+<tr><td>B1: the root script still wrote the ring into the profile (the flap), one NIC only, no loop guard</td><td>Rewritten as the dispatcher with a once-per-boot stamp and logging</td></tr>
+<tr><td>S1: UHD also spreads control paths over both links</td><td>Stated; control-read errors now reported; link-B outage test listed (section 14)</td></tr>
+<tr><td>S2: link per lane was assumed</td><td>Taken from the socket; per-NIC Gb/s from the NIC's own counter</td></tr>
+<tr><td>S3: both NICs share physical cores 1-8 (IRQ 1+q and 17+q are siblings)</td><td>Accepted trade-off (16 cores); same-core interrupts refused in exit mode; RPS overlap cannot be predicted, watched via time_squeeze</td></tr>
+<tr><td>S4: queue → vector mapping by position was unproven</td><td>Uses the MSI-X index; proven by per-vector counts in every run</td></tr>
+<tr><td>S5: several tools single-NIC</td><td>Fixed or refused in dual mode</td></tr>
+<tr><td>S6 / S7: test order, load floor, each link alone at 98 % is testable</td><td>Adopted: D2a / D2b, per-link load criteria</td></tr>
+</table></div>
+<p><b>Offline gate</b> <code>v6/host/results/20261125_091845</code>: 79 PASS / 1 FAIL (the known disk-speed benchmark of this PC), unit tests 103 / 0 also under ASan + UBSan (5 new: MSI-X line parser, core-of-CPU).</p>
+
+<h2 id="s9">9. D2 under schedutil: the governor problem</h2>
+<p>First two-link run, 72 + 72, stopped at 282 s once the cause was clear. Every channel of both lanes was open (mask f, about 100 % open), 4.92 Gb/s per link.</p>
+<div class="scroll"><table>
+<tr><th></th><th>enp101s0</th><th>enp180s0</th></tr>
+<tr><td>frames</td><td class="n">119,513,068</td><td class="n">120,519,328</td></tr>
+<tr><td>NIC drops (InDroppedDma)</td><td class="n">5,540</td><td class="n">145</td></tr>
+<tr><td>softnet / socket / host ring drops</td><td class="n">0 / 0 / 0</td><td class="n">0 / 0 / 0</td></tr>
+<tr><td>sequence gap events</td><td class="n">236</td><td class="n">7</td></tr>
+</table></div>
+<p>The drops came in three bursts (t = 25 s, 134 s, 170 s). Per-CPU samples (100 ms) showed the lanes' interrupt CPUs saturating, with other processes running on the same core's second thread at those moments. The ring holds 8184 frames ≈ 20 ms at 416k pkt/s, so a stall longer than that drops in the NIC. The same packet rate cost far more CPU than on 11-24:</p>
+<figure>
+<div class="scroll" style="padding:8px">
+<svg viewBox="0 0 760 250" width="100%" role="img" aria-label="Mean softirq load of the busiest NIC interrupt CPU: S19 (11-24, performance) 40 %, D2 schedutil 67 %, D2 rerun performance 44 %, D2b link B alone 42 %, D2a link A alone 39 %">
+  <g font-size="12">
+    <line x1="230" y1="20" x2="230" y2="215" stroke="var(--rule)"/>
+    <line x1="230" y1="215" x2="730" y2="215" stroke="var(--rule)"/>
+    <text x="230" y="234" text-anchor="middle" class="muted">0 %</text><text x="355" y="234" text-anchor="middle" class="muted">25 %</text><text x="480" y="234" text-anchor="middle" class="muted">50 %</text><text x="605" y="234" text-anchor="middle" class="muted">75 %</text><text x="730" y="234" text-anchor="middle" class="muted">100 %</text>
+    <line x1="480" y1="20" x2="480" y2="215" stroke="var(--rule)" stroke-dasharray="3 4"/>
+    <text x="222" y="46" text-anchor="end">S19 11-24, performance</text><rect x="230" y="32" width="200" height="22" rx="3" fill="var(--accent)"/><text x="438" y="48">40 %</text>
+    <text x="222" y="86" text-anchor="end">D2 today, schedutil</text><rect x="230" y="72" width="335" height="22" rx="3" fill="var(--bad)"/><text x="573" y="88">67 %, saturated 11 %</text>
+    <text x="222" y="126" text-anchor="end">D2 rerun, performance</text><rect x="230" y="112" width="220" height="22" rx="3" fill="var(--accent)"/><text x="458" y="128">44 %</text>
+    <text x="222" y="166" text-anchor="end">D2b link B alone</text><rect x="230" y="152" width="210" height="22" rx="3" fill="var(--accent)"/><text x="448" y="168">42 %</text>
+    <text x="222" y="206" text-anchor="end">D2a link A alone</text><rect x="230" y="192" width="195" height="22" rx="3" fill="var(--accent)"/><text x="433" y="208">39 %</text>
+  </g>
+</svg></div>
+<figcaption>Mean softirq share of the busiest NIC interrupt CPU over each run (100 ms samples, <code>thread_mon.py</code>). Under schedutil the interrupt CPUs were saturated (≥ 90 %) in 9-11 % of samples; with "performance" in 0 %.</figcaption>
+</figure>
+<p><b>Cause:</b> the governor. 11-24 runs: "performance" on all 32 CPUs. After today's reboot: schedutil, with clocks seen between 0.7 and 2.7 GHz. Fix: <code>v6-cpu-performance.service</code> (section 7), and the runner and host now check it. Host threads were barely affected (UHD receive max 102 vs 96, rx 96 vs 84 ms per 100 ms); the loss was in the NIC interrupt path.</p>
+
+<h2 id="s10">10. Per-NIC tests at 98 % and the two-link 72 + 72</h2>
+<p>All three: 10 minutes (1,200 onsets of 0.5 s), HackRF noise keyed + gain toggled every 0.25 s, threshold 3 dB, every channel open (mask f, ≈ 100 % open on all channels in every second), host defaults (<code>num_recv_frames</code> 256, own pinning, <code>--queue-check exit</code>).</p>
+<div class="scroll"><table>
+<tr><th>Counter</th><th>D2a: link A alone (enp101s0)</th><th>D2b: link B alone (enp180s0)</th><th colspan="2">D2: two links</th></tr>
+<tr><th></th><th>2 lanes, 98 %</th><th>2 lanes, 98 %</th><th>enp101s0</th><th>enp180s0</th></tr>
+<tr><td>load (host count)</td><td>mean 98 %, ≥ 80 % in 601 / 601 s</td><td>mean 98 %, ≥ 80 % in 601 / 601 s</td><td>4.91 Gb/s, 49 %</td><td>4.91 Gb/s, 49 %</td></tr>
+<tr><td>frames into the NIC</td><td class="n">505,966,230</td><td class="n">506,825,774</td><td class="n">253,462,365</td><td class="n">252,513,735</td></tr>
+<tr><td>NIC drops (InDroppedDma)</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>softnet drops (time_squeeze)</td><td class="n">0 (5)</td><td class="n">0 (0)</td><td colspan="2" class="n">0 (1)</td></tr>
+<tr><td>socket drops (UdpRcvbufErrors)</td><td class="n">0</td><td class="n">0</td><td colspan="2" class="n">0</td></tr>
+<tr><td>host ring drops / UHD overflows</td><td class="n">0 / 0</td><td class="n">0 / 0</td><td class="n">0 / 0</td><td class="n">0 / 0</td></tr>
+<tr><td><b>receive errors (frames damaged on the wire)</b></td><td class="n"><b>0</b></td><td class="n"><b>64</b></td><td class="n"><b>0</b></td><td class="n"><b>2</b></td></tr>
+<tr><td>sequence gap events (host)</td><td class="n">0</td><td class="n">84 (41 + 43)</td><td class="n">0</td><td class="n">2</td></tr>
+<tr><td>deaths / restarts</td><td class="n">0 / 0</td><td class="n">0 / 0</td><td colspan="2" class="n">0 / 0</td></tr>
+<tr><td>interrupt CPUs (predicted = counted)</td><td>6 and 8 (queues 5, 7)</td><td>23 and 17 (queues 6, 0)</td><td>3 (q2)</td><td>20 (q3)</td></tr>
+<tr><td>busiest interrupt CPU, softirq mean</td><td>39 %, never saturated</td><td>42 %, never saturated</td><td colspan="2">44 %, never saturated</td></tr>
+<tr><td>host threads, max ms per 100 ms (UHD receive / rx / work)</td><td>see run files</td><td>93-102 / 76-78 / 55-59</td><td colspan="2">86-88 / 73-74 / 58-59</td></tr>
+<tr><td>verdict</td><td><span class="pill pass">PASS</span></td><td><span class="pill fail">FAIL (wire)</span></td><td colspan="2"><span class="pill fail">FAIL (2 wire errors)</span></td></tr>
+</table></div>
+<p><b>Reading this table:</b> the host's verdict fails on any sequence gap, wherever it comes from. Inside the PC every lost-packet counter is 0 in all three runs; the only losses are frames the NIC received damaged on link B and discarded (counted per queue as InErrors; the NIC's DMA drop counter stays 0). With "performance" governor both NICs have the same CPU cost per packet, so each NIC carries 98 % with headroom (busiest interrupt CPU 39-44 % on average, never saturated).</p>
+<p><b>Per-NIC answer to "can each NIC handle 9.7 Gb/s without drops":</b> enp101s0 yes, proven for 10 minutes with nothing lost at all. enp180s0 yes as a NIC (0 drops), but link B as a whole is not clean until the damaged-frame source is found (section 12).</p>
+
+<h2 id="s11">11. D1: 100 + 100 on two links</h2>
+<div id="d1-body" style="display:flex;flex-direction:column;gap:12px">
+<p class="sub">Run <code>d1_dual100100_try1</code>, 10:19:49-10:30:30, 1,200 onsets (10 min), final accounting.</p>
+<p><b>Setup:</b> lanes 0 + 2 at 100 MS/s each (DDC N 2 = 100 MS/s, no resampling), same brutal stimulus, two links. All-open wire load per lane 6.82 Gb/s = 68 % of a link; <b>aggregate 13.65 Gb/s, more than one 10 GbE link can carry</b>. Queue check: lane 0 → enp101s0 queue 0 (interrupt CPU 1), lane 2 → enp180s0 queue 3 (CPU 20); pinning ON.</p>
+<div class="scroll"><table>
+<tr><th>Whole run</th><th>lane 0 (link A, enp101s0)</th><th>lane 2 (link B, enp180s0)</th></tr>
+<tr><td>load while both lanes ran</td><td>6.82 Gb/s = 68 %, all 4 channels open</td><td>6.82 Gb/s = 68 %, all 4 channels open</td></tr>
+<tr><td>mean load over the run (incl. restart time)</td><td>6.21 Gb/s (62 %), ≥ 6.0 Gb/s in 457 of 583 s</td><td>6.35 Gb/s (63 %), ≥ 6.0 Gb/s in 504 of 583 s</td></tr>
+<tr><td>packets received by the host</td><td class="n">309,762,764 (457.8 GB)</td><td class="n">319,689,283 (472.5 GB)</td></tr>
+<tr><td>lane deaths = automatic restarts</td><td class="n">128</td><td class="n">65</td></tr>
+<tr><td>sequence gap events</td><td class="n">3,575</td><td class="n">1,036</td></tr>
+<tr><td>UHD overflow reports</td><td class="n">119</td><td class="n">60</td></tr>
+<tr><td>NIC drops (InDroppedDma)</td><td class="n">40,857</td><td class="n">5,071</td></tr>
+<tr><td>socket drops (UdpRcvbufErrors, both lanes)</td><td colspan="2" class="n">1,255,230</td></tr>
+<tr><td>softnet drops / host ring drops</td><td colspan="2" class="n">0 / 0 (time_squeeze 3,547)</td></tr>
+<tr><td>total packets lost</td><td colspan="2" class="n">1,301,158 = 0.21 % of the data packets</td></tr>
+<tr><td>receive errors (wire)</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>group starts</td><td colspan="2" class="n">195, 0 failed, start proof never failed; no lane was ever left dead</td></tr>
+<tr><td>verdict</td><td colspan="2"><span class="pill fail">FAIL</span> at 100 MS/s per lane</td></tr>
+</table></div>
+<div class="callout bad">
+<p><b>Why the lanes die at 100 MS/s: the PC's per-lane receive thread, not the links.</b> Before every one of the first 27 deaths with thread data, that lane's socket held 152.5-157.4 MB (the death level is about 160 MB) and that lane's UHD receive thread had used 102-104 ms of CPU per 100 ms, i.e. a whole core. A 100 MS/s lane with all channels open is about 576,000 packets/s; UHD 3.15 hands every packet of a lane through one receive thread, and on this 2.1 GHz Xeon that thread cannot keep up for minutes on end. The socket fills, UHD's flow control stops the X310, the lane's hold FIFO fills and the radio overflows. This is the same limit seen in S8 on 11-24 (one lane at 100: thread at 92-102 ms per 100 ms, socket up to 143 MB, survived 20 onsets but at the edge); a 10-minute brutal run pushes it over. The link itself was fine: 68 % load, 0 receive errors on either link in this run.</p>
+<p><b>What this means:</b> two links really do carry more than 10 Gb/s together (13.65 Gb/s held whenever the lanes ran), but on this PC each lane is limited to about 72-80 MS/s with all channels open (72 MS/s: 10 minutes clean in D2a / D2 rerun; 80 MS/s: S2 / S7 on 11-23 clean). Getting 100 MS/s per lane needs fewer packets per second (bigger packets from the FPGA, about 5.6 × fewer with jumbo frames), a faster receive path in UHD (e.g. recvmmsg or DPDK), or a faster CPU core.</p>
+</div>
+</div>
+
+<h2 id="s12">12. Link B wire errors: evidence and next test</h2>
+<h3>Which NIC is on which USRP port (checked on the hardware, 10:44)</h3>
+<div class="scroll"><table>
+<tr><th>PC NIC</th><th>USRP MAC seen on its wire (<code>ip neigh</code>)</th><th>USRP EEPROM (<code>uhd_usrp_probe</code>)</th><th>USRP port</th><th>Address</th></tr>
+<tr><td>enp180s0 (link B)</td><td class="mono">00:80:2f:36:45:0e</td><td><code>mac-addr0</code></td><td><b>SFP+ port 0</b> (ETH0)</td><td><code>ip-addr2</code> = 192.168.30.2</td></tr>
+<tr><td>enp101s0 (link A)</td><td class="mono">00:80:2f:36:45:0f</td><td><code>mac-addr1</code></td><td><b>SFP+ port 1</b> (ETH1)</td><td><code>ip-addr3</code> = 192.168.40.2</td></tr>
+</table></div>
+<p>UHD assigns EEPROM index 0 / 2 to ETH0 and 1 / 3 to ETH1 (<code>x300_eth_mgr.cpp</code>, "index parity"). So link B is the cable from USRP SFP+ port 0 to enp180s0, as used throughout this report.</p>
+<h3>All link B runs today</h3>
+<div class="scroll"><table>
+<tr><th>Run</th><th>Link B frames</th><th>Receive errors</th><th>Rate</th><th>Link A errors</th></tr>
+<tr><td>D2 (schedutil, 282 s, 49 %)</td><td class="n">120,519,328</td><td class="n">0</td><td class="n">0</td><td class="n">0 of 119.5 M</td></tr>
+<tr><td>D2 rerun (600 s, 49 %)</td><td class="n">252,513,735</td><td class="n">2 (queue 3)</td><td class="n">8 per billion</td><td class="n">0 of 253.5 M</td></tr>
+<tr><td>D2b link B alone (600 s, 98 %)</td><td class="n">506,825,774</td><td class="n">64 (queues 0, 6, and 1 on idle queue 4)</td><td class="n">126 per billion</td><td>—</td></tr>
+<tr><td>D2a link A alone (600 s, 98 %)</td><td>—</td><td>—</td><td>—</td><td class="n">0 of 506.0 M</td></tr>
+<tr><td>D1 two links 100 + 100 (600 s, 68 %)</td><td class="n">320,452,579</td><td class="n">0</td><td class="n">0</td><td class="n">0 of 310.7 M</td></tr>
+<tr><td><b>D3 link B alone, HackRF OFF (600 s, 98 %)</b></td><td class="n">504,179,364</td><td class="n"><b>0</b></td><td class="n">0</td><td>—</td></tr>
+<tr><td><b>D3b link B alone, HackRF ON (600 s, 98 %)</b></td><td class="n">507,278,025</td><td class="n"><b>0</b></td><td class="n">0</td><td>—</td></tr>
+</table></div>
+<p><b>D3 and D3b were repeats of D2b</b> (same lanes, same 72 + 72, same 98 % load, same stimulus; D3 without the HackRF to test interference, D3b with it). Both PASS: 0 receive errors, 0 drops, 0 sequence gaps, 0 deaths, load ≥ 80 % in every second (mean 98 %), all channels open. Link B's error counter has stood at 66 since 10:01:07; link A's at 0 all day. PHY temperature of enp180s0 during D3 / D3b: 64-65 °C (the same as during the D2b burst).</p>
+<div class="callout">
+<p><b>What this tells us:</b> the errors are intermittent and not caused by the PC: the same NIC, settings, load, interrupt layout and HackRF gave 64 errors in one run and 0 in the next two. The HackRF is not the cause on its own (0 errors with it on in D3b, and in the D1 run). The burst came early in the day, within an hour of the link being cabled and first loaded; a marginal connector or a module settling thermally would show exactly this pattern, but it is not proven.</p>
+<p><b>Status: not reproduced, not proven fixed.</b> Nothing was changed between D2b and D3 / D3b. The host already makes every such event visible: a damaged frame is a sequence gap and fails the verdict, and the NIC counts it (<code>cat /sys/class/net/enp180s0/statistics/rx_errors</code>).</p>
+</div>
+<ul>
+  <li><b>Not the PC software:</b> InDroppedDma, softnet, socket and ring counters are 0 in those runs; the NIC counted the frames as received-with-error (per-queue InErrors, kernel <code>rx_errors</code> 2 → 66), on both lanes' queues and one idle queue, so the whole link is affected, not one lane.</li>
+  <li><b>Bursty:</b> in D2b all 84 gaps fell between 09:59:54 and 10:01:07 (t = 96-169 s); then nothing for 7.5 minutes at the same 98 % load.</li>
+  <li><b>PC NIC temperature is not the obvious cause:</b> enp180s0 PHY / MAC 65 °C steady through D2b (enp101s0 60 °C idle); the errors rose and stopped while it stayed at 65 °C.</li>
+  <li>About 66 bad frames in 880 M today ≈ one bit error in 10<sup>11</sup>-10<sup>12</sup> bits if each is one flipped bit: close to the 10GBASE-T limit (10<sup>-12</sup>), so a marginal cable or SFP+ (10GBASE-T SFP+ modules in the X310 run hot), not a broken one.</li>
+</ul>
+<div class="callout warn">
+<p><b>If it comes back</b> (a gap with a rising <code>rx_errors</code> on one NIC), find the part with a swap test: <b>swap the two cables at the PC end</b> (enp101s0 ↔ enp180s0), swap the IP subnets back to match by swapping <code>--addr</code> / <code>--addr2</code>, and repeat the 98 % single-link test on whichever NIC now carries the cable from USRP SFP+ port 0.</p>
+<ul>
+  <li>Errors follow the cable / USRP port 0 → replace the cable, then the SFP+ module in USRP port 0.</li>
+  <li>Errors stay on enp180s0 → the PC's second NIC port (or its slot).</li>
+</ul>
+<p>Read the counter any time: <code>cat /sys/class/net/enp180s0/statistics/rx_errors</code> (and <code>ethtool -S enp180s0 | grep InErrors</code> per queue).</p>
+</div>
+
+<h2 id="s13">13. What this means for the 2945 (4 lanes)</h2>
+<ul>
+  <li><b>98 % on both links at once needs 2 lanes per link.</b> The 2942 has lanes 0 and 2 only (the host refuses lanes 1 / 3: no RX frontend). The per-link capacity is proven one link at a time (D2a, D2b): each NIC and its interrupt / thread layout carries 9.8 Gb/s.</li>
+  <li><b>FPGA limit, not solvable on the PC</b> (block 9 finding 4): lanes 2r and 2r+1 come from the same radio, whose single crossbar port carries 1,500 MB/s; two channels at 200 MS/s need 2 × 800 = 1,600 MB/s. Four lanes at full radio rate will overflow the radios unless the FPGA changes (or the radio rate drops). The host already prints this warning when lanes 0 + 1 or 2 + 3 are both requested.</li>
+  <li><b>CPU layout for 4 lanes is a proposal only:</b> each lane needs about 2 cores (measured at 72 MS/s: UHD receive ≤ 88-102, rx ≤ 74-78, work ≤ 59 ms per 100 ms). 16 cores cannot give 4 × 3 exclusive cores plus two NICs. Proposed: UHD receive on its own core per lane, rx + work on the two threads of one core (8 cores for 4 lanes), each NIC's interrupt + RPS on 2 cores, OS / GUI / host rest on the remainder; this needs its own NIC map and a test with the 2945. The host keeps pinning OFF for more than 2 lanes until then (it says so).</li>
+</ul>
+
+<h2 id="s14">14. Open items and next steps</h2>
+<ol>
+  <li><b>Link B damaged frames:</b> not seen again in 1.33 billion frames (D1, D3, D3b). A longer soak (e.g. 1 hour at 98 % on link B) would raise confidence; if they come back, the cable swap test in section 12.</li>
+  <li><b>Link B outage test</b> (planned D5, not run): <code>nmcli device disconnect enp180s0</code> during a two-link run, then connect again. Lane 0 on link A must not stay dead; UHD control traffic for some blocks also uses link B, so a failed control read on lane 0's blocks is possible and is now reported.</li>
+  <li><b>Next reboot:</b> confirm the dispatcher and the governor unit with <code>make_permanent.sh show</code> (expect ring 8184, IRQ 1-8 / 17-24, RPS 1ff / 1fe0000, governor performance × 32).</li>
+  <li><b>Commit:</b> host, tools, plan and this report are on disk, not yet committed or pushed (waiting for HemP).</li>
+  <li><b>4 lanes / 2945:</b> FPGA radio-port limit first; then the 4-lane CPU / NIC layout test.</li>
+</ol>
+
+<h2 id="s15">15. Commands and files</h2>
+<pre>## host on two links (2942: lanes 0 + 2), defaults include num_recv_frames=256, pinning, queue check
+./v6/host/rx_channelize_v6 --lanes 0,2 --bw 72e6 --addr 192.168.40.2 --addr2 192.168.30.2
+
+## brutal test runner (GUI + live per-NIC counters), retries on an interrupt-CPU collision
+ADDR2=192.168.30.2 HOSTDEF=1 RPS=1ff THR=3 HI=31.5 UP=0.25 DOWN=0.25 \
+  HACKRF="--freq 437.106e6 --bw 18e6 --on 0.25 --off 0.25" \
+  bash v6/runs/cores_20261123/run_try.sh &lt;tag&gt; 256 0 0,2 72e6,72e6 1200
+## one link only: ADDR=192.168.30.2 (or .40.2), no ADDR2, OVERSUB=1
+
+## root state
+sudo bash v6/runs/cores_20261123/make_permanent.sh show      # apply | undo
+journalctl -b -t v6-net                                       # what the dispatcher did</pre>
+<div class="scroll"><table>
+<tr><th>Run tag (<code>v6/runs/cores_20261123/runs/</code>)</th><th>Host log (<code>v6/runs/</code>)</th></tr>
+<tr><td>D0 / D0b (smoke)</td><td class="mono">rx_v6_20261125_091949_25809.log, rx_v6_20261125_092019_25927.log</td></tr>
+<tr><td class="mono">d2_dual7272_try1</td><td class="mono">rx_v6_20261125_094005_33256.log</td></tr>
+<tr><td class="mono">d2b_dual7272perf_try1</td><td class="mono">rx_v6_20261125_094658_42881.log</td></tr>
+<tr><td class="mono">d2b_linkB7272_try1</td><td class="mono">rx_v6_20261125_095815_58005.log</td></tr>
+<tr><td class="mono">d2a_linkA7272_try1</td><td class="mono">rx_v6_20261125_100901_72738.log</td></tr>
+<tr><td class="mono">d1_dual100100_try1</td><td class="mono">rx_v6_20261125_101949_*.log</td></tr>
+<tr><td class="mono">d3_linkB_nohackrf_try1, d3b_linkB_hackrf_try1</td><td class="mono">rx_v6_20261125_1035*.log, rx_v6_20261125_1046*.log; 0.1 s error / temperature logs v6/runs/dual10g_20261125/errlog_d3*.txt</td></tr>
+</table></div>
+<p class="sub">Each run tag has <code>.host.log</code>, <code>.flow.txt</code> (packet accounting), <code>.onsets_result.txt</code>, <code>.threads.txt</code> (per-thread / per-CPU load), <code>.pc_state</code>, and per-NIC <code>.eth0.&lt;nic&gt;</code> / <code>.eth1.&lt;nic&gt;</code> and <code>.irq0</code> / <code>.irq1</code> snapshots.</p>
+</main>

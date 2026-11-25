@@ -1,0 +1,15 @@
+== packet flow of d1_dual100100_try1 (counter differences over the whole step)
+  frames into the NIC (InPackets)                 631,202,114   (summed over 2 NICs)
+    enp101s0: frames 310,749,535, dropped (InDroppedDma) 40,857, octets 452,720,689,496
+    enp180s0: frames 320,452,579, dropped (InDroppedDma) 5,071, octets 466,966,600,886
+  RX interrupts that carried the run (vector q = RX queue q): eno3-TxRx-0 vector 1 (IRQ 129): 5,037 on CPU 16; eno3-TxRx-1 vector 2 (IRQ 130): 9,150 on CPU 17; eno3-TxRx-2 vector 3 (IRQ 131): 5,466 on CPU 18; eno3-TxRx-3 vector 4 (IRQ 132): 3,239 on CPU 19; eno3-TxRx-4 vector 5 (IRQ 133): 3,697 on CPU 20; eno3-TxRx-5 vector 6 (IRQ 134): 4,133 on CPU 21; eno3-TxRx-6 vector 7 (IRQ 135): 10,031 on CPU 22; eno3-TxRx-7 vector 8 (IRQ 136): 2,507 on CPU 23; enp101s0 vector 0 (IRQ 85): 4,736,564 on CPU 1; enp101s0 vector 1 (IRQ 86): 8,712 on CPU 2; enp101s0 vector 2 (IRQ 87): 181,206 on CPU 3; enp101s0 vector 3 (IRQ 88): 26,348 on CPU 4; enp101s0 vector 4 (IRQ 89): 3,020 on CPU 5; enp101s0 vector 5 (IRQ 90): 2,175 on CPU 6; enp101s0 vector 6 (IRQ 91): 2,320 on CPU 7; enp180s0 vector 2 (IRQ 98): 181,259 on CPU 19; enp180s0 vector 3 (IRQ 99): 4,520,663 on CPU 20; nvme0q29 vector 29 (IRQ 78): 1,026 on CPU 2
+  dropped by the NIC (InDroppedDma)                    45,928
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 3,547)
+  UDP datagrams delivered to sockets              629,927,049
+  UDP dropped, socket buffer full (Rcvbuf)          1,255,230   (all UDP errors 1,255,230)
+  packets the host received (SUMMARY)             629,452,047
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 448,909
+  lane 0: 309,762,764 packets = 457.839 GB, sequence gaps 3575, UHD overflows 119, host ring drops 0, restarts 128, deaths 128
+  lane 2: 319,689,283 packets = 472.502 GB, sequence gaps 1036, UHD overflows 60, host ring drops 0, restarts 65, deaths 65
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 1,301,158 = 0.2063 % of the data packets
+  sequence gaps = 4,611 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)

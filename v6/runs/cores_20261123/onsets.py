@@ -100,6 +100,12 @@ if ups:                                  # sustained load from the first onset t
     v = [int(m.group(2)) for l in h if re.search(r" t=\s*\d+s", l) and t_a <= float(l.split()[0]) < t_b for m in [lk.search(l)] if m]
     if v: print(f"  link load over the onset period ({len(v)} s, host count): >= 80 % in {sum(x >= 80 for x in v)} s "
                 f"({100.0 * sum(x >= 80 for x in v) / len(v):.0f} %), mean {sum(v) / len(v):.0f} %, min {min(v)} %, max {max(v)} %")
+    ab = re.compile(r"\(A ([\d.]+) Gb/s (\d+) %, B ([\d.]+) Gb/s (\d+) %\)")      # dual 10 GbE: the % above is of BOTH links
+    w = [(float(m.group(1)), float(m.group(3))) for l in h if re.search(r" t=\s*\d+s", l) and t_a <= float(l.split()[0]) < t_b for m in [ab.search(l)] if m]
+    for i, nm in ((0, "A"), (1, "B")):
+        g = [x[i] for x in w]
+        if g: print(f"  link {nm} over the onset period ({len(g)} s, host count): mean {sum(g) / len(g):.2f} Gb/s = {10 * sum(g) / len(g):.0f} %, "
+                    f"min {min(g):.2f}, max {max(g):.2f} Gb/s, >= 6.0 Gb/s in {sum(x >= 6.0 for x in g)} s, >= 9.7 Gb/s in {sum(x >= 9.7 for x in g)} s")
 def queues(f):
     try: return {int(m.group(1)): int(m.group(2)) for m in re.finditer(r"Queue\[(\d+)\] InPackets: (\d+)", open(P + f).read())}
     except OSError: return {}
