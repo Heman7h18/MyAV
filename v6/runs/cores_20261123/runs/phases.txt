@@ -107,3 +107,44 @@
 1795583785.246290785 d3b_linkB_hackrf_try1 === step d3b_linkB_hackrf_try1: lanes 0,2 bw 72e6,72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 3 hi 31.5 oversub 1 up 0.25 down 0.25 hackrf '--freq 437.106e6 --bw 18e6 --on 0.25 --off 0.25' onsets 1200 ===
 1795583785.625001656 d3b_linkB_hackrf_try1 host pid 171513 (log d3b_linkB_hackrf_try1.host.log)
 1795584409.257242451 d3b_linkB_hackrf_try1 === step d3b_linkB_hackrf_try1 ended: done ===
+1795585078.191262522 s30_linkB_try1 === step s30_linkB_try1: lanes 0,2 bw 72e6,72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 3 hi 31.5 oversub 1 up 0.25 down 0.25 hackrf '--freq 437.106e6 --bw 18e6 --on 0.25 --off 0.25' onsets 3600 ===
+1795585078.576096665 s30_linkB_try1 host pid 228969 (log s30_linkB_try1.host.log)
+1795585081.713018428 s30_linkB_try1 host: lanes share one NIC queue (--queue-check exit)
+1795585081.796677716 s30_linkB_try1 === step s30_linkB_try1 ended: lanes share a NIC queue ===
+1795585088.847956328 s30_linkB_try2 === step s30_linkB_try2: lanes 0,2 bw 72e6,72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 3 hi 31.5 oversub 1 up 0.25 down 0.25 hackrf '--freq 437.106e6 --bw 18e6 --on 0.25 --off 0.25' onsets 3600 ===
+1795585089.229194689 s30_linkB_try2 host pid 231942 (log s30_linkB_try2.host.log)
+1795586935.464575411 s30_linkB_try2 === step s30_linkB_try2 ended: done ===
+1795586947.522591047 s30_linkA_try1 === step s30_linkA_try1: lanes 0,2 bw 72e6,72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 3 hi 31.5 oversub 1 up 0.25 down 0.25 hackrf '--freq 437.106e6 --bw 18e6 --on 0.25 --off 0.25' onsets 3600 ===
+1795586947.901561257 s30_linkA_try1 host pid 388756 (log s30_linkA_try1.host.log)
+1795588794.121467883 s30_linkA_try1 === step s30_linkA_try1 ended: done ===
+1795588806.198483342 s30_dual_try1 === step s30_dual_try1: lanes 0,2 bw 72e6,72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 3 hi 31.5 oversub 0 up 0.25 down 0.25 hackrf '--freq 437.106e6 --bw 18e6 --on 0.25 --off 0.25' onsets 3600 ===
+1795588806.616424931 s30_dual_try1 host pid 543285 (log s30_dual_try1.host.log)
+1795590652.449165823 s30_dual_try1 === step s30_dual_try1 ended: done ===
+1795590666.177926594 s30_dual100_try1 === step s30_dual100_try1: lanes 0,2 bw 100e6,100e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 3 hi 31.5 oversub 0 up 0.25 down 0.25 hackrf '--freq 437.106e6 --bw 18e6 --on 0.25 --off 0.25' onsets 3600 ===
+1795590666.593471499 s30_dual100_try1 host pid 698370 (log s30_dual100_try1.host.log)
+1795590850.530248010 s30_dual100_try1 HOST CRASHED: 1795590849.040   what():  EnvironmentError: IOError: [0/Radio_1] sr_write() failed: EnvironmentError: IOError: Block ctrl (CE_02_Port_50) packet parse error - EnvironmentError: IOError: Expected packet index: 4021 Received index: 4022
+1795590851.451204991 s30_dual100_try1 === step s30_dual100_try1 ended: host crashed ===
+1795606102.840660728 q72_cont_try1 === step q72_cont_try1: lanes 0,1,2,3 bw 72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 6 hi 60 oversub 1 up 180 down 1 hackrf '--freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06' onsets 1 ===
+1795606103.267117099 q72_cont_try1 host pid 770155 (log q72_cont_try1.host.log)
+1795606107.452700915 q72_cont_try1 host: lanes share one NIC queue (--queue-check exit)
+1795606107.543532181 q72_cont_try1 === step q72_cont_try1 ended: lanes share a NIC queue ===
+1795606114.604973376 q72_cont_try2 === step q72_cont_try2: lanes 0,1,2,3 bw 72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 6 hi 60 oversub 1 up 180 down 1 hackrf '--freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06' onsets 1 ===
+1795606115.025623187 q72_cont_try2 host pid 772518 (log q72_cont_try2.host.log)
+1795606123.348092281 q72_cont_try2 thread map not confirmed (no per-thread data): Traceback (most recent call last):
+  File "/home/avgarde-imsi-2/MyAV/v6/runs/cores_20261123/pin_threads.py", line 48, in <module>
+    L = LAYOUT[nl]; plan = {}
+        ~~~~~~^^^^
+KeyError: 4
+1795606319.717175063 q72_cont_try2 === step q72_cont_try2 ended: done ===
+1795606341.814468936 q72_brutal_try1 === step q72_brutal_try1: lanes 0,1,2,3 bw 72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 6 hi 60 oversub 1 up 1 down 1 hackrf '--freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06' onsets 90 ===
+1795606342.241772547 q72_brutal_try1 host pid 778337 (log q72_brutal_try1.host.log)
+1795606346.434404020 q72_brutal_try1 host: lanes share one NIC queue (--queue-check exit)
+1795606346.520869322 q72_brutal_try1 === step q72_brutal_try1 ended: lanes share a NIC queue ===
+1795606353.651169388 q72_brutal_try2 === step q72_brutal_try2: lanes 0,1,2,3 bw 72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 6 hi 60 oversub 1 up 1 down 1 hackrf '--freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06' onsets 90 ===
+1795606354.073065790 q72_brutal_try2 host pid 780686 (log q72_brutal_try2.host.log)
+1795606362.208345393 q72_brutal_try2 thread map not confirmed (no per-thread data): Traceback (most recent call last):
+  File "/home/avgarde-imsi-2/MyAV/v6/runs/cores_20261123/pin_threads.py", line 48, in <module>
+    L = LAYOUT[nl]; plan = {}
+        ~~~~~~^^^^
+KeyError: 4
+1795606559.760307695 q72_brutal_try2 === step q72_brutal_try2 ended: done ===

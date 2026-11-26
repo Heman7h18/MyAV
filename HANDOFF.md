@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-25 10:35 (DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-11-26 (2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,46 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-11-26 -- 2945 dual 4 x 72 at 98 % (CPU placement), DF/MON switch, BW 50-65 allowed, integration guide
+- **Integration guide for the frequency-scheduler / downstream teams:** `v6/docs/INTEGRATION_GUIDE_v6.md` (+ page
+  https://claude.ai/artifact/WwQpRvyYt3SZ9vDu889gUc, private until shared): ports, IQ / metadata / control formats, wire
+  packet, channel plan, BW + resampler quality, timing, limits, open items O1-O5 (**O1: every ZMQ port binds 127.0.0.1
+  only** -> consumers on another machine need a `--zbind` change; O2: no time / frame index in the IQ stream).
+- **Dual link, 4 lanes x 72 MS/s all open (98 % per link), HW:** plain host = 6 lane deaths + ~1 M host drops in 25 s;
+  `taskset -c 9-15,25-31` = 0 loss for ~53 min, then 1 death. Cause: host threads on the NICs' IRQ / RPS CPUs (A 1-8 /
+  0-8, B 17-24 = HT twins). **Built into the host:** `--net-cpus avoid` (default; "CPU placement:" line). Link B 32 % NIC
+  drops = RSS collision (2 lanes on one queue) -> `--queue-check retry` (default: re-exec, <= 8 starts). Memory note
+  `dual-nic-cpu-placement`.
+- **HemP's two bugs fixed (offline, NOT yet on HW):** (1) 72 + 72 refused in MON: runtime bw / mode budget now per
+  MEASURED link (`runtime_bw_ok(..., &links)`), cap = link_pct unless `--oversubscribe`; (2) BW 51 refused: resampler r
+  range is (1/2, 1] (RTL DESIGN.md:18), the 2/3 coercion is gone, `step_of` guards; N line + GUI NOTE when r < 0.65
+  (alias -84 dB at r >= 0.65, -50 dB at 0.51). Control command `mode df [LO BW] | mode mon`, S line `mode=`; quad GUI
+  has a DF / MON chooser + APPLY MODE. Unit tests 150 / 0. Doubt review: 2 fresh-context cycles, single model.
+- **NEXT:** HW check of mode switch, BW 51 / 60, queue retry and net-cpus (no taskset); RTL resampler sim at r < 2/3
+  (steps >= 2^31) and the GUI test + host gate on a quiet PC; PDF report of the 11-25 Q1 / Q2 worst case; O1 decision.
+
+## 2026-11-25 evening -- NI 2945 (2x TwinRX) on v6: 4 lanes start + stream on 2 links; 4 x 72 all-open FAILS (PC)
+- **2945 serial 31082D8**, v6 image flashed (b3fc398a, probes `v6/runs/probe_2945_31082D8_*`), answers on BOTH SFP+:
+  192.168.40.2 (enp101s0, link A: lanes 0, 2) and 192.168.30.2 (enp180s0, link B: lanes 1, 3). Lane port 0 -> RX1, port 1
+  -> RX2. HackRF via 1:4 divider into RF0 RX1/RX2 + RF1 RX1/RX2 (RF0 RX1 ~11 dB weaker than the other three legs).
+- **Fixed in the host (HW-verified, NOT committed; binary md5 ac72fc4c, backup `*.bak_pre_tick2_20261125`):** TwinRX radio =
+  100 MS/s, timekeeper 100 MHz (measured), but UHD keeps /mboards/0/tick_rate 200 MHz -> its DDC writes the timestamp step
+  m x N with m 2 (ddc_block_ctrl_impl.cpp:230-251; probe: radio 1 tick/sample, DDC N100 -> 200, N2 -> 4) -> every lane
+  time_err. Host now writes SR_N_TICK = m x N, expects first sample T (+1 only at 200 MHz), and checks t_first skew per radio
+  (earliest vs earliest, latest vs latest): the 2 ports of one radio arrive ~205-238 ce_clk apart, order changing per start.
+  Quad GUI (`v6/grc/quad_v6_operator.py`, new) follows the host's per-lane verdict; offline test 63/0.
+- **Proven on HW:** 4-lane DF start proof PASS; HackRF CW keyed 3/2 s at 1 MS/s: ch1 opens on all 4 lanes together, 100 s,
+  0 gaps / ovf / drops (VERDICT PASS). Pitfall (mine): hackrf_tx.py `--offset` must be < rate/2 (2e6 at 2 MS/s aliases to DC).
+- **Worst case 4 x 72 MS/s, all 16 channels filled** (HackRF 18 MHz noise HOPPED over LO, +18, +36, -18 MHz, 60 ms each,
+  `hackrf_burst.py --hop`; gain 60, thr 6; runner `run_quad72.sh`, results `v6/runs/cores_20261123/runs/q72_*`):
+  Q1 continuous 180 s: 387.6 GB, **240 deaths (all restarted), 0.21 % lost** (socket 255,549 + host ring 253,556 + NIC 54,676).
+  Q2 brutal (gain 60 <-> 0 every 1 s, 90 all-16 onsets): 366.1 GB, **231 deaths, 0.18 % lost**; every lane 413.8k pkt/s
+  when all open (= 98 % per link). FAIL = PC side (full sockets / ring drops -> radio overflow); host pinning is OFF above 2
+  lanes. Observed, to be counted: deaths often come in same-radio pairs (lanes 0+1, 2+3) at the same instant.
+- **NEXT (2026-11-26):** count the same-radio death pairs (mechanism: shared radio crossbar port? not proven); 4-lane CPU
+  layout + pinning (F2b, needs sudo); pin_threads.py has no 4-lane layout (KeyError 4); host's "2 x 800 MB/s" radio-port
+  warning is wrong for TwinRX (2 x 400); PDF report of Q1 / Q2; commit.
 
 ## 2026-11-25 -- DUAL 10 GbE working (2 NICs, HW-verified); each NIC 98 % with 0 PC loss; link B has wire errors
 - **Report (read first):** `v6/runs/dual10g_20261125/report.html` = https://claude.ai/artifact/RvkumkXZ5dA2Fmd5YoYc3e ; plan rev 1

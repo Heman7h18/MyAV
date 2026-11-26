@@ -1,0 +1,17 @@
+== packet flow of q72_brutal_try2 (counter differences over the whole step)
+  frames into the NIC (InPackets)                 248,609,226   (summed over 2 NICs)
+    enp101s0: frames 127,454,523, dropped (InDroppedDma) 0, octets 185,653,216,450
+    enp180s0: frames 121,154,703, dropped (InDroppedDma) 0, octets 176,510,886,160
+  RX interrupts that carried the run (vector q = RX queue q): eno3-TxRx-0 vector 1 (IRQ 129): 1,864 on CPU 16; eno3-TxRx-4 vector 5 (IRQ 133): 1,691 on CPU 20; enp101s0 vector 0 (IRQ 85): 5,713 on CPU 1; enp101s0 vector 1 (IRQ 86): 1,424,818 on CPU 2; enp101s0 vector 3 (IRQ 88): 1,443 on CPU 4; enp101s0 vector 4 (IRQ 89): 12,879 on CPU 5; enp101s0 vector 5 (IRQ 90): 7,414 on CPU 6; enp101s0 vector 6 (IRQ 91): 1,417,494 on CPU 7; enp101s0 vector 7 (IRQ 92): 45,891 on CPU 8; enp180s0 vector 0 (IRQ 96): 1,399,818 on CPU 17; enp180s0 vector 1 (IRQ 97): 4,199 on CPU 18; enp180s0 vector 2 (IRQ 98): 3,976 on CPU 19; enp180s0 vector 3 (IRQ 99): 1,467,215 on CPU 20; enp180s0 vector 5 (IRQ 101): 32,294 on CPU 22; enp180s0 vector 6 (IRQ 102): 36,596 on CPU 23
+  dropped by the NIC (InDroppedDma)                         0
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 1,399)
+  UDP datagrams delivered to sockets              248,304,515
+  UDP dropped, socket buffer full (Rcvbuf)            305,714   (all UDP errors 305,714)
+  packets the host received (SUMMARY)             247,703,546
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 599,966
+  lane 0: 65,628,063 packets = 96.998 GB, sequence gaps 26, UHD overflows 0, host ring drops 104665, restarts 46, deaths 46
+  lane 1: 56,792,409 packets = 83.945 GB, sequence gaps 54, UHD overflows 33, host ring drops 0, restarts 73, deaths 66
+  lane 2: 61,389,848 packets = 90.734 GB, sequence gaps 41, UHD overflows 0, host ring drops 22085, restarts 69, deaths 69
+  lane 3: 63,893,226 packets = 94.435 GB, sequence gaps 6, UHD overflows 51, host ring drops 9459, restarts 60, deaths 50
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 441,923 = 0.1781 % of the data packets
+  sequence gaps = 127 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)

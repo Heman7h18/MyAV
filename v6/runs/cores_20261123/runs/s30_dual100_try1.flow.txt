@@ -1,0 +1,13 @@
+== packet flow of s30_dual100_try1 (counter differences over the whole step)
+  frames into the NIC (InPackets)                 175,465,365   (summed over 2 NICs)
+    enp101s0: frames 89,712,274, dropped (InDroppedDma) 1,444,487, octets 130,677,990,386
+    enp180s0: frames 85,753,091, dropped (InDroppedDma) 0, octets 124,963,272,380
+  RX interrupts that carried the run (vector q = RX queue q): eno3-TxRx-0 vector 1 (IRQ 129): 1,032 on CPU 16; enp101s0 vector 0 (IRQ 85): 5,219 on CPU 1; enp101s0 vector 1 (IRQ 86): 3,837 on CPU 2; enp101s0 vector 2 (IRQ 87): 5,558 on CPU 3; enp101s0 vector 3 (IRQ 88): 53,821 on CPU 4; enp101s0 vector 4 (IRQ 89): 387,463 on CPU 5; enp101s0 vector 7 (IRQ 92): 4,314 on CPU 8; enp180s0 vector 7 (IRQ 103): 1,361,946 on CPU 24
+  dropped by the NIC (InDroppedDma)                 1,444,487
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 2,643)
+  UDP datagrams delivered to sockets              173,707,837
+  UDP dropped, socket buffer full (Rcvbuf)            259,356   (all UDP errors 259,356)
+  packets the host received (SUMMARY)                       0
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 173,761,522
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 1,703,843
+  sequence gaps = 0 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)

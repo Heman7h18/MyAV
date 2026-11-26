@@ -87,7 +87,13 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
   <li><a href="#s13">What this means for the 2945 (4 lanes)</a></li>
   <li><a href="#s14">Open items and next steps</a></li>
   <li><a href="#s15">Commands and files</a></li>
+  <li><a href="#s16">30-minute soaks (11:08-12:44)</a></li>
 </ol></nav>
+
+<section class="callout" aria-label="Soak summary" style="border-left-color:var(--accent)">
+<p class="eyebrow">30-minute soaks, added 12:50</p>
+<p><b>Link B alone 98 %: PASS</b> (1.50 G frames, nothing lost). <b>Both links 72 + 72: PASS</b> (1.51 G frames, nothing lost). <b>Link A alone 98 %: FAIL</b> on one stall when a desktop terminal was opened (25,757 NIC drops in one moment; 29 minutes otherwise clean). <b>Both links 100 + 100: host crashed after 155 s</b>: overloaded interrupt CPU on link A dropped 1.44 M frames, one of them a UHD control reply, and the host did not catch the resulting error in its receive thread. Details and the fixes in <a href="#s16">section 16</a>.</p>
+</section>
 
 <h2 id="s1">1. Answer in brief</h2>
 <ul>
@@ -399,5 +405,38 @@ journalctl -b -t v6-net                                       # what the dispatc
 <tr><td class="mono">d1_dual100100_try1</td><td class="mono">rx_v6_20261125_101949_*.log</td></tr>
 <tr><td class="mono">d3_linkB_nohackrf_try1, d3b_linkB_hackrf_try1</td><td class="mono">rx_v6_20261125_1035*.log, rx_v6_20261125_1046*.log; 0.1 s error / temperature logs v6/runs/dual10g_20261125/errlog_d3*.txt</td></tr>
 </table></div>
-<p class="sub">Each run tag has <code>.host.log</code>, <code>.flow.txt</code> (packet accounting), <code>.onsets_result.txt</code>, <code>.threads.txt</code> (per-thread / per-CPU load), <code>.pc_state</code>, and per-NIC <code>.eth0.&lt;nic&gt;</code> / <code>.eth1.&lt;nic&gt;</code> and <code>.irq0</code> / <code>.irq1</code> snapshots.</p>
+<h2 id="s16">16. 30-minute soaks (11:08-12:44)</h2>
+<p>HemP: "30 min soak on each link B, link A individually and then both together … at 98 % load", plus 100 + 100 on both links. Same brutal stimulus as the 10-minute runs (HackRF noise keyed 0.25 / 0.25 s, gain toggled every 0.25 s, threshold 3 dB, every channel open), host defaults, GUI on, 3,600 onsets = 30 minutes each, run back to back by <code>soak30.sh</code>. On a 2942 the two-link soak has one lane per link, so 98 % of 10 GbE in total is 72 + 72 = 49 % per link; 98 % on each link at once needs 4 lanes (2945). 130 MS/s per lane, asked for at 11:30, is above the FPGA lane's 107 MS/s ceiling and is refused by the host (section 13).</p>
+<div class="scroll"><table>
+<tr><th>Counter (whole soak)</th><th>1. link B alone (enp180s0)</th><th>2. link A alone (enp101s0)</th><th>3. both links, 72 + 72</th><th>4. both links, 100 + 100</th></tr>
+<tr><td>time, load</td><td>30 min, mean 98 %, ≥ 80 % in 1,804 / 1,804 s</td><td>30 min, mean 98 %, ≥ 80 % in 1,803 / 1,803 s</td><td>30 min, 4.91 + 4.91 Gb/s steady</td><td>155 s, then the host crashed</td></tr>
+<tr><td>frames into the NIC(s)</td><td class="n">1,504,350,515</td><td class="n">1,506,588,815</td><td class="n">754,591,801 + 754,335,189</td><td class="n">89,712,274 + 85,753,091</td></tr>
+<tr><td>data received by the host</td><td class="n">1.503 G packets, 2.22 TB</td><td class="n">1.506 G packets, 2.23 TB</td><td class="n">1.508 G packets, 2.23 TB</td><td>no SUMMARY (crash)</td></tr>
+<tr><td>NIC drops (InDroppedDma)</td><td class="n">0</td><td class="n"><b>25,757</b> (one event)</td><td class="n">0 / 0</td><td class="n"><b>1,444,487</b> / 0</td></tr>
+<tr><td>softnet drops (time_squeeze)</td><td class="n">0 (27,144)</td><td class="n">0 (4,187)</td><td class="n">0 (8)</td><td class="n">0 (2,643)</td></tr>
+<tr><td>socket drops</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">259,356</td></tr>
+<tr><td>receive errors (wire)</td><td class="n">0</td><td class="n">0</td><td class="n">0 / 0</td><td class="n">0 / 0</td></tr>
+<tr><td>sequence gaps</td><td class="n">0</td><td class="n">1,594 + 1,570 (all at t = 175 s)</td><td class="n">0</td><td>lane 0: 187,551 by t = 155 s</td></tr>
+<tr><td>lane deaths</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">25 + 57</td></tr>
+<tr><td>verdict</td><td><span class="pill pass">PASS</span></td><td><span class="pill fail">FAIL (1 event)</span></td><td><span class="pill pass">PASS</span></td><td><span class="pill fail">HOST CRASH</span></td></tr>
+</table></div>
+<h3>Link A soak: one stall, caused by opening a terminal</h3>
+<p>All 3,164 gaps and all 25,757 NIC drops happened in one instant, t = 175 s = 11:42:06.46, on both lanes at once (both of enp101s0's queues). At 11:42:05.82-06.45 the desktop started a new terminal window (GNOME Ptyxis spawn, logged by dbus / systemd): that was me opening the tab for the queued 4th soak. In the same 100 ms samples CPU 8 ran 100 % user code and its sibling CPU 24 83-91 %; CPU 8 is in enp101s0's RPS set (0-8). At 98 % per link the NIC receive work already runs past the kernel's per-pass budget (soak 1: 27,144 time_squeezes), so part of it is deferred to the normal-priority <code>ksoftirqd</code> threads, which a burst of desktop work on the same CPUs can starve for longer than the ring's ~20 ms. The other 29 minutes were clean. Lesson applied for the rest of the soaks: nothing was opened on the desktop.</p>
+<h3>100 + 100 soak: overloaded interrupt CPU, then a host crash</h3>
+<ul>
+  <li>Lane 0's flow hashed to enp101s0 queue 4 → interrupt CPU 5. That CPU averaged 77 % softirq and was saturated (≥ 90 %) in 60 % of the 100 ms samples; lane 2's interrupt CPU 24 averaged 36 %, its RPS work ran on CPU 22 (24 %). With RPS 1ff (CPUs 0-8) the kernel picks a flow's RPS CPU by hash, and for lane 0 it was evidently CPU 5 itself: interrupt + protocol work for 576k packets/s on one CPU. enp101s0 dropped 1,444,487 frames.</li>
+  <li>One of the dropped frames was a control reply from the USRP (UHD sends block control over both links). UHD then threw <code>uhd::io_error: [0/Radio_1] sr_write() failed … Expected packet index: 4021 Received index: 4022</code>. It was thrown inside a thread that does not catch exceptions (most likely UHD's own overflow handling, which re-issues a radio stream command from inside <code>recv()</code>, i.e. in the host's receive thread), so the C++ runtime aborted the whole program: "terminate called after throwing an instance of 'uhd::io_error'". The same signature was seen once on 11-23 and not explained then.</li>
+  <li>Before the crash, both lanes also died repeatedly (25 + 57, all restarted) for the reason found in D1: one UHD receive thread per lane cannot sustain 576k packets/s.</li>
+</ul>
+<div class="callout warn">
+<p><b>Proposed fixes (not applied: waiting for HemP's go; root changes reviewed first):</b></p>
+<ol>
+  <li><b>Host never crashes on a UHD error</b> (code): catch exceptions in the receive and work threads, count them, mark the lane for an automatic restart and carry on. Then a lost control reply costs a lane restart, not the program.</li>
+  <li><b>A queue's RPS work never on its own interrupt CPU</b> (dispatcher): per-queue RPS mask = the NIC's RPS set minus that queue's interrupt CPU (enp101s0 queue q: 1ff without CPU 1+q; enp180s0: 1fe0000 without 17+q). Removes the CPU 5 overload above and the thin margin seen in S19.</li>
+  <li><b>More receive work per kernel pass</b> (sysctl): <code>net.core.netdev_budget</code> 300 → 600 and <code>netdev_budget_usecs</code> 2000 → 4000, so less work is deferred to <code>ksoftirqd</code> (soak 1: 27,144 deferrals).</li>
+  <li><b>Desktop work kept off the NIC and lane CPUs</b> (systemd CPU sets for the desktop / user session, or real-time priority for <code>ksoftirqd</code> on the NIC CPUs): the link A stall came from an ordinary desktop action.</li>
+  <li>Then re-run the link A 30-minute soak and the 100 + 100 soak (expected: no crash, no NIC drops; lane deaths at 100 MS/s remain until the per-lane packet rate comes down).</li>
+</ol>
+</div>
+<p class="sub">30-minute soaks: run tags <code>s30_linkB_try2</code>, <code>s30_linkA_try1</code>, <code>s30_dual_try1</code>, <code>s30_dual100_try1</code>; scripts <code>v6/runs/dual10g_20261125/soak30.sh</code>, <code>soak30_dual100.sh</code>; 0.1 s NIC error / temperature log <code>errlog_soak30.txt</code>. Each run tag has <code>.host.log</code>, <code>.flow.txt</code> (packet accounting), <code>.onsets_result.txt</code>, <code>.threads.txt</code> (per-thread / per-CPU load), <code>.pc_state</code>, and per-NIC <code>.eth0.&lt;nic&gt;</code> / <code>.eth1.&lt;nic&gt;</code> and <code>.irq0</code> / <code>.irq1</code> snapshots.</p>
 </main>

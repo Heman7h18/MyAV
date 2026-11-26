@@ -22,6 +22,7 @@
 #include <fstream>
 #include <map>
 #include <set>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <algorithm>
@@ -91,11 +92,19 @@ inline double restart_wait_s(int n_recent, double max_s) {
 // load is always allowed (an oversubscribed start can still come down); a rise must stay within
 // min(link, max(cap_Bps = --link-pct share, accepted_Bps = what the start accepted)), i.e. never above line rate.
 inline bool runtime_bw_ok(const std::vector<double>& cur, const std::vector<double>& nw, int nlinks, double link_Bps,
-                          double cap_Bps, double accepted_Bps, double& need, double& lim) {
-    auto fuller = [&](const std::vector<double>& v) { double a[2] = { 0, 0 }; for (size_t k = 0; k < v.size(); ++k) a[k % size_t(nlinks < 2 ? 1 : 2)] += v[k]; return a[0] > a[1] ? a[0] : a[1]; };
-    need = fuller(nw); const double now = fuller(cur);
+                          double cap_Bps, double accepted_Bps, double& need, double& lim, const std::vector<int>* links = nullptr) {
+    // every link on its own (review 2026-11-26): a link may rise only while it stays within the limit; a link already
+    // above the limit may stay or fall. (The old rule compared only the fuller link, so lowering that one let the
+    // other link jump above the line after an oversubscribed start.) links = each lane's MEASURED link (0 / 1), else
+    // lane k on link k % 2; need = the refused link's load, else the fuller new link.
+    const size_t nl = nlinks < 2 ? 1 : 2; double c[2] = { 0, 0 }, n[2] = { 0, 0 };
+    auto lk = [&](size_t k) { const int v = links && k < links->size() ? (*links)[k] : -1; return (v == 0 || v == 1) && size_t(v) < nl ? size_t(v) : k % nl; };
+    for (size_t k = 0; k < cur.size(); ++k) c[lk(k)] += cur[k];
+    for (size_t k = 0; k < nw.size(); ++k) n[lk(k)] += nw[k];
     lim = std::min(link_Bps, std::max(cap_Bps, accepted_Bps));
-    return need <= now + 1.0 || need <= lim;
+    need = n[0] > n[1] ? n[0] : n[1];
+    for (size_t k = 0; k < nl; ++k) if (n[k] > lim && n[k] > c[k] + 1.0) { need = n[k]; return false; }
+    return true;
 }
 
 // one /proc/interrupts line "  96:  0 ... IR-PCI-MSIX-0000:b4:00.0    0-edge      enp180s0" -> irq 96, MSI-X vector 0 of
@@ -109,6 +118,12 @@ inline bool parse_msix_line(const std::string& l, const std::string& pci, int& i
     std::istringstream b(l.substr(e)); std::string v; b >> v;
     const size_t d = v.find("-edge"); if (d == std::string::npos || d == 0 || v.find_first_not_of("0123456789") != d) return false;
     irq = std::atoi(t.c_str()); vec = std::atoi(v.c_str()); return true;
+}
+// UHD control channel out of step (2026-11-25, ANALYSIS.md I1): ctrl_iface throws "Block ctrl (...) packet parse error -
+// ... Expected packet index: n Received index: n+1" and never recovers (ctrl_iface.cpp:142-195). A "no response packet"
+// timeout pops nothing and is NOT out of step.
+inline bool ctl_out_of_step(const std::string& w) {
+    return w.find("packet parse error") != std::string::npos && w.find("Expected packet index") != std::string::npos;
 }
 // physical core of a CPU = the lowest CPU of its thread siblings (-1 if unknown); sibling_set given for unit tests
 inline int core_of(const std::set<int>& sibling_set) { return sibling_set.empty() ? -1 : *sibling_set.begin(); }
@@ -222,6 +237,22 @@ inline int queue_irq_cpu(const std::string& ifn, int q, int& irq_out) {
 }
 inline bool set_affinity(int tid, const std::set<int>& cpus) {
     cpu_set_t s; CPU_ZERO(&s); for (int c : cpus) CPU_SET(c, &s); return sched_setaffinity(tid, sizeof s, &s) == 0;
+}
+// 2026-11-26: the host's CPUs = the CPUs it may use minus every CPU that does network work for its links (interrupts,
+// RPS) AND the hyperthread twins of those (a twin shares the core: the softirq slows a thread on the other half).
+// Dual 10 GbE 4 x 72 MS/s: unrestricted host threads on CPUs 1-8 / 17-24 -> 6 lane deaths + ~1 M drops in 25 s;
+// restricted to 9-15 / 25-31 (taskset) -> 0 of everything for 16 min at 98 % per link.
+inline std::set<int> host_cpus(const std::set<int>& allowed, const std::set<int>& net, const std::map<int, std::set<int>>& sib) {
+    std::set<int> avoid = net;
+    for (int c : net) { auto it = sib.find(c); if (it != sib.end()) avoid.insert(it->second.begin(), it->second.end()); }
+    std::set<int> r; for (int c : allowed) if (!avoid.count(c)) r.insert(c);
+    return r;
+}
+inline std::string cpu_list_str(const std::set<int>& s) {      // {9,10,11,25,26} -> "9-11,25-26"
+    std::string r; auto it = s.begin();
+    while (it != s.end()) { const int a = *it; int b = a; auto n = std::next(it); while (n != s.end() && *n == b + 1) { b = *n; ++n; }
+        r += (r.empty() ? "" : ",") + std::to_string(a) + (b > a ? "-" + std::to_string(b) : ""); it = n; }
+    return r.empty() ? "-" : r;
 }
 inline std::string ip_str(uint32_t ip) { char b[20]; std::snprintf(b, sizeof b, "%u.%u.%u.%u", ip >> 24, (ip >> 16) & 255, (ip >> 8) & 255, ip & 255); return b; }
 

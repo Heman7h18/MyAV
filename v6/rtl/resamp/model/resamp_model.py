@@ -15,8 +15,8 @@ TMAX = (1 << 24) - 1
 
 
 def step_of(r):
-    s = int(round((1.0 / r - 1.0) * 2 ** 32))
-    assert 0 <= s < 2 ** 31, 'r must be in (2/3, 1] (the RTL accepts steps up to 2^32 - 1, r > 1/2)'
+    assert 0.5 < r <= 1.0, 'r must be in (1/2, 1] (the RTL step register is 32 bit; 2026-11-26: below 2/3 for the TwinRX)'
+    s = min(int(round((1.0 / r - 1.0) * 2 ** 32)), 2 ** 32 - 1)   # r just above 1/2 rounds to 2^32: the register's top (= host)
     return s
 
 

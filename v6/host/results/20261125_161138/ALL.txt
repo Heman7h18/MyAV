@@ -1,0 +1,116 @@
+v6 host offline gate 2026-11-25 16:11:38  sources md5:
+45f8071f5dce7ebda059a9ee1ece23e4  v6_packet.hpp
+e03f3035b6be7c53764c4f3ff5d42c0e  v6_plan.hpp
+6e01058ea15ef34f2dc7ec1a8bfe2d27  v6_stream.hpp
+4e261908d63b623679059f591c1fd768  v6_sys.hpp
+65040199c38f6d5601c7c7207a2485ca  v6_taps.hpp
+e834cfb539b75cad371b1a672fb69b92  bench_v6_stream.cpp
+688de1c39cbe4f0404e536e628b21fbf  replay_v6.cpp
+31058adb7af6cf47a9adb6ba53ba70af  rx_channelize_v6.cpp
+894cc2d6d0122b5911f4a1c17bf773ad  test_v6_host.cpp
+053d8477d9eb364a6e705f29768f782e  tools/dump_taps.py
+fd5ae5af46a27f67e8272a38f6421c39  tools/replay_ref.py
+1 build
+  PASS  build rx_channelize_v6 -Werror
+  PASS  build unit tests -Werror
+  PASS  build unit tests ASan + UBSan
+  PASS  build replay
+  PASS  build bench
+2 unit
+  PASS  Python model tables written
+    UNIT RESULT: 107 PASS 0 FAIL
+  PASS  unit tests
+    UNIT RESULT: 107 PASS 0 FAIL
+  PASS  unit tests under ASan + UBSan
+  PASS  no FAIL line in the unit log (grep)
+3 replay of real RTL packets (block 7 gate 20261115_080313)
+  PASS  replay bp lane 0 (antenna 0): 80 packets accepted, 0 rejected
+  PASS  replay bp lane 0: host demux == reference on the received packets
+  PASS  replay bp lane 0: host demux == reference on the core's own output (nothing lost core -> host)
+  PASS  replay bp lane 2 (antenna 2): 80 packets accepted, 0 rejected
+  PASS  replay bp lane 2: host demux == reference on the received packets
+  PASS  replay bp lane 2: host demux == reference on the core's own output (nothing lost core -> host)
+  PASS  replay clr lane 0 (antenna 0): 1 packets accepted, 0 rejected
+  PASS  replay clr lane 0: host demux == reference on the received packets
+  PASS  replay clr lane 0: host demux == reference on the core's own output (nothing lost core -> host)
+  PASS  replay df lane 0 (antenna 64): 10 packets accepted, 0 rejected
+  PASS  replay df lane 0: host demux == reference on the received packets
+  PASS  replay df lane 0: host demux == reference on the core's own output (nothing lost core -> host)
+  PASS  replay df lane 2 (antenna 66): 10 packets accepted, 0 rejected
+  PASS  replay df lane 2: host demux == reference on the received packets
+  PASS  replay df lane 2: host demux == reference on the core's own output (nothing lost core -> host)
+  PASS  replay rst lane 0 (antenna 0): 2 packets accepted, 0 rejected
+  PASS  replay rst lane 0: host demux == reference on the received packets
+  INFO  replay rst lane 0 vs the core's own output: exit 1 (a reset cuts the open packet on the bus side, block 7 DESIGN 2: expected to differ)
+  PASS  replay rst lane 2 (antenna 2): 3 packets accepted, 0 rejected
+  PASS  replay rst lane 2: host demux == reference on the received packets
+  INFO  replay rst lane 2 vs the core's own output: exit 1 (a reset cuts the open packet on the bus side, block 7 DESIGN 2: expected to differ)
+  PASS  replay tap lane 0 (antenna 0): 2 packets accepted, 0 rejected
+  PASS  replay tap lane 0: host demux == reference on the received packets
+  PASS  replay tap lane 0: host demux == reference on the core's own output (nothing lost core -> host)
+  PASS  replay tap lane 2 (antenna 2): 2 packets accepted, 0 rejected
+  PASS  replay tap lane 2: host demux == reference on the received packets
+  PASS  replay tap lane 2: host demux == reference on the core's own output (nothing lost core -> host)
+  PASS  replayed 9 lane captures (block 7 has 9 with data: bp, df, rst, tap on lanes 0 + 2, clr on lane 0)
+4 the RTL gate's tap file
+    RTL tap file 8224 values, C++ 8224, 0 differ, checksum 7c9b888d
+  PASS  block 7 RTL tap file == C++ design_taps(0.8137)
+5 throughput bench (2 s per case)
+    bench_v6_stream: one 10 GbE link carries at most 294.4 M IQ words/s; one lane at most 200 M/s
+      PASS  lanes 1 case A (parse + stats, no subscriber): 446.7 M IQ words/s = 2.23 x the need 200.0 M/s (bar 1.2 x), rejected 0
+      INFO  lanes 1 case B (every channel fc32 to ZMQ loopback): 156.8 M IQ words/s = 0.78 x the need 200.0 M/s (bar 1.2 x), ZMQ msgs 4780, 2392 MiB received, rejected 0
+      FAIL  lanes 1 case C (parse + record to disk): 182.2 M IQ words/s = 0.91 x the need 200.0 M/s (bar 1.2 x), rejected 0
+      PASS  lanes 2 case A (parse + stats, no subscriber): 857.1 M IQ words/s = 2.91 x the need 294.4 M/s (bar 1.2 x), rejected 0
+      PASS  lanes 2 case B (every channel fc32 to ZMQ loopback): 436.4 M IQ words/s = 1.48 x the need 294.4 M/s (bar 1.2 x), ZMQ msgs 13304, 4230 MiB received, rejected 0
+      FAIL  lanes 2 case C (parse + record to disk): 339.6 M IQ words/s = 1.15 x the need 294.4 M/s (bar 1.2 x), rejected 0
+      PASS  lanes 4 case A (parse + stats, no subscriber): 1496.7 M IQ words/s = 5.08 x the need 294.4 M/s (bar 1.2 x), rejected 0
+      PASS  lanes 4 case B (every channel fc32 to ZMQ loopback): 762.4 M IQ words/s = 2.59 x the need 294.4 M/s (bar 1.2 x), ZMQ msgs 23240, 2117 MiB received, rejected 0
+      PASS  lanes 4 case C (parse + record to disk): 603.8 M IQ words/s = 2.05 x the need 294.4 M/s (bar 1.2 x), rejected 0
+    BENCH RESULT: FAIL
+  FAIL  bench: every case at >= 1.2 x the need (exit 1, want 0)
+6 CLI
+  PASS  refused (exit 2, no device): --lanes 4
+  PASS  refused (exit 2, no device): --lanes 0,0
+  PASS  refused (exit 2, no device): --lanes x
+  PASS  refused (exit 2, no device): --bw 99e3
+  PASS  refused (exit 2, no device): --bw 101e6
+  PASS  refused (exit 2, no device): --bw 1e6,2e6,3e6
+  PASS  refused (exit 2, no device): --freq 5e6
+  PASS  refused (exit 2, no device): --gain 94
+  PASS  refused (exit 2, no device): --gain -1
+  PASS  refused (exit 2, no device): --mode xyz
+  PASS  refused (exit 2, no device): --mode df --lanes 0,2 --freq 446e6,447e6
+  PASS  refused (exit 2, no device): --mode df --lanes 0,2 --bw 1e6,2e6
+  PASS  refused (exit 2, no device): --lanes 0,2 --bw 80e6
+  PASS  refused (exit 2, no device): --lanes 0,1,2,3 --bw 50e6
+  PASS  refused (exit 2, no device): --fcap 7
+  PASS  refused (exit 2, no device): --fcap 350
+  PASS  refused (exit 2, no device): --thr-db 30
+  PASS  refused (exit 2, no device): --k 4
+  PASS  refused (exit 2, no device): --tmo 1
+  PASS  refused (exit 2, no device): --addr 192.168.40
+  PASS  refused (exit 2, no device): --addr2 192.168.40.2
+  PASS  refused (exit 2, no device): --zfmt cf64
+  PASS  refused (exit 2, no device): --zbase 80
+  PASS  refused (exit 2, no device): --unknown 1
+  PASS  refused (exit 2, no device): --bw
+  PASS  refused (exit 2, no device): --pin maybe
+  PASS  refused (exit 2, no device): --queue-check never
+  PASS  refused (exit 2, no device): --uhd-defaults no
+  PASS  refused (exit 2, no device): --restart-max-s 0
+  PASS  refused (exit 2, no device): --restart-max-s 61
+  PASS  accepted with --check-args: --lanes 0,2 --bw 1e6
+  PASS  accepted with --check-args: --lanes 0 --bw 100e6
+  PASS  accepted with --check-args: --mode mon --lanes 0,2 --bw 72e6,72e6 --oversubscribe
+  PASS  accepted with --check-args: --mode mon --lanes 0,2 --bw 80e6,72e6 --oversubscribe
+  PASS  accepted with --check-args: --lanes 0,2 --bw 1e6 --pin off --queue-check exit --uhd-defaults off --restart-max-s 1
+  PASS  accepted with --check-args: --lanes 0,2 --bw 1e6 --pin on --queue-check off --auto-max 10
+  PASS  accepted with --check-args: --lanes 0,2 --bw 66e6
+  PASS  accepted with --check-args: --lanes 0,2 --bw 80e6 --oversubscribe
+  PASS  accepted with --check-args: --lanes 0,2 --bw 80e6 --addr2 192.168.30.2
+  PASS  accepted with --check-args: --lanes 0,2 --mode mon --freq 446e6,2.4e9 --bw 2e6,20e6 --gain 10,20
+  PASS  accepted with --check-args: --lanes 0,1,2,3 --bw 30e6 --zfmt sc16
+  PASS  accepted with --check-args: --lanes 2 --bw 0.1e6 --fcap 8 --thr-db 0
+  PASS  a ZMQ port in use -> exit 4
+RESULT: 79 PASS 1 FAIL
+EXPECTATIONS NOT MET

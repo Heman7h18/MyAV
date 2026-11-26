@@ -1,0 +1,1233 @@
+=== Q1 continuous 180 s: Wed Nov 25 04:58:20 PM IST 2026
+check_device_free.sh: line 8: /proc/767967/cmdline: No such file or directory
+[1m[16:58:22] === step q72_cont_try1: lanes 0,1,2,3 bw 72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 6 hi 60 oversub 1 up 180 down 1 hackrf '--freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06' onsets 1 ===[0m
+[1;36m$ ./v6/host/rx_channelize_v6 --mode mon --lanes 0,1,2,3 --bw 72e6 --freq 446.106e6 --gain 0 --thr-db 6 --secs 0 --oversubscribe --queue-check exit --addr 192.168.40.2 --addr2 192.168.30.2[0m
+[1m[16:58:23] host pid 770155 (log q72_cont_try1.host.log)[0m
+[1m[16:58:27] host: lanes share one NIC queue (--queue-check exit)[0m
+== q72_cont_try1: 0 onsets, 0 deaths in the whole run, thread roles: NONE (pin map missing)
+  valid onsets: 0 of 0; valid onsets with a death: 0; valid onsets that did not open all 4 channels: 0
+  NIC queues (share of packets this run; queue q -> CPU q+1): q0:3% q1:1% q2:2% q3:34% q4:34% q5:2% q6:22% q7:1%
+== packet flow of q72_cont_try1 (counter differences over the whole step)
+  frames into the NIC (InPackets)                       5,706   (summed over 2 NICs)
+    enp101s0: frames 4,725, dropped (InDroppedDma) 0, octets 333,330
+    enp180s0: frames 981, dropped (InDroppedDma) 0, octets 78,618
+  RX interrupts that carried the run (vector q = RX queue q): enp101s0 vector 6 (IRQ 91): 2,444 on CPU 7
+  dropped by the NIC (InDroppedDma)                         0
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 0)
+  UDP datagrams delivered to sockets                    5,868
+  UDP dropped, socket buffer full (Rcvbuf)                  0   (all UDP errors 0)
+  packets the host received (SUMMARY)                       0
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 5,706
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 0
+  sequence gaps = 0 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)
+[1m[16:58:27] === step q72_cont_try1 ended: lanes share a NIC queue ===[0m
+== q72_cont_try1: two lanes' interrupts on one CPU / core (exit 3) -> new start in 5 s
+[1m[16:58:34] === step q72_cont_try2: lanes 0,1,2,3 bw 72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 6 hi 60 oversub 1 up 180 down 1 hackrf '--freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06' onsets 1 ===[0m
+[1;36m$ ./v6/host/rx_channelize_v6 --mode mon --lanes 0,1,2,3 --bw 72e6 --freq 446.106e6 --gain 0 --thr-db 6 --secs 0 --oversubscribe --queue-check exit --addr 192.168.40.2 --addr2 192.168.30.2[0m
+[1m[16:58:35] host pid 772518 (log q72_cont_try2.host.log)[0m
+  command line: ./v6/host/rx_channelize_v6 --mode mon --lanes 0,1,2,3 --bw 72e6 --freq 446.106e6 --gain 0 --thr-db 6 --secs 0 --oversubscribe --queue-check exit --addr 192.168.40.2 --ad
+  lane 0: LO 446.106000 MHz  bw 72.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.720000000 (step 638e38e4, bw 72.000000 MS/s)  gain 0.0 dB  all-open wire 4.89 Gb/s  ZMQ :5600..5603
+  lane 2: LO 446.106000 MHz  bw 72.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.720000000 (step 638e38e4, bw 72.000000 MS/s)  gain 0.0 dB  all-open wire 4.89 Gb/s  ZMQ :5608..5611
+  lane 0: front end 'TwinRX RX0', antenna RX1
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.106000 MHz (asked 446.106000) gain 0.0  lock sensor yes  RB_FAULT 0
+  lane 2: front end 'TwinRX RX0', antenna RX1
+  lane 2: 0/Radio_1:0 -> DDC_2 -> pfbquad_2  LO 446.106000 MHz (asked 446.106000) gain 0.0  lock sensor yes  RB_FAULT 0
+  lane 0: data on link A = 192.168.40.2 via enp101s0
+  lane 0: after connect RB_SYNC2 000000009a9200ff (clr_bad 0, clear_tx 15, clear_rx 15, flush_tx 0, flush_rx 0)
+  lane 2: data on link A = 192.168.40.2 via enp101s0
+  lane 2: after connect RB_SYNC2 0000000070b600ff (clr_bad 0, clear_tx 15, clear_rx 15, flush_tx 0, flush_rx 0)
+  G start why=start lanes=1 T=296886880 cmd_slack_ms=69.875 proof=PASS
+  G start why=start lanes=2 T=319306539 cmd_slack_ms=71.035 proof=PASS
+  G start why=start lanes=4 T=341850507 cmd_slack_ms=68.627 proof=PASS
+  G start why=start lanes=8 T=364272983 cmd_slack_ms=70.891 proof=PASS
+[1;36m$ taskset -c 0,16 /usr/bin/python3 v6/grc/quad_v6_operator.py --lanes 0,1,2,3 --lo-mhz 446.106 --bw-msps 72.0 --gain-db 0 --thr-db 6   # operator GUI for watching (View off)[0m
+cumulative since start:  NIC rx = frames into the NIC | NIC drop | softnet drop | UDP in = delivered to sockets | sock drop = socket full | host = packets the host received | gap = CHDR sequence gaps | ovf = UHD overflows
+time     lane0 pkt/s m gap ovf  lane2 pkt/s m gap ovf       link |       NIC rx NIC drop softnet       UDP in sock drop         host  | per NIC: rx Gb/s (NIC count) / cum. drop
+16:58:41       0 0   0   0            0 0   0   0      1.83G  9% A0% B18% |       183043        0       0       188305         0       154012  | enp101s0  0.00G drop 0  enp180s0  0.13G drop 0
+16:58:42       0 0   0   0            0 0   0   0      2.45G 12% A0% B24% |       389565        0       0       395811         0       360341  | enp101s0  0.00G drop 0  enp180s0  2.45G drop 0
+16:58:43       0 0   0   0            0 0   0   0      2.45G 12% A0% B24% |       596085        0       0       603090         0       566639  | enp101s0  0.00G drop 0  enp180s0  2.46G drop 0
+[1m[16:58:43] thread map not confirmed (no per-thread data): Traceback (most recent call last):
+  File "/home/avgarde-imsi-2/MyAV/v6/runs/cores_20261123/pin_threads.py", line 48, in <module>
+    L = LAYOUT[nl]; plan = {}
+        ~~~~~~^^^^
+KeyError: 4[0m
+Traceback (most recent call last):
+  File "/home/avgarde-imsi-2/MyAV/v6/runs/cores_20261123/pin_threads.py", line 48, in <module>
+    L = LAYOUT[nl]; plan = {}
+        ~~~~~~^^^^
+KeyError: 4
+[1;36m$ /usr/bin/python3 hackrf_burst.py --freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06   # HackRF transmits until the step ends[0m
+16:58:44       0 0   0   0            0 0   0   0      2.54G 13% A0% B25% |       823686        0       0       836573         0       780872  | enp101s0  0.00G drop 0  enp180s0  2.44G drop 0
+16:58:45       0 0   0   0            0 0   0   0      3.67G 18% A0% B37% |      1134012        0       0      1150876         0      1090911  | enp101s0  0.00G drop 0  enp180s0  2.99G drop 0
+16:58:46       0 0   0   0            0 0   0   0      3.67G 18% A0% B37% |      1444339        0       0      1462740         0      1400956  | enp101s0  0.00G drop 0  enp180s0  3.68G drop 0
+16:58:47   35575 4   0   0            0 0   0   0      4.09G 20% A4% B37% |      1775303        0       0      1828862         0      1746613  | enp101s0  0.00G drop 0  enp180s0  3.68G drop 0
+16:58:48  103158 4   0   0            0 0   0   0      4.89G 24% A12% B37% |      2188840        0       0      2246966         0      2159795  | enp101s0  0.80G drop 0  enp180s0  3.65G drop 0
+16:58:49  103162 4   0   0            0 0   0   0      5.78G 29% A12% B46% |      2689386        0       0      2759312         0      2648496  | enp101s0  1.22G drop 0  enp180s0  3.91G drop 0
+16:58:50  103133 4   0   0            0 0   0   0      6.11G 31% A12% B49% |      3206432        0       0      3278978         0      3165092  | enp101s0  1.23G drop 0  enp180s0  4.90G drop 0
+HackRF TX: noise 18 MHz wide at 446.106000 MHz, 1 s on / 0 s off, VGA 20 dB, amp off, level 0.3, until stopped
+[1;36m$ onset_v6.py --lane -1 --cycles 1 --up 180 --down 1[0m
+16:58:51  103172 4   0   0            0 0   0   0      6.12G 31% A12% B49% |      3723484        0       0      3797980         0      3681784  | enp101s0  1.23G drop 0  enp180s0  4.91G drop 0
+16:58:52  103133 4   0   0        77405 4   0   0      7.03G 35% A21% B49% |      4301199        0       0      4414440         0      4275795  | enp101s0  1.41G drop 0  enp180s0  4.92G drop 0
+16:58:53  103147 4   0   0       170282 5   0   0      8.13G 41% A32% B49% |      4971343        0       0      5126318         0      4962686  | enp101s0  2.54G drop 0  enp180s0  4.90G drop 0
+16:58:54  103176 4   0   0       206935 5   0   0      8.56G 43% A37% B49% |      5695407        0       0      5853674         0      5686311  | enp101s0  3.68G drop 0  enp180s0  4.90G drop 0
+onset 1/1 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:58:55 -                      -                                |      6785272        0       0      7025780      4401      5686311  | enp101s0  3.99G drop 0  enp180s0  5.85G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> OD  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:58:56  208537 f   1   0       356933 f   0   0      13.39G 67% A67% B67% |      8027012        0       0      8318123      9635      6818778  | enp101s0  8.41G drop 0  enp180s0  6.76G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+16:58:57  208852 5   2   0       413784 f   0   0      15.16G 76% A74% B78% |      9350322        0       0      9655299      9635      8100941  | enp101s0  8.08G drop 0  enp180s0  7.50G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:58:58  406745 f   2   0       413966 f   0   0      18.34G 92% A97% B86% |     10835574        0       0     11204417     10379      9652270  | enp101s0  7.15G drop 0  enp180s0  9.60G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:58:59 -                      -                                |     12335101        0       0     12605232     19920      9652270  | enp101s0  9.83G drop 0  enp180s0  8.08G drop 0
+16:59:00  324426 f   4   0       414349 f   0   0      17.07G 85% A87% B83% |     13909551        0       0     14322955     20795     11096205  | enp101s0  8.95G drop 0  enp180s0  8.83G drop 0
+16:59:01  413840 f   4   0       412838 f   0   0      19.62G 98% A98% B98% |     15565771        0       0     15955703     20795     12755752  | enp101s0  9.81G drop 0  enp180s0  9.82G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+16:59:02  322502 f   4   0       413766 f   0   0      17.75G 89% A87% B90% |     16929636        0       0     17191152     20795     14257093  | enp101s0  8.40G drop 0  enp180s0  8.76G drop 0
+16:59:03       0 f   4   0       413917 f   0   0      14.68G 73% A49% B98% |     18171810        0       0     18426888     20795     15498747  | enp101s0  4.91G drop 0  enp180s0  9.83G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:04  147416 f   4   0       328830 f   1   0      14.42G 72% A56% B88% |     19383539        0       0     19628735     25722     16717969  | enp101s0  5.47G drop 0  enp180s0  8.86G drop 0
+16:59:05  417631 f   4   0       323402 f   1   0      16.80G 84% A88% B80% |     20771877        0       0     21209269     25722     18139200  | enp101s0  7.98G drop 0  enp180s0  7.86G drop 0
+16:59:06  405569 f   4   0       413761 f   1   0      20.02G 100% A97% B103% |     22428098        0       0     22877024     25722     19832689  | enp101s0  9.81G drop 0  enp180s0  9.82G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:07 -                      -                                |     24084332        0       0     24465900     25722     19832689  | enp101s0  9.82G drop 0  enp180s0  9.81G drop 0
+   >>> *** lane 2 dead: gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:08  420461 f   4   0       333762 f   1   0      17.79G 89% A89% B89% |     25483120        0       0     25851751     25722     21337420  | enp101s0  8.00G drop 0  enp180s0  8.65G drop 0
+16:59:09  346252 f   4   0       356225 f   1   0      16.87G 84% A83% B86% |     26961137        0       0     27435208     25722     22763773  | enp101s0  8.88G drop 0  enp180s0  8.68G drop 0
+16:59:10  410917 f   4   0       426853 f   1   0      19.83G 99% A99% B99% |     28617373        0       0     29098675     25722     24440906  | enp101s0 10.03G drop 0  enp180s0  9.81G drop 0
+16:59:11  406701 f   4   0       413799 f   1   0      19.60G 98% A97% B99% |     30273597        0       0     30761687     25722     26098615  | enp101s0  9.61G drop 0  enp180s0  9.82G drop 0
+16:59:12  418028 f   4   0       413770 f   1   0      19.67G 98% A98% B98% |     31929825        0       0     32349753     25722     27761892  | enp101s0  9.82G drop 0  enp180s0  9.81G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+16:59:13  235769 f   4   0       413800 f   1   0      15.85G 79% A77% B82% |     33240714        0       0     33558128     28281     29102256  | enp101s0  7.58G drop 0  enp180s0  7.70G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:14  324464 f   5   0       347956 f   2   0      16.57G 83% A80% B86% |     34670533        0       0     35032521     30445     30504003  | enp101s0  7.90G drop 0  enp180s0  9.50G drop 0
+16:59:15  391629 f   5   0       411496 f   3   0      19.58G 98% A95% B101% |     36196914        0       0     36699969     32559     32159804  | enp101s0  8.97G drop 0  enp180s0  8.95G drop 0
+16:59:16  436042 f   5   0       411175 f   3   0      19.79G 99% A100% B98% |     37853176        0       0     38385339     32559     33833154  | enp101s0  9.82G drop 0  enp180s0  9.93G drop 0
+16:59:17  400158 f   5   0       422524 f   3   0      19.52G 98% A97% B98% |     39509394        0       0     40036284     32559     35484065  | enp101s0  9.81G drop 0  enp180s0  9.71G drop 0
+16:59:18  427380 f   5   0       413773 f   3   0      19.73G 99% A99% B98% |     41165637        0       0     41711244     32559     37152651  | enp101s0  9.82G drop 0  enp180s0  9.81G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:19 -                      -                                |     42795880        0       0     43261944     32559     37152651  | enp101s0  9.82G drop 0  enp180s0  9.13G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+16:59:20  380566 f   5   0       413746 f   3   0      18.12G 91% A94% B87% |     44174392        0       0     44535094     35710     38685232  | enp101s0  7.45G drop 0  enp180s0  8.22G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:21  130460 f   6   0       413694 f   3   0      14.99G 75% A64% B86% |     45473598        0       0     45854153     35710     39952788  | enp101s0  6.14G drop 0  enp180s0  9.23G drop 0
+16:59:22  229161 f   6   0       413821 f   3   0      17.39G 87% A76% B98% |     46946086        0       0     47508900     35710     41423311  | enp101s0  8.93G drop 0  enp180s0  9.80G drop 0
+   >>> OD  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:23  349127 f   7   0       413724 f   3   0      17.92G 90% A90% B89% |     48463721        0       0     49033137     36625     42938684  | enp101s0  9.08G drop 0  enp180s0  8.83G drop 0
+16:59:24  429943 f   7   0       413863 f   3   0      19.76G 99% A100% B98% |     50110798        0       0     50699196     36625     44610087  | enp101s0  9.81G drop 0  enp180s0  9.82G drop 0
+   >>> LD  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:25  413819 f   7   0       413736 f   3   0      19.10G 96% A98% B93% |     51766998        0       0     52289108     37826     46225637  | enp101s0  9.82G drop 0  enp180s0  9.00G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:26 -                      -                                |     53080087        0       0     53435415     40797     46225637  | enp101s0  7.33G drop 0  enp180s0  7.27G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:27  205085 f   7   0       413843 f   3   0      14.63G 73% A73% B73% |     54250325        0       0     54766457     46507     47463142  | enp101s0  6.53G drop 0  enp180s0  0.00G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:28  246650 f   7   0       413798 f   3   0      16.20G 81% A78% B84% |     55740848        0       0     56293784     50454     48832876  | enp101s0  9.80G drop 0  enp180s0  8.33G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:29  370671 f   7   0       413706 f   3   0      16.87G 84% A93% B76% |     56996160        0       0     57511447     55400     50259238  | enp101s0  9.08G drop 0  enp180s0  8.81G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> DO  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:30  264637 f   8   0       413845 f   3   0      12.59G 63% A80% B46% |     58155560        0       0     58454829     58945     51324159  | enp101s0  6.55G drop 0  enp180s0  5.36G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:31   93472 f   9   0       413823 f   3   0      10.92G 55% A60% B49% |     59071443        0       0     59454990     63845     52247803  | enp101s0  6.12G drop 0  enp180s0  4.10G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:32   93142 f   9   0       413762 f   3   0      15.57G 78% A60% B96% |     60384529        0       0     60782297     63845     53564222  | enp101s0  6.12G drop 0  enp180s0  6.36G drop 0
+16:59:33 -                      -                                |     61597982        0       0     62203026     63845     53564222  | enp101s0  0.00G drop 0  enp180s0  9.43G drop 0
+16:59:34  202833 f   9   0       413762 f   3   0      16.74G 84% A73% B94% |     63228592    10222       0     63857171     63845     54979915  | enp101s0  7.25G drop 10222  enp180s0  9.48G drop 0
+16:59:35  408707 f 231   0       408734 f 225   0      19.49G 97% A97% B98% |     64884829    10222       0     65509372     63845     56628370  | enp101s0  9.67G drop 10222  enp180s0  9.80G drop 0
+16:59:36  411299 f 231   0       413703 f 225   0      19.54G 98% A98% B98% |     66541062    10222       0     67187915     63845     58280873  | enp101s0  9.81G drop 10222  enp180s0  9.82G drop 0
+16:59:37  416328 f 231   0       413919 f 225   0      19.60G 98% A98% B98% |     68197290    10222       0     68850314     63845     59938843  | enp101s0  9.82G drop 10222  enp180s0  9.81G drop 0
+16:59:38  402569 f 231   0       413735 f 225   0      19.44G 97% A97% B98% |     69853518    10222       0     70512703     63845     61582575  | enp101s0  9.83G drop 10222  enp180s0  9.83G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:39  420245 f 231   0       413829 f 225   0      19.65G 98% A99% B98% |     71509748    10222       0     71981452     63845     63244233  | enp101s0  9.81G drop 10222  enp180s0  9.80G drop 0
+   >>> *** lane 0 dead: gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:40  231389 b 231   0       413861 f 225   0      16.49G 82% A76% B89% |     72819502    10222       0     73353305     64932     64639219  | enp101s0  8.10G drop 10222  enp180s0  8.65G drop 0
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:41  380829 f 231   0       342218 f 225   0      16.14G 81% A85% B76% |     74148644    10222       0     74747104     70039     66004642  | enp101s0  7.86G drop 10222  enp180s0  7.66G drop 0
+16:59:42  451964 f 231   0       384727 f 225   0      19.61G 98% A99% B97% |     75774723    10222       0     76425881     70039     67663005  | enp101s0  9.46G drop 10222  enp180s0  8.94G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+16:59:43 -                      -                                |     77343413    10222       0     77596838     73598     67663005  | enp101s0  9.82G drop 10222  enp180s0  9.82G drop 0
+   >>> *** lane 0 dead: gate_closed
+16:59:44  290970 f 231   0       272231 f 227   0      15.06G 75% A67% B84% |     78473593    10222       0     79170457     73598     68936886  | enp101s0  4.85G drop 10222  enp180s0  7.72G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:45  419635 f 231   0       410236 f 227   0      18.98G 95% A98% B92% |     80062840    10222       0     80684198     77352     70541974  | enp101s0  9.75G drop 10222  enp180s0  9.83G drop 0
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:46  412565 f 231   0       416635 f 227   0      17.09G 85% A98% B73% |     81478630    10222       0     82051935     77352     71986984  | enp101s0  9.82G drop 10222  enp180s0  6.87G drop 0
+   >>> O  *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:47  350663 f 231   0       413857 f 227   0      17.44G 87% A90% B84% |     82953408    10222       0     83669389     77352     73462280  | enp101s0  8.92G drop 10222  enp180s0  8.01G drop 0
+16:59:48  413784 f 231   0       413673 f 227   0      19.57G 98% A98% B98% |     84609635    10222       0     85299459     77352     75117299  | enp101s0  9.82G drop 10222  enp180s0  9.81G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:49  346216 f 231   0       413833 f 227   0      17.93G 90% A90% B89% |     86189836    10222       0     86915041     80851     76633505  | enp101s0  9.83G drop 10222  enp180s0  8.95G drop 0
+   >>> LD  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:50  436131 f 231   0       413768 f 227   0      17.42G 87% A100% B74% |     87718860    10222       0     88300184     80965     78106730  | enp101s0  9.80G drop 10222  enp180s0  9.30G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:51  394903 f 231   0       413818 f 227   0      15.83G 79% A96% B63% |     89086578    10222       0     89650883     82751     79445701  | enp101s0  9.78G drop 10222  enp180s0  5.78G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+16:59:52 -                      -                                |     90414277    10222       0     90999207     85331     79445701  | enp101s0  9.81G drop 10222  enp180s0  6.15G drop 0
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:53  346599 f 232   0       413821 f 227   0      15.73G 79% A90% B67% |     91926948    10222       0     92373391     87657     80776397  | enp101s0  9.16G drop 10222  enp180s0  8.75G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:54  397040 f 233   0       327427 f 227   0      15.58G 78% A86% B70% |     93039612    10222       0     93635831     91136     82094355  | enp101s0  7.51G drop 10222  enp180s0  5.99G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:55  410348 f 233   0       413849 f 227   0      14.98G 75% A97% B52% |     94350088    10222       0     95004626     92303     83360949  | enp101s0  9.82G drop 10222  enp180s0  5.31G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+16:59:56  416241 f 233   0       413723 f 227   0      17.71G 89% A98% B79% |     95807206    10222       0     96539871     92303     84858576  | enp101s0  9.80G drop 10222  enp180s0  7.78G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+16:59:57 -                      -                                |     97299100    10222       0     97928843     93190     84858576  | enp101s0  8.93G drop 10222  enp180s0  8.04G drop 0
+   >>> *** lane 2 dead: fifo_full_seen
+16:59:58  247057 f 234   0       413716 f 227   0      16.79G 84% A78% B90% |     98761110    10222       0     99237638     93190     86278716  | enp101s0  8.69G drop 10222  enp180s0  9.22G drop 0
+16:59:59  425565 f 234   0       296632 f 227   0      16.81G 84% A85% B83% |    100124534    10222       0    100913881     93190     87700543  | enp101s0  7.95G drop 10222  enp180s0  8.28G drop 0
+17:00:00  442036 f 234   0       413728 f 227   0      19.90G 100% A101% B98% |    101780765    10222       0    102585556     93190     89383962  | enp101s0  9.77G drop 10222  enp180s0  9.72G drop 0
+17:00:01  413728 f 234   0       413716 f 227   0      19.57G 98% A98% B98% |    103436992    10222       0    104249831     93190     91038943  | enp101s0  9.82G drop 10222  enp180s0  9.81G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:02  349257 f 234   0       414004 f 227   0      17.77G 89% A90% B87% |    105001652    10222       0    105741574     93190     92541443  | enp101s0  8.97G drop 10222  enp180s0  8.79G drop 0
+17:00:03  411161 f 276   0       413200 f 269   0      19.63G 98% A97% B99% |    106589596    11207       0    107348084     93190     94201822  | enp101s0  9.78G drop 11207  enp180s0  9.79G drop 0
+   >>> *** lane 0 dead: fifo_full_seen
+   >>> D  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:04 -                      -                                |    108008153    11207       0    108770023    102489     94201822  | enp101s0  9.03G drop 11207  enp180s0  7.85G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:05  368181 f 276   0       413781 f 269   0      16.72G 84% A92% B75% |    109535255    11207       0    110305731    105208     95615881  | enp101s0  9.82G drop 11207  enp180s0  8.16G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> L  *** lane 0 dead: gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:06  387947 f 276   0       413822 f 269   0      17.91G 90% A95% B84% |    111104911    11207       0    111638192    112067     97130720  | enp101s0  9.82G drop 11207  enp180s0  8.43G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:07  198372 f 277   0       413757 f 269   0      14.56G 73% A72% B73% |    112246046    11207       0    112902267    112426     98362067  | enp101s0  6.31G drop 11207  enp180s0  7.33G drop 0
+17:00:08  427278 f 277   0       413777 f 269   0      14.89G 74% A99% B49% |    113525522    11207       0    114212817    112426     99621608  | enp101s0  9.81G drop 11207  enp180s0  4.91G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> D  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:09 -                      -                                |    114879617    11207       0    115471642    116528     99621608  | enp101s0  8.90G drop 11207  enp180s0  6.34G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:10  346919 f 278   0       403183 f 269   0      14.93G 75% A89% B61% |    116054727    11207       0    116568773    120611    100884296  | enp101s0  9.79G drop 11207  enp180s0  4.87G drop 0
+17:00:11  349427 f 279   0       424084 f 269   0      13.85G 69% A91% B47% |    117326455    11207       0    118152688    120611    102055822  | enp101s0  8.97G drop 11207  enp180s0  7.57G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> LD  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:12  407362 f 279   0       409354 f 269   0      18.32G 92% A97% B87% |    118779822    11207       0    119453317    121434    103605061  | enp101s0  9.82G drop 11207  enp180s0  5.90G drop 0
+17:00:13  416271 f 279   0       417658 f 269   0      15.82G 79% A99% B60% |    120195705    11207       0    121052567    121434    104942777  | enp101s0  9.81G drop 11207  enp180s0  8.60G drop 0
+   >>> DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+17:00:14  407808 f 450   0       412014 f 475   0      19.29G 96% A97% B96% |    121794442    17502       0    122442282    125527    106574159  | enp101s0  9.76G drop 17502  enp180s0  7.35G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:15  419784 f 629   0       387910 f 627   0      15.79G 79% A96% B62% |    123171219    17502       0    123888866    128495    107909608  | enp101s0  9.81G drop 17502  enp180s0  7.09G drop 0
+   >>> DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_
+   >>> O  *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:16  407340 f 718   0       375260 5 662   0      16.26G 81% A93% B70% |    124589363    18497       0    125226921    129169    109284763  | enp101s0  8.93G drop 18497  enp180s0  6.80G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:17  420262 f 718   0       407837 f 662   0      15.96G 80% A98% B62% |    125875441    18497       0    126642138    131294    110634939  | enp101s0  9.81G drop 18497  enp180s0  6.80G drop 0
+17:00:18  413945 f 718   0       413832 f 662   0      15.22G 76% A98% B54% |    127201735    18497       0    127923361    131294    111921984  | enp101s0  9.81G drop 18497  enp180s0  5.34G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:00:19 -                      -                                |    128593068    18497       0    129270877    131294    111921984  | enp101s0  7.44G drop 18497  enp180s0  8.25G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:20  269036 f 718   0       414006 f 662   0      16.08G 80% A81% B80% |    130020139    18497       0    130880661    134812    113281973  | enp101s0  9.83G drop 18497  enp180s0  0.00G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:21  414790 f 718   0       413476 f 662   0      18.60G 93% A98% B88% |    131553281    18497       0    132256827    136293    114854961  | enp101s0  9.80G drop 18497  enp180s0  9.23G drop 0
+17:00:22  413547 f 718   0       413800 f 662   0      15.53G 78% A98% B57% |    132795457    18497       0    133504212    136293    116168142  | enp101s0  9.82G drop 18497  enp180s0  6.36G drop 0
+17:00:23  409626 f 718   0       385901 f 662   0      15.63G 78% A94% B62% |    134222266    18497       0    135153897    136293    117489671  | enp101s0  9.81G drop 18497  enp180s0  5.04G drop 0
+17:00:24  418641 f 718   0       433518 f 662   0      19.86G 99% A101% B98% |    135878508    18497       0    136806269    136293    119169414  | enp101s0  9.80G drop 18497  enp180s0  9.74G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:25  387284 f 718   0       414991 f 662   0      19.27G 96% A95% B98% |    137529410    18497       0    138244360    141068    120799160  | enp101s0  8.84G drop 18497  enp180s0  9.82G drop 0
+   >>> *** lane 0 dead: gate_closed
+17:00:26  205573 f 719   0       419752 f 662   0      15.61G 78% A74% B82% |    138831644    18497       0    139643637    141068    122119745  | enp101s0  6.99G drop 18497  enp180s0  8.06G drop 0
+17:00:27  413546 f 719   0       413714 f 662   0      19.65G 98% A98% B99% |    140339887    18497       0    141313790    141068    123781838  | enp101s0  0.00G drop 18497  enp180s0  9.34G drop 0
+17:00:28  415165 f 719   0       413745 f 662   0      19.59G 98% A98% B98% |    141996120    18497       0    142975920    141068    125438303  | enp101s0  9.81G drop 18497  enp180s0  9.82G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:29  351408 f 719   0       413778 f 662   0      17.93G 90% A90% B89% |    143652347    18497       0    144457382    141068    126954630  | enp101s0  9.82G drop 18497  enp180s0  9.81G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:30 -                      -                                |    145061931    18497       0    145830725    141068    126954630  | enp101s0  8.99G drop 18497  enp180s0  8.72G drop 0
+17:00:31  262964 f 719   0       413853 f 662   0      16.08G 80% A80% B81% |    146416350    18497       0    147285816    144383    128314470  | enp101s0  7.69G drop 18497  enp180s0  7.95G drop 0
+17:00:32  243581 f 720   0       413830 f 662   0      17.62G 88% A78% B98% |    147963310    18497       0    148949858    144383    129804553  | enp101s0  8.04G drop 18497  enp180s0  9.81G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:33  435491 f 720   0       413694 f 662   0      19.36G 97% A100% B93% |    149542615    18497       0    150270402    146625    131441798  | enp101s0  9.81G drop 18497  enp180s0  9.82G drop 0
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:34  188219 f 720   0       413867 f 662   0      13.66G 68% A71% B65% |    150720796    18497       0    151151429    146625    132596913  | enp101s0  7.65G drop 18497  enp180s0  6.52G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:35       0 f 720   0       413783 f 662   0      9.79G 49% A49% B49% |    151548924    18497       0    152110143    146625    133424516  | enp101s0  4.92G drop 18497  enp180s0  4.92G drop 0
+17:00:36   64794 f 720   0       413970 f 662   0      11.08G 55% A57% B54% |    152504525    18497       0    153186479    146625    134361805  | enp101s0  5.78G drop 18497  enp180s0  5.54G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:37  143690 f 720   0       413635 f 662   0      12.92G 65% A66% B63% |    153630250    18497       0    154070607    146625    135454725  | enp101s0  6.74G drop 18497  enp180s0  6.49G drop 0
+17:00:38   19542 f 720   0       413744 f 662   0      10.07G 50% A51% B49% |    154458374    18497       0    155083227    150202    136305980  | enp101s0  4.90G drop 18497  enp180s0  4.91G drop 0
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:39 -                      -                                |    155618251    18497       0    156402306    150202    136305980  | enp101s0  6.74G drop 18497  enp180s0  6.75G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:00:40  407357 f 720   0       247715 f 663   0      15.20G 76% A77% B75% |    156841186    18497       0    157553104    150202    137591546  | enp101s0  8.20G drop 18497  enp180s0  6.80G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:41   70926 f 720   0       413781 f 663   0      13.90G 69% A57% B82% |    158101856    18497       0    158830624    155144    138766741  | enp101s0  4.91G drop 18497  enp180s0  9.67G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:42  358941 f 720   0       315759 f 664   0      15.41G 77% A80% B74% |    159370533    18497       0    160355827    158470    140070132  | enp101s0  7.46G drop 18497  enp180s0  8.03G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:43  411570 f 720   0       387439 f 664   0      17.60G 88% A94% B82% |    160944364    18497       0    161885182    161174    141558928  | enp101s0  9.82G drop 18497  enp180s0  8.95G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:44  400194 f 720   0       444088 f 664   0      17.04G 85% A100% B71% |    162401420    18497       0    163311043    165480    142999733  | enp101s0  9.82G drop 18497  enp180s0  7.17G drop 0
+17:00:45  430817 f 720   0       413824 f 664   0      15.78G 79% A100% B58% |    163799525    18497       0    164618221    165480    144333920  | enp101s0  9.82G drop 18497  enp180s0  6.71G drop 0
+17:00:46  413793 f 720   0       413794 f 664   0      15.92G 80% A98% B61% |    165041711    18497       0    166016021    165480    145680348  | enp101s0  9.80G drop 18497  enp180s0  4.91G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:00:47 -                      -                                |    166584399    18497       0    167411889    166625    145680348  | enp101s0  9.82G drop 18497  enp180s0  9.06G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:48  223376 f 720   0       413733 f 664   0      16.51G 83% A75% B90% |    167933373    18497       0    168760682    169316    147076791  | enp101s0  6.43G drop 18497  enp180s0  8.66G drop 0
+   >>> *** lane 0 dead: gate_closed
+17:00:49  151590 f 721   0       413806 f 664   0      15.60G 78% A67% B89% |    169276549    18497       0    170028673    169316    148396217  | enp101s0  6.60G drop 18497  enp180s0  8.71G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 1 dead: gate_closed
+17:00:50   89768 f 723   0       413848 f 664   0      14.26G 71% A60% B83% |    170516749    18497       0    171215547    169821    149602548  | enp101s0  6.14G drop 18497  enp180s0  8.11G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:51  259148 f 723   0       405617 f 664   0      16.51G 83% A79% B86% |    171735981    18497       0    172742612    170423    150998751  | enp101s0  6.98G drop 18497  enp180s0  8.58G drop 0
+17:00:52  413784 f 723   0       387778 f 664   0      19.26G 96% A95% B98% |    173279363    18497       0    174347274    172183    152628017  | enp101s0  9.77G drop 18497  enp180s0  9.62G drop 0
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+17:00:53 -                      -                                |    174818401    24901       0    175743083    175876    152628017  | enp101s0  8.78G drop 24901  enp180s0  8.56G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:00:54  378356 f 910   0       335028 f 852   0      15.03G 75% A84% B66% |    176223065    24901       0    176812329    177944    153899414  | enp101s0  8.85G drop 24901  enp180s0  5.68G drop 0
+17:00:55  356539 f 910   0       413838 f 852   0      13.99G 70% A91% B49% |    177192080    24901       0    178130055    177944    155082455  | enp101s0  8.23G drop 24901  enp180s0  4.83G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:00:56  381460 f 910   0       413884 f 852   0      15.82G 79% A94% B64% |    178572589    24901       0    179426443    182162    156420787  | enp101s0  9.82G drop 24901  enp180s0  6.51G drop 0
+17:00:57  444479 f 910   0       413921 f 852   0      15.07G 75% A101% B49% |    179814754    24901       0    180789976    182162    157695163  | enp101s0  9.79G drop 24901  enp180s0  4.90G drop 0
+17:00:58  411956 f 910   0       413871 f 852   0      19.57G 98% A98% B98% |    181273879    24901       0    182419160    182162    159350149  | enp101s0  9.82G drop 24901  enp180s0  9.36G drop 0
+17:00:59  408938 f 1375   0      394064 f 1314   0     19.27G 96% A95% B98% |    182930082    37923       0    184056271    182162    160980069  | enp101s0  9.67G drop 37923  enp180s0  9.82G drop 0
+17:01:00  371209 f 1555   0      424295 f 1493   0     19.19G 96% A94% B98% |    184586319    43184       0    185740495    182162    162603034  | enp101s0  9.76G drop 43184  enp180s0  9.83G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> D  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:01 -                      -                                |    186238225    43184       0    187075133    190875    162603034  | enp101s0  9.81G drop 43184  enp180s0  8.53G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:02  360238 f 1556   0      413785 f 1493   0     16.62G 83% A92% B75% |    187573033    43184       0    188203163    194571    164008580  | enp101s0  8.06G drop 43184  enp180s0  5.53G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:03  262499 6 1556   0      413855 f 1493   0     12.01G 60% A80% B40% |    188505008    43184       0    189358744    197891    165024203  | enp101s0  7.82G drop 43184  enp180s0  4.07G drop 0
+17:01:04  198734 f 1557   0      386430 f 1493   0     12.99G 65% A69% B61% |    190346400    43184       0    190558979    197891    166122452  | enp101s0  6.83G drop 43184  enp180s0  6.00G drop 0
+   >>> D  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:05  274292 f 1558   0      442464 f 1493   0     15.95G 80% A85% B75% |    191633535    43184       0    191837258    202490    167471487  | enp101s0  8.68G drop 43184  enp180s0  7.56G drop 0
+17:01:06   38757 f 1558   0      413731 f 1493   0     15.04G 75% A54% B97% |    192681028    43184       0    193088214    202490    168743375  | enp101s0  5.05G drop 43184  enp180s0  9.79G drop 0
+17:01:07  106612 f 1558   0      413857 f 1493   0     15.55G 78% A62% B94% |    194112088    43184       0    194434214    206853    170058880  | enp101s0  5.93G drop 43184  enp180s0  9.46G drop 0
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:08   71085 f 1558   0      413742 f 1493   0     11.22G 56% A57% B55% |    195259047    43184       0    195351568    206853    171008085  | enp101s0  6.14G drop 43184  enp180s0  5.87G drop 0
+17:01:09  171339 f 1559   0      413778 f 1493   0     12.27G 61% A69% B54% |    196266205    43184       0    196431049    206853    172045872  | enp101s0  6.05G drop 43184  enp180s0  5.48G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:10 -                      -                                |    197630607    43184       0    197944040    211183    172045872  | enp101s0  9.82G drop 43184  enp180s0  8.15G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:01:11  394196 f 1559   0      399953 f 1493   0     18.23G 91% A94% B88% |    199009463    43184       0    199287786    212656    173587316  | enp101s0  8.27G drop 43184  enp180s0  8.15G drop 0
+17:01:12   84798 f 1560   0      428518 f 1493   0     14.51G 73% A61% B84% |    200111589    43184       0    200542947    212656    174814260  | enp101s0  4.91G drop 43184  enp180s0  9.83G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:13   27520 f 1560   0      413780 f 1493   0     15.00G 75% A52% B98% |    201476554    43184       0    201852333    212656    176083214  | enp101s0  6.29G drop 43184  enp180s0  9.00G drop 0
+17:01:14  156697 f 1560   0      413837 f 1493   0     15.85G 79% A67% B91% |    202841100    43184       0    203274855    212656    177423420  | enp101s0  6.71G drop 43184  enp180s0  9.81G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:15  413852 f 1560   0      413712 f 1493   0     18.06G 90% A98% B83% |    204439222    43184       0    204815125    216959    178950718  | enp101s0  9.82G drop 43184  enp180s0  8.31G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> LD  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:16 -                      -                                |    206000658    43184       0    206316078    221137    178950718  | enp101s0  9.81G drop 43184  enp180s0  0.00G drop 0
+17:01:17  413387 f 1560   0      413847 f 1493   0     17.42G 87% A98% B76% |    207414045    43184       0    207862627    221137    180424308  | enp101s0 10.02G drop 43184  enp180s0  7.51G drop 0
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:18  413914 f 1560   0      413819 f 1493   0     18.62G 93% A98% B88% |    208954350    43184       0    209331794    221137    181999162  | enp101s0  8.49G drop 43184  enp180s0  8.67G drop 0
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:01:19  287889 f 1560   0      315901 f 1493   0     13.76G 69% A71% B66% |    210121281    43184       0    210360839    221137    183163022  | enp101s0  5.96G drop 43184  enp180s0  8.55G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:20  106049 6 1561   0      413902 f 1493   0     15.40G 77% A61% B93% |    211223472    43184       0    211678075    221669    184465660  | enp101s0  6.36G drop 43184  enp180s0  6.25G drop 0
+17:01:21  382469 f 1561   0      413647 f 1493   0     18.68G 93% A94% B93% |    212813187    43184       0    213313730    221669    186045750  | enp101s0  9.81G drop 43184  enp180s0  9.20G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:22 -                      -                                |    214234094    43184       0    214456011    221669    186045750  | enp101s0  0.00G drop 43184  enp180s0  9.82G drop 0
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:23  357160 f 1561   0      257716 f 1494   0     14.11G 71% A73% B68% |    215410698    43184       0    215586250    224670    187239242  | enp101s0  6.98G drop 43184  enp180s0  6.75G drop 0
+   >>> D  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:24   99079 f 1562   0      432581 f 1494   0     11.69G 58% A63% B54% |    216338590    43184       0    216650359    224776    188228293  | enp101s0  7.41G drop 43184  enp180s0  4.97G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:25  140854 f 1562   0      413831 f 1494   0     13.52G 68% A66% B70% |    217538300    43184       0    217743345    224776    189371594  | enp101s0  5.71G drop 43184  enp180s0  7.54G drop 0
+17:01:26    3408 5 1562   0      412824 f 1494   0     9.81G 49% A49% B49% |    218426863    43184       0    218584906    224776    190201548  | enp101s0  6.37G drop 43184  enp180s0  5.45G drop 0
+17:01:27 -                      -                                |    219621279    43184       0    220126408    224776    190201548  | enp101s0  5.39G drop 43184  enp180s0  4.91G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:28  409479 f 1562   0      414692 f 1494   0     17.93G 90% A97% B82% |    221235212    43184       0    221488765    227734    191717587  | enp101s0  9.81G drop 43184  enp180s0  9.65G drop 0
+17:01:29  415725 f 1562   0      413846 f 1494   0     16.02G 80% A98% B62% |    222515809    43184       0    222981225    227734    193072334  | enp101s0  9.81G drop 43184  enp180s0  4.90G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:31  349995 f 1562   0      413658 f 1494   0     16.89G 84% A90% B79% |    224069129    43184       0    224294051    230836    194500476  | enp101s0  9.81G drop 43184  enp180s0  8.50G drop 0
+17:01:32  436607 f 1562   0      413878 f 1494   0     15.44G 77% A101% B54% |    225311379    43184       0    225752496    232409    195806597  | enp101s0  9.82G drop 43184  enp180s0  4.91G drop 0
+   >>> DDO  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:33  369761 f 1562   0      413941 f 1494   0     17.66G 88% A93% B84% |    226868517    43184       0    227342808    237182    197300075  | enp101s0  9.82G drop 43184  enp180s0  9.51G drop 0
+   >>> *** lane 0 dead: gate_closed
+17:01:34  280035 f 1564   0      413816 f 1494   0     16.17G 81% A82% B80% |    228147961    43184       0    228650211    237182    198667751  | enp101s0  8.14G drop 43184  enp180s0  7.53G drop 0
+17:01:35  353844 f 1565   0      413674 f 1494   0     18.55G 93% A91% B95% |    229699974    43184       0    230296918    237182    200236681  | enp101s0  8.32G drop 43184  enp180s0  9.67G drop 0
+17:01:36  376949 f 1565   0      413727 f 1494   0     19.33G 97% A93% B100% |    231356191    43184       0    231972890    237182    201871855  | enp101s0  9.82G drop 43184  enp180s0  9.83G drop 0
+17:01:37  379206 f 1565   0      356462 f 1494   0     18.56G 93% A87% B99% |    233012421    43184       0    233645233    237182    203441393  | enp101s0  9.82G drop 43184  enp180s0  9.81G drop 0
+17:01:38  448310 f 1565   0      457405 f 1494   0     20.48G 102% A107% B98% |    234668650    43184       0    235302327    237182    205173683  | enp101s0  9.79G drop 43184  enp180s0  9.78G drop 0
+   >>> *** lane 0 dead: fifo_full_seen
+17:01:39  414002 f 1565   0      427654 f 1494   0     19.61G 98% A100% B97% |    236324866    43184       0    236889332    237182    206832201  | enp101s0  9.81G drop 43184  enp180s0  9.83G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:40  320000 f 1565   0      413875 f 1494   0     17.69G 88% A87% B90% |    237839730    43184       0    238344440    237182    208328419  | enp101s0  8.94G drop 43184  enp180s0  8.73G drop 0
+17:01:41  372679 f 1942   0      386589 f 1867   0     17.77G 89% A90% B88% |    239300772    50546       0    239948584    237182    209831367  | enp101s0  8.88G drop 50546  enp180s0  8.72G drop 0
+17:01:42  412481 f 1942   0      421919 f 1867   0     19.65G 98% A99% B98% |    240951108    50546       0    241613594    237182    211493528  | enp101s0  9.73G drop 50546  enp180s0  9.78G drop 0
+17:01:43  371140 f 1942   0      432963 f 1867   0     19.25G 96% A95% B97% |    242607311    50546       0    243251009    238525    213121709  | enp101s0  9.82G drop 50546  enp180s0  9.82G drop 0
+   >>> DO  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:44  391283 f 1943   0      413806 f 1867   0     18.26G 91% A95% B87% |    244193251    50546       0    244762163    238525    214665733  | enp101s0  9.82G drop 50546  enp180s0  9.82G drop 0
+17:01:45  413777 f 1943   0      380071 f 1867   0     18.78G 94% A94% B94% |    245740700    50546       0    246399145    238525    216254275  | enp101s0  8.95G drop 50546  enp180s0  8.60G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:01:46 -                      -                                |    247396953    50546       0    247980455    239890    216254275  | enp101s0  9.80G drop 50546  enp180s0  8.49G drop 0
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> D  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:47  386661 f 1943   0      426416 f 1867   0     18.41G 92% A96% B88% |    248809784    50546       0    249310757    246291    217811433  | enp101s0  9.82G drop 50546  enp180s0  9.02G drop 0
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:48  297878 f 1945   0      347075 f 1868   0     14.47G 72% A76% B68% |    250129744    50546       0    250540110    249469    219035435  | enp101s0  6.44G drop 50546  enp180s0  7.60G drop 0
+17:01:49  384542 f 1984   0      414666 f 1907   0     17.43G 87% A94% B80% |    251464343    52236       0    252153187    251982    220509784  | enp101s0  9.13G drop 52236  enp180s0  7.65G drop 0
+17:01:50  412516 f 2024   0      412608 f 1947   0     19.81G 99% A98% B101% |    253114715    54676       0    253829433    251982    222185591  | enp101s0  9.78G drop 54676  enp180s0  9.80G drop 0
+17:01:51  413781 f 2024   0      406781 f 1947   0     19.49G 97% A97% B98% |    254770952    54676       0    255495361    251982    223833709  | enp101s0  9.80G drop 54676  enp180s0  9.80G drop 0
+17:01:52  398878 f 2024   0      405078 f 1947   0     19.29G 96% A95% B98% |    257255283    54676       0    257179324    251982    225465345  | enp101s0  9.56G drop 54676  enp180s0  9.57G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:53  415246 f 2024   0      429643 f 1947   0     19.54G 98% A100% B96% |    258902831    54676       0    258797567    255549    227118195  | enp101s0  9.80G drop 54676  enp180s0  9.78G drop 0
+   >>> *** lane 0 dead: gate_closed
+17:01:54 -                      -                                |    260159680    54676       0    260109594    255549    227118195  | enp101s0  6.94G drop 54676  enp180s0  8.72G drop 0
+   >>> *** lane 0 dead: fifo_full_seen
+   >>> O  *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:01:55  156802 f 2025   0      413661 f 1947   0     15.84G 79% A67% B91% |    261308878    54676       0    261139320    255549    228457659  | enp101s0  7.31G drop 54676  enp180s0  7.65G drop 0
+17:01:56   80679 f 2025   0      413711 f 1947   0     11.62G 58% A58% B58% |    262137104    54676       0    261970914    255549    229440282  | enp101s0  4.91G drop 54676  enp180s0  4.91G drop 0
+17:01:57       0 f 2025   0      413863 f 1947   0     9.79G 49% A49% B49% |    263025675    54676       0    262870356    255549    230267894  | enp101s0  4.89G drop 54676  enp180s0  5.32G drop 0
+[1;36m$ kill -INT 772518   # = one Ctrl-C to the host[0m
+   >>> V6 VERDICT: FAIL
+17:01:58       0 f 2025   0      413758 f 1947   0     10.72G 54% A49% B58% |    263443767    54676       0    263134214    255549    231174472  | enp101s0  3.28G drop 54676  enp180s0  3.36G drop 0
+17:01:59 -                      -                                |    263443900    54676       0    263134619    255549    231174472  | enp101s0  0.00G drop 54676  enp180s0  0.00G drop 0
+=== SUMMARY (v6) ===
+  lane 0: packets 58829719, IQ words 20473573267, wire 86.954 GB, rejected 0, seq gaps 2025, uhd ovf 0 late 0 other 0, host_drop 123286, partial words 0, LO mismatch 0, restarts 86, proof fails 19, dead 86 (last: fifo_full_seen) -> FAIL
+  lane 1: packets 62951542, IQ words 21908706531, wire 93.049 GB, rejected 0, seq gaps 8, uhd ovf 67 late 0 other 0, host_drop 129230, partial words 0, LO mismatch 0, restarts 80, proof fails 6, dead 74 (last: eob_seen (radio overflow or late co
+  lane 2: packets 74011047, IQ words 25755959660, wire 109.389 GB, rejected 0, seq gaps 1947, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 20, proof fails 3, dead 20 (last: eob_seen (radio overflow or late comm
+  lane 3: packets 66444363, IQ words 23123029630, wire 98.206 GB, rejected 0, seq gaps 53, uhd ovf 17 late 0 other 0, host_drop 1040, partial words 0, LO mismatch 0, restarts 63, proof fails 1, dead 60 (last: eob_seen (radio overflow or late com
+  starts 253, failed 29, automatic 249, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: FAIL
+== q72_cont_try2: 1 onsets, 184 deaths in the whole run, thread roles: NONE (pin map missing)
+  onset  1 valid: deaths L0@0.64s,L0@1.19s,L1@1.19s,L0@1.64s,L1@1.64s,L0@2.09s,L1@2.09s,L0@2.41s,L0@4.59s,L1@4.59s,L0@6.95s,L1@6.95s,L0@7.27s,L2@9.24s,L3@9.24s,L2@9.66s,L3@9.66s,L2@12.81s,L3@12.81s,L2@13.14s,L0@13.80s,L1@13.80s,L0@17.90s,L1@17.90s,L0@18.23s,L1@18.23s,L0@18.53s,L2@19.69s,L3@19.69s,L0@25.21s,L1@25.21s,L0@25.51s,L0@26.16s,L1@26.16s,L0@28.39s,L1@28.39s,L0@31.31s,L1@31.31s,L0@31.63s,L3@31.63s,L0@34.49s,L1@34.49s,L0@35.27s,L1@35.27s,L0@36.18s,L1@36.18s,L0@37.26s,L1@37.26s,L0@44.77s,L1@44.77s,L0@45.11s,L2@46.11s,L3@46.11s,L2@48.47s,L3@48.47s,L0@48.77s,L1@48.77s,L2@48.77s,L0@49.16s,L0@51.85s,L1@52.10s,L0@57.70s,L1@57.70s,L2@58.64s,L0@59.13s,L1@59.13s,L0@62.38s,L1@62.38s,L0@62.67s,L2@63.53s,L0@67.51s,L1@67.51s,L0@69.16s,L3@69.50s,L0@71.77s,L1@71.77s,L3@72.09s,L0@74.47s,L1@74.47s,L3@74.74s,L0@76.04s,L1@76.04s,L2@81.72s,L3@81.95s,L0@84.47s,L1@84.48s,L0@84.87s,L0@90.75s,L1@90.75s,L0@91.22s,L1@91.22s,L0@91.54s,L0@95.01s,L1@95.01s,L0@95.53s,L1@95.53s,L0@96.06s,L1@96.06s,L0@98.78s,L1@98.78s,L0@99.22s,L1@99.32s,L0@101.14s,L1@101.14s,L0@102.35s,L1@102.35s,L2@104.37s,L3@104.37s,L2@104.78s,L0@105.54s,L0@105.86s,L2@107.29s,L0@112.98s,L1@112.98s,L0@113.27s,L0@114.14s,L1@114.14s,L0@114.43s,L0@115.59s,L1@115.59s,L1@115.75s,L2@118.38s,L2@119.77s,L3@119.77s,L0@120.10s,L1@120.10s,L0@127.16s,L1@127.17s,L3@127.41s,L0@127.87s,L1@127.87s,L3@128.12s,L0@128.32s,L1@128.32s,L0@128.76s,L0@129.37s,L1@129.37s,L0@130.79s,L1@130.79s,L0@131.31s,L0@133.55s,L1@133.55s,L0@136.97s,L1@136.97s,L0@137.24s,L0@139.36s,L1@139.36s,L2@144.28s,L3@144.71s,L0@144.81s,L1@144.81s,L0@145.19s,L0@145.85s,L1@145.85s,L2@147.77s,L3@147.77s,L0@148.34s,L1@148.34s,L2@148.79s,L3@149.03s,L0@149.13s,L1@149.13s,L0@149.81s,L0@150.99s,L1@150.99s,L0@158.45s,L1@158.45s,L0@158.69s,L0@164.54s,L0@165.58s,L1@165.58s,L0@169.33s,L1@169.33s,L2@172.34s,L0@172.49s,L1@172.49s,L0@172.89s,L0@173.15s,L1@173.15s,L0@178.70s,L1@178.70s,L0@179.01s,L0@179.97s,L1@180.07s  L0:open4/4 451964pkt/s gap+2025 drop+123286 L1:open4/4 440366pkt/s gap+8 drop+129230 L2:open4/4 457405pkt/s gap+1947 drop+0 L3:open4/4 460341pkt/s gap+53 drop+1040  socket drops 255549 softnet drops 0 NIC drops 54676 fullest 167.5 MB  
+  valid onsets: 1 of 1; valid onsets with a death: 1; valid onsets that did not open all 4 channels: 0
+  link load over the onset period (160 s, host count): >= 80 % in 99 s (62 %), mean 83 %, min 49 %, max 102 %
+  link A over the onset period (160 s, host count): mean 8.55 Gb/s = 86 %, min 4.89, max 10.71 Gb/s, >= 6.0 Gb/s in 145 s, >= 9.7 Gb/s in 50 s
+  link B over the onset period (160 s, host count): mean 8.11 Gb/s = 81 %, min 4.01, max 10.34 Gb/s, >= 6.0 Gb/s in 137 s, >= 9.7 Gb/s in 40 s
+  NIC queues (share of packets this run; queue q -> CPU q+1): q0:56% q1:44%
+== packet flow of q72_cont_try2 (counter differences over the whole step)
+  frames into the NIC (InPackets)                 263,483,136   (summed over 2 NICs)
+    enp101s0: frames 133,252,617, dropped (InDroppedDma) 54,676, octets 194,111,690,220
+    enp180s0: frames 130,230,519, dropped (InDroppedDma) 0, octets 189,736,343,298
+  RX interrupts that carried the run (vector q = RX queue q): eno3-TxRx-0 vector 1 (IRQ 129): 1,396 on CPU 16; eno3-TxRx-4 vector 5 (IRQ 133): 1,100 on CPU 20; enp101s0 vector 0 (IRQ 85): 1,613,778 on CPU 1; enp101s0 vector 1 (IRQ 86): 1,011,678 on CPU 2; enp101s0 vector 2 (IRQ 87): 4,128 on CPU 3; enp101s0 vector 3 (IRQ 88): 11,174 on CPU 4; enp101s0 vector 4 (IRQ 89): 2,061 on CPU 5; enp101s0 vector 5 (IRQ 90): 3,555 on CPU 6; enp101s0 vector 6 (IRQ 91): 51,092 on CPU 7; enp101s0 vector 7 (IRQ 92): 38,218 on CPU 8; enp180s0 vector 0 (IRQ 96): 4,449 on CPU 17; enp180s0 vector 2 (IRQ 98): 1,525,680 on CPU 19; enp180s0 vector 4 (IRQ 100): 35,870 on CPU 21; enp180s0 vector 5 (IRQ 101): 37,825 on CPU 22; enp180s0 vector 6 (IRQ 102): 1,516,884 on CPU 23; enp180s0 vector 7 (IRQ 103): 4,107 on CPU 24
+  dropped by the NIC (InDroppedDma)                    54,676
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 26,259)
+  UDP datagrams delivered to sockets              263,173,725
+  UDP dropped, socket buffer full (Rcvbuf)            255,549   (all UDP errors 255,549)
+  packets the host received (SUMMARY)             262,236,671
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 936,240
+  lane 0: 58,829,719 packets = 86.954 GB, sequence gaps 2025, UHD overflows 0, host ring drops 123286, restarts 86, deaths 86
+  lane 1: 62,951,542 packets = 93.049 GB, sequence gaps 8, UHD overflows 67, host ring drops 129230, restarts 80, deaths 74
+  lane 2: 74,011,047 packets = 109.389 GB, sequence gaps 1947, UHD overflows 0, host ring drops 0, restarts 20, deaths 20
+  lane 3: 66,444,363 packets = 98.206 GB, sequence gaps 53, UHD overflows 17, host ring drops 1040, restarts 63, deaths 60
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 563,781 = 0.2145 % of the data packets
+  sequence gaps = 4,033 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)
+[1m[17:01:59] === step q72_cont_try2 ended: done ===[0m
+=== Q1 exit 0; Q2 starts in 20 s
+=== Q2 brutal 90 x (1 s at 60 dB, 1 s at 0 dB): Wed Nov 25 05:02:19 PM IST 2026
+[1m[17:02:21] === step q72_brutal_try1: lanes 0,1,2,3 bw 72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 6 hi 60 oversub 1 up 1 down 1 hackrf '--freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06' onsets 90 ===[0m
+[1;36m$ ./v6/host/rx_channelize_v6 --mode mon --lanes 0,1,2,3 --bw 72e6 --freq 446.106e6 --gain 0 --thr-db 6 --secs 0 --oversubscribe --queue-check exit --addr 192.168.40.2 --addr2 192.168.30.2[0m
+[1m[17:02:22] host pid 778337 (log q72_brutal_try1.host.log)[0m
+[1m[17:02:26] host: lanes share one NIC queue (--queue-check exit)[0m
+== q72_brutal_try1: 0 onsets, 0 deaths in the whole run, thread roles: NONE (pin map missing)
+  valid onsets: 0 of 0; valid onsets with a death: 0; valid onsets that did not open all 4 channels: 0
+  NIC queues (share of packets this run; queue q -> CPU q+1): q1:55% q3:39% q4:1% q6:3%
+== packet flow of q72_brutal_try1 (counter differences over the whole step)
+  frames into the NIC (InPackets)                       5,682   (summed over 2 NICs)
+    enp101s0: frames 4,701, dropped (InDroppedDma) 0, octets 331,782
+    enp180s0: frames 981, dropped (InDroppedDma) 0, octets 78,618
+  RX interrupts that carried the run (vector q = RX queue q): enp101s0 vector 1 (IRQ 86): 1,582 on CPU 2; enp101s0 vector 7 (IRQ 92): 1,033 on CPU 8
+  dropped by the NIC (InDroppedDma)                         0
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 0)
+  UDP datagrams delivered to sockets                    5,883
+  UDP dropped, socket buffer full (Rcvbuf)                  0   (all UDP errors 0)
+  packets the host received (SUMMARY)                       0
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 5,682
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 0
+  sequence gaps = 0 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)
+[1m[17:02:26] === step q72_brutal_try1 ended: lanes share a NIC queue ===[0m
+== q72_brutal_try1: two lanes' interrupts on one CPU / core (exit 3) -> new start in 5 s
+[1m[17:02:33] === step q72_brutal_try2: lanes 0,1,2,3 bw 72e6 num_recv_frames 256 pin 0 RPS 1ff C6OFF 0 thr 6 hi 60 oversub 1 up 1 down 1 hackrf '--freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06' onsets 90 ===[0m
+[1;36m$ ./v6/host/rx_channelize_v6 --mode mon --lanes 0,1,2,3 --bw 72e6 --freq 446.106e6 --gain 0 --thr-db 6 --secs 0 --oversubscribe --queue-check exit --addr 192.168.40.2 --addr2 192.168.30.2[0m
+[1m[17:02:34] host pid 780686 (log q72_brutal_try2.host.log)[0m
+  command line: ./v6/host/rx_channelize_v6 --mode mon --lanes 0,1,2,3 --bw 72e6 --freq 446.106e6 --gain 0 --thr-db 6 --secs 0 --oversubscribe --queue-check exit --addr 192.168.40.2 --ad
+  lane 0: LO 446.106000 MHz  bw 72.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.720000000 (step 638e38e4, bw 72.000000 MS/s)  gain 0.0 dB  all-open wire 4.89 Gb/s  ZMQ :5600..5603
+  lane 2: LO 446.106000 MHz  bw 72.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.720000000 (step 638e38e4, bw 72.000000 MS/s)  gain 0.0 dB  all-open wire 4.89 Gb/s  ZMQ :5608..5611
+  lane 0: front end 'TwinRX RX0', antenna RX1
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.106000 MHz (asked 446.106000) gain 0.0  lock sensor yes  RB_FAULT 0
+  lane 2: front end 'TwinRX RX0', antenna RX1
+  lane 2: 0/Radio_1:0 -> DDC_2 -> pfbquad_2  LO 446.106000 MHz (asked 446.106000) gain 0.0  lock sensor yes  RB_FAULT 0
+  lane 0: data on link A = 192.168.40.2 via enp101s0
+  lane 0: after connect RB_SYNC2 00000000caee00ff (clr_bad 0, clear_tx 15, clear_rx 15, flush_tx 0, flush_rx 0)
+  lane 2: data on link A = 192.168.40.2 via enp101s0
+  lane 2: after connect RB_SYNC2 000000009d4e00ff (clr_bad 0, clear_tx 15, clear_rx 15, flush_tx 0, flush_rx 0)
+  G start why=start lanes=1 T=291162689 cmd_slack_ms=33.386 proof=PASS
+  G start why=start lanes=2 T=310106245 cmd_slack_ms=30.598 proof=PASS
+  G start why=start lanes=4 T=329060023 cmd_slack_ms=17.843 proof=PASS
+  G start why=start lanes=8 T=348064405 cmd_slack_ms=34.910 proof=PASS
+[1;36m$ taskset -c 0,16 /usr/bin/python3 v6/grc/quad_v6_operator.py --lanes 0,1,2,3 --lo-mhz 446.106 --bw-msps 72.0 --gain-db 0 --thr-db 6   # operator GUI for watching (View off)[0m
+cumulative since start:  NIC rx = frames into the NIC | NIC drop | softnet drop | UDP in = delivered to sockets | sock drop = socket full | host = packets the host received | gap = CHDR sequence gaps | ovf = UHD overflows
+time     lane0 pkt/s m gap ovf  lane2 pkt/s m gap ovf       link |       NIC rx NIC drop softnet       UDP in sock drop         host  | per NIC: rx Gb/s (NIC count) / cum. drop
+17:02:39       0 0   0   0        43121 4   0   0      0.51G  3% A5% B0% |        47461        0       0        62731         0        43121  | enp101s0  0.45G drop 0  enp180s0  0.00G drop 0
+17:02:41       0 0   0   0       181254 6   0   0      3.04G 15% A21% B9% |       236247        0       0       360277         0       299909  | enp101s0  2.10G drop 0  enp180s0  1.00G drop 0
+17:02:42       0 0   0   0       206935 6   0   0      3.67G 18% A24% B12% |       546569        0       0       678614         0       609994  | enp101s0  2.45G drop 0  enp180s0  1.23G drop 0
+[1m[17:02:42] thread map not confirmed (no per-thread data): Traceback (most recent call last):
+  File "/home/avgarde-imsi-2/MyAV/v6/runs/cores_20261123/pin_threads.py", line 48, in <module>
+    L = LAYOUT[nl]; plan = {}
+        ~~~~~~^^^^
+KeyError: 4[0m
+Traceback (most recent call last):
+  File "/home/avgarde-imsi-2/MyAV/v6/runs/cores_20261123/pin_threads.py", line 48, in <module>
+    L = LAYOUT[nl]; plan = {}
+        ~~~~~~^^^^
+KeyError: 4
+[1;36m$ /usr/bin/python3 hackrf_burst.py --freq 446.106e6 --bw 18e6 --on 1 --off 0 --vga 20 --hop 0,18e6,36e6,-18e6 --dwell 0.06   # HackRF transmits until the step ends[0m
+17:02:43       0 0   0   0       206853 6   0   0      4.74G 24% A24% B23% |       874315        0       0      1094364         0      1010372  | enp101s0  2.45G drop 0  enp180s0  2.45G drop 0
+17:02:44       0 0   0   0       206916 6   0   0      4.89G 24% A24% B24% |      1287855        0       0      1511910         0      1423573  | enp101s0  2.46G drop 0  enp180s0  2.44G drop 0
+17:02:45       0 0   0   0       206924 6   0   0      5.76G 29% A24% B33% |      1701391        0       0      2022116         0      1910287  | enp101s0  2.43G drop 0  enp180s0  3.52G drop 0
+17:02:46       0 0   0   0       206850 6   0   0      6.12G 31% A24% B37% |      2217959        0       0      2545366         0      2427209  | enp101s0  2.45G drop 0  enp180s0  0.00G drop 0
+17:02:47       0 0   0   0       292944 7   0   0      7.13G 36% A35% B37% |      2822880        0       0      3175460         0      3030201  | enp101s0  3.53G drop 0  enp180s0  3.64G drop 0
+17:02:48       0 0   0   0       310393 7   0   0      7.34G 37% A37% B37% |      3443729        0       0      3802459         0      3650621  | enp101s0  3.66G drop 0  enp180s0  3.66G drop 0
+17:02:49       0 0   0   0       310365 7   0   0      7.34G 37% A37% B37% |      4064580        0       0      4426289         0      4271049  | enp101s0  3.68G drop 0  enp180s0  3.68G drop 0
+17:02:50       0 0   0   0       310310 7   0   0      7.34G 37% A37% B37% |      4685423        0       0      5050040         0      4891425  | enp101s0  3.68G drop 0  enp180s0  3.76G drop 0
+HackRF TX: noise 18 MHz wide at 446.106000 MHz, 1 s on / 0 s off, VGA 20 dB, amp off, level 0.3, until stopped
+[1;36m$ onset_v6.py --lane -1 --cycles 90 --up 1 --down 1[0m
+17:02:51       0 0   0   0       310346 7   0   0      7.34G 37% A37% B37% |      5306278        0       0      5675085         0      5511821  | enp101s0  3.67G drop 0  enp180s0  3.59G drop 0
+17:02:52       0 0   0   0       310298 7   0   0      7.34G 37% A37% B37% |      5927127        0       0      6298752         0      6132144  | enp101s0  3.68G drop 0  enp180s0  3.68G drop 0
+17:02:53       0 0   0   0       310385 7   0   0      7.34G 37% A37% B37% |      6547977        0       0      6922372         0      6752594  | enp101s0  3.68G drop 0  enp180s0  3.68G drop 0
+17:02:54       0 0   0   0       310338 7   0   0      7.34G 37% A37% B37% |      7168827        0       0      7545653         0      7372996  | enp101s0  0.00G drop 0  enp180s0  3.69G drop 0
+onset 1/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:02:55   55731 f   0   0       325030 f   0   0      8.77G 44% A45% B43% |      7850472        0       0      8483331      1767      8114455  | enp101s0  3.67G drop 0  enp180s0  3.67G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> D  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:02:56 -                      -                                |      9158669        0       0      9860232      2407      8114455  | enp101s0  6.03G drop 0  enp180s0  5.81G drop 0
+onset 2/90 OK
+17:02:57  274336 f   1   0       413789 f   0   0      14.85G 74% A81% B67% |     10213678        0       0     10888476      2407      9370223  | enp101s0  8.80G drop 0  enp180s0  6.71G drop 0
+   >>> L  *** lane 0 dead: fifo_full_seen
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) gate_closed
+17:02:58  201570 f   2   0       413592 f   0   0      15.09G 75% A73% B78% |     12180813        0       0     12425188      9197     10646031  | enp101s0  6.69G drop 0  enp180s0  6.65G drop 0
+onset 3/90 OK
+17:02:59  413769 f   2   0       399669 f   0   0      19.40G 97% A96% B98% |     13837064        0       0     14087324      9197     12287136  | enp101s0  8.05G drop 0  enp180s0  9.35G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:00  413753 f   2   0       272195 5   1   0      15.42G 77% A81% B73% |     15063065        0       0     15246974     13344     13591310  | enp101s0  9.79G drop 0  enp180s0  9.80G drop 0
+onset 4/90 OK
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:01 -                      -                                |     16249192        0       0     16435461     13344     13591310  | enp101s0  7.18G drop 0  enp180s0  5.27G drop 0
+   >>> *** lane 0 dead: gate_closed
+17:03:02  330836 f   2   0       297609 f   1   0      13.60G 68% A74% B62% |     17570761        0       0     17815258     13344     14741203  | enp101s0  7.38G drop 0  enp180s0  7.15G drop 0
+onset 5/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:03  232733 f   2   0       391635 f   1   0      16.84G 84% A74% B95% |     19069772        0       0     19221109     21912     16165025  | enp101s0  7.74G drop 0  enp180s0  9.81G drop 0
+   >>> *** lane 2 dead: gate_closed
+17:03:04  417195 f   2   0       317377 f   4   0      17.37G 87% A87% B87% |     20569172        0       0     20848699     21912     17634298  | enp101s0  7.99G drop 0  enp180s0  7.97G drop 0
+onset 6/90 OK
+17:03:05  394975 f   2   0       413646 f   4   0      19.34G 97% A96% B98% |     22225420        0       0     22522533     21912     19270325  | enp101s0  9.81G drop 0  enp180s0  9.82G drop 0
+17:03:06  432623 f   2   0       414618 f   4   0      19.81G 99% A100% B98% |     23881673        0       0     24156596     21912     20945915  | enp101s0  9.81G drop 0  enp180s0  9.80G drop 0
+onset 7/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:07  409470 f   2   0       248642 f   5   0      15.54G 78% A78% B78% |     25144789        0       0     25437718     23740     22260468  | enp101s0  9.25G drop 0  enp180s0  8.65G drop 0
+17:03:08  378507 f   2   0       414407 f   5   0      19.33G 97% A94% B100% |     26801047        0       0     27127259     23740     23894913  | enp101s0  8.03G drop 0  enp180s0  8.66G drop 0
+onset 8/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:03:09 -                      -                                |     28275211        0       0     28460288     28378     23894913  | enp101s0  9.81G drop 0  enp180s0  9.81G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> DD  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:03:10  445068 f   2   0       240333 f   5   0      16.60G 83% A81% B85% |     29584115        0       0     29759567     36644     25299104  | enp101s0  6.39G drop 0  enp180s0  8.19G drop 0
+onset 9/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:03:11  413887 f   2   0       163972 f   7   0      13.05G 65% A68% B62% |     30357376        0       0     30643231     39916     26403085  | enp101s0  7.20G drop 0  enp180s0  4.27G drop 0
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:03:12  384662 f   2   0       316079 f   7   0      14.78G 74% A83% B65% |     31863451        0       0     31985135     39916     27653446  | enp101s0  8.43G drop 0  enp180s0  7.26G drop 0
+onset 10/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:13  168146 f   2   0       245553 f   8   0      9.60G 48% A49% B47% |     32517268        0       0     32778096     40360     28465513  | enp101s0  5.54G drop 0  enp180s0  4.48G drop 0
+   >>> *** lane 0 dead: fifo_full_seen
+   >>> *** lane 0 dead: gate_closed
+17:03:14 -                      -                                |     33744084        0       0     33905791     41778     28465513  | enp101s0  6.35G drop 0  enp180s0  6.75G drop 0
+onset 11/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:03:15   60160 f   3   0       295049 f   9   0      11.47G 57% A42% B73% |     34462780        0       0     34620451     46676     29435738  | enp101s0  3.67G drop 0  enp180s0  7.95G drop 0
+17:03:16  396743 f   3   0            0 f   9   0      10.56G 53% A47% B59% |     35447254        0       0     35654077     46676     30328424  | enp101s0  3.86G drop 0  enp180s0  4.95G drop 0
+onset 12/90 OK
+17:03:17  430838 f   3   0        88024 f   9   0      15.92G 80% A61% B98% |     36716829        0       0     37043984     46676     31674801  | enp101s0  4.90G drop 0  enp180s0  9.74G drop 0
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:18 -                      -                                |     38046900        0       0     38282462     52121     31674801  | enp101s0  7.47G drop 0  enp180s0  8.14G drop 0
+onset 13/90 OK
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:19  169772 f   5   0       413677 f   9   0      13.71G 69% A69% B68% |     39059920        0       0     39284279     52121     32834616  | enp101s0  6.59G drop 0  enp180s0  6.19G drop 0
+17:03:20  246129 f   5   0       413915 f   9   0      13.56G 68% A78% B58% |     40183182        0       0     40523034     52121     33981591  | enp101s0  7.94G drop 0  enp180s0  5.79G drop 0
+onset 14/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:21  413677 f   5   0       410984 f   9   0      14.75G 74% A98% B50% |     41553326        0       0     41830685     56262     35229157  | enp101s0  9.81G drop 0  enp180s0  5.25G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:03:22  413807 f   5   0       324338 f  10   0      16.25G 81% A87% B75% |     42912274        0       0     43201034     60161     36603321  | enp101s0  8.99G drop 0  enp180s0  8.23G drop 0
+onset 15/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:23 -                      -                                |     43845851        0       0     44184694     63939     36603321  | enp101s0  7.32G drop 0  enp180s0  2.92G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:03:24  413737 f   5   0       226223 f  11   0      12.27G 61% A76% B47% |     45091255        0       0     45263860     66669     37640824  | enp101s0  8.21G drop 0  enp180s0  7.61G drop 0
+onset 16/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:25  413919 f   5   0         7919 f  12   0      11.06G 55% A50% B61% |     46044689        0       0     46345641     70928     38575857  | enp101s0  5.04G drop 0  enp180s0  5.76G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:26  217553 f   6   0       286933 f  13   0      11.82G 59% A60% B59% |     47066480        0       0     47169317     74837     39575471  | enp101s0  6.51G drop 0  enp180s0  6.88G drop 0
+onset 17/90 OK
+17:03:27  171634 f   6   0       403636 f  13   0      11.20G 56% A68% B44% |     47758629        0       0     48165663     74837     40523077  | enp101s0  5.06G drop 0  enp180s0  1.92G drop 0
+17:03:28  422322 f   6   0       424401 f  13   0      19.78G 99% A100% B98% |     49413470        0       0     49847609     74837     42195817  | enp101s0  9.80G drop 0  enp180s0  9.81G drop 0
+onset 18/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:03:29 -                      -                                |     51024099        0       0     51413924     75996     42195817  | enp101s0  9.80G drop 0  enp180s0  9.60G drop 0
+17:03:30  413776 f   6   0       413917 f  13   0      18.51G 93% A98% B87% |     52628738        0       0     53067845     75996     43760876  | enp101s0  9.79G drop 0  enp180s0  8.86G drop 0
+onset 19/90 OK
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:31  394854 f   6   0       413721 f  13   0      19.29G 96% A96% B97% |     54284966        0       0     54579559     80459     45392536  | enp101s0  9.80G drop 0  enp180s0  9.82G drop 0
+   >>> *** lane 0 dead: gate_closed
+17:03:32  292074 f   8   0       413829 f  13   0      17.25G 86% A83% B89% |     55669234        0       0     56133218     80459     46851228  | enp101s0  7.85G drop 0  enp180s0  8.77G drop 0
+onset 20/90 OK
+17:03:33  409019 f   8   0       413788 f  13   0      19.52G 98% A97% B98% |     57325486        0       0     57779812     80459     48502340  | enp101s0  9.80G drop 0  enp180s0  9.65G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:34  418497 f   8   0       368168 f  13   0      19.09G 95% A93% B98% |     58798519        0       0     58998445     80459     50116657  | enp101s0  8.48G drop 0  enp180s0  7.88G drop 0
+onset 21/90 OK
+17:03:35  392152 f   8   0       119991 f  13   0      12.01G 60% A61% B60% |     59762609        0       0     60214986     80459     51132593  | enp101s0  6.05G drop 0  enp180s0  6.72G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:03:36 -                      -                                |     61290709        0       0     61697694     83323     51132593  | enp101s0  9.78G drop 0  enp180s0  7.82G drop 0
+onset 22/90 OK
+   >>> *** lane 1 dead: fifo_full_seen
+17:03:37  433540 f   8   0       413908 f  13   0      17.36G 87% A100% B73% |     62654972        0       0     63070903     83323     52600521  | enp101s0  9.82G drop 0  enp180s0  6.46G drop 0
+17:03:38  413705 f   8   0       413415 f  13   0      17.45G 87% A98% B77% |     64194663        0       0     64684958     83323     54076013  | enp101s0  9.81G drop 0  enp180s0  8.91G drop 0
+onset 23/90 OK
+   >>> LD  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:03:39  395498 f   8   0       413899 f  13   0      18.36G 92% A96% B88% |     65801564        0       0     66302150     87658     55628833  | enp101s0  9.80G drop 0  enp180s0  9.03G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:40  430215 f   8   0       381524 f  13   0      19.18G 96% A96% B96% |     67440223        0       0     67773012     90917     57251215  | enp101s0  9.50G drop 0  enp180s0  8.89G drop 0
+onset 24/90 OK
+   >>> *** lane 2 dead: gate_closed
+17:03:41  378114 f   8   0       202411 f  14   0      14.17G 71% A69% B73% |     68508934        0       0     69030189     90917     58449763  | enp101s0  6.68G drop 0  enp180s0  7.32G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:03:42 -                      -                                |     69895215        0       0     70120810     91074     58449763  | enp101s0  7.03G drop 0  enp180s0  6.49G drop 0
+onset 25/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:03:43  169703 f   9   0       413823 f  14   0      13.42G 67% A69% B65% |     70846190        0       0     71321110     92120     59584430  | enp101s0  6.91G drop 0  enp180s0  0.00G drop 0
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:03:44  290333 f   9   0       409219 f  14   0      15.79G 79% A83% B75% |     72368456        0       0     72663332     96904     60919915  | enp101s0  8.55G drop 0  enp180s0  6.62G drop 0
+onset 26/90 OK
+17:03:45  152606 f  10   0       418257 f  14   0      13.39G 67% A67% B66% |     73376956        0       0     73880082    101424     62052144  | enp101s0  7.03G drop 0  enp180s0  7.78G drop 0
+17:03:46  413838 f  10   0       364471 f  15   0      18.99G 95% A92% B98% |     75026195        0       0     75572852    101424     63657857  | enp101s0  9.81G drop 0  enp180s0  7.69G drop 0
+onset 27/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:47 -                      -                                |     76439272        0       0     76764935    111041     63657857  | enp101s0  7.53G drop 0  enp180s0  9.80G drop 0
+   >>> *** lane 0 dead: gate_closed
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:03:48  310277 f  11   0       335624 f  16   0      15.47G 77% A76% B78% |     77363335        0       0     77368010    111041     64965842  | enp101s0  1.17G drop 0  enp180s0  6.89G drop 0
+onset 28/90 OK
+17:03:49   19063 f  11   0        84459 f  16   0      6.78G 34% A12% B56% |     77889199        0       0     78411508    111041     65539422  | enp101s0  0.00G drop 0  enp180s0  5.48G drop 0
+   >>> OD  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:50  235044 f  13   0       413781 f  16   0      17.02G 85% A77% B93% |     79378699        0       0     79699506    114570     66978919  | enp101s0  5.24G drop 0  enp180s0  8.13G drop 0
+onset 29/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:51  103574 f  13   0       385878 f  16   0      13.88G 69% A58% B81% |     80513031        0       0     80890610    121060     68153007  | enp101s0  5.54G drop 0  enp180s0  9.45G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:03:52 -                      -                                |     81530573        0       0     81827122    124646     68153007  | enp101s0  7.00G drop 0  enp180s0  5.43G drop 0
+onset 30/90 OK
+17:03:53  244263 f  14   0       350977 f  17   0      11.35G 57% A70% B43% |     82422412        0       0     82912885    124646     69112527  | enp101s0  6.87G drop 0  enp180s0  4.68G drop 0
+17:03:54  305820 f  14   0       413851 f  17   0      14.60G 73% A85% B61% |     83977390        0       0     84556672    124646     70347534  | enp101s0  7.91G drop 0  enp180s0  6.23G drop 0
+onset 31/90 OK
+17:03:55  413699 f  14   0       387725 f  17   0      18.89G 94% A95% B94% |     85633642        0       0     86231575    125350     71945022  | enp101s0  9.81G drop 0  enp180s0  9.81G drop 0
+17:03:56  413858 f  14   0       391714 f  17   0      19.73G 99% A95% B102% |     87289893        0       0     87916384    125350     73613746  | enp101s0  9.80G drop 0  enp180s0  9.79G drop 0
+onset 32/90 OK
+17:03:57  401880 f  14   0       431107 f  17   0      19.79G 99% A98% B99% |     88946147        0       0     89578019    125350     75287120  | enp101s0  9.80G drop 0  enp180s0  9.80G drop 0
+17:03:58  425699 f  14   0       444558 f  17   0      19.88G 99% A103% B96% |     90602391        0       0     91245130    125350     76968499  | enp101s0  9.82G drop 0  enp180s0  9.83G drop 0
+onset 33/90 OK
+17:03:59  408619 f  14   0       413874 f  17   0      19.41G 97% A97% B97% |     92258651        0       0     92906347    125350     78610376  | enp101s0  9.80G drop 0  enp180s0  9.79G drop 0
+17:04:00  418917 f  14   0       413819 f  17   0      19.92G 100% A98% B101% |     93914903        0       0     94548109    125350     80295463  | enp101s0  9.80G drop 0  enp180s0  9.80G drop 0
+onset 34/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:01  391223 f  14   0       411296 f  17   0      18.73G 94% A95% B92% |     95471432        0       0     96091355    127727     81879888  | enp101s0  9.81G drop 0  enp180s0  9.81G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:04:02  428967 f  14   0       236441 f  18   0      16.15G 81% A79% B83% |     96881715        0       0     97281270    130773     83245683  | enp101s0  9.12G drop 0  enp180s0  7.39G drop 0
+onset 35/90 OK
+17:04:03  396200 f  14   0       120085 f  18   0      16.08G 80% A61% B100% |     98124039        0       0     98774015    130773     84605453  | enp101s0  4.90G drop 0  enp180s0  9.70G drop 0
+17:04:04  431468 f  14   0       413799 f  18   0      19.78G 99% A100% B98% |     99763170        0       0    100398839    130773     86278459  | enp101s0  8.94G drop 0  enp180s0  9.81G drop 0
+onset 36/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:05 -                      -                                |    101253859        0       0    101832845    135624     86278459  | enp101s0  9.81G drop 0  enp180s0  7.90G drop 0
+17:04:06  413758 f  14   0       412452 f  18   0      17.37G 87% A98% B76% |    102801785        0       0    103459592    135624     87747154  | enp101s0  9.81G drop 0  enp180s0  8.56G drop 0
+onset 37/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:04:07  413724 f  14   0       275313 6  19   0      16.67G 83% A81% B85% |    104194014        0       0    104840749    136696     89156708  | enp101s0  8.58G drop 0  enp180s0  8.20G drop 0
+17:04:08  413945 f  14   0       409777 f  19   0      19.53G 98% A97% B98% |    105789094        0       0    106508595    136696     90808442  | enp101s0  8.87G drop 0  enp180s0  9.78G drop 0
+onset 38/90 OK
+17:04:09  413730 f  14   0       413848 f  19   0      19.57G 98% A98% B98% |    107445340        0       0    108144353    136696     92463399  | enp101s0  9.98G drop 0  enp180s0  9.82G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:10  338379 f  15   0       413711 f  19   0      17.70G 88% A89% B88% |    108942894        0       0    109672268    142125     93960284  | enp101s0  8.92G drop 0  enp180s0  8.70G drop 0
+onset 39/90 OK
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:11  427559 f  15   0       323119 f  20   0      17.65G 88% A89% B88% |    110551486        0       0    111136751    145111     95452934  | enp101s0  9.80G drop 0  enp180s0  9.66G drop 0
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 0 dead: fifo_full_seen
+17:04:12 -                      -                                |    111857452        0       0    112344499    151166     95452934  | enp101s0  8.03G drop 0  enp180s0  7.36G drop 0
+onset 40/90 OK
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:04:13  220664 f  17   0       432464 f  20   0      13.64G 68% A77% B59% |    112966788        0       0    113454485    151166     96606113  | enp101s0  7.08G drop 0  enp180s0  5.74G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:14  180669 f  17   0       413800 f  20   0      15.50G 78% A70% B85% |    114264191        0       0    114870854    156106     97917310  | enp101s0  6.90G drop 0  enp180s0  8.82G drop 0
+onset 41/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:15 -                      -                                |    115509791        0       0    116053479    157475     97917310  | enp101s0  7.23G drop 0  enp180s0  7.40G drop 0
+   >>> *** lane 2 dead: gate_closed
+17:04:16  413804 f  17   0       188042 f  21   0      14.44G 72% A71% B73% |    116795562        0       0    117271072    157475     99138211  | enp101s0  6.42G drop 0  enp180s0  8.36G drop 0
+onset 42/90 OK
+   >>> DL  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:17  413810 f  17   0            0 f  21   0      14.49G 72% A49% B96% |    118037849        0       0    118619487    158879    100363398  | enp101s0  5.50G drop 0  enp180s0  9.78G drop 0
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:04:18  413790 f  17   0       300921 f  22   0      16.27G 81% A85% B78% |    119426438        0       0    119810707    159719    101739742  | enp101s0  9.63G drop 0  enp180s0  6.63G drop 0
+onset 43/90 OK
+17:04:19  413782 f  17   0        79385 a  23   0      12.19G 61% A58% B64% |    120411576        0       0    121050925    159719    102770675  | enp101s0  4.90G drop 0  enp180s0  6.37G drop 0
+17:04:20  413729 f  17   0       404721 f  23   0      19.27G 96% A97% B96% |    121952650        0       0    122692778    159719    104400366  | enp101s0  9.65G drop 0  enp180s0  9.80G drop 0
+onset 44/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:21  402305 f  17   0       303555 f  23   0      17.88G 89% A83% B95% |    123552423        0       0    124188953    159719    105912513  | enp101s0  8.30G drop 0  enp180s0  9.32G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:22  427031 f  17   0       108669 f  23   0      14.86G 74% A63% B85% |    124879259        0       0    125390653    159719    107168875  | enp101s0  7.14G drop 0  enp180s0  8.50G drop 0
+onset 45/90 OK
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:23 -                      -                                |    126087438        0       0    126648007    160273    107168875  | enp101s0  5.50G drop 0  enp180s0  8.56G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:24  413789 f  17   0       141849 f  23   0      14.78G 74% A66% B82% |    127281221        0       0    127611341    161959    108418719  | enp101s0  6.97G drop 0  enp180s0  6.35G drop 0
+onset 46/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:25  413794 f  17   0        55416 f  24   0      11.06G 55% A55% B55% |    128186497        0       0    128781036    161959    109354025  | enp101s0  5.42G drop 0  enp180s0  6.32G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:26  413877 f  17   0       279336 f  24   0      15.26G 76% A82% B71% |    129506244        0       0    130144552    167572    110644478  | enp101s0  9.80G drop 0  enp180s0  6.59G drop 0
+onset 47/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:27  413669 f  17   0       413588 f  24   0      15.17G 76% A98% B54% |    130820210        0       0    131545758    170620    111927339  | enp101s0  9.81G drop 0  enp180s0  6.52G drop 0
+   >>> *** lane 3 dead: fifo_full_seen
+17:04:28  324740 f  17   0       395756 f  24   0      16.87G 84% A85% B84% |    132366484        0       0    133150710    175258    113354259  | enp101s0  9.80G drop 0  enp180s0  9.18G drop 0
+onset 48/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:29 -                      -                                |    133862696        0       0    134598792    176616    113354259  | enp101s0  9.78G drop 0  enp180s0  7.93G drop 0
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:04:30  426446 f  17   0       403008 f  24   0      17.96G 90% A98% B82% |    135133217        0       0    135324536    178104    114873247  | enp101s0  5.84G drop 0  enp180s0  4.61G drop 0
+onset 49/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:31  196420 f  18   0       111827 f  24   0      8.57G 43% A36% B49% |    135786082        0       0    136300506    182864    115597943  | enp101s0  4.03G drop 0  enp180s0  6.32G drop 0
+17:04:32  420412 f  18   0       350198 f  25   0      13.89G 69% A91% B48% |    136834600        0       0    137498550    182864    116773070  | enp101s0  9.01G drop 0  enp180s0  3.94G drop 0
+onset 50/90 OK
+   >>> DO  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:04:33  315108 f  18   0       413746 f  25   0      14.55G 73% A86% B59% |    138142639        0       0    138688411    183159    118003458  | enp101s0  8.78G drop 0  enp180s0  6.21G drop 0
+17:04:34  267146 f  19   0       369816 f  25   0      12.45G 62% A75% B49% |    139169877        0       0    139794103    183159    119056796  | enp101s0  7.66G drop 0  enp180s0  4.90G drop 0
+onset 51/90 OK
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:35 -                      -                                |    140298075        0       0    141085337    183159    119056796  | enp101s0  8.59G drop 0  enp180s0  6.48G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:36  320069 f  20   0       374302 f  25   0      14.56G 73% A82% B63% |    141666855        0       0    142028167    183584    120287826  | enp101s0  6.06G drop 0  enp180s0  5.48G drop 0
+onset 52/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:37   30952 7  20   0       395866 f  25   0      10.44G 52% A50% B54% |    142559124        0       0    143144522    183584    121170642  | enp101s0  6.27G drop 0  enp180s0  0.00G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:04:38  414178 f  20   0       160786 f  26   0      13.11G 66% A68% B63% |    143807445        0       0    144158149    185191    122279415  | enp101s0  6.48G drop 0  enp180s0  6.61G drop 0
+onset 53/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:39 -                      -                                |    144661459        0       0    145404610    188567    122279415  | enp101s0  6.54G drop 0  enp180s0  5.93G drop 0
+17:04:40  410907 f  20   0       197037 f  26   0      14.86G 74% A72% B77% |    146140311        0       0    147022174    188567    123536310  | enp101s0  9.74G drop 0  enp180s0  7.55G drop 0
+onset 54/90 OK
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:41  346005 f  20   0       413824 f  26   0      17.83G 89% A90% B89% |    147666382        0       0    148279427    188567    125044653  | enp101s0  7.75G drop 0  enp180s0  9.81G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:42  224673 f  20   0       412493 f  26   0      13.40G 67% A75% B59% |    148816642        0       0    149212719    188567    126177617  | enp101s0  5.99G drop 0  enp180s0  6.26G drop 0
+onset 55/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:43   55447 f  20   0       400240 f  26   0      10.91G 55% A54% B55% |    149704002        0       0    150470718    188567    127100604  | enp101s0  8.12G drop 0  enp180s0  4.90G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:44  404706 f  20   0       426184 f  26   0      17.14G 86% A98% B73% |    151150056        0       0    151829830    196734    128550306  | enp101s0  9.40G drop 0  enp180s0  7.32G drop 0
+onset 56/90 OK
+   >>> DO  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:45 -                      -                                |    152346229        0       0    152999089    198505    128550306  | enp101s0  0.00G drop 0  enp180s0  6.24G drop 0
+17:04:46  180673 f  22   0       413804 f  26   0      13.26G 66% A70% B62% |    153462922        0       0    154216241    198505    129672095  | enp101s0  6.60G drop 0  enp180s0  6.80G drop 0
+onset 57/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:47  414362 f  22   0       410422 f  26   0      14.65G 73% A98% B49% |    154760760        0       0    155476819    201064    130910722  | enp101s0  9.56G drop 0  enp180s0  4.90G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:48  413751 f  22   0       319969 f  27   0      15.75G 79% A87% B71% |    156080633        0       0    156842815    203382    132242629  | enp101s0  8.28G drop 0  enp180s0  7.61G drop 0
+onset 58/90 OK
+17:04:49  402136 f  22   0       400269 f  27   0      15.52G 78% A95% B60% |    157376967        0       0    158336195    203382    133555584  | enp101s0  9.81G drop 0  enp180s0  5.27G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:50  414580 f  22   0       427472 f  27   0      19.36G 97% A100% B94% |    159033193        0       0    159880016    206861    135192627  | enp101s0  9.82G drop 0  enp180s0  9.50G drop 0
+onset 59/90 OK
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:04:51  319053 f  23   0       413714 f  27   0      15.47G 77% A87% B68% |    160425060        0       0    161142383    208818    136500698  | enp101s0  9.80G drop 0  enp180s0  6.86G drop 0
+17:04:52 -                      -                                |    161560447        0       0    162296220    208818    136500698  | enp101s0  7.41G drop 0  enp180s0  6.67G drop 0
+onset 60/90 OK
+   >>> *** lane 3 dead: fifo_full_seen
+17:04:53  319417 f  23   0       413944 f  27   0      13.57G 68% A87% B49% |    162808349        0       0    163797804    210384    137648039  | enp101s0  9.30G drop 0  enp180s0  5.00G drop 0
+17:04:54  413821 f  23   0       413568 f  27   0      18.02G 90% A98% B82% |    164382425        0       0    165413191    210384    139172257  | enp101s0  9.82G drop 0  enp180s0  8.86G drop 0
+onset 61/90 OK
+17:04:55  413779 f  23   0       413829 f  27   0      19.24G 96% A98% B95% |    166038660        0       0    167087387    210384    140799361  | enp101s0  9.79G drop 0  enp180s0  9.80G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:04:56  413790 f  23   0       412500 f  27   0      19.40G 97% A98% B96% |    167694892        0       0    168494350    214892    142440228  | enp101s0  9.81G drop 0  enp180s0  9.81G drop 0
+onset 62/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:04:57  413432 f  23   0       343665 f  28   0      15.05G 75% A90% B61% |    168986230        0       0    169769713    216191    143712639  | enp101s0  9.79G drop 0  enp180s0  5.77G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:58  414161 f  23   0       103906 f  28   0      12.75G 64% A61% B66% |    170269045        0       0    170698705    219778    144791098  | enp101s0  7.21G drop 0  enp180s0  7.07G drop 0
+onset 63/90 OK
+   >>> DO  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:04:59 -                      -                                |    171141437        0       0    171861230    223108    144791098  | enp101s0  4.99G drop 0  enp180s0  5.62G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:00  402643 f  23   0       166507 f  30   0      13.44G 67% A67% B67% |    172421954        0       0    172900932    223108    145927760  | enp101s0  8.05G drop 0  enp180s0  7.25G drop 0
+onset 64/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:01  424175 f  23   0       113067 f  30   0      12.78G 64% A64% B64% |    173338558        0       0    174222413    227991    147008243  | enp101s0  5.18G drop 0  enp180s0  5.83G drop 0
+   >>> *** lane 2 dead: gate_closed
+17:05:02  413823 f  23   0       125864 f  31   0      14.37G 72% A64% B80% |    174689887        0       0    175333619    227991    148223447  | enp101s0  7.68G drop 0  enp180s0  7.90G drop 0
+onset 65/90 OK
+17:05:03  400152 f  23   0            0 f  31   0      14.01G 70% A47% B93% |    175839039        0       0    176563376    227991    149408435  | enp101s0  4.89G drop 0  enp180s0  8.84G drop 0
+17:05:04  426665 f  23   0       314031 f  31   0      18.55G 93% A88% B98% |    177108156        0       0    178199064    227991    150976981  | enp101s0  6.66G drop 0  enp180s0  9.80G drop 0
+onset 66/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:05 -                      -                                |    178764401        0       0    179785708    230589    150976981  | enp101s0  9.80G drop 0  enp180s0  9.81G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:06  413770 f  23   0       445097 f  31   0      18.69G 93% A102% B85% |    180308023        0       0    181151590    235653    152558047  | enp101s0  9.81G drop 0  enp180s0  7.49G drop 0
+onset 67/90 OK
+17:05:07  413748 f  23   0       406113 f  31   0      15.91G 80% A97% B62% |    181587758        0       0    182722537    235653    153903731  | enp101s0  9.81G drop 0  enp180s0  6.47G drop 0
+17:05:08  394027 f  23   0       418827 f  31   0      19.29G 96% A96% B97% |    183244002        0       0    184385688    235653    155534741  | enp101s0  9.81G drop 0  enp180s0  9.81G drop 0
+onset 68/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:09  433697 f  23   0       393916 f  31   0      19.58G 98% A98% B98% |    184900252        0       0    185693574    235653    157190475  | enp101s0  9.79G drop 0  enp180s0  9.30G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:05:10  413722 f  23   0       114632 f  32   0      12.19G 61% A62% B59% |    186155226        0       0    186635442    238084    158221665  | enp101s0  6.26G drop 0  enp180s0  5.81G drop 0
+onset 69/90 OK
+17:05:11  403954 f  23   0       294444 f  32   0      16.76G 84% A83% B85% |    187034733        0       0    188124935    238084    159638971  | enp101s0  6.21G drop 0  enp180s0  6.89G drop 0
+17:05:12  423681 f  23   0       418652 f  32   0      19.75G 99% A100% B98% |    188610462        0       0    189792534    238084    161308931  | enp101s0  9.79G drop 0  enp180s0  9.79G drop 0
+onset 70/90 OK
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:13 -                      -                                |    190266713        0       0    191103215    241738    161308931  | enp101s0  9.28G drop 0  enp180s0  8.87G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 0 dead: gate_closed
+17:05:14  183905 f  24   0       413787 f  32   0      13.94G 70% A71% B69% |    192001691        0       0    192084230    241738    162487883  | enp101s0  6.35G drop 0  enp180s0  6.06G drop 0
+onset 71/90 OK
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:15 -                      -                                |    193073001        0       0    193355432    241738    162487883  | enp101s0  6.68G drop 0  enp180s0  7.08G drop 0
+   >>> *** lane 2 dead: fifo_full_seen
+17:05:16  222834 7  24   0       352717 f  32   0      13.32G 67% A68% B65% |    194250521        0       0    194382988    241738    163614307  | enp101s0  6.78G drop 0  enp180s0  6.34G drop 0
+onset 72/90 OK
+17:05:17  395952 f  24   0       165771 f  32   0      13.39G 67% A66% B68% |    195489820        0       0    195863910    241738    164747080  | enp101s0  6.89G drop 0  enp180s0  7.60G drop 0
+17:05:18  426235 f  24   0       352086 f  32   0      18.51G 93% A92% B93% |    197146062        0       0    197533067    249639    166312593  | enp101s0  9.82G drop 0  enp180s0  9.82G drop 0
+onset 73/90 OK
+17:05:19  420945 f  24   0       463446 f  32   0      20.90G 104% A105% B104% |    198802319        0       0    199245004    251876    168080149  | enp101s0  9.82G drop 0  enp180s0  9.82G drop 0
+17:05:20  395643 f  24   0       413856 f  32   0      19.35G 97% A96% B98% |    200458590        0       0    200908999    251876    169716538  | enp101s0  9.81G drop 0  enp180s0  9.80G drop 0
+onset 74/90 OK
+17:05:21  436404 f  24   0       413707 f  32   0      19.77G 99% A101% B97% |    202114840        0       0    202572757    251876    171388357  | enp101s0  9.81G drop 0  enp180s0  9.81G drop 0
+17:05:22  413464 f  24   0       413798 f  32   0      19.45G 97% A98% B97% |    203771090        0       0    204236039    251876    173033355  | enp101s0  9.82G drop 0  enp180s0  9.82G drop 0
+onset 75/90 OK
+17:05:23  414249 f  24   0       409989 f  32   0      19.41G 97% A97% B97% |    205427344        0       0    205870905    251876    174675160  | enp101s0  9.82G drop 0  enp180s0  9.81G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:24  413782 f  24   0       417151 f  32   0      18.24G 91% A98% B84% |    207083624        0       0    207270702    255851    176217587  | enp101s0  9.81G drop 0  enp180s0  7.26G drop 0
+onset 76/90 OK
+17:05:25  413758 f  24   0       413640 f  32   0      17.33G 87% A98% B75% |    208395018        0       0    208879097    255851    177683362  | enp101s0  9.81G drop 0  enp180s0  8.38G drop 0
+17:05:26  351200 f  24   0       414161 f  32   0      18.73G 94% A90% B97% |    210051255        0       0    210510258    255851    179267637  | enp101s0  9.81G drop 0  enp180s0  9.81G drop 0
+onset 77/90 OK
+17:05:27  374356 f  24   0       413726 f  32   0      19.21G 96% A93% B99% |    211707513        0       0    212208777    255851    180892299  | enp101s0  9.81G drop 0  enp180s0  9.80G drop 0
+17:05:28  449897 f  24   0       413732 f  32   0      19.94G 100% A102% B97% |    213363771        0       0    213871982    255851    182578867  | enp101s0  9.81G drop 0  enp180s0  9.82G drop 0
+onset 78/90 OK
+17:05:29  409892 f  24   0       413705 f  32   0      19.53G 98% A97% B98% |    215020022        0       0    215510914    255851    184230409  | enp101s0  9.82G drop 0  enp180s0  9.82G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:30  417118 f  24   0       413809 f  32   0      16.84G 84% A98% B70% |    216676296        0       0    216857597    259419    185654960  | enp101s0  9.81G drop 0  enp180s0  6.15G drop 0
+onset 79/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:05:31 -                      -                                |    217765367        0       0    218182044    261700    185654960  | enp101s0  7.73G drop 0  enp180s0  7.72G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:32  413708 f  24   0       262571 f  33   0      15.74G 79% A80% B77% |    219173770        0       0    219473616    264107    186986202  | enp101s0  8.36G drop 0  enp180s0  7.75G drop 0
+onset 80/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:33  413936 f  24   0       214844 f  34   0      14.89G 74% A74% B75% |    220434685        0       0    220811616    265579    188245350  | enp101s0  7.95G drop 0  enp180s0  0.00G drop 0
+   >>> *** lane 2 dead: gate_closed
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:34  413717 f  24   0       119997 f  35   0      13.91G 70% A63% B76% |    221561811        0       0    221813597    265579    189421352  | enp101s0  4.79G drop 0  enp180s0  7.88G drop 0
+onset 81/90 OK
+17:05:35  413762 f  24   0       282014 f  36   0      16.50G 82% A82% B83% |    222825717        0       0    223374500    265579    190816619  | enp101s0  8.69G drop 0  enp180s0  6.83G drop 0
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> L  *** lane 3 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:36 -                      -                                |    224349938        0       0    224597680    265579    190816619  | enp101s0  7.97G drop 0  enp180s0  9.39G drop 0
+onset 82/90 OK
+   >>> *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:37  239406 7  24   0       413773 f  36   0      14.51G 73% A77% B68% |    225438503        0       0    225850314    268245    192043717  | enp101s0  7.47G drop 0  enp180s0  6.27G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:38  410447 f  24   0       182734 f  37   0      13.93G 70% A70% B69% |    226601688        0       0    226754835    268245    193221559  | enp101s0  5.27G drop 0  enp180s0  7.97G drop 0
+onset 83/90 OK
+   >>> O  *** lane 0 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 1 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:39  413793 f  24   0         3811 6  37   0      11.88G 59% A49% B69% |    227558477        0       0    228031062    268247    194225908  | enp101s0  6.56G drop 0  enp180s0  4.90G drop 0
+17:05:40  107480 f  25   0       412270 f  37   0      12.34G 62% A61% B62% |    228737655        0       0    228897261    268247    195269566  | enp101s0  0.00G drop 0  enp180s0  8.90G drop 0
+onset 84/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:42 -                      -                                |    229741536        0       0    230254694    268247    195269566  | enp101s0  4.90G drop 0  enp180s0  5.03G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:43  334455 f  25   0       257954 f  37   0      15.24G 76% A70% B82% |    231010147        0       0    231170161    271255    196558878  | enp101s0  7.76G drop 0  enp180s0  8.90G drop 0
+onset 85/90 OK
+17:05:44  413736 f  25   0        67869 f  38   0      11.26G 56% A57% B56% |    232152637        0       0    232683153    271255    197511158  | enp101s0  4.99G drop 0  enp180s0  5.33G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> D  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:05:45  413888 f  25   0       286690 f  39   0      15.90G 79% A83% B76% |    233503360        0       0    233381823    278990    198855657  | enp101s0  9.58G drop 0  enp180s0  9.32G drop 0
+onset 86/90 OK
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:46  413807 f  25   0        92514 f  39   0      10.20G 51% A60% B42% |    234227904        0       0    234667073    282679    199718696  | enp101s0  5.04G drop 0  enp180s0  1.82G drop 0
+17:05:47  413757 f  25   0       104921 f  40   0      12.02G 60% A61% B59% |    235330094        0       0    235498489    282679    200735134  | enp101s0  7.38G drop 0  enp180s0  7.50G drop 0
+onset 87/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:48  413780 f  25   0       201271 f  40   0      14.12G 71% A73% B68% |    236400078        0       0    236891041    283643    201929110  | enp101s0  4.91G drop 0  enp180s0  5.76G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:49 -                      -                                |    237947145        0       0    238253151    283643    201929110  | enp101s0  9.25G drop 0  enp180s0  8.23G drop 0
+onset 88/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:50  413826 f  25   0       414040 f  40   0      16.14G 81% A98% B64% |    239244335        0       0    239763652    286530    203294225  | enp101s0  9.81G drop 0  enp180s0  5.97G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:51  413805 f  25   0       413606 f  40   0      17.75G 89% A98% B80% |    240793125        0       0    241130851    291398    204795014  | enp101s0  9.81G drop 0  enp180s0  8.34G drop 0
+onset 89/90 OK
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:52  413791 f  25   0       413801 f  40   0      16.26G 81% A98% B65% |    242116868        0       0    242616377    296034    206169962  | enp101s0  9.82G drop 0  enp180s0  6.18G drop 0
+   >>> L  *** lane 1 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+17:05:53  409019 f  25   0       398691 f  40   0      16.06G 80% A96% B65% |    243661213        0       0    243857284    301198    207528431  | enp101s0  9.80G drop 0  enp180s0  7.12G drop 0
+onset 90/90 OK
+   >>> OD  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+   >>> *** lane 2 dead: gate_closed
+17:05:54 -                      -                                |    244656234        0       0    244862425    305714    207528431  | enp101s0  9.39G drop 0  enp180s0  3.91G drop 0
+   >>> O  *** lane 2 dead: eob_seen (radio overflow or late command) fifo_full_seen gate_closed
+   >>> *** lane 3 dead: eob_seen (radio overflow or late command) gate_closed
+17:05:55  405096 f  26   0       245612 f  41   0      12.65G 63% A77% B50% |    245724784        0       0    246037045    305714    208598066  | enp101s0  7.33G drop 0  enp180s0  7.43G drop 0
+17:05:56  425378 f  26   0        82280 f  41   0      12.08G 60% A60% B61% |    246684804        0       0    246869007    305714    209619863  | enp101s0  5.41G drop 0  enp180s0  4.90G drop 0
+17:05:57  413861 f  26   0            0 f  41   0      9.79G 49% A49% B49% |    247512965        0       0    247700312    305714    210447564  | enp101s0  4.91G drop 0  enp180s0  4.91G drop 0
+[1;36m$ kill -INT 780686   # = one Ctrl-C to the host[0m
+   >>> V6 VERDICT: FAIL
+17:05:58  413741 f  26   0            0 f  41   0      9.79G 49% A49% B49% |    248288856        0       0    248265086    305714    211275122  | enp101s0  4.91G drop 0  enp180s0  4.91G drop 0
+17:05:59 -                      -                                |    248570167        0       0    248265475    305714    211275122  | enp101s0  1.57G drop 0  enp180s0  1.29G drop 0
+=== SUMMARY (v6) ===
+  lane 0: packets 65628063, IQ words 22838590359, wire 96.998 GB, rejected 0, seq gaps 26, uhd ovf 0 late 0 other 0, host_drop 104665, partial words 0, LO mismatch 0, restarts 46, proof fails 11, dead 46 (last: eob_seen (radio overflow or late c
+  lane 1: packets 56792409, IQ words 19765325909, wire 83.945 GB, rejected 0, seq gaps 54, uhd ovf 33 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 73, proof fails 3, dead 66 (last: eob_seen (radio overflow or late comman
+  lane 2: packets 61389848, IQ words 21363740061, wire 90.734 GB, rejected 0, seq gaps 41, uhd ovf 0 late 0 other 0, host_drop 22085, partial words 0, LO mismatch 0, restarts 69, proof fails 18, dead 69 (last: eob_seen (radio overflow or late co
+  lane 3: packets 63893226, IQ words 22235103165, wire 94.435 GB, rejected 0, seq gaps 6, uhd ovf 51 late 0 other 0, host_drop 9459, partial words 0, LO mismatch 0, restarts 60, proof fails 6, dead 50 (last: eob_seen (radio overflow or late comm
+  starts 252, failed 38, automatic 248, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: FAIL
+== q72_brutal_try2: 90 onsets, 190 deaths in the whole run, thread roles: NONE (pin map missing)
+  onset  1 valid: deaths L0@1.33s,L1@1.33s  L0:open4/4 274336pkt/s gap+1 drop+0 L1:open4/4 153968pkt/s gap+1 drop+0 L2:open4/4 413789pkt/s gap+0 drop+0 L3:open4/4 413675pkt/s gap+0 drop+0  socket drops 2407 softnet drops 0 NIC drops 0 fullest 166.0 MB  
+  onset  2 valid: deaths L1@0.45s,L0@0.79s  L0:open4/4 201570pkt/s gap+1 drop+0 L1:open4/4 246803pkt/s gap+1 drop+0 L2:open4/4 413592pkt/s gap+0 drop+0 L3:open4/4 413843pkt/s gap+0 drop+0  socket drops 6790 softnet drops 0 NIC drops 0 fullest 164.5 MB  
+  onset  3 valid: deaths L2@0.75s,L3@0.75s  L0:open4/4 413769pkt/s gap+0 drop+0 L1:open4/4 413801pkt/s gap+0 drop+0 L2:open4/4 399669pkt/s gap+1 drop+0 L3:open4/4 413866pkt/s gap+0 drop+0  socket drops 4147 softnet drops 0 NIC drops 0 fullest 153.2 MB  
+  onset  4 valid: deaths L0@0.35s,L1@0.35s,L0@0.61s  L0:open4/4 330836pkt/s gap+0 drop+0 L1:open4/4 385488pkt/s gap+0 drop+0 L2:open4/4 391635pkt/s gap+0 drop+0 L3:open4/4 413966pkt/s gap+0 drop+0  socket drops 4139 softnet drops 0 NIC drops 0 fullest 164.1 MB  
+  onset  5 valid: deaths L2@0.12s,L3@0.12s,L2@0.43s  L0:open4/4 417195pkt/s gap+0 drop+0 L1:open4/4 413728pkt/s gap+2 drop+0 L2:open4/4 413646pkt/s gap+3 drop+0 L3:open4/4 413678pkt/s gap+0 drop+0  socket drops 4429 softnet drops 0 NIC drops 0 fullest 155.5 MB  
+  onset  6 valid: deaths L2@1.61s,L3@1.61s  L0:open4/4 432623pkt/s gap+0 drop+0 L1:open4/4 413759pkt/s gap+0 drop+0 L2:open4/4 414618pkt/s gap+0 drop+0 L3:open4/4 414590pkt/s gap+0 drop+0  socket drops 1828 softnet drops 0 NIC drops 0 fullest 159.7 MB  
+  onset  7 valid: deaths none  L0:open4/4 409470pkt/s gap+0 drop+0 L1:open4/4 427671pkt/s gap+0 drop+0 L2:open4/4 414407pkt/s gap+1 drop+0 L3:open4/4 413860pkt/s gap+0 drop+0  socket drops 4638 softnet drops 0 NIC drops 0 fullest 156.0 MB  
+  onset  8 valid: deaths L2@0.03s,L3@0.03s,L2@0.43s,L2@1.29s,L3@1.29s,L1@1.45s  L0:open4/4 445068pkt/s gap+0 drop+0 L1:open4/4 413821pkt/s gap+1 drop+0 L2:open4/4 240333pkt/s gap+2 drop+0 L3:open4/4 304969pkt/s gap+0 drop+0  socket drops 8266 softnet drops 0 NIC drops 0 fullest 158.8 MB  
+  onset  9 NOT COUNTED (lane not running): deaths L0@1.13s,L2@1.56s,L3@1.56s  L0:open4/4 384662pkt/s gap+0 drop+0 L1:open4/4 232154pkt/s gap+1 drop+0 L2:open4/4 316079pkt/s gap+0 drop+0 L3:open4/4 317466pkt/s gap+0 drop+0  socket drops 3716 softnet drops 0 NIC drops 0 fullest 165.2 MB  
+  onset 10 valid: deaths L0@0.48s,L0@1.03s,L2@1.59s,L3@1.59s,L2@1.92s  L0:open4/4 168146pkt/s gap+0 drop+0 L1:open4/4 135640pkt/s gap+0 drop+0 L2:open4/4 245553pkt/s gap+1 drop+0 L3:open4/4 262728pkt/s gap+0 drop+0  socket drops 6316 softnet drops 0 NIC drops 0 fullest 161.3 MB  
+  onset 11 valid: deaths none  L0:open4/4 396743pkt/s gap+1 drop+0 L1:open4/4 414146pkt/s gap+0 drop+0 L2:open4/4 295049pkt/s gap+1 drop+0 L3:open4/4 275905pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 59.4 MB  
+  onset 12 NOT COUNTED (lane not running): deaths L0@0.54s,L0@1.32s,L1@1.32s  L0:open4/4 430838pkt/s gap+2 drop+0 L1:open4/4 413805pkt/s gap+0 drop+0 L2:open4/4 413677pkt/s gap+0 drop+0 L3:open4/4 413710pkt/s gap+0 drop+0  socket drops 5445 softnet drops 0 NIC drops 0 fullest 159.4 MB  
+  onset 13 NOT COUNTED (lane not running): deaths L0@0.27s,L1@0.27s  L0:open4/4 246129pkt/s gap+0 drop+0 L1:open4/4 73008pkt/s gap+0 drop+0 L2:open4/4 413915pkt/s gap+0 drop+0 L3:open4/4 413923pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 166.7 MB  
+  onset 14 NOT COUNTED (lane not running): deaths L2@0.36s,L3@0.36s,L2@1.53s,L3@1.53s  L0:open4/4 413807pkt/s gap+0 drop+0 L1:open4/4 275354pkt/s gap+1 drop+0 L2:open4/4 410984pkt/s gap+1 drop+0 L3:open4/4 400137pkt/s gap+0 drop+0  socket drops 8040 softnet drops 0 NIC drops 0 fullest 163.0 MB  
+  onset 15 valid: deaths L2@0.72s,L3@0.72s,L2@1.05s  L0:open4/4 413737pkt/s gap+0 drop+0 L1:open4/4 192063pkt/s gap+1 drop+0 L2:open4/4 226223pkt/s gap+1 drop+0 L3:open4/4 205480pkt/s gap+0 drop+0  socket drops 6508 softnet drops 0 NIC drops 0 fullest 162.9 MB  
+  onset 16 valid: deaths L2@0.27s,L3@0.27s,L0@0.88s,L1@0.88s  L0:open4/4 413919pkt/s gap+1 drop+0 L1:open4/4 224404pkt/s gap+0 drop+0 L2:open4/4 286933pkt/s gap+2 drop+0 L3:open4/4 413828pkt/s gap+0 drop+0  socket drops 8168 softnet drops 0 NIC drops 0 fullest 157.0 MB  
+  onset 17 NOT COUNTED (lane not running): deaths none  L0:open4/4 422322pkt/s gap+0 drop+0 L1:open4/4 412300pkt/s gap+0 drop+0 L2:open4/4 424401pkt/s gap+0 drop+0 L3:open4/4 413717pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 97.7 MB  
+  onset 18 valid: deaths none  L0:open4/4 413776pkt/s gap+0 drop+0 L1:open4/4 409329pkt/s gap+1 drop+0 L2:open4/4 413917pkt/s gap+0 drop+0 L3:open4/4 413875pkt/s gap+0 drop+0  socket drops 1159 softnet drops 0 NIC drops 0 fullest 160.9 MB  
+  onset 19 valid: deaths L0@0.33s,L1@0.33s,L0@0.64s  L0:open4/4 409019pkt/s gap+2 drop+0 L1:open4/4 414577pkt/s gap+0 drop+0 L2:open4/4 413829pkt/s gap+0 drop+0 L3:open4/4 413854pkt/s gap+0 drop+0  socket drops 4463 softnet drops 0 NIC drops 0 fullest 155.5 MB  
+  onset 20 valid: deaths L2@1.01s,L3@1.01s  L0:open4/4 418497pkt/s gap+0 drop+0 L1:open4/4 413891pkt/s gap+0 drop+0 L2:open4/4 368168pkt/s gap+0 drop+0 L3:open4/4 413761pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 165.9 MB  
+  onset 21 valid: deaths none  L0:open4/4 433540pkt/s gap+0 drop+0 L1:open4/4 413947pkt/s gap+2 drop+0 L2:open4/4 413908pkt/s gap+0 drop+0 L3:open4/4 413807pkt/s gap+0 drop+0  socket drops 2864 softnet drops 0 NIC drops 0 fullest 163.4 MB  
+  onset 22 valid: deaths L1@0.33s  L0:open4/4 413705pkt/s gap+0 drop+0 L1:open4/4 234930pkt/s gap+0 drop+0 L2:open4/4 413415pkt/s gap+0 drop+0 L3:open4/4 413442pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 164.2 MB  
+  onset 23 valid: deaths L2@1.34s,L3@1.34s,L2@1.62s  L0:open4/4 430215pkt/s gap+0 drop+0 L1:open4/4 416436pkt/s gap+0 drop+0 L2:open4/4 413899pkt/s gap+0 drop+0 L3:open4/4 394207pkt/s gap+3 drop+0  socket drops 7594 softnet drops 0 NIC drops 0 fullest 155.7 MB  
+  onset 24 valid: deaths L0@0.88s,L1@0.88s,L0@1.26s  L0:open4/4 378114pkt/s gap+1 drop+0 L1:open4/4 439919pkt/s gap+0 drop+0 L2:open4/4 413823pkt/s gap+1 drop+0 L3:open4/4 413849pkt/s gap+0 drop+0  socket drops 157 softnet drops 0 NIC drops 0 fullest 163.4 MB  
+  onset 25 valid: deaths L0@1.20s,L1@1.20s,L0@1.44s  L0:open4/4 290333pkt/s gap+0 drop+0 L1:open4/4 222182pkt/s gap+1 drop+0 L2:open4/4 409219pkt/s gap+0 drop+0 L3:open4/4 413751pkt/s gap+0 drop+0  socket drops 5830 softnet drops 0 NIC drops 0 fullest 162.7 MB  
+  onset 26 valid: deaths L2@1.87s,L3@1.87s  L0:open4/4 413838pkt/s gap+1 drop+0 L1:open4/4 413731pkt/s gap+0 drop+0 L2:open4/4 418257pkt/s gap+1 drop+0 L3:open4/4 414027pkt/s gap+0 drop+0  socket drops 8934 softnet drops 0 NIC drops 0 fullest 162.2 MB  
+  onset 27 valid: deaths L0@0.34s,L1@0.34s,L0@0.69s,L2@0.79s,L3@0.79s,L2@1.22s  L0:open4/4 310277pkt/s gap+1 drop+0 L1:open4/4 346788pkt/s gap+0 drop+0 L2:open4/4 335624pkt/s gap+1 drop+0 L3:open4/4 315296pkt/s gap+0 drop+0  socket drops 5203 softnet drops 0 NIC drops 0 fullest 164.7 MB  
+  onset 28 NOT COUNTED (lane not running): deaths L0@0.74s,L1@0.74s  L0:open4/4 235044pkt/s gap+2 drop+0 L1:open4/4 413610pkt/s gap+0 drop+0 L2:open4/4 413781pkt/s gap+0 drop+0 L3:open4/4 413848pkt/s gap+0 drop+0  socket drops 3529 softnet drops 0 NIC drops 0 fullest 157.2 MB  
+  onset 29 NOT COUNTED (lane not running): deaths L2@0.52s,L3@0.52s,L0@1.25s,L1@1.25s  L0:open4/4 244263pkt/s gap+1 drop+0 L1:open4/4 270905pkt/s gap+0 drop+0 L2:open4/4 385878pkt/s gap+1 drop+0 L3:open4/4 413731pkt/s gap+0 drop+0  socket drops 10076 softnet drops 0 NIC drops 0 fullest 164.6 MB  
+  onset 30 NOT COUNTED (lane not running): deaths none  L0:open4/4 413699pkt/s gap+0 drop+0 L1:open4/4 364680pkt/s gap+1 drop+0 L2:open4/4 413851pkt/s gap+0 drop+0 L3:open4/4 431384pkt/s gap+0 drop+0  socket drops 704 softnet drops 0 NIC drops 0 fullest 154.3 MB  
+  onset 31 valid: deaths none  L0:open4/4 413858pkt/s gap+0 drop+0 L1:open4/4 449271pkt/s gap+1 drop+0 L2:open4/4 431107pkt/s gap+0 drop+0 L3:open4/4 413881pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 93.0 MB  
+  onset 32 valid: deaths none  L0:open4/4 425699pkt/s gap+0 drop+0 L1:open4/4 405665pkt/s gap+0 drop+0 L2:open4/4 444558pkt/s gap+0 drop+0 L3:open4/4 413937pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 69.7 MB  
+  onset 33 valid: deaths none  L0:open4/4 418917pkt/s gap+0 drop+0 L1:open4/4 438511pkt/s gap+0 drop+0 L2:open4/4 413819pkt/s gap+0 drop+0 L3:open4/4 413840pkt/s gap+0 drop+0  socket drops 2377 softnet drops 0 NIC drops 0 fullest 162.0 MB  
+  onset 34 valid: deaths L2@0.68s,L3@0.68s,L2@1.04s  L0:open4/4 428967pkt/s gap+0 drop+0 L1:open4/4 358675pkt/s gap+1 drop+0 L2:open4/4 236441pkt/s gap+1 drop+0 L3:open4/4 341712pkt/s gap+0 drop+0  socket drops 3046 softnet drops 0 NIC drops 0 fullest 156.1 MB  
+  onset 35 valid: deaths none  L0:open4/4 431468pkt/s gap+0 drop+0 L1:open4/4 429755pkt/s gap+0 drop+0 L2:open4/4 413799pkt/s gap+0 drop+0 L3:open4/4 413949pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 163.5 MB  
+  onset 36 valid: deaths L2@1.71s,L3@1.71s  L0:open4/4 413758pkt/s gap+0 drop+0 L1:open4/4 228616pkt/s gap+1 drop+0 L2:open4/4 412452pkt/s gap+0 drop+0 L3:open4/4 413869pkt/s gap+0 drop+0  socket drops 5923 softnet drops 0 NIC drops 0 fullest 163.7 MB  
+  onset 37 valid: deaths L2@0.05s  L0:open4/4 413945pkt/s gap+0 drop+0 L1:open4/4 413939pkt/s gap+0 drop+0 L2:open4/4 409777pkt/s gap+1 drop+0 L3:open4/4 414073pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 54.4 MB  
+  onset 38 valid: deaths L0@0.83s,L1@0.83s  L0:open4/4 413730pkt/s gap+1 drop+0 L1:open4/4 413705pkt/s gap+0 drop+0 L2:open4/4 413848pkt/s gap+0 drop+0 L3:open4/4 413733pkt/s gap+0 drop+0  socket drops 5429 softnet drops 0 NIC drops 0 fullest 157.2 MB  
+  onset 39 valid: deaths L2@0.07s,L0@0.81s,L0@1.44s  L0:open4/4 427559pkt/s gap+2 drop+0 L1:open4/4 413712pkt/s gap+0 drop+0 L2:open4/4 432464pkt/s gap+1 drop+0 L3:open4/4 413757pkt/s gap+0 drop+0  socket drops 9041 softnet drops 0 NIC drops 0 fullest 162.6 MB  
+  onset 40 valid: deaths L0@0.30s,L1@0.30s,L0@0.60s,L2@1.56s,L3@1.56s  L0:open4/4 180669pkt/s gap+0 drop+0 L1:open4/4 302888pkt/s gap+0 drop+0 L2:open4/4 413800pkt/s gap+0 drop+0 L3:open4/4 413840pkt/s gap+0 drop+0  socket drops 4940 softnet drops 0 NIC drops 0 fullest 162.0 MB  
+  onset 41 valid: deaths L2@0.45s,L3@0.45s,L2@0.78s  L0:open4/4 413810pkt/s gap+0 drop+0 L1:open4/4 418357pkt/s gap+0 drop+0 L2:open4/4 188042pkt/s gap+1 drop+0 L3:open4/4 397598pkt/s gap+0 drop+0  socket drops 1369 softnet drops 0 NIC drops 0 fullest 163.4 MB  
+  onset 42 valid: deaths L3@0.69s,L2@1.15s,L3@1.15s,L2@1.45s  L0:open4/4 413790pkt/s gap+0 drop+0 L1:open4/4 332726pkt/s gap+1 drop+0 L2:open4/4 300921pkt/s gap+1 drop+0 L3:open4/4 328907pkt/s gap+0 drop+0  socket drops 2244 softnet drops 0 NIC drops 0 fullest 164.4 MB  
+  onset 43 valid: deaths L2@1.92s,L3@1.92s  L0:open4/4 413782pkt/s gap+0 drop+0 L1:open4/4 413845pkt/s gap+0 drop+0 L2:open4/4 404721pkt/s gap+1 drop+0 L3:open4/4 397396pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 165.1 MB  
+  onset 44 valid: deaths L2@0.73s,L3@0.73s  L0:open4/4 427031pkt/s gap+0 drop+0 L1:open4/4 413814pkt/s gap+0 drop+0 L2:open4/4 303555pkt/s gap+0 drop+0 L3:open4/4 392505pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 164.0 MB  
+  onset 45 NOT COUNTED (lane not running): deaths L1@0.24s,L2@0.78s,L3@0.78s  L0:open4/4 413794pkt/s gap+0 drop+0 L1:open4/4 451671pkt/s gap+1 drop+0 L2:open4/4 141849pkt/s gap+1 drop+0 L3:open4/4 409242pkt/s gap+0 drop+0  socket drops 2240 softnet drops 0 NIC drops 0 fullest 162.9 MB  
+  onset 46 NOT COUNTED (lane not running): deaths none  L0:open4/4 413877pkt/s gap+0 drop+0 L1:open4/4 259959pkt/s gap+1 drop+0 L2:open4/4 279336pkt/s gap+0 drop+0 L3:open4/4 337281pkt/s gap+0 drop+0  socket drops 5613 softnet drops 0 NIC drops 0 fullest 164.3 MB  
+  onset 47 valid: deaths L3@1.62s  L0:open4/4 413669pkt/s gap+0 drop+37089 L1:open4/4 344703pkt/s gap+1 drop+0 L2:open4/4 413588pkt/s gap+0 drop+0 L3:open4/4 413416pkt/s gap+0 drop+0  socket drops 7686 softnet drops 0 NIC drops 0 fullest 156.1 MB  
+  onset 48 valid: deaths L0@0.85s,L1@0.85s,L2@1.08s,L0@1.34s,L0@1.59s  L0:open4/4 426446pkt/s gap+0 drop+1242 L1:open4/4 357875pkt/s gap+1 drop+0 L2:open4/4 403008pkt/s gap+0 drop+0 L3:open4/4 331659pkt/s gap+2 drop+9459  socket drops 2846 softnet drops 0 NIC drops 0 fullest 163.4 MB  
+  onset 49 valid: deaths L2@0.61s,L3@0.61s  L0:open4/4 420412pkt/s gap+1 drop+0 L1:open4/4 73901pkt/s gap+0 drop+0 L2:open4/4 350198pkt/s gap+1 drop+0 L3:open4/4 383302pkt/s gap+0 drop+0  socket drops 4760 softnet drops 0 NIC drops 0 fullest 163.6 MB  
+  onset 50 NOT COUNTED (lane not running): deaths L0@0.31s,L1@0.31s,L0@0.55s,L2@1.94s  L0:open4/4 315108pkt/s gap+1 drop+0 L1:open4/4 89436pkt/s gap+1 drop+0 L2:open4/4 413746pkt/s gap+0 drop+0 L3:open4/4 416376pkt/s gap+0 drop+0  socket drops 295 softnet drops 0 NIC drops 0 fullest 164.9 MB  
+  onset 51 NOT COUNTED (lane not running): deaths L0@0.86s,L1@0.86s  L0:open4/4 320069pkt/s gap+1 drop+0 L1:open4/4 212151pkt/s gap+0 drop+0 L2:open4/4 374302pkt/s gap+0 drop+0 L3:open4/4 324508pkt/s gap+0 drop+0  socket drops 425 softnet drops 0 NIC drops 0 fullest 164.1 MB  
+  onset 52 valid: deaths L2@0.40s,L3@0.40s,L2@0.96s,L3@0.96s,L2@1.29s  L0:open4/4 414178pkt/s gap+0 drop+0 L1:open4/4 400579pkt/s gap+0 drop+0 L2:open4/4 395866pkt/s gap+1 drop+0 L3:open4/4 413795pkt/s gap+0 drop+0  socket drops 3254 softnet drops 0 NIC drops 0 fullest 165.7 MB  
+  onset 53 NOT COUNTED (lane not running): deaths L0@1.87s,L1@1.87s  L0:open4/4 410907pkt/s gap+0 drop+0 L1:open4/4 369358pkt/s gap+2 drop+0 L2:open4/4 197037pkt/s gap+0 drop+0 L3:open4/4 279593pkt/s gap+0 drop+0  socket drops 1729 softnet drops 0 NIC drops 0 fullest 163.8 MB  
+  onset 54 valid: deaths L0@0.35s,L1@0.35s,L0@0.91s  L0:open4/4 346005pkt/s gap+0 drop+0 L1:open4/4 334747pkt/s gap+0 drop+0 L2:open4/4 413824pkt/s gap+0 drop+0 L3:open4/4 413767pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 163.9 MB  
+  onset 55 NOT COUNTED (lane not running): deaths L0@1.70s  L0:open4/4 404706pkt/s gap+0 drop+0 L1:open4/4 205053pkt/s gap+2 drop+0 L2:open4/4 426184pkt/s gap+0 drop+0 L3:open4/4 413844pkt/s gap+0 drop+0  socket drops 8167 softnet drops 0 NIC drops 0 fullest 163.0 MB  
+  onset 56 NOT COUNTED (lane not running): deaths L0@0.45s,L1@0.45s  L0:open4/4 414362pkt/s gap+2 drop+0 L1:open4/4 113573pkt/s gap+0 drop+0 L2:open4/4 413804pkt/s gap+0 drop+0 L3:open4/4 413843pkt/s gap+0 drop+0  socket drops 1771 softnet drops 0 NIC drops 0 fullest 161.6 MB  
+  onset 57 valid: deaths L2@0.37s,L3@0.37s  L0:open4/4 413751pkt/s gap+0 drop+0 L1:open4/4 291250pkt/s gap+1 drop+0 L2:open4/4 319969pkt/s gap+1 drop+0 L3:open4/4 306937pkt/s gap+0 drop+0  socket drops 4877 softnet drops 0 NIC drops 0 fullest 160.8 MB  
+  onset 58 valid: deaths none  L0:open4/4 414580pkt/s gap+0 drop+0 L1:open4/4 365498pkt/s gap+0 drop+0 L2:open4/4 427472pkt/s gap+0 drop+0 L3:open4/4 429493pkt/s gap+0 drop+0  socket drops 3479 softnet drops 0 NIC drops 0 fullest 154.5 MB  
+  onset 59 valid: deaths L0@0.40s,L1@0.40s,L0@0.72s  L0:open4/4 319417pkt/s gap+1 drop+0 L1:open4/4 161856pkt/s gap+1 drop+0 L2:open4/4 413944pkt/s gap+0 drop+0 L3:open4/4 413980pkt/s gap+0 drop+0  socket drops 1957 softnet drops 0 NIC drops 0 fullest 160.0 MB  
+  onset 60 valid: deaths L3@0.64s  L0:open4/4 413821pkt/s gap+0 drop+0 L1:open4/4 354036pkt/s gap+0 drop+0 L2:open4/4 413568pkt/s gap+0 drop+0 L3:open4/4 342793pkt/s gap+1 drop+0  socket drops 1566 softnet drops 0 NIC drops 0 fullest 161.1 MB  
+  onset 61 valid: deaths none  L0:open4/4 413790pkt/s gap+0 drop+0 L1:open4/4 400638pkt/s gap+0 drop+0 L2:open4/4 413829pkt/s gap+0 drop+0 L3:open4/4 413939pkt/s gap+0 drop+0  socket drops 4508 softnet drops 0 NIC drops 0 fullest 158.3 MB  
+  onset 62 valid: deaths L2@0.17s,L3@0.17s,L2@0.45s,L2@0.91s,L3@0.91s  L0:open4/4 414161pkt/s gap+0 drop+0 L1:open4/4 413759pkt/s gap+1 drop+0 L2:open4/4 343665pkt/s gap+1 drop+0 L3:open4/4 347081pkt/s gap+0 drop+0  socket drops 4886 softnet drops 0 NIC drops 0 fullest 161.3 MB  
+  onset 63 valid: deaths L2@0.46s,L3@0.46s,L2@1.01s,L3@1.01s  L0:open4/4 402643pkt/s gap+0 drop+0 L1:open4/4 385423pkt/s gap+0 drop+0 L2:open4/4 166507pkt/s gap+2 drop+0 L3:open4/4 182089pkt/s gap+0 drop+0  socket drops 3330 softnet drops 0 NIC drops 0 fullest 163.7 MB  
+  onset 64 valid: deaths L2@0.65s,L3@0.65s,L2@1.11s  L0:open4/4 424175pkt/s gap+0 drop+0 L1:open4/4 440270pkt/s gap+0 drop+0 L2:open4/4 125864pkt/s gap+1 drop+0 L3:open4/4 261702pkt/s gap+0 drop+0  socket drops 4883 softnet drops 0 NIC drops 0 fullest 158.3 MB  
+  onset 65 NOT COUNTED (lane not running): deaths none  L0:open4/4 426665pkt/s gap+0 drop+0 L1:open4/4 415894pkt/s gap+0 drop+0 L2:open4/4 314031pkt/s gap+0 drop+0 L3:open4/4 411956pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 124.6 MB  
+  onset 66 valid: deaths none  L0:open4/4 413770pkt/s gap+0 drop+0 L1:open4/4 306824pkt/s gap+1 drop+0 L2:open4/4 445097pkt/s gap+0 drop+0 L3:open4/4 415375pkt/s gap+0 drop+0  socket drops 7662 softnet drops 0 NIC drops 0 fullest 160.3 MB  
+  onset 67 valid: deaths none  L0:open4/4 413748pkt/s gap+0 drop+0 L1:open4/4 413783pkt/s gap+1 drop+0 L2:open4/4 418827pkt/s gap+0 drop+0 L3:open4/4 413811pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 91.3 MB  
+  onset 68 valid: deaths L2@0.33s,L3@0.33s,L2@0.87s,L3@0.87s,L2@1.18s  L0:open4/4 433697pkt/s gap+0 drop+0 L1:open4/4 419335pkt/s gap+0 drop+0 L2:open4/4 393916pkt/s gap+1 drop+0 L3:open4/4 423264pkt/s gap+0 drop+0  socket drops 2431 softnet drops 0 NIC drops 0 fullest 164.3 MB  
+  onset 69 valid: deaths none  L0:open4/4 423681pkt/s gap+0 drop+0 L1:open4/4 413875pkt/s gap+0 drop+0 L2:open4/4 418652pkt/s gap+0 drop+0 L3:open4/4 413815pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 31.8 MB  
+  onset 70 valid: deaths L0@0.25s,L0@0.90s,L1@0.90s,L0@1.39s  L0:open4/4 183905pkt/s gap+1 drop+0 L1:open4/4 171963pkt/s gap+0 drop+0 L2:open4/4 413787pkt/s gap+0 drop+0 L3:open4/4 409297pkt/s gap+0 drop+0  socket drops 3654 softnet drops 0 NIC drops 0 fullest 164.0 MB  
+  onset 71 valid: deaths L2@0.44s,L0@0.76s,L2@1.17s  L0:open4/4 222834pkt/s gap+0 drop+0 L1:open4/4 212038pkt/s gap+0 drop+0 L2:open4/4 352717pkt/s gap+0 drop+0 L3:open4/4 338835pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 166.4 MB  
+  onset 72 valid: deaths none  L0:open4/4 426235pkt/s gap+0 drop+0 L1:open4/4 394352pkt/s gap+0 drop+0 L2:open4/4 352086pkt/s gap+0 drop+0 L3:open4/4 396670pkt/s gap+0 drop+0  socket drops 10138 softnet drops 0 NIC drops 0 fullest 155.6 MB  
+  onset 73 valid: deaths none  L0:open4/4 420945pkt/s gap+0 drop+0 L1:open4/4 452340pkt/s gap+13 drop+0 L2:open4/4 463446pkt/s gap+0 drop+22085 L3:open4/4 430825pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 141.1 MB  
+  onset 74 valid: deaths none  L0:open4/4 436404pkt/s gap+0 drop+0 L1:open4/4 420373pkt/s gap+0 drop+0 L2:open4/4 413798pkt/s gap+0 drop+0 L3:open4/4 413788pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 58.2 MB  
+  onset 75 valid: deaths none  L0:open4/4 414249pkt/s gap+0 drop+0 L1:open4/4 414023pkt/s gap+1 drop+0 L2:open4/4 417151pkt/s gap+0 drop+0 L3:open4/4 437457pkt/s gap+0 drop+0  socket drops 3975 softnet drops 0 NIC drops 0 fullest 159.2 MB  
+  onset 76 valid: deaths none  L0:open4/4 413758pkt/s gap+0 drop+0 L1:open4/4 413885pkt/s gap+1 drop+0 L2:open4/4 414161pkt/s gap+0 drop+0 L3:open4/4 413578pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 119.7 MB  
+  onset 77 valid: deaths none  L0:open4/4 449897pkt/s gap+0 drop+66334 L1:open4/4 413765pkt/s gap+0 drop+0 L2:open4/4 413732pkt/s gap+0 drop+0 L3:open4/4 422815pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 74.7 MB  
+  onset 78 valid: deaths none  L0:open4/4 417118pkt/s gap+0 drop+0 L1:open4/4 414316pkt/s gap+1 drop+0 L2:open4/4 413809pkt/s gap+0 drop+0 L3:open4/4 413688pkt/s gap+0 drop+0  socket drops 3568 softnet drops 0 NIC drops 0 fullest 153.2 MB  
+  onset 79 valid: deaths L2@0.23s,L3@0.23s,L2@0.56s,L2@1.52s,L3@1.52s  L0:open4/4 413708pkt/s gap+0 drop+0 L1:open4/4 325643pkt/s gap+0 drop+0 L2:open4/4 262571pkt/s gap+1 drop+0 L3:open4/4 329320pkt/s gap+0 drop+0  socket drops 4688 softnet drops 0 NIC drops 0 fullest 158.0 MB  
+  onset 80 valid: deaths L2@0.63s,L3@0.63s,L2@1.00s  L0:open4/4 413936pkt/s gap+0 drop+0 L1:open4/4 413567pkt/s gap+0 drop+0 L2:open4/4 214844pkt/s gap+2 drop+0 L3:open4/4 339303pkt/s gap+0 drop+0  socket drops 1472 softnet drops 0 NIC drops 0 fullest 165.0 MB  
+  onset 81 valid: deaths L0@1.50s,L1@1.50s  L0:open4/4 413762pkt/s gap+0 drop+0 L1:open4/4 287971pkt/s gap+0 drop+0 L2:open4/4 282014pkt/s gap+1 drop+0 L3:open4/4 411520pkt/s gap+0 drop+0  socket drops 0 softnet drops 0 NIC drops 0 fullest 162.9 MB  
+  onset 82 valid: deaths L2@0.34s,L2@0.96s,L3@0.96s  L0:open4/4 410447pkt/s gap+0 drop+0 L1:open4/4 413782pkt/s gap+0 drop+0 L2:open4/4 413773pkt/s gap+1 drop+0 L3:open4/4 310676pkt/s gap+0 drop+0  socket drops 2666 softnet drops 0 NIC drops 0 fullest 162.2 MB  
+  onset 83 NOT COUNTED (lane not running): deaths L0@0.88s,L1@0.88s  L0:open4/4 413793pkt/s gap+1 drop+0 L1:open4/4 410875pkt/s gap+0 drop+0 L2:open4/4 412270pkt/s gap+0 drop+0 L3:open4/4 413574pkt/s gap+0 drop+0  socket drops 2 softnet drops 0 NIC drops 0 fullest 165.0 MB  
+  onset 84 valid: deaths L2@0.38s,L3@0.38s,L2@1.00s,L3@1.00s  L0:open4/4 334455pkt/s gap+0 drop+0 L1:open4/4 337944pkt/s gap+0 drop+0 L2:open4/4 257954pkt/s gap+0 drop+0 L3:open4/4 358959pkt/s gap+0 drop+0  socket drops 3008 softnet drops 0 NIC drops 0 fullest 164.1 MB  
+  onset 85 NOT COUNTED (lane not running): deaths L2@1.02s,L3@1.02s,L1@1.34s,L2@1.34s  L0:open4/4 413888pkt/s gap+0 drop+0 L1:open4/4 413874pkt/s gap+1 drop+0 L2:open4/4 286690pkt/s gap+2 drop+0 L3:open4/4 289286pkt/s gap+0 drop+0  socket drops 7735 softnet drops 0 NIC drops 0 fullest 157.8 MB  
+  onset 86 NOT COUNTED (lane not running): deaths L2@0.76s,L3@0.76s  L0:open4/4 413807pkt/s gap+0 drop+0 L1:open4/4 413841pkt/s gap+1 drop+0 L2:open4/4 104921pkt/s gap+1 drop+0 L3:open4/4 178340pkt/s gap+0 drop+0  socket drops 3689 softnet drops 0 NIC drops 0 fullest 156.4 MB  
+  onset 87 NOT COUNTED (lane not running): deaths none  L0:open4/4 413780pkt/s gap+0 drop+0 L1:open4/4 324875pkt/s gap+1 drop+0 L2:open4/4 201271pkt/s gap+0 drop+0 L3:open4/4 254050pkt/s gap+0 drop+0  socket drops 964 softnet drops 0 NIC drops 0 fullest 164.6 MB  
+  onset 88 valid: deaths none  L0:open4/4 413826pkt/s gap+0 drop+0 L1:open4/4 259817pkt/s gap+2 drop+0 L2:open4/4 414040pkt/s gap+0 drop+0 L3:open4/4 415262pkt/s gap+0 drop+0  socket drops 7755 softnet drops 0 NIC drops 0 fullest 157.1 MB  
+  onset 89 valid: deaths none  L0:open4/4 413791pkt/s gap+0 drop+0 L1:open4/4 136866pkt/s gap+2 drop+0 L2:open4/4 413801pkt/s gap+0 drop+0 L3:open4/4 413893pkt/s gap+0 drop+0  socket drops 9800 softnet drops 0 NIC drops 0 fullest 157.7 MB  
+  onset 90 NOT COUNTED (lane not running): deaths L2@0.13s,L3@0.13s,L2@0.58s,L2@1.40s,L3@1.40s  L0:open4/4 405096pkt/s gap+1 drop+0 L1:open4/4 106003pkt/s gap+0 drop+0 L2:open4/4 245612pkt/s gap+1 drop+0 L3:open4/4 312924pkt/s gap+0 drop+0  socket drops 4516 softnet drops 0 NIC drops 0 fullest 164.8 MB  
+  valid onsets: 69 of 90; valid onsets with a death: 47; valid onsets that did not open all 4 channels: 0
+  link load over the onset period (151 s, host count): >= 80 % in 73 s (48 %), mean 79 %, min 34 %, max 104 %
+  link A over the onset period (151 s, host count): mean 8.08 Gb/s = 81 %, min 1.22, max 10.46 Gb/s, >= 6.0 Gb/s in 133 s, >= 9.7 Gb/s in 38 s
+  link B over the onset period (151 s, host count): mean 7.68 Gb/s = 77 %, min 4.22, max 10.44 Gb/s, >= 6.0 Gb/s in 123 s, >= 9.7 Gb/s in 26 s
+  NIC queues (share of packets this run; queue q -> CPU q+1): q1:52% q6:48%
+== packet flow of q72_brutal_try2 (counter differences over the whole step)
+  frames into the NIC (InPackets)                 248,609,226   (summed over 2 NICs)
+    enp101s0: frames 127,454,523, dropped (InDroppedDma) 0, octets 185,653,216,450
+    enp180s0: frames 121,154,703, dropped (InDroppedDma) 0, octets 176,510,886,160
+  RX interrupts that carried the run (vector q = RX queue q): eno3-TxRx-0 vector 1 (IRQ 129): 1,864 on CPU 16; eno3-TxRx-4 vector 5 (IRQ 133): 1,691 on CPU 20; enp101s0 vector 0 (IRQ 85): 5,713 on CPU 1; enp101s0 vector 1 (IRQ 86): 1,424,818 on CPU 2; enp101s0 vector 3 (IRQ 88): 1,443 on CPU 4; enp101s0 vector 4 (IRQ 89): 12,879 on CPU 5; enp101s0 vector 5 (IRQ 90): 7,414 on CPU 6; enp101s0 vector 6 (IRQ 91): 1,417,494 on CPU 7; enp101s0 vector 7 (IRQ 92): 45,891 on CPU 8; enp180s0 vector 0 (IRQ 96): 1,399,818 on CPU 17; enp180s0 vector 1 (IRQ 97): 4,199 on CPU 18; enp180s0 vector 2 (IRQ 98): 3,976 on CPU 19; enp180s0 vector 3 (IRQ 99): 1,467,215 on CPU 20; enp180s0 vector 5 (IRQ 101): 32,294 on CPU 22; enp180s0 vector 6 (IRQ 102): 36,596 on CPU 23
+  dropped by the NIC (InDroppedDma)                         0
+  dropped in the kernel backlog (softnet)                   0   (time_squeeze, not a drop: 1,399)
+  UDP datagrams delivered to sockets              248,304,515
+  UDP dropped, socket buffer full (Rcvbuf)            305,714   (all UDP errors 305,714)
+  packets the host received (SUMMARY)             247,703,546
+  other frames, not data (NIC frames - host data packets - drops; inferred: the FPGA's flow-control acks + control replies) 599,966
+  lane 0: 65,628,063 packets = 96.998 GB, sequence gaps 26, UHD overflows 0, host ring drops 104665, restarts 46, deaths 46
+  lane 1: 56,792,409 packets = 83.945 GB, sequence gaps 54, UHD overflows 33, host ring drops 0, restarts 73, deaths 66
+  lane 2: 61,389,848 packets = 90.734 GB, sequence gaps 41, UHD overflows 0, host ring drops 22085, restarts 69, deaths 69
+  lane 3: 63,893,226 packets = 94.435 GB, sequence gaps 6, UHD overflows 51, host ring drops 9459, restarts 60, deaths 50
+  PACKETS LOST (NIC + softnet + socket + host ring drops) = 441,923 = 0.1781 % of the data packets
+  sequence gaps = 127 gap EVENTS seen by the host (each event = one or more of the lost packets above, or a loss inside the X310 / UHD)
+[1m[17:05:59] === step q72_brutal_try2 ended: done ===[0m
+=== done Wed Nov 25 05:05:59 PM IST 2026: Q1 exit 0, Q2 exit 0

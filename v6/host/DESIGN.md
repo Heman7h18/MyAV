@@ -215,3 +215,11 @@ Cycle 1 (fresh context, single model; cross-model skipped -- HemP's standing pre
 | S8 | threading / record / run boundaries | actionable | section 5 text; run number in the record flags |
 | S9 | flush levels, exit path, K / TMO once, IDLE wording | actionable / already in code | flush check at start; K / TMO once at start (code); exit halts every lane (code) |
 | M1-M14 | IP size 1,444, 348 words at k 4, rmem cap, mapping detect, fcap clamp, seq field, power cost, antenna switch, fault bit 4, TSKEW, args placement, timestamps reset value, stale / notime, port check | M1, M9 fixed; M4, M5, M11 already right in the code; M8, M14 listed as not in revision 2; M10 TSKEW stays provisional (block 9 logs to be read); others noted |
+
+## 2026-11-26 addendum (HemP: "51 BW should work", "72 + 72 in MON refused")
+- Plan: r in (1/2, 1] (was (2/3, 1]); the 2^31 -> 2^31 - 1 coercion near r 2/3 is removed (the model and the RTL accept
+  every 32-bit step). Below r 0.65 one NOTE per lane and bandwidth (N meta line, not an E line) gives the measured
+  alias rejection and ripple (v6_plan.hpp filter_q, read pessimistically). See rtl/resamp/DESIGN.md addendum.
+- Runtime `bw` / `mode df` link budget: each link on its own may rise only while <= the limit; the limit is the line
+  rate with --oversubscribe (as at start), else max(90 %, the load accepted at start, now computed at the real radio rate).
+- Open (pre-existing, not changed): configure_lane writes L.plan outside C.grp while the main loop reads it.

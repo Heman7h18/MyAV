@@ -46,16 +46,48 @@ static void test_plan() {
         for (int m = p.n + 1; m <= v6::N_MAX; ++m)                // the largest: every larger representable N is too slow
             if (v6::ddc_representable(m) && v6::MASTER_CLOCK / m >= b) { ++nlarge; break; }
         if (!(p.r > 2.0 / 3.0 && p.r <= 1.0)) ++nr;
-        uint32_t s = p.r >= 1.0 ? 0u : uint32_t(std::nearbyint((1.0 / p.r - 1.0) * 4294967296.0));
-        if (s == 0x80000000u) s = 0x7FFFFFFFu;                       // the documented coercion at r = 2/3 + tiny
-        if (p.step != s || p.step >= 0x80000000u || std::fabs(p.bw_actual - b) > 0.05 + 1e-9 * b) ++nstep;
+        const uint32_t s = p.r >= 1.0 ? 0u : uint32_t(std::nearbyint((1.0 / p.r - 1.0) * 4294967296.0));   // 200 MS/s: r > 2/3, s < 2^31 + 1
+        if (p.step != s || p.step > 0x80000000u || std::fabs(p.bw_actual - b) > 0.05 + 1e-9 * b) ++nstep;
     }
     check(nok == 0, "plan_bw accepts every bandwidth in 100e3 .. 100e6 (" + std::to_string(bws.size()) + " values, " + std::to_string(nok) + " refused)");
     check(nrep == 0, "plan: N representable, ddc_rate = 200e6 / N >= bw (" + std::to_string(nrep) + " bad)");
     check(nlarge == 0, "plan: N is the LARGEST such decimation (" + std::to_string(nlarge) + " bad)");
     check(nr == 0, "plan: r in (2/3, 1] (" + std::to_string(nr) + " bad)");
-    check(nstep == 0, "plan: step = round(2^32 (1/r - 1)) < 2^31, 0 at r 1, bw_actual within 0.05 S/s + 1e-9 (" + std::to_string(nstep) + " bad)");
+    check(nstep == 0, "plan: step = round(2^32 (1/r - 1)) <= 2^31, 0 at r 1, bw_actual within 0.05 S/s + 1e-9 (" + std::to_string(nstep) + " bad)");
     const v6::Plan p80 = v6::plan_bw(80e6), p100 = v6::plan_bw(100e6), p01 = v6::plan_bw(100e3);
+    {   // TwinRX (NI 2945): radio rate 100 MS/s (2026-11-25); N from 100 MS/s, N = 1 above 50 MS/s
+        const v6::Plan t72 = v6::plan_bw(72e6, 100e6), t50 = v6::plan_bw(50e6, 100e6), t100 = v6::plan_bw(100e6, 100e6), t1 = v6::plan_bw(1e6, 100e6);
+        check(t72.ok && t72.n == 1 && std::fabs(t72.r - 0.72) < 1e-12 && t50.ok && t50.n == 2 && t50.r == 1.0
+              && t100.ok && t100.n == 1 && t100.step == 0 && t1.ok && t1.n == 100 && t1.ddc_rate == 1e6,
+              "plan at a 100 MS/s radio: 72 -> N 1 r 0.72, 50 -> N 2, 100 -> N 1, 1 -> N 100");
+        check(v6::plan_bw(72e6).n == 2 && v6::plan_bw(72e6, 200e6).n == 2, "plan at the default 200 MS/s radio unchanged (72 -> N 2)");
+        // 2026-11-26 (HemP: BW 51 refused): the gap 50 .. 66.67 MS/s at a 100 MS/s radio is closed with r in (1/2, 2/3]
+        const v6::Plan t51 = v6::plan_bw(51e6, 100e6), t505 = v6::plan_bw(50.5e6, 100e6), t60 = v6::plan_bw(60e6, 100e6), t667 = v6::plan_bw(66.67e6, 100e6);
+        check(t51.ok && t51.n == 1 && std::fabs(t51.r - 0.51) < 1e-12 && t51.step == v6::step_of(0.51) && t51.step > 0x80000000u
+              && std::fabs(t51.bw_actual - 51e6) < 1.0, "plan at 100 MS/s: 51 -> N 1, r 0.51, step " + std::to_string(t51.step) + " (> 2^31), bw_actual 51 MS/s");
+        check(t505.ok && t505.n == 1 && t60.ok && t60.n == 1 && t667.ok && t667.n == 1, "plan at 100 MS/s: 50.5, 60, 66.67 MS/s accepted (N 1)");
+        int tbad = 0; std::mt19937_64 g2(20261126);
+        for (int i = 0; i < 20000; ++i) {
+            const double b = std::uniform_real_distribution<double>(v6::BW_MIN, v6::BW_MAX)(g2);
+            const v6::Plan t = v6::plan_bw(b, 100e6);
+            const double sf = t.r >= 1.0 ? 0.0 : std::min(std::nearbyint((1.0 / t.r - 1.0) * 4294967296.0), 4294967295.0);
+            if (!t.ok || !(t.r > 0.5 && t.r <= 1.0) || std::fabs(t.bw_actual - b) > 0.05 + 1e-9 * b || 100e6 / t.n < b || double(t.step) != sf) ++tbad;
+        }
+        check(tbad == 0, "plan at 100 MS/s: every bandwidth 0.1 .. 100 MS/s accepted, r in (1/2, 1], step = the formula, bw_actual exact (" + std::to_string(tbad) + " bad of 20000)");
+        const v6::Plan t23 = v6::plan_bw(200e6 / 3, 100e6);
+        check(t23.ok && t23.step == 0x80000000u, "plan at 100 MS/s: bw 200e6/3 (r 2/3 exactly) -> step 2^31 (no coercion any more), " + std::to_string(t23.step));
+        check(v6::step_of(0.5 + 1e-12) == 0xFFFFFFFFu && v6::step_of(0.75) == 0x55555555u, "step_of: clamped at the 32-bit top, 0.75 -> 0x55555555");
+        check(v6::step_of(1.0) == 0 && v6::step_of(1.0 + 1e-9) == 0 && v6::step_of(0.4) == 0xFFFFFFFFu && v6::step_of(std::nan("")) == 0,
+              "step_of guards: r >= 1 / NaN -> 0 (no negative cast), r <= 1/2 -> the register's top");
+        const v6::Plan m184 = v6::plan_bw(100e6, 184.32e6), m184b = v6::plan_bw(90e6, 184.32e6);
+        check(!m184.ok && m184.why.find("above the resampler") != std::string::npos && m184b.ok && m184b.n == 2,
+              "review S1: a 184.32 MS/s radio at BW 100 (N 1 -> 184 MS/s into the resampler) refused; BW 90 -> N 2 accepted: " + m184.why);
+        const v6::FilterQ q51 = v6::filter_q(0.51), q505 = v6::filter_q(0.505), q58 = v6::filter_q(0.585), q7 = v6::filter_q(0.7), q5 = v6::filter_q(0.5000001);
+        check(q51.alias_db == -50.0 && q51.ripple_db == 0.191 && q505.alias_db == -48.2 && q505.ripple_db == 0.212 && q58.alias_db == -68.2
+              && q7.alias_db == -83.3 && q7.ripple_db < 0.03 && q5.alias_db == -48.2,
+              "filter quality table read pessimistically: r 0.51 -50.0 dB / 0.191 dB, 0.505 -48.2 (the worse neighbour), 0.585 -68.2, 0.7 -83.3, r -> 1/2 -48.2");
+
+    }
     check(p80.ok && p80.n == 2 && p80.step == 0x40000000u, "plan 80 MS/s: N 2, r 0.8, step 0x40000000 (architecture doc 8.1)");
     check(p100.ok && p100.n == 2 && p100.step == 0, "plan 100 MS/s: N 2, r 1, step 0");
     check(p01.ok && p01.n == 2000 && p01.step == 0, "plan 100 kS/s: N 2000 (= 250 x 8), r 1");
@@ -187,6 +219,27 @@ static void test_sys() {
         check(!parse_msix_line("NMI:   0   0   Non-maskable interrupts", "0000:b4:00.0", irq, vec)
               && !parse_msix_line(" 97:  0  IR-PCI-MSIX-0000:b4:00.0    x-edge  enp180s0", "0000:b4:00.0", irq, vec), "MSI-X line: not an IRQ line / bad vector refused");
         check(core_of({ 1, 17 }) == 1 && core_of({ 17, 1 }) == 1 && core_of({}) == -1, "core of a CPU = lowest sibling");
+        {   // 2026-11-26 --net-cpus avoid: this workstation's layout (IRQ A 1-8, B 17-24, RPS A 0-8, B 17-24; twin = c +- 16)
+            std::set<int> all, net; std::map<int, std::set<int>> sib;
+            for (int c = 0; c < 32; ++c) all.insert(c);
+            for (int c = 0; c <= 8; ++c) net.insert(c);
+            for (int c = 17; c <= 24; ++c) net.insert(c);
+            for (int c : net) sib[c] = { c % 16, c % 16 + 16 };
+            const std::set<int> h = host_cpus(all, net, sib);
+            check(cpu_list_str(h) == "9-15,25-31", "host CPUs = 9-15,25-31 (the taskset of the 2026-11-26 run), got " + cpu_list_str(h));
+            check(cpu_list_str(host_cpus(all, { 3 }, { { 3, { 3, 19 } } })) == "0-2,4-18,20-31", "one network CPU removes it and its twin");
+            std::set<int> user; for (int c = 10; c <= 20; ++c) user.insert(c);   // a user taskset is respected (intersection)
+            check(cpu_list_str(host_cpus(user, net, sib)) == "10-15", "a user's taskset stays the limit");
+            check(cpu_list_str(host_cpus(all, net, {})) == "9-16,25-31", "without sibling data only the network CPUs are removed");
+            check(cpu_list_str({}) == "-" && cpu_list_str({ 5 }) == "5" && cpu_list_str({ 1, 2, 4 }) == "1-2,4", "cpu list text");
+        }
+        // control path out of step: the exact texts of the 2026-11-25 s30_dual100 log (host log lines 565 / 578)
+        const std::string start_fail = "EnvironmentError: IOError: Block ctrl (CE_02_Port_50) packet parse error - EnvironmentError: IOError: Expected packet index: 4018 Received index: 4019";
+        const std::string abort_msg = "EnvironmentError: IOError: [0/Radio_1] sr_write() failed: EnvironmentError: IOError: Block ctrl (CE_02_Port_50) packet parse error - EnvironmentError: IOError: Expected packet index: 4021 Received index: 4022";
+        const std::string timeout_msg = "EnvironmentError: IOError: Block ctrl (CE_03_Port_60) no response packet - AssertionError: bool(buff)";
+        check(ctl_out_of_step(start_fail) && ctl_out_of_step(abort_msg), "control out of step: both real messages recognised");
+        check(!ctl_out_of_step(timeout_msg) && !ctl_out_of_step("Expected SID: 1  Received SID: 2") && !ctl_out_of_step(""),
+              "control out of step: a timeout / SID error / empty text is not");
     }
     check(restart_wait_s(0, 2) == 0 && restart_wait_s(2, 2) == 0 && restart_wait_s(3, 2) == 0.25 && restart_wait_s(5, 2) == 1.0
           && restart_wait_s(6, 2) == 2.0 && restart_wait_s(50, 2) == 2.0 && restart_wait_s(9, 0.3) == 0.3, "restart backoff 0,0,0,0.25,..,cap");
@@ -200,6 +253,28 @@ static void test_sys() {
     check(runtime_bw_ok({ w(80e6), w(72e6) }, { w(80e6), w(60e6) }, 1, L, cap, w(80e6) + w(72e6), need, lim), "bw: started 80+72 (> link) -> 80+60 (lower) allowed");
     check(!runtime_bw_ok({ w(80e6), w(72e6) }, { w(80e6), w(80e6) }, 1, L, cap, w(80e6) + w(72e6), need, lim), "bw: started 80+72 -> 80+80 (higher, > link) refused");
     check(runtime_bw_ok({ w(80e6), w(40e6) }, { w(60e6), w(40e6) }, 1, L, cap, w(80e6) + w(40e6), need, lim), "bw: 80+40 -> 60+40 allowed");
+    // 2026-11-26 (HemP: 72 + 72 refused in MON): with --oversubscribe the runtime cap is the line rate, as at start
+    check(runtime_bw_ok({ w(20e6), w(72e6) }, { w(72e6), w(72e6) }, 1, L, L, w(1e6) * 2, need, lim) && need < L,
+          "bw --oversubscribe: 20+72 -> 72+72 (98 %) allowed although the start (1 MS/s lanes) accepted far less");
+    check(!runtime_bw_ok({ w(20e6), w(72e6) }, { w(72e6), w(72e6) }, 1, L, cap, w(1e6) * 2, need, lim),
+          "bw without --oversubscribe: 20+72 -> 72+72 (98 % > 90 %) still refused");
+    check(!runtime_bw_ok({ w(72e6), w(72e6) }, { w(80e6), w(72e6) }, 1, L, L, w(72e6) * 2, need, lim) && need > L,
+          "bw --oversubscribe: 72+72 -> 80+72 (103 % > the line) refused");
+    {   // review 2026-11-26 finding 4: started 100,20,100,20 on two links (A 136 %, B 27 %): B may not be raised above the line
+        const double a = w(100e6), b = w(20e6), c = w(90e6);
+        check(runtime_bw_ok({ a, b, a, b }, { a, a, a, b }, 2, L, L, 2 * a, need, lim), "per link: B 20+20 -> 100+20 (82 %) allowed");
+        check(!runtime_bw_ok({ a, a, a, b }, { a, a, a, a }, 2, L, L, 2 * a, need, lim), "per link: B 100+20 -> 100+100 (136 %) refused although A stays at 136 %");
+        check(!runtime_bw_ok({ a, b, a, b }, { c, c, c, c }, 2, L, L, 2 * a, need, lim), "per link: all -> 90 (A falls to 122 %, B jumps 27 -> 122 %) refused");
+        check(runtime_bw_ok({ a, b, a, b }, { c, b, c, b }, 2, L, L, 2 * a, need, lim), "per link: A 136 % -> 122 % (falling, B unchanged) allowed");
+        const std::vector<int> swapped = { 1, 0, 0, 1 };                 // review S2: the MEASURED links (lanes 0 / 1 swapped)
+        // lanes 1, 2 at 100 on link A (136 %), lanes 0, 3 at 20 on link B; raise lane 0 to 100
+        check(runtime_bw_ok({ b, a, a, b }, { a, a, a, b }, 2, L, L, 2 * a, need, lim, &swapped),
+              "review S2: with the measured links lane 0 is on link B: B 20+20 -> 100+20 (82 %) allowed");
+        check(!runtime_bw_ok({ b, a, a, b }, { a, a, a, b }, 2, L, L, 2 * a, need, lim),
+              "review S2: the k % 2 assumption would charge it to link A (82 -> 136 %, refused): the measured links matter");
+        check(!runtime_bw_ok({ a, a, a, b }, { a, a, a, w(80e6) }, 2, L, L, 2 * a, need, lim) && std::fabs(need - (a + w(80e6))) < 1.0,
+              "review M5: the refusal reports the refused link's load (B 100+80), not the fuller link A");
+    }
     check(runtime_bw_ok({ w(80e6), w(80e6), w(80e6) }, { w(80e6), w(80e6), w(40e6) }, 2, L, 2 * cap, 0, need, lim)
           && !runtime_bw_ok({ w(80e6), w(40e6), w(40e6) }, { w(80e6), w(40e6), w(80e6) }, 2, L, cap, w(80e6) + w(40e6), need, lim),
           "bw with --addr2: per link (lanes 0 and 2 share link 0)");

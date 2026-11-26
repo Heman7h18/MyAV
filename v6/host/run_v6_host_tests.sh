@@ -25,7 +25,7 @@ g++ -std=c++14 -O2 -Wall -Wextra -Werror "$H/replay_v6.cpp" -o "$OUT/work/replay
 g++ -std=c++14 -O2 -Wall -Wextra -Werror "$H/bench_v6_stream.cpp" -o "$OUT/work/bench" -isystem $R/include -L$R/lib -lzmq -lpthread -Wl,-rpath,$R/lib > "$OUT/s1_bench.log" 2>&1; expect "build bench" 0 $?
 
 say "2 unit"
-python3 -I "$H/tools/dump_taps.py" "$B" "$OUT/work/taps.txt" 0.66667 0.7 0.765 0.8 0.8137 0.9 0.95 0.99 0.999999 1.0 > "$OUT/s2_dump.log" 2>&1; expect "Python model tables written" 0 $?
+python3 -I "$H/tools/dump_taps.py" "$B" "$OUT/work/taps.txt" 0.50000000001 0.505 0.51 0.55 0.6 0.66667 0.7 0.765 0.8 0.8137 0.9 0.95 0.99 0.999999 1.0 > "$OUT/s2_dump.log" 2>&1; expect "Python model tables written" 0 $?
 "$OUT/work/t" "$OUT/work/taps.txt" > "$OUT/s2_unit.log" 2>&1; rc=$?; say "    $(tail -1 "$OUT/s2_unit.log")"; expect "unit tests" 0 $rc
 "$OUT/work/t_san" "$OUT/work/taps.txt" > "$OUT/s2_san.log" 2>&1; rc=$?; say "    $(tail -1 "$OUT/s2_san.log")"; expect "unit tests under ASan + UBSan" 0 $rc
 grep -q "  FAIL" "$OUT/s2_unit.log"; expect "no FAIL line in the unit log (grep)" 1 $?
@@ -82,7 +82,7 @@ done <<'EOF'
 --bw 101e6
 --bw 1e6,2e6,3e6
 --freq 5e6
---gain 32
+--gain 94
 --gain -1
 --mode xyz
 --mode df --lanes 0,2 --freq 446e6,447e6

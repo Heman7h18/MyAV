@@ -8,7 +8,8 @@
 //   ZMQ: per (lane, channel) XPUB tcp://127.0.0.1:<zbase + 4 lane + ch> (only subscribed channels are converted),
 //        metadata PUB <meta-port> (S / T / E / G lines), control REP <ctl-port>.
 // Exit: 0 VERDICT PASS, 1 runtime failure or VERDICT FAIL, 2 bad arguments (nothing opened), 3 wrong image / missing
-//       block or frontend, 4 a ZMQ port is in use, 5 --queue-check exit: two lanes share one NIC RSS queue.
+//       block or frontend, 4 a ZMQ port is in use, 5 --queue-check exit: two lanes share one NIC RSS queue,
+//       6 CONTROL PATH LOST: a UHD control channel went out of step (ANALYSIS.md I1); only a new UHD session clears it.
 // Receive-path defaults (2026-11-24, v6/runs/cores_20261123/PERMFIX_PROPOSAL.md rev 2; hardware: 72 + 72 MS/s at
 // >= 9.7 Gb/s for 10 min with 0 drops): UHD device args num_recv_frames=256 + recv_buff_size=100e6 (--uhd-defaults off),
 // thread pinning (--pin auto|on|off), NIC queue check (--queue-check warn|exit|off), runtime link-budget check on `bw`,
@@ -59,7 +60,22 @@ static const uint32_t RB_STATUS = 131, RB_FRAME_COUNT = 134, RB_INST_ID = 136, R
     RB_VERSION = 142, RB_SYNC = 144, RB_T_FIRST = 145, RB_T_REL = 146, RB_VITA_FIRST = 148, RB_RS = 150,
     RB_TW_SUM = 151, RB_T_USED = 154, RB_SYNC2 = 156, RB_USED = 157, RB_USED2 = 158;
 static const uint64_t V6_VERSION = 0x5636000400000001ull;   // "V6", M 4, register map 1 (H8)
-static const double TICK_HZ = 200e6;                          // radio vita_time tick
+static double TICK_HZ = 200e6;   // radio vita_time tick = the radio's sample rate, READ FROM THE DEVICE after open (UHD
+                                 // x300_radio_ctrl_impl.cpp:951-956 sets tick_rate = output sample rate): 200 MHz UBX / SBX,
+                                 // 100 MHz TwinRX (NI 2945). With a wrong value T is written in the wrong unit and no lane
+                                 // ever opens (2026-11-25: vita_first 0, vita_not_ok on the 2945)
+static unsigned TICK_M = 1;      // UHD's DDC writes its timestamp step N = m x decimation with m = size_t(tick_rate / input_rate)
+                                 // (ddc_block_ctrl_impl.cpp:230-251) and takes tick_rate from /mboards/0/tick_rate, which on
+                                 // the 2945 stays 200 MHz (the radio's 100 MHz set is refused: "Cannot update master clock
+                                 // rate") -> m 2: the DDC's packet times advance 2N per output sample while the radio's
+                                 // timekeeper and the data run at 100 MHz (probe 2026-11-25: radio 1 tick/sample, DDC N 100
+                                 // 200 ticks/sample, N 2 4). The gate's per-sample step SR_N_TICK must follow: m x N.
+static bool g_qretry = false;       // --queue-check retry (default since 2026-11-26): main() starts the host again on exit 5
+static std::atomic<int> g_mode{0};  // the mode IN FORCE (DF 0 / MON 1): --mode at start, then the control command
+                                    // "mode df|mon" (2026-11-26, HemP: a GUI switch); read by the start, the restart loop and
+                                    // the control thread, so it is atomic (Opt::mode is only the start value)
+static int FIRST_OFS = 1;        // first radio sample time - T: +1 at a 200 MHz tick (rx_control_gen3, sim + 2026-11-16 HW),
+                                 // +0 on the 2945 at 100 MHz (measured 2026-11-25, plain Radio -> DDC -> host and 4 lanes)
 static const long long TSKEW = 64;                            // DF proof bound on t_first (ce_clk), provisional (sync DESIGN 4)
 
 struct LaneMap { const char* radio; size_t rport; const char* dboard; const char* fe; };
@@ -75,8 +91,9 @@ struct Opt {
     double thr_db = 9.0, secs = 0, link_pct = 90, margin_ms = 30, lo_min_ms = 7, drain_ms = 1000, restart_max_s = 2.0;
     int fcap = 349, win_half = 818, k = 8, tmo = 65536;
     std::string addr = "192.168.40.2", addr2, devargs, sargs, record, log, zfmt = "fc32";
+    std::string net_cpus = "avoid";                       // avoid | off (2026-11-26: host threads off the NICs' CPUs)
     int zbase = 5600, meta_port = 5591, ctl_port = 5590, auto_max = -1;   // -1 = backoff restart (default), N = at most N per 60 s, 0 = off
-    bool uhd_defaults = true; std::string pin = "auto", queue_check = "warn";
+    bool uhd_defaults = true; std::string pin = "auto", queue_check = "retry", antenna = "auto";   // retry: 2026-11-26
     bool oversub = false, check_args = false, tuning = false;
 };
 
@@ -90,6 +107,16 @@ static void say(const char* fmt, ...) {
 }
 static std::atomic<bool> g_stop{false};
 static void on_signal(int s) { g_stop = true; std::signal(s, SIG_DFL); }
+
+// Control path out of step (2026-11-25 s30_dual100, ANALYSIS.md I1): a lost control reply makes UHD's ctrl_iface read
+// reply n+1 while it waits for n (ctrl_iface.cpp:142-195) and it never recovers: every later command to that block
+// throws "packet parse error - ... Expected packet index: n Received index: n+1". Only a new UHD session clears it, so
+// the host stops and exits 6 (a supervisor restarts it). A "no response packet" timeout pops nothing: not out of step.
+static std::atomic<bool> g_ctl_lost{false};
+static void note_exc(const char* where, const std::string& what) {   // every catch site calls this
+    if (v6sys::ctl_out_of_step(what) && !g_ctl_lost.exchange(true))
+        say("  *** CONTROL PATH LOST (%s): %s -- this UHD session cannot recover; stopping, exit code 6\n", where, what.c_str());
+}
 static uint64_t now_ns() { return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()); }
 static double host_s() { return double(now_ns()) * 1e-9; }
 static void sleep_s(double s) { std::this_thread::sleep_for(std::chrono::duration<double>(s)); }
@@ -115,6 +142,7 @@ struct Lane {
     std::string lock_path;
     // configuration (written while IDLE only)
     double freq_req = 0, lo = 0, gain = 0; v6::Plan plan; uint32_t lo_half = 0;
+    std::set<double> noted_bw;                    // bandwidths whose low-r filter note was printed (2026-11-26)
     double loaded_r = -1;                       // taps loaded in this program run (-1 = unknown: load on the first arm)
     // pipeline
     std::unique_ptr<v6::PktRing> ring;
@@ -133,7 +161,10 @@ struct Lane {
     int restarts = 0, proof_fail = 0;
     int data_fd = -1, uhd_tid = -1;            // this lane's UDP data socket and UHD receive thread (found at get_rx_stream)
     int link = 0; std::string ifn;              // link this lane's data really uses (0 = --addr, 1 = --addr2) and its NIC
+    bool twinrx = false; std::string antenna;   // front end type and RX input used
     uint64_t ctl_err = 0;                       // control reads of the watchdog that threw (main thread only)
+    std::atomic<uint64_t> rx_exc{0}, wk_exc{0}; // exceptions caught in this lane's rx / work thread (UHD's overflow
+                                                // handler writes to the radio from inside recv(): rx_stream_terminator.cpp:89-97)
     Lane() { for (auto& s : subs) s = 0; }
 };
 
@@ -147,7 +178,18 @@ static void rx_thread(Lane& L, std::atomic<bool>& run) {
     while (run) {
         v6::Slot* s = L.ring->producer_slot();
         std::complex<int16_t>* dst = s ? reinterpret_cast<std::complex<int16_t>*>(s->w) : spare.data();
-        const size_t n = L.st->recv(dst, v6::PKT_MAX_WORDS + 4, md, 0.1, true);
+        size_t n = 0;
+        try { n = L.st->recv(dst, v6::PKT_MAX_WORDS + 4, md, 0.1, true); }
+        catch (const std::exception& e) {                        // never let an exception end the program from here
+            if (L.rx_exc++ < 5) say("  *** lane %d rx: %s\n", L.l, e.what());
+            note_exc("lane rx", e.what());
+            if (L.running) { L.running = false; L.recover = true; L.need_restart = true; }   // the main loop restarts the lane
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            continue;
+        }
+        catch (...) { if (L.rx_exc++ < 5) say("  *** lane %d rx: unknown exception\n", L.l);
+            if (L.running) { L.running = false; L.recover = true; L.need_restart = true; }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20)); continue; }
         using E = uhd::rx_metadata_t;
         if (md.error_code == E::ERROR_CODE_TIMEOUT) { ++L.uhd_timeout; continue; }
         uint32_t fl = 0;
@@ -167,7 +209,7 @@ static void rx_thread(Lane& L, std::atomic<bool>& run) {
 }
 
 // work thread: words, parse, statistics, ZMQ for subscribed channels, record (D5-D7)
-static void work_thread(Lane& L, std::atomic<bool>& run, v6::ZFmt fmt, int fcap) {
+static void work_loop(Lane& L, std::atomic<bool>& run, v6::ZFmt fmt, int fcap) {
     std::atomic<uint64_t> zdrop_local{0};
     v6::LaneOut out(L.l, fcap, fmt, v6::msg_samples_for(L.plan.bw), [&](int c, const void* p, size_t len) {
         if (zmq_send(L.zs[c], p, len, ZMQ_DONTWAIT) < 0) ++zdrop_local; });
@@ -215,6 +257,16 @@ static void work_thread(Lane& L, std::atomic<bool>& run, v6::ZFmt fmt, int fcap)
     (void)zdrop_local;
 }
 
+// the work thread never ends the program: an exception is counted, printed and the loop starts again
+static void work_thread(Lane& L, std::atomic<bool>& run, v6::ZFmt fmt, int fcap) {
+    while (run) {
+        try { work_loop(L, run, fmt, fcap); return; }
+        catch (const std::exception& e) { if (L.wk_exc++ < 5) say("  *** lane %d work: %s\n", L.l, e.what()); note_exc("lane work", e.what()); }
+        catch (...) { if (L.wk_exc++ < 5) say("  *** lane %d work: unknown exception\n", L.l); }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+}
+
 // ------------------------------------------------------------------------------------------------ control plane
 struct Ctx {
     Opt o;
@@ -226,13 +278,13 @@ struct Ctx {
     MetaQ meta;
     std::mutex grp;                              // one start / stop at a time
     std::atomic<int> starts{0}, start_fail{0}, autos{0};
-    std::deque<double> auto_times;
+    struct Hist { std::deque<double> t; double last = -1e9; bool said = false, held = false; };
+    std::map<int, Hist> hist;                    // automatic-restart history PER GROUP (key = first lane), 2026-11-25 I8:
+                                                 // one shared history let lane 2's restarts delay lane 0's
     std::atomic<bool> clear_auto{false};         // set by an operator start / freq / bw: forget the automatic-restart history
-    bool held_said = false;                      // the "restart held" line is printed once per hold
     double write_s = 10e-6;                      // measured time per settings write
     int connect_clr_bad = 0;
     double accepted_need = 0;                    // worst-case wire load of the fuller link accepted at start (B/s)
-    double last_auto = -1e9; bool backoff_said = false;
 };
 
 static long long dev_ticks(Ctx& C) { std::lock_guard<std::mutex> g(g_ctl); return C.r0->get_time_now().to_ticks(TICK_HZ); }
@@ -272,8 +324,8 @@ static std::string halt_lane(Ctx& C, Lane& L) {
 
 // tune + rate (D4 step 2) for one lane; "" or a problem
 static std::string configure_lane(Ctx& C, Lane& L, double freq, double bw, double gain) {
-    const v6::Plan p = v6::plan_bw(bw);
-    if (!p.ok) return "bandwidth " + std::to_string(bw) + ": " + p.why;
+    const v6::Plan p = v6::plan_bw(bw, TICK_HZ);
+    if (!p.ok) return "bandwidth " + std::to_string(bw) + ": " + p.why + " (radio rate " + std::to_string(TICK_HZ / 1e6) + " MS/s)";
     double got;
     {   std::lock_guard<std::mutex> g(g_ctl);
         L.lo = L.radio->set_rx_frequency(freq, L.rport); L.freq_req = freq;
@@ -281,7 +333,7 @@ static std::string configure_lane(Ctx& C, Lane& L, double freq, double bw, doubl
         L.ddc->set_arg<double>("output_rate", p.ddc_rate, 0);
         L.ddc->set_arg<double>("freq", 0.0, 0);              // block 9 finding 12
         got = L.ddc->get_arg<double>("output_rate", 0); }
-    if (std::fabs(got - p.ddc_rate) > 1.0) return "DDC output rate " + std::to_string(got) + " != 200e6 / " + std::to_string(p.n);
+    if (std::fabs(got - p.ddc_rate) > 1.0) return "DDC output rate " + std::to_string(got) + " != " + std::to_string(TICK_HZ) + " / " + std::to_string(p.n);
     L.plan = p;
     const double t0 = host_s();
     while (host_s() - t0 < 0.5) {                             // LO lock (sensor), at least --lo-min-ms after the tune
@@ -289,6 +341,13 @@ static std::string configure_lane(Ctx& C, Lane& L, double freq, double bw, doubl
         sleep_s(0.001);
     }
     if (lo_locked(C, L) == 0) return "LO not locked 500 ms after the tune";
+    if (p.r < 0.65 && L.noted_bw.insert(p.bw).second) {   // 2026-11-26: r down to 1/2 (TwinRX 50 .. 65 MS/s); once per lane and
+        const v6::FilterQ q = v6::filter_q(p.r);              // bandwidth, after success; meta "N <lane> ..." (the GUIs show it)
+        char b[320]; std::snprintf(b, sizeof b, "BW %.3f MS/s = resampler r %.3f at this %.0f MS/s radio: alias rejection about %.0f dB, "
+                                   "passband ripple about %.2f dB (design ~83 dB / 0.03 dB; the 32-tap filter below r 0.65)",
+                                   p.bw / 1e6, p.r, TICK_HZ / 1e6, -q.alias_db, q.ripple_db);
+        say("  NOTE lane %d: %s\n", L.l, b); C.meta.push("N " + std::to_string(L.l) + " " + b);
+    }
     L.lo_half = uint32_t(std::llround(L.lo / 2.0));
     return "";
 }
@@ -318,8 +377,8 @@ static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::str
 static std::string start_group(Ctx& C, std::vector<Lane*> G, const std::string& why) {
     std::string r;
     try { r = start_group_once(C, G, why); }
-    catch (const std::exception& e) { r = std::string("exception: ") + e.what(); }
-    if (!r.empty() && C.o.auto_max != 0) {
+    catch (const std::exception& e) { r = std::string("exception: ") + e.what(); note_exc("start", e.what()); }
+    if (!r.empty() && C.o.auto_max != 0 && !g_ctl_lost) {
         for (Lane* p : G) { p->recover = true; p->need_restart = true; }
         say("  *** start (%s) failed: %s -- automatic retry\n", why.c_str(), r.c_str());
         C.meta.push("E start failed, retrying: " + r);
@@ -332,7 +391,7 @@ static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::str
     std::sort(G.begin(), G.end(), [](Lane* a, Lane* b) { return a->l < b->l; });   // lane 0 first: its checks are read first
     char line[1024];
     uint32_t gmask = 0; for (Lane* p : G) gmask |= 1u << p->l;
-    if (C.o.mode == DF) {                                       // H3: same N and step on every DF lane
+    if (g_mode == DF) {                                         // H3: same N and step on every DF lane
         for (Lane* p : G) if (p->plan.n != G[0]->plan.n || p->plan.step != G[0]->plan.step) return "DF lanes differ in N / step";
     }
     for (int attempt = 0; attempt < 3; ++attempt) {
@@ -344,14 +403,14 @@ static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::str
             wr(L, SR_THRESH_T, uint32_t(std::min(65535.0, std::max(0.0, std::round(std::pow(10.0, o.thr_db / 10.0) * 256.0)))));
             wr(L, SR_FCAP, uint32_t(o.fcap)); wr(L, SR_WIN_HALF, uint32_t(o.win_half));
             wr(L, SR_LO_HALF, L.lo_half); wr(L, SR_ANT, uint32_t(L.l)); wr(L, SR_RS_STEP, L.plan.step);
-            wr(L, SR_N_TICK, uint32_t(L.plan.n)); wr(L, SR_GMASK, gmask);
+            wr(L, SR_N_TICK, uint32_t(L.plan.n) * TICK_M); wr(L, SR_GMASK, gmask);
             L.lo_half_now = L.lo_half;
         }
         // step 4: T, beyond the tap load
         std::vector<Lane*> load;                                // DF: one decision for the whole group (review S4)
         for (Lane* p : G) if (p->loaded_r != p->plan.r) load.push_back(p);
-        if (o.mode == DF && !load.empty()) load = G;
-        const bool bcast = !load.empty() && o.mode == DF && std::find_if(load.begin(), load.end(), [](Lane* p) { return p->l == 0; }) != load.end();
+        if (g_mode == DF && !load.empty()) load = G;
+        const bool bcast = !load.empty() && g_mode == DF && std::find_if(load.begin(), load.end(), [](Lane* p) { return p->l == 0; }) != load.end();
         const double n_loads = load.empty() ? 0.0 : (bcast ? 1.0 : double(load.size()));
         const double margin_s = (n_loads * v6::TAP_WRITES * C.write_s * 2.0 + o.margin_ms / 1e3) * double(1 << attempt);
         const long long T = dev_ticks(C) + (long long)std::llround(margin_s * TICK_HZ);
@@ -435,8 +494,8 @@ static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::str
             for (int i = 0; i < 9; ++i) if ((sy >> fb[i]) & 1) lb += std::string(" ") + fl[i];
             if (tu != uint64_t(T)) lb += " t_used!=T";
             if ((u1 & 0xFFFFFFFFull) != L.lo_half || ((u1 >> 32) & 0xFF) != uint64_t(L.l) || ((u1 >> 40) & 0xF) != gmask) lb += " used!=written";
-            if ((u2 & 0xFFFFFFFFull) != L.plan.step || ((u2 >> 32) & 0xFFFF) != uint64_t(L.plan.n)) lb += " used2!=written";
-            if (vfi != uint64_t(T + 1)) lb += " vita_first!=T+1";
+            if ((u2 & 0xFFFFFFFFull) != L.plan.step || ((u2 >> 32) & 0xFFFF) != uint64_t(L.plan.n) * TICK_M) lb += " used2!=written";
+            if (vfi != uint64_t(T + FIRST_OFS)) lb += FIRST_OFS ? " vita_first!=T+1" : " vita_first!=T";
             if (fault_new(flt, L.fault0)) lb += " fault_set";
             if ((sy2 >> 8) & 1) lb += " clr_bad";
             std::snprintf(line, sizeof line, "T %d why=%s T=%lld vita_first=%llu t_first=%llu t_rel=%llu sync=%s sync2=%s fault=%llx n=%d step=%08x lo_half=%u gmask=%x bad=%s",
@@ -445,16 +504,32 @@ static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::str
             C.meta.push(line); say("  %s\n", line);
             if (!lb.empty()) bad += " lane" + std::to_string(L.l) + ":" + lb;
         }
+        std::string info;
         if (G.size() > 1) {                                     // DF: same first sample, same release, t_first within TSKEW
             for (size_t i = 1; i < G.size(); ++i) {
                 if (vf[i] != vf[0]) bad += " vita_first_differs";
                 if (tr[i] != tr[0]) bad += " t_rel_differs";
-                const long long d = (long long)(tf[i] - tf[0]);
-                if (d > TSKEW || d < -TSKEW) bad += " t_first_skew=" + std::to_string(d);
             }
+            // TSKEW is the independent check that the two radios' timekeepers agree (sync DESIGN 4 (2)). The two ports of ONE
+            // radio share one timekeeper and one crossbar port: one port's first packet queues behind the other's, and WHICH
+            // port goes first changes from start to start (2945, 2026-11-25: 205-237 ce_clk, lane 1 late in one start, lane 0
+            // in the next, independently per radio). So compare per radio: the earliest arrival of radio 0 with the earliest of
+            // radio 1, and the latest with the latest (2945 starts: 1..20 clk apart). One lane per radio = the old check.
+            long long mn[2] = { 0, 0 }, mx[2] = { 0, 0 }; bool have[2] = { false, false };
+            for (size_t i = 0; i < G.size(); ++i) {
+                const int ri = G[i]->radio == C.r0 ? 0 : 1; const long long v = (long long)tf[i];
+                if (!have[ri]) { mn[ri] = mx[ri] = v; have[ri] = true; } else { mn[ri] = std::min(mn[ri], v); mx[ri] = std::max(mx[ri], v); }
+            }
+            if (have[0] && have[1]) {
+                const long long dmin = mn[1] - mn[0], dmax = mx[1] - mx[0];
+                if (dmin > TSKEW || dmin < -TSKEW) bad += " t_first_skew(first)=" + std::to_string(dmin);
+                if (dmax > TSKEW || dmax < -TSKEW) bad += " t_first_skew(last)=" + std::to_string(dmax);
+            }
+            const long long port_skew = std::max(have[0] ? mx[0] - mn[0] : 0, have[1] ? mx[1] - mn[1] : 0);
+            if (port_skew) info = " port_skew=" + std::to_string(port_skew);
         }
-        std::snprintf(line, sizeof line, "G start why=%s lanes=%x T=%lld cmd_slack_ms=%.3f proof=%s%s", why.c_str(), gmask, T,
-                      double(T - t_after) / TICK_HZ * 1e3, bad.empty() ? "PASS" : "FAIL", bad.c_str());
+        std::snprintf(line, sizeof line, "G start why=%s lanes=%x T=%lld cmd_slack_ms=%.3f proof=%s%s%s", why.c_str(), gmask, T,
+                      double(T - t_after) / TICK_HZ * 1e3, bad.empty() ? "PASS" : "FAIL", bad.c_str(), info.c_str());
         C.meta.push(line); say("  %s\n", line);
         if (!bad.empty()) { for (Lane* p : G) ++p->proof_fail; ++C.start_fail; }
         (void)t_before;
@@ -505,7 +580,7 @@ static int parse_opts(int argc, char** argv, Opt& o) {
         else if (a == "--drain-ms") { if (!num(v, d) || d < 20 || d > 5000) return bad("--drain-ms 20..5000"); o.drain_ms = d; }
         else if (a == "--uhd-defaults") { const std::string m = v; if (m == "on") o.uhd_defaults = true; else if (m == "off") o.uhd_defaults = false; else return bad("--uhd-defaults on|off"); }
         else if (a == "--pin") { o.pin = v; if (o.pin != "auto" && o.pin != "on" && o.pin != "off") return bad("--pin auto|on|off"); }
-        else if (a == "--queue-check") { o.queue_check = v; if (o.queue_check != "warn" && o.queue_check != "exit" && o.queue_check != "off") return bad("--queue-check warn|exit|off"); }
+        else if (a == "--queue-check") { o.queue_check = v; if (o.queue_check != "retry" && o.queue_check != "warn" && o.queue_check != "exit" && o.queue_check != "off") return bad("--queue-check retry|warn|exit|off"); }
         else if (a == "--restart-max-s") { if (!num(v, d) || d < 0.05 || d > 60) return bad("--restart-max-s 0.05..60"); o.restart_max_s = d; }
         else if (a == "--auto-max") { if (!num(v, d) || d != std::floor(d) || d < 0 || d > 100) return bad("--auto-max 0..100"); o.auto_max = int(d); }
         else if (a == "--zbase") { if (!num(v, d) || d != std::floor(d) || d < 1024 || d > 65519) return bad("--zbase 1024..65519"); o.zbase = int(d); }
@@ -514,6 +589,8 @@ static int parse_opts(int argc, char** argv, Opt& o) {
         else if (a == "--zfmt") { o.zfmt = v; if (o.zfmt != "fc32" && o.zfmt != "sc16") return bad("--zfmt fc32|sc16"); }
         else if (a == "--addr") o.addr = v;
         else if (a == "--addr2") o.addr2 = v;
+        else if (a == "--net-cpus") { o.net_cpus = v; if (o.net_cpus != "avoid" && o.net_cpus != "off") return bad("--net-cpus avoid|off"); }
+        else if (a == "--antenna") { o.antenna = v; if (o.antenna != "auto" && o.antenna != "RX1" && o.antenna != "RX2" && o.antenna != "TX/RX") return bad("--antenna auto|RX1|RX2|TX/RX"); }
         else if (a == "--devargs") o.devargs = v;
         else if (a == "--sargs") o.sargs = v;
         else if (a == "--record") o.record = v;
@@ -530,7 +607,7 @@ static int parse_opts(int argc, char** argv, Opt& o) {
     if (o.gain.size() == 1) o.gain.assign(N, o.gain[0]);
     for (size_t i = 0; i < N; ++i) {
         if (!(o.freq[i] >= 10e6 && o.freq[i] <= 6e9)) return bad("--freq 10e6 .. 6e9 Hz");
-        if (!(o.gain[i] >= 0 && o.gain[i] <= 31.5)) return bad("--gain 0 .. 31.5 dB (analogue range, HANDOFF hardware table)");
+        if (!(o.gain[i] >= 0 && o.gain[i] <= 93.0)) return bad("--gain 0 .. 93 dB (UBX 0 .. 31.5, TwinRX 0 .. 93; checked against the board after open)");
         const v6::Plan p = v6::plan_bw(o.bw[i]); if (!p.ok) return bad("--bw " + std::to_string(o.bw[i]) + ": " + p.why);
     }
     if (o.mode == DF) {
@@ -595,7 +672,9 @@ static int run_main(int argc, char** argv) {
         if (!lp.empty()) say("  run log: %s%s\n", lp.c_str(), g_log ? "" : "  (could NOT be opened: terminal only)");
         std::string cl; for (int i = 0; i < argc; ++i) { cl += argv[i]; cl += ' '; } say("  command line: %s\n", cl.c_str());
     }
+    g_mode = o.mode; g_qretry = o.queue_check == "retry";
     say("\n=== rx_channelize_v6: %zu lane(s), mode %s ===\n", N, o.mode == DF ? "DF" : "MON");
+    say("  (lane plans below at the default 200 MS/s radio; after the device opens they are recomputed at its real rate)\n");
     double need = 0;
     for (size_t k = 0; k < N; ++k) {
         const v6::Plan p = v6::plan_bw(o.bw[k]);
@@ -656,6 +735,30 @@ static int run_main(int argc, char** argv) {
         say("  host tuning: rmem_max %ld, netdev_max_backlog %ld; %s%s\n", rmem, blog, ifs.c_str(), w.empty() ? "  OK" : "");
         if (!w.empty()) say("  WARNING host tuning below what the zero-drop runs had:%s see --tuning\n", w.c_str());
     }
+    if (o.net_cpus == "avoid") {   // 2026-11-26 permanent fix: BEFORE UHD starts its threads (they inherit it), every thread of this
+        // program leaves the CPUs that do network work for its links (IRQ + RPS) and their hyperthread twins
+        std::set<int> net; std::string from;
+        for (const std::string* a : { &o.addr, &o.addr2 }) {
+            if (a->empty()) continue;
+            const std::string ifn = v6sys::iface_for_peer(ntohl(inet_addr(a->c_str()))); if (ifn.empty()) continue;
+            int ni = 0, nq = 0; const std::set<int> ic = v6sys::irq_cpus(ifn, ni), rc = v6sys::rps_cpus(ifn, nq);
+            net.insert(ic.begin(), ic.end()); net.insert(rc.begin(), rc.end());
+            from += (from.empty() ? "" : ", ") + ifn + " IRQ " + v6sys::cpu_list_str(ic) + " RPS " + v6sys::cpu_list_str(rc);
+        }
+        cpu_set_t cs; CPU_ZERO(&cs); sched_getaffinity(0, sizeof cs, &cs);
+        std::set<int> allowed; std::map<int, std::set<int>> sib;
+        for (int c = 0; c < CPU_SETSIZE; ++c) if (CPU_ISSET(c, &cs)) allowed.insert(c);
+        for (int c : net) sib[c] = v6sys::siblings(c);
+        const std::set<int> mine = v6sys::host_cpus(allowed, net, sib);
+        if (net.empty()) say("  CPU placement: no NIC interrupt / RPS CPUs found: threads stay on CPUs %s\n", v6sys::cpu_list_str(allowed).c_str());
+        else if (mine.size() < 4) say("  WARNING CPU placement: only %zu CPUs left off the network CPUs (%s): threads stay on CPUs %s\n",
+                                      mine.size(), from.c_str(), v6sys::cpu_list_str(allowed).c_str());
+        else {
+            int bad = 0; for (auto& t : v6sys::tasks()) if (!v6sys::set_affinity(t.first, mine)) ++bad;   // ZMQ threads already exist
+            say("  CPU placement: every host thread on CPUs %s, off the network CPUs %s and their twins (%s)%s; --net-cpus off to disable\n",
+                v6sys::cpu_list_str(mine).c_str(), v6sys::cpu_list_str(net).c_str(), from.c_str(), bad ? " -- WARNING some threads refused" : "");
+        }
+    }
     say("  device: %s\n", args.c_str());
     C.dev = uhd::device3::make(uhd::device_addr_t(args));
     C.tree = C.dev->get_tree();
@@ -676,6 +779,29 @@ static int run_main(int argc, char** argv) {
         if (ver != V6_VERSION || iid != uint64_t(l) || fm != 4) {
             say("  *** pfbquad_%d: RB_VERSION %016llx INST_ID %llu FFT_MAX %llu -- not the v6 image\n", l, (unsigned long long)ver, (unsigned long long)iid, (unsigned long long)fm);
             close_all(); return 3;
+        }
+    }
+    {   // the radio's sample rate = the device tick rate (x300_radio_ctrl_impl.cpp:951-956): 200 MHz UBX, 100 MHz TwinRX
+        const double r0 = C.r0->get_rate(), r1 = C.r1->get_rate();
+        if (!(r0 > 1e6) || std::fabs(r0 - r1) > 1.0) { say("  *** radio rates differ or invalid: Radio_0 %.0f, Radio_1 %.0f S/s\n", r0, r1); close_all(); return 3; }
+        TICK_HZ = r0;
+        say("  radio sample rate = tick rate %.3f MS/s%s\n", TICK_HZ / 1e6, TICK_HZ < 150e6 ? " (TwinRX-class: lane plans use DDC N from 100 MS/s)" : "");
+        const std::string trp = "/mboards/0/tick_rate";
+        const double tr = C.tree->exists(trp) ? C.tree->access<double>(trp).get() : TICK_HZ;
+        TICK_M = unsigned(tr / TICK_HZ);                         // the same integer cast as ddc_block_ctrl_impl.cpp:234
+        FIRST_OFS = TICK_HZ < 150e6 ? 0 : 1;
+        if (TICK_M < 1 || TICK_M > 4) { say("  *** UHD tick_rate %.0f / radio rate %.0f gives m %u: unsupported\n", tr, TICK_HZ, TICK_M); close_all(); return 3; }
+        say("  UHD tick_rate %.3f MHz -> DDC timestamp step m %u x N per sample; first sample expected at T%s\n", tr / 1e6, TICK_M, FIRST_OFS ? " + 1" : "");
+        for (size_t k = 0; k < o.bw.size(); ++k) {
+            const v6::Plan p = v6::plan_bw(o.bw[k], TICK_HZ);
+            if (!p.ok) { say("  *** lane %d: --bw %.0f impossible at a %.0f MS/s radio: %s\n", o.lanes[k], o.bw[k], TICK_HZ / 1e6, p.why.c_str()); close_all(); return 2; }
+            say("  lane %d plan at this radio: DDC N %d (%.6f MS/s) x r %.9f (step %08x) -> %.6f MS/s\n", o.lanes[k], p.n, p.ddc_rate / 1e6, p.r, p.step, p.bw_actual / 1e6);
+        }
+        {   // review 2026-11-26: the load accepted at start, recomputed from the plans at THIS radio's rate (the start check
+            // above ran before the device was open, at the default 200 MS/s)
+            const size_t nl = o.addr2.empty() ? 1 : 2; double per[2] = { 0, 0 };
+            for (size_t k = 0; k < o.bw.size(); ++k) per[k % nl] += v6::lane_wire_Bps(v6::plan_bw(o.bw[k], TICK_HZ).bw_actual, 4, o.fcap);
+            C.accepted_need = per[0] > per[1] ? per[0] : per[1];
         }
     }
     {   // the radios' timekeepers were synchronised at device open (never set here, H2)
@@ -715,11 +841,20 @@ static int run_main(int argc, char** argv) {
         for (int c = 0; c < 4; ++c) L.zs[c] = zs[k][size_t(c)];
         const std::string lp = std::string("/mboards/0/dboards/") + LANE[l].dboard + "/rx_frontends/" + LANE[l].fe + "/sensors/lo_locked";
         if (C.tree->exists(lp)) L.lock_path = lp;
-        L.radio->set_rate(TICK_HZ);
-        L.radio->set_rx_antenna("RX2", L.rport);
+        {   // RX input per lane (2026-11-25, NI 2945 = 2 x TwinRX): a TwinRX channel takes its signal from RX1 or RX2; channel 0
+            // of each board -> RX1, channel 1 -> RX2, so the four lanes use the four inputs; UBX / SBX: RX2 as before
+            const std::string fe = std::string("/mboards/0/dboards/") + LANE[l].dboard + "/rx_frontends/" + LANE[l].fe + "/name";
+            const std::string name = C.tree->exists(fe) ? C.tree->access<std::string>(fe).get() : "";
+            L.twinrx = name.find("TwinRX") != std::string::npos;
+            L.antenna = o.antenna != "auto" ? o.antenna : (L.twinrx ? (L.rport == 0 ? "RX1" : "RX2") : "RX2");
+            L.radio->set_rx_antenna(L.antenna, L.rport);
+            say("  lane %d: front end '%s', antenna %s\n", l, name.c_str(), L.radio->get_rx_antenna(L.rport).c_str());
+            if (L.twinrx && o.bw[k] > 80e6) say("  WARNING lane %d: TwinRX analog bandwidth is 80 MHz; above 80 MS/s the band edges are filtered\n", l);
+        }
         L.ddc->set_arg<double>("input_rate", TICK_HZ, 0);
         const std::string e = configure_lane(C, L, o.freq[k], o.bw[k], o.gain[k]);
         if (!e.empty()) { say("  *** lane %d: %s\n", l, e.c_str()); close_all(); return 1; }
+        if (std::fabs(L.gain - o.gain[k]) > 0.6) say("  WARNING lane %d: gain %.1f dB asked, the board set %.1f dB (outside its range?)\n", l, o.gain[k], L.gain);
         L.fault0 = L.q->user_reg_read64(RB_FAULT);
         graph->connect(uhd::rfnoc::block_id_t(LANE[l].radio), L.rport, uhd::rfnoc::block_id_t("0/DDC_" + std::to_string(l)), 0);
         graph->connect(uhd::rfnoc::block_id_t("0/DDC_" + std::to_string(l)), 0, uhd::rfnoc::block_id_t("0/pfbquad_" + std::to_string(l)), 0);
@@ -808,13 +943,14 @@ static int run_main(int argc, char** argv) {
         }
         say("  queue check (predicted NIC RSS queue per lane and that queue's interrupt CPU):%s%s\n", line.c_str(), !clash.empty() ? "" : unknown ? "  UNKNOWN" : "  OK");
         if (unknown && clash.empty()) say("  WARNING queue check could not predict every lane's NIC queue / IRQ CPU (socket not found / no RSS / no MSI-X line): lanes may share one CPU\n");
-        if (!share.empty() && o.queue_check == "exit") clash += share;   // two NICs share cores 1-8 (enp101s0 CPU 1+q, enp180s0 17+q): exit mode refuses it too
+        if (!share.empty() && (o.queue_check == "exit" || o.queue_check == "retry")) clash += share;   // two NICs share cores 1-8 (enp101s0 CPU 1+q, enp180s0 17+q): exit mode refuses it too
         else if (!share.empty()) say("  WARNING%s: two lanes' interrupts on the two threads of ONE core (thin margin; --queue-check exit refuses it)\n", share.c_str());
         if (!clash.empty()) {
             say("  WARNING%s share one interrupt CPU: one CPU takes both lanes' interrupts (2026-11-24 S13: 19,426 NIC drops at 72 + 72)%s\n",
-                clash.c_str(), o.queue_check == "exit" ? " -- stopping (--queue-check exit, exit code 5): start again for new ports" : "; restart for new ports or use --queue-check exit");
+                clash.c_str(), o.queue_check == "exit" ? " -- stopping (--queue-check exit, exit code 5): start again for new ports"
+                             : o.queue_check == "retry" ? " -- starting again with new ports (--queue-check retry)" : "; restart for new ports or use --queue-check retry");
             C.meta.push("E queue clash" + clash);
-            if (o.queue_check == "exit") {
+            if (o.queue_check == "exit" || o.queue_check == "retry") {
                 for (auto& Lp : C.L) if (Lp->rec_on) { Lp->rec.close(); ::unlink((o.record + "/lane" + std::to_string(Lp->l) + ".v6pk").c_str()); }
                 C.L.clear(); close_all(); if (g_log) { std::fclose(g_log); g_log = nullptr; } return 5; }
         }
@@ -878,7 +1014,7 @@ static int run_main(int argc, char** argv) {
         }
     });
     auto groups = [&]() { std::vector<std::vector<Lane*>> g;
-        if (o.mode == DF) { std::vector<Lane*> a; for (auto& Lp : C.L) a.push_back(Lp.get()); g.push_back(a); }
+        if (g_mode == DF) { std::vector<Lane*> a; for (auto& Lp : C.L) a.push_back(Lp.get()); g.push_back(a); }
         else for (auto& Lp : C.L) g.push_back({ Lp.get() });
         return g; };
     for (auto& G : groups()) start_group(C, G, "start");
@@ -896,21 +1032,21 @@ static int run_main(int argc, char** argv) {
                 else if (cmd == "start") { C.clear_auto = true; std::string r; for (auto& G : groups()) r += start_group(C, G, "cmd_start"); rep = r.empty() ? "OK started" : "ERR " + r; }
                 else if (cmd == "thr") { double db; if (!(is >> db) || db < 0 || db > 24) rep = "ERR thr 0..24";
                     else { o.thr_db = db; for (auto& Lp : C.L) wr(*Lp, SR_THRESH_T, uint32_t(std::min(65535.0, std::round(std::pow(10.0, db / 10.0) * 256.0)))); rep = "OK"; } }
-                else if (cmd == "gain") { double db; int l = -1; if (!(is >> db) || db < 0 || db > 31.5) rep = "ERR gain 0..31.5"; else { is >> l;
+                else if (cmd == "gain") { double db; int l = -1; if (!(is >> db) || db < 0 || db > 93.0) rep = "ERR gain 0..93 (UBX: up to 31.5)"; else { is >> l;
                     for (auto& Lp : C.L) { if (l < 0 || Lp->l == l) { std::lock_guard<std::mutex> g(g_ctl); Lp->gain = Lp->radio->set_rx_gain(db, Lp->rport); } }
                     rep = "OK"; } }
                 else if (cmd == "freq" || cmd == "bw") {
                     double v; int l = -1; if (!(is >> v)) rep = "ERR value"; else {
                         is >> l;
-                        if (o.mode == DF && l >= 0) rep = "ERR DF mode: one LO / bandwidth for every lane (mode mon first)";
-                        else if (cmd == "bw" && !v6::plan_bw(v).ok) rep = "ERR " + v6::plan_bw(v).why;
+                        if (g_mode == DF && l >= 0) rep = "ERR DF mode: one LO / bandwidth for every lane (mode mon first)";
+                        else if (cmd == "bw" && !v6::plan_bw(v, TICK_HZ).ok) rep = "ERR " + v6::plan_bw(v, TICK_HZ).why;
                         else if (l >= 0 && std::none_of(C.L.begin(), C.L.end(), [&](const std::unique_ptr<Lane>& p) { return p->l == l; })) rep = "ERR lane " + std::to_string(l) + " is not in --lanes";
                         else if (cmd == "bw" && [&] {   // runtime link budget (PERMFIX H2): every lane's current plan, the changed ones at v
-                            std::vector<double> cur, nw;
+                            std::vector<double> cur, nw; std::vector<int> lks; for (size_t k = 0; k < N; ++k) lks.push_back(C.L[k]->link);
                             for (size_t k = 0; k < N; ++k) { cur.push_back(v6::lane_wire_Bps(C.L[k]->plan.bw_actual, 4, o.fcap));
-                                nw.push_back(v6::lane_wire_Bps((l < 0 || C.L[k]->l == l) ? v6::plan_bw(v).bw_actual : C.L[k]->plan.bw_actual, 4, o.fcap)); }
+                                nw.push_back(v6::lane_wire_Bps((l < 0 || C.L[k]->l == l) ? v6::plan_bw(v, TICK_HZ).bw_actual : C.L[k]->plan.bw_actual, 4, o.fcap)); }
                             double need = 0, lim = 0;
-                            if (v6sys::runtime_bw_ok(cur, nw, o.addr2.empty() ? 1 : 2, v6::LINK_10G_BPS, v6::LINK_10G_BPS * o.link_pct / 100.0, C.accepted_need, need, lim)) return false;
+                            if (v6sys::runtime_bw_ok(cur, nw, o.addr2.empty() ? 1 : 2, v6::LINK_10G_BPS, (o.oversub ? v6::LINK_10G_BPS : v6::LINK_10G_BPS * o.link_pct / 100.0), C.accepted_need, need, lim, &lks)) return false;
                             char b[200]; std::snprintf(b, sizeof b, "ERR link budget: every channel open would need %.2f Gb/s on one link, allowed %.2f Gb/s", need * 8e-9, lim * 8e-9);
                             rep = b; return true; }()) {}
                         else {
@@ -927,8 +1063,40 @@ static int run_main(int argc, char** argv) {
                         }
                     }
                 }
-                else rep = "ERR commands: status | stop | start | thr <dB> | gain <dB> [lane] | freq <Hz> [lane] | bw <S/s> [lane]";
-            } catch (const std::exception& e) { rep = std::string("ERR ") + e.what(); }
+                else if (cmd == "mode") {
+                    // mode mon | mode df [<LO Hz> <BW S/s>]: every lane halts, the mode changes, the lanes restart in the new
+                    // mode (DF: one group, every lane on ONE LO / BW -- the given one, else lane <first>'s current one; MON:
+                    // each lane its own group with its current LO / BW). Nothing changes when a check fails.
+                    std::string m; is >> m; double lo = 0, bw = 0; const bool given = bool(is >> lo >> bw);
+                    if (m != "df" && m != "mon") rep = "ERR mode df [<LO Hz> <BW S/s>] | mode mon";
+                    else if (m == "df" && given && !(lo >= 10e6 && lo <= 6e9)) rep = "ERR mode df: LO 10e6 .. 6e9 Hz";
+                    else if (m == "df" && given && !v6::plan_bw(bw, TICK_HZ).ok) rep = "ERR mode df: " + v6::plan_bw(bw, TICK_HZ).why;
+                    else {
+                        if (m == "df" && !given) { lo = C.L[0]->freq_req; bw = C.L[0]->plan.bw; }
+                        std::string r;
+                        if (m == "df") {           // the same runtime link budget as "bw" (PERMFIX H2), every lane at bw
+                            std::vector<double> cur, nw; std::vector<int> lks; for (size_t k = 0; k < N; ++k) lks.push_back(C.L[k]->link);
+                            for (size_t k = 0; k < N; ++k) { cur.push_back(v6::lane_wire_Bps(C.L[k]->plan.bw_actual, 4, o.fcap));
+                                nw.push_back(v6::lane_wire_Bps(v6::plan_bw(bw, TICK_HZ).bw_actual, 4, o.fcap)); }
+                            double need = 0, lim = 0;
+                            if (!v6sys::runtime_bw_ok(cur, nw, o.addr2.empty() ? 1 : 2, v6::LINK_10G_BPS, (o.oversub ? v6::LINK_10G_BPS : v6::LINK_10G_BPS * o.link_pct / 100.0), C.accepted_need, need, lim, &lks)) {
+                                char b[200]; std::snprintf(b, sizeof b, "link budget: every channel open would need %.2f Gb/s on one link, allowed %.2f Gb/s", need * 8e-9, lim * 8e-9);
+                                r = b; }
+                        }
+                        if (r.empty()) {
+                            C.clear_auto = true;
+                            { std::lock_guard<std::mutex> g(C.grp); for (auto& Lp : C.L) { Lp->need_restart = false; halt_lane(C, *Lp); Lp->need_restart = false; } }
+                            g_mode = m == "df" ? DF : MON; o.mode = g_mode;
+                            say("  mode -> %s%s\n", m == "df" ? "DF" : "MON", m == "df" ? (" (every lane: LO " + std::to_string(lo / 1e6) + " MHz, BW " + std::to_string(bw / 1e6) + " MS/s)").c_str() : "");
+                            C.meta.push(std::string("E mode ") + m);
+                            if (m == "df") for (auto& Lp : C.L) { const std::string e = configure_lane(C, *Lp, lo, bw, Lp->gain); if (!e.empty()) r += e; }
+                            if (r.empty()) for (auto& G : groups()) r += start_group(C, G, "mode");
+                        }
+                        rep = r.empty() ? "OK mode " + m : "ERR " + r;
+                    }
+                }
+                else rep = "ERR commands: status | stop | start | thr <dB> | gain <dB> [lane] | freq <Hz> [lane] | bw <S/s> [lane] | mode df [<LO Hz> <BW S/s>] | mon";
+            } catch (const std::exception& e) { rep = std::string("ERR ") + e.what(); note_exc("control command", e.what()); }
             zmq_send(zc, rep.data(), rep.size(), 0);
         }
     });
@@ -937,7 +1105,9 @@ static int run_main(int argc, char** argv) {
     struct Prev { uint64_t pk = 0, wd = 0, wb = 0, fr[4] = { 0, 0, 0, 0 }; };
     std::vector<Prev> pv(N);
     const double t0 = host_s(); int tick = 0; bool fault_seen = false;
-    while (!g_stop && (o.secs <= 0 || host_s() - t0 < o.secs)) {
+    double t_rep = host_s();                    // I7: per-second figures over the MEASURED interval
+    try {
+    while (!g_stop && !g_ctl_lost && (o.secs <= 0 || host_s() - t0 < o.secs)) {
         sleep_s(0.1);
         // dead-lane watchdog (review B1): the radio's overflow / late error never reaches UHD (the DDC re-sends it as
         // data, axi_rate_change.v:424); the lane sees EOB and closes for good. Seen here, then the group restarts.
@@ -947,6 +1117,7 @@ static int run_main(int argc, char** argv) {
                 uint64_t sy = 0;
                 try { sy = rd(L, RB_SYNC); }
                 catch (const std::exception& e) {       // dual 10 GbE: UHD spreads the control paths over BOTH links (x300_eth_mgr.cpp:212-230)
+                    note_exc("watchdog", e.what());
                     if (L.ctl_err++ % 10 == 0) { say("  *** lane %d: control read failed (%s) -- a link down?\n", L.l, e.what());
                         C.meta.push("E " + std::to_string(L.l) + " control read failed: " + e.what()); }
                     continue;
@@ -962,47 +1133,50 @@ static int run_main(int argc, char** argv) {
             C.grp.unlock();
         }
         if (C.clear_auto.exchange(false)) {                       // operator start / freq / bw: it restarts the lanes itself
-            C.auto_times.clear(); C.held_said = false;
+            C.hist.clear();
             for (auto& Lp : C.L) if (Lp->running) Lp->need_restart = false;
         }
         for (auto& G : groups()) {
             bool need = false; for (Lane* p : G) need = need || p->need_restart.load();
             if (!need) continue;
+            if (g_ctl_lost) break;                                 // no restart can work on an out-of-step control path
             const double now = host_s();
-            while (!C.auto_times.empty() && now - C.auto_times.front() > 60.0) C.auto_times.pop_front();
+            Ctx::Hist& H = C.hist[G[0]->l];
+            while (!H.t.empty() && now - H.t.front() > 60.0) H.t.pop_front();
             // at most --auto-max automatic restarts per 60 s; a further request stays pending (never dropped) and runs as
             // soon as the oldest restart leaves the 60 s window, so a lane is never left dead for good
             if (o.auto_max < 0) {                                  // backoff mode (default): never a long hold
-                while (!C.auto_times.empty() && now - C.auto_times.front() > 10.0) C.auto_times.pop_front();
-                const double wait = v6sys::restart_wait_s(int(C.auto_times.size()), o.restart_max_s);
-                if (now - C.last_auto < wait) {
-                    if (!C.backoff_said) { say("  restart backoff %.2f s (%zu automatic restarts in 10 s)\n", wait, C.auto_times.size()); C.backoff_said = true; }
+                std::deque<double> w10; for (double x : H.t) if (now - x <= 10.0) w10.push_back(x);
+                const double wait = v6sys::restart_wait_s(int(w10.size()), o.restart_max_s);
+                if (now - H.last < wait) {
+                    if (!H.said) { say("  restart backoff lane %d: %.2f s (%zu automatic restarts in 10 s)\n", G[0]->l, wait, w10.size()); H.said = true; }
                     continue;
                 }
-                C.backoff_said = false;
+                H.said = false;
             }
-            else if (o.auto_max > 0 && int(C.auto_times.size()) >= o.auto_max) {
-                if (!C.held_said) {
-                    const double wait = 60.0 - (now - C.auto_times.front());
+            else if (o.auto_max > 0 && int(H.t.size()) >= o.auto_max) {
+                if (!H.held) {
+                    const double wait = 60.0 - (now - H.t.front());
                     say("  *** %d automatic restarts within 60 s: next restart held %.0f s (link / host too slow?)\n", o.auto_max, wait);
                     C.meta.push("E restart held " + std::to_string(int(wait + 0.5)) + " s: " + std::to_string(o.auto_max) + " automatic restarts within 60 s");
-                    C.held_said = true;
+                    H.held = true;
                 }
                 continue;
             }
             if (o.auto_max == 0) { for (Lane* p : G) p->need_restart = false; continue; }   // --auto-max 0: automatic restart off
             for (Lane* p : G) p->need_restart = false;
-            C.held_said = false;
-            C.auto_times.push_back(now); C.last_auto = now; ++C.autos; for (Lane* p : G) ++p->restarts;
+            H.held = false;
+            H.t.push_back(now); H.last = now; ++C.autos; for (Lane* p : G) ++p->restarts;
             start_group(C, G, "auto");                            // a failure marks the lanes for the next (backed-off) retry
         }
         if (++tick % 10) continue;
         double tot = 0, per_link[2] = { 0, 0 };
+        const double now_r = host_s(), dt = std::max(1e-3, now_r - t_rep); t_rep = now_r;   // I7: the loop's '1 s' is 10 sleeps + work
         say("  t=%3ds", tick / 10);
         for (size_t k = 0; k < N; ++k) {
             Lane& L = *C.L[k];
             uint64_t flt = L.fault0, fc = 0;
-            try { flt = rd(L, RB_FAULT); fc = rd(L, RB_FRAME_COUNT); } catch (const std::exception& e) { C.meta.push(std::string("E read ") + e.what()); }
+            try { flt = rd(L, RB_FAULT); fc = rd(L, RB_FRAME_COUNT); } catch (const std::exception& e) { C.meta.push(std::string("E read ") + e.what()); note_exc("status read", e.what()); }
             if (fault_new(flt, L.fault0)) fault_seen = true;
             if (L.running) {                                           // frame counter stall (v5 watchdog, rx_channelize_v5.cpp:1252)
                 if (L.fc_prev && fc == L.fc_prev) { if (++L.fc_still >= 1) { L.running = false; L.need_restart = true; L.recover = true; ++L.dead;
@@ -1014,24 +1188,25 @@ static int run_main(int argc, char** argv) {
             const uint64_t pk = L.stats.pkts, wd = L.stats.iq_words, wb = L.stats.wire_bytes;
             uint64_t rej = 0; for (auto& r : L.stats.rejected) rej += r;
             double open[4]; const uint64_t dfr_tot = 0; (void)dfr_tot;
-            const double gbps = double(wb - pv[k].wb) * 8e-9; tot += gbps; per_link[L.link & 1] += gbps;
+            const double gbps = double(wb - pv[k].wb) * 8e-9 / dt; tot += gbps; per_link[L.link & 1] += gbps;
             const double frames_s = L.plan.bw_actual / 2.0;          // a lane's frame rate (one sample per channel per frame)
-            for (int c = 0; c < 4; ++c) { open[c] = 100.0 * double(L.stats.ch_frames[c] - pv[k].fr[c]) / frames_s; pv[k].fr[c] = L.stats.ch_frames[c]; }
+            for (int c = 0; c < 4; ++c) { open[c] = 100.0 * double(L.stats.ch_frames[c] - pv[k].fr[c]) / (frames_s * dt); pv[k].fr[c] = L.stats.ch_frames[c]; }
+            const unsigned long long pk_s = (unsigned long long)std::llround(double(pk - pv[k].pk) / dt), wd_s = (unsigned long long)std::llround(double(wd - pv[k].wd) / dt);
             say(" | lane%d %s %6llu pkt/s %7.2f MW/s %5.2f Gb/s mask %x open%% %3.0f %3.0f %3.0f %3.0f rej %llu gap %llu ovf %llu drop %llu ring %llu",
-                L.l, L.running ? "run" : "STOP", (unsigned long long)(pk - pv[k].pk), double(wd - pv[k].wd) / 1e6, gbps, unsigned(L.stats.last_mask),
+                L.l, L.running ? "run" : "STOP", pk_s, double(wd_s) / 1e6, gbps, unsigned(L.stats.last_mask),
                 open[0], open[1], open[2], open[3], (unsigned long long)rej, (unsigned long long)L.stats.seq_gaps.load(), (unsigned long long)L.uhd_ovf.load(),
                 (unsigned long long)L.host_drop.load(), (unsigned long long)L.ring_max.exchange(0));
             char ln[1024];
             std::snprintf(ln, sizeof ln, "S %d t=%d running=%d pkts_s=%llu words_s=%llu gbps=%.3f mask=%x open=%.1f,%.1f,%.1f,%.1f rejected=%llu "
                 "seq_gaps=%llu uhd_ovf=%llu uhd_late=%llu uhd_other=%llu frag=%llu host_drop=%llu lo_mismatch=%llu partial=%llu fault=%llx "
-                "frame_count=%llu rx_pkts=%llu subs=%d,%d,%d,%d rec_fail=%llu lo=%.0f bw=%.0f n=%d step=%08x restarts=%d proof_fail=%d link=%d",
-                L.l, tick / 10, int(L.running.load()), (unsigned long long)(pk - pv[k].pk), (unsigned long long)(wd - pv[k].wd), gbps,
+                "frame_count=%llu rx_pkts=%llu subs=%d,%d,%d,%d rec_fail=%llu lo=%.0f bw=%.0f n=%d step=%08x restarts=%d proof_fail=%d link=%d dt=%.3f mode=%s",
+                L.l, tick / 10, int(L.running.load()), pk_s, wd_s, gbps,
                 unsigned(L.stats.last_mask), open[0], open[1], open[2], open[3], (unsigned long long)rej, (unsigned long long)L.stats.seq_gaps.load(),
                 (unsigned long long)L.uhd_ovf.load(), (unsigned long long)L.uhd_late.load(), (unsigned long long)L.uhd_other.load(),
                 (unsigned long long)L.frag.load(), (unsigned long long)L.host_drop.load(), (unsigned long long)L.stats.lo_mismatch.load(),
                 (unsigned long long)L.stats.partial_words.load(), (unsigned long long)flt, (unsigned long long)fc, (unsigned long long)L.rx_pkts.load(),
                 L.subs[0].load(), L.subs[1].load(), L.subs[2].load(), L.subs[3].load(), (unsigned long long)L.rec_fail.load(), L.lo, L.plan.bw_actual,
-                L.plan.n, L.plan.step, L.restarts, L.proof_fail, L.link);
+                L.plan.n, L.plan.step, L.restarts, L.proof_fail, L.link, dt, g_mode == DF ? "df" : "mon");
             C.meta.push(ln);
             pv[k].pk = pk; pv[k].wd = wd; pv[k].wb = wb;
         }
@@ -1039,9 +1214,16 @@ static int run_main(int argc, char** argv) {
         else say(" | link %.2f Gb/s = %.0f %% (A %.2f Gb/s %.0f %%, B %.2f Gb/s %.0f %%)\n", tot, 100.0 * tot / (cap * 8e-9),
                  per_link[0], 100.0 * per_link[0] / (v6::LINK_10G_BPS * 8e-9), per_link[1], 100.0 * per_link[1] / (v6::LINK_10G_BPS * 8e-9));
     }
-    // shutdown: halt every lane before UHD's destructor (H6)
+    } catch (const std::exception& e) {          // never leave run_main with joinable threads (that is std::terminate)
+        note_exc("main loop", e.what()); say("  *** main loop: %s -- stopping\n", e.what()); fault_seen = true;
+    } catch (...) { say("  *** main loop: unknown exception -- stopping\n"); fault_seen = true; }
+    // shutdown: halt every lane before UHD's destructor (H6); every halt in its own try (a throw here used to leave
+    // run_main with joinable threads = "terminate called without an active exception", the 11-23 signature)
     run_aux = false; tc.join();
-    { std::lock_guard<std::mutex> g(C.grp); for (auto& Lp : C.L) { const std::string h = halt_lane(C, *Lp); if (!h.empty()) say("  lane %d halt at exit: %s\n", Lp->l, h.c_str()); } }
+    { std::lock_guard<std::mutex> g(C.grp); for (auto& Lp : C.L) {
+        try { const std::string h = halt_lane(C, *Lp); if (!h.empty()) say("  lane %d halt at exit: %s\n", Lp->l, h.c_str()); }
+        catch (const std::exception& e) { note_exc("halt at exit", e.what()); say("  lane %d halt at exit failed: %s\n", Lp->l, e.what()); }
+        catch (...) { say("  lane %d halt at exit failed: unknown exception\n", Lp->l); } } }
     run = false; for (auto& t : th) t.join();
     tm.join();
     say("\n=== SUMMARY (v6) ===\n");
@@ -1049,7 +1231,8 @@ static int run_main(int argc, char** argv) {
     for (auto& Lp : C.L) {
         Lane& L = *Lp; uint64_t rej = 0; std::string rs;
         for (int r = 1; r < v6::REJ_NUM; ++r) { rej += L.stats.rejected[r]; if (L.stats.rejected[r]) rs += std::string(" ") + v6::reject_name(r) + "=" + std::to_string(L.stats.rejected[r].load()); }
-        const bool lk = rej == 0 && L.uhd_ovf == 0 && L.stats.seq_gaps == 0 && L.host_drop == 0 && L.uhd_other == 0 && L.frag == 0 && L.proof_fail == 0 && L.rec_fail == 0 && L.dead == 0 && L.ctl_err == 0;
+        const bool lk = rej == 0 && L.uhd_ovf == 0 && L.stats.seq_gaps == 0 && L.host_drop == 0 && L.uhd_other == 0 && L.frag == 0 && L.proof_fail == 0 && L.rec_fail == 0 && L.dead == 0 && L.ctl_err == 0 && L.rx_exc == 0 && L.wk_exc == 0;
+        if (L.rx_exc || L.wk_exc) say("  lane %d: exceptions caught: rx thread %llu, work thread %llu\n", L.l, (unsigned long long)L.rx_exc.load(), (unsigned long long)L.wk_exc.load());
         if (L.ctl_err) say("  lane %d: %llu watchdog control reads failed (link %c)\n", L.l, (unsigned long long)L.ctl_err, 'A' + L.link);
         ok = ok && lk;
         say("  lane %d: packets %llu, IQ words %llu, wire %.3f GB, rejected %llu%s, seq gaps %llu, uhd ovf %llu late %llu other %llu, host_drop %llu, "
@@ -1063,16 +1246,31 @@ static int run_main(int argc, char** argv) {
     say("  starts %d, failed %d, automatic %d, RB_FAULT new bits: %s, connect-time clear on a busy lane: %d\n", C.starts.load(), C.start_fail.load(),
         C.autos.load(), fault_seen ? "YES" : "no", C.connect_clr_bad);
     if (C.meta.dropped) say("  metadata lines dropped: %llu\n", (unsigned long long)C.meta.dropped);
-    say("  V6 VERDICT: %s\n", ok ? "PASS" : "FAIL");
+    if (g_ctl_lost) say("  CONTROL PATH LOST: a control channel is out of step; exit code 6 (restart the host: a new UHD session clears it)\n");
+    say("  V6 VERDICT: %s\n", ok && !g_ctl_lost ? "PASS" : "FAIL");
     C.L.clear();
     close_all();
     if (g_log) { std::fclose(g_log); g_log = nullptr; }
-    return ok ? 0 : 1;
+    return g_ctl_lost ? 6 : (ok ? 0 : 1);
 }
 
 int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
-    try { return run_main(argc, argv); }
+    try {
+        const int r = run_main(argc, argv);
+        if (r == 5 && g_qretry) {   // 2026-11-26 (HemP: link B 32 % NIC drops, lanes 1 + 3 on one RSS queue): a fresh process gets
+            const char* e = std::getenv("V6_QUEUE_TRY");   // new UDP ports = a new RSS hash; run_main has closed UHD and ZMQ
+            const int n = e ? std::atoi(e) : 0;
+            if (n < 7) {
+                std::printf("\n  queue check: lanes collided -- start %d of 8 with new ports\n\n", n + 2); std::fflush(stdout);
+                setenv("V6_QUEUE_TRY", std::to_string(n + 1).c_str(), 1);
+                sleep_s(1.0);                                 // let the USRP see the old session's claim released
+                execv("/proc/self/exe", argv);
+                std::perror("  execv /proc/self/exe");
+            } else std::printf("  queue check: 8 starts in a row put two lanes on one NIC queue / core: giving up (exit 5)\n");
+        }
+        return r;
+    }
     catch (const std::exception& e) {
         std::fflush(stdout); std::fprintf(stderr, "\n*** ERROR: %s\n", e.what());
         if (g_log) { std::fprintf(g_log, "\n*** ERROR: %s\n", e.what()); std::fclose(g_log); }

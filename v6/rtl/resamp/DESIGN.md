@@ -129,3 +129,15 @@ clocks; sustained 100 MS/s bursts with the output ready every other clock, bound
 with the ideal-float floors beside it; 23 negative controls (incl. one bit narrower at each adder stage, credit 34,
 input ready ignored, starts on consecutive clocks, clear not resetting the flags, loadable held too long); OOC at
 214.286 MHz with every port timed.
+
+## 2026-11-26 addendum -- r below 2/3 (NI 2945 / TwinRX, host only; RTL unchanged)
+The TwinRX radio runs at 100 MS/s, so the DDC gives 100 / N MS/s and r in (2/3, 1] left 50 .. 66.67 MS/s unreachable.
+The host plan now uses the whole RTL step range r in (1/2, 1] (section 1); this only happens at N = 1 on a 100 MS/s
+radio (at 200 MS/s the plan still always has r > 2/3). `resamp_model.step_of` accepts r in (1/2, 1] and clamps a step
+that rounds to 2^32 to 2^32 - 1 (as the host). Measured on the integer taps (section 2 method), worst row:
+r 0.65 -84.8 dB / 0.028 dB ripple; 0.60 -76.4 / 0.060; 0.55 -58.9 / 0.120; 0.51 -50.0 / 0.191; 0.5001 -48.2 / 0.212.
+Below r about 0.65 the passband ripple exceeds the 0.03 dB bar and below about 0.61 the alias rejection falls under
+80 dB: the 32 taps cannot make the narrower transition. The host prints a NOTE per lane with these figures.
+NOT yet evidenced: RTL bit-exact runs with steps >= 2^31 other than r 0.55 (none near 2^32 - 1), and the block 6
+sync path below r 0.70 -- open items for the gate. Section 5 S3 (odd-N protection -83 .. -85 dB) does not hold at N 1
+with r < 0.61.

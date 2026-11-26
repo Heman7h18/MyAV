@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>v6 Ethernet &amp; CHDR Packet Structure</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #F4F5F7;
+      --surf: #FFFFFF;
+      --ink: #1C222C;
+      --mut: #59616F;
+      --rule: #D9DCE2;
+      --code-bg: #ECEEF2;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151B;
+        --surf: #1A1E26;
+        --ink: #E3E6EB;
+        --mut: #9AA2AF;
+        --rule: #2D333D;
+        --code-bg: #252A34;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .badge {
+      font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--mut);
+      background: var(--surf);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--mut);
+    }
+    .card {
+      background: var(--surf);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .lbl {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin: 14px 0 6px;
+      color: var(--ink);
+    }
+    .card > .lbl:first-child {
+      margin-top: 0;
+    }
+    .cap {
+      font-size: 12.5px;
+      color: var(--mut);
+      margin: 4px 0 14px;
+    }
+    .cap:last-child {
+      margin-bottom: 0;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .bits code {
+      background: rgba(0, 0, 0, 0.08);
+      color: inherit;
+    }
+    .bar {
+      display: flex;
+      height: 44px;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 12px;
+      font-weight: 500;
+      margin: 6px 0 4px;
+    }
+    .bar div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.2;
+      border-right: 1px solid var(--surf);
+      overflow: hidden;
+    }
+    .bar div:last-child {
+      border-right: none;
+    }
+    .bits {
+      display: flex;
+      font-size: 12px;
+      font-weight: 500;
+      margin: 6px 0 4px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .bits div {
+      padding: 8px 6px;
+      text-align: center;
+      border-right: 1px solid var(--surf);
+      line-height: 1.35;
+    }
+    .bits div:last-child {
+      border-right: none;
+    }
+    .g { background: #D3D1C7; color: #2C2C2A; }
+    .b { background: #B5D4F4; color: #042C53; }
+    .p { background: #CECBF6; color: #26215C; }
+    .c { background: #F5C4B3; color: #4A1B0C; }
+    .t { background: #9FE1CB; color: #04342C; }
+    .wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+      vertical-align: top;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    th {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--mut);
+    }
+    td.n {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .sw {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="hdr">
+      <div>
+        <h1>v6 Ethernet &amp; CHDR Packet Structure</h1>
+        <p class="sub">Saved from Claude widget <code>v6_ethernet_packet_structure</code> (2026-11-07, with W1 hex example corrected to <code>0x0D4B82D7</code>).</p>
+      </div>
+      <span class="badge">v6 / 10 GbE wire format</span>
+    </div>
+
+    <section class="card">
+      <div class="lbl">Whole packet on the cable, largest case: 1482 bytes of wire time</div>
+      <div class="bar">
+        <div class="g" style="width:1.5%" title="Preamble + Eth (22 B)"></div>
+        <div class="b" style="width:2.4%" title="IPv4 + UDP (28 B)"></div>
+        <div class="p" style="width:0.6%" title="CHDR (8 B)"></div>
+        <div class="c" style="width:0.9%" title="v6 hdr W0/W1/W2 (12 B)"></div>
+        <div class="t" style="width:94.2%">IQ data: 349 words = 1396 B (94.2 %)</div>
+        <div class="g" style="width:1.1%" title="FCS + IFG (16 B)"></div>
+      </div>
+      <p class="cap">Everything that isn't IQ is 86 bytes. Zoomed in below.</p>
+
+      <div class="lbl">The 86 bytes of overhead, to scale</div>
+      <div class="bar">
+        <div class="g" style="width:9.3%">pre<br>8</div>
+        <div class="g" style="width:16.3%">Eth<br>14</div>
+        <div class="b" style="width:23.3%">IPv4<br>20</div>
+        <div class="b" style="width:9.3%">UDP<br>8</div>
+        <div class="p" style="width:9.3%">CHDR<br>8</div>
+        <div class="c" style="width:14%">v6 hdr<br>12</div>
+        <div class="g" style="width:4.6%">FCS<br>4</div>
+        <div class="g" style="width:14%">IFG<br>12</div>
+      </div>
+      <p class="cap">The IQ words sit between "v6 hdr" and "FCS".</p>
+
+      <div class="wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order on wire</th>
+              <th>Field</th>
+              <th>Content</th>
+              <th style="text-align:right">Bytes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="sw g"></span>1</td><td>Preamble + SFD</td><td>55 55 55 55 55 55 55 D5, made by the PHY</td><td class="n">8</td></tr>
+            <tr><td><span class="sw g"></span>2</td><td>Ethernet header</td><td>dst MAC 6, src MAC 6, EtherType 0x0800</td><td class="n">14</td></tr>
+            <tr><td><span class="sw b"></span>3</td><td>IPv4 header</td><td>0x45, total len 1444, TTL 16, proto 17, checksum, 192.168.40.2 to 192.168.40.1</td><td class="n">20</td></tr>
+            <tr><td><span class="sw b"></span>4</td><td>UDP header</td><td>src port, dst port, length 1424, checksum 0 (not computed)</td><td class="n">8</td></tr>
+            <tr><td><span class="sw p"></span>5</td><td>CHDR header</td><td>type 2 | has_time 0 | eob 1 | seq 12 | length 16 = 1416; SID 32 bits</td><td class="n">8</td></tr>
+            <tr><td><span class="sw c"></span>6</td><td><strong>W0</strong></td><td>marker A5, antenna number, 16 spare</td><td class="n">4</td></tr>
+            <tr><td><span class="sw c"></span>7</td><td><strong>W1</strong></td><td>LO frequency in 2 Hz steps</td><td class="n">4</td></tr>
+            <tr><td><span class="sw c"></span>8</td><td><strong>W2</strong></td><td>active channel numbers, FF = empty slot</td><td class="n">4</td></tr>
+            <tr><td><span class="sw t"></span>9</td><td><strong>IQ</strong></td><td>F frames &times; k channels, one sc16 word each</td><td class="n">&le; 1396</td></tr>
+            <tr><td><span class="sw g"></span>10</td><td>FCS</td><td>Ethernet CRC-32</td><td class="n">4</td></tr>
+            <tr><td><span class="sw g"></span>11</td><td>Inter-frame gap</td><td>idle time on the link, no data</td><td class="n">12</td></tr>
+            <tr><td></td><td><strong>Total</strong></td><td>wire time per full packet</td><td class="n"><strong>1482</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="lbl">W0, 32 bits</div>
+      <div class="bits">
+        <div class="c" style="width:25%">[31:24]<br>marker A5</div>
+        <div class="c" style="width:25%">[23:16]<br>antenna number</div>
+        <div class="g" style="width:50%">[15:0]<br>spare = 0</div>
+      </div>
+
+      <div class="lbl">W1, 32 bits</div>
+      <div class="bits">
+        <div class="c" style="width:100%">[31:0] LO / 2 Hz &nbsp;&bull;&nbsp; e.g. 446,105,006 Hz &rarr; 223,052,503 = <code>0x0D4B82D7</code> &nbsp;&bull;&nbsp; range 0 to 8.59 GHz</div>
+      </div>
+
+      <div class="lbl">W2, 32 bits</div>
+      <div class="bits">
+        <div class="c" style="width:25%">[31:24]<br>1st channel</div>
+        <div class="c" style="width:25%">[23:16]<br>2nd channel</div>
+        <div class="c" style="width:25%">[15:8]<br>3rd channel</div>
+        <div class="c" style="width:25%">[7:0]<br>4th channel</div>
+      </div>
+      <p class="cap">Example: ch1 + ch3 open gives <code>01 03 FF FF</code>. Number of active channels = slots that are not <code>FF</code>.</p>
+
+      <div class="lbl">Each IQ word, 32 bits (as v5)</div>
+      <div class="bits">
+        <div class="t" style="width:50%">[31:16]<br>I, signed 16</div>
+        <div class="t" style="width:50%">[15:0]<br>Q, signed 16</div>
+      </div>
+      <p class="cap">Order: frame 0 (ch a, ch b, ...), frame 1 (ch a, ch b, ...), and so on. Frames per packet = floor(349 / k): 349, 174, 116, 87.</p>
+    </section>
+  </main>
+</body>
+</html>

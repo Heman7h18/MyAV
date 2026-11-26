@@ -28,7 +28,8 @@
 #   PIN=1 / STEER (both single-NIC tools). RPS=1ff means the dispatcher layout: enp101s0 1ff, enp180s0 1fe0000.
 #   HOSTDEF=1: test the host's OWN defaults (2026-11-24 permanent fix): no --devargs, no runner pinning (use PIN=0),
 #   host --queue-check exit (a lane collision on one NIC queue -> this step exits 3 like STEER, retry loop restarts it).
-#   THR = host --thr-db (detector threshold, dB); HI = gain of the onset up-step (dB, max 31.5; down-step to 0).
+#   THR = host --thr-db (detector threshold, dB); HI = gain of the onset up-step (dB; UBX max 31.5, TwinRX 93; down-step to 0).
+#   More than 2 lanes (2945): the GUI is the 4-lane quad_v6_operator.
 #   num_recv_frames 2 = UHD's default (eth_manager.cpp:338), passed explicitly so the command line shows it.
 # Rev 3 review fixes: the host runs in its own process group with SIGINT restored (a background job of a script starts
 # with SIGINT ignored, python ignores SIGPIPE / SIGXFSZ, and a terminal Ctrl-C must not reach the host): it gets exactly ONE SIGINT from this script, on
@@ -61,7 +62,7 @@ GP=""
 
 # ---- refuse to start ------------------------------------------------------------------------------------------------
 [ -e $S/$TAG.host.log ] && die0 "tag $TAG already used ($S/$TAG.host.log): pick a new tag"
-pgrep -af "rx_channelize|b210_tx|hackrf_burst|hackrf_tx|offload_ceiling|udp_ceiling|uhd_xport_ceiling|chan4_v6_operator" | grep -v pgrep && die0 "a host / B210 / benchmark / GUI is running"
+pgrep -af "rx_channelize|b210_tx|hackrf_burst|hackrf_tx|offload_ceiling|udp_ceiling|uhd_xport_ceiling|chan4_v6_operator|quad_v6_operator" | grep -v pgrep && die0 "a host / B210 / benchmark / GUI is running"
 ss -tanH | grep -v "^TIME-WAIT" | grep -qE ":(559[01]|56(0[0-9]|1[0-5])) " && die0 "something listens on / is connected to the v6 ports 5590-5591 / 5600-5615 (GUI?)"
 bash check_device_free.sh | tail -1 | grep -q "device free" || die0 "check_device_free.sh: busy"
 [ "$(cat /proc/sys/net/core/rmem_max)" -ge 134217728 ] || die0 "rmem_max $(cat /proc/sys/net/core/rmem_max) < 128 MB: root tuning missing (reboot?)"
@@ -170,6 +171,7 @@ if [ "$GUI" = 1 ]; then
     L1=$(echo $LANES | cut -d, -f1); L2=$(echo $LANES, | cut -d, -f2); [ -z "$L2" ] && L2=-1
     GM=df; [ $NL -gt 1 ] && GM=mon
     GCMD="/usr/bin/python3 v6/grc/chan4_v6_operator.py --mode $GM --lane-a $L1 --lane-b $L2 --lo-mhz 446.106 --bw-msps $(python3 -c "print(float('${BW%%,*}')/1e6)") --gain-db 0 --thr-db $THR"
+    [ $NL -gt 2 ] && GCMD="/usr/bin/python3 v6/grc/quad_v6_operator.py --lanes $LANES --lo-mhz 446.106 --bw-msps $(python3 -c "print(float('${BW%%,*}')/1e6)") --gain-db 0 --thr-db $THR"   # 2945: 4-lane window
     show "taskset -c $GCPU $GCMD   # operator GUI for watching (View off)"
     env -u PYTHONPATH -u LD_LIBRARY_PATH -u CONDA_PREFIX taskset -c $GCPU $GCMD > $S/$TAG.gui.log 2>&1 & GP=$!
 fi
