@@ -39,18 +39,24 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   https://claude.ai/artifact/WwQpRvyYt3SZ9vDu889gUc, private until shared): ports, IQ / metadata / control formats, wire
   packet, channel plan, BW + resampler quality, timing, limits, open items O1-O5 (**O1: every ZMQ port binds 127.0.0.1
   only** -> consumers on another machine need a `--zbind` change; O2: no time / frame index in the IQ stream).
-- **Dual link, 4 lanes x 72 MS/s all open (98 % per link), HW:** plain host = 6 lane deaths + ~1 M host drops in 25 s;
-  `taskset -c 9-15,25-31` = 0 loss for ~53 min, then 1 death. Cause: host threads on the NICs' IRQ / RPS CPUs (A 1-8 /
-  0-8, B 17-24 = HT twins). **Built into the host:** `--net-cpus avoid` (default; "CPU placement:" line). Link B 32 % NIC
-  drops = RSS collision (2 lanes on one queue) -> `--queue-check retry` (default: re-exec, <= 8 starts). Memory note
-  `dual-nic-cpu-placement`.
-- **HemP's two bugs fixed (offline, NOT yet on HW):** (1) 72 + 72 refused in MON: runtime bw / mode budget now per
+- **HW results 11-26 (re-read from the 30 logs 2026-12-02; report `v6/runs/TESTS_20261126_REPORT.md`, 31 TB moved):**
+  - Dual link, 4 lanes x 72 MS/s all open (2 x 98 %): old host 15 deaths + 2.44 M host drops in 226 s; `taskset -c
+    9-15,25-31` 62 min, 1 death at t = 3,190 s; **built-in `--net-cpus avoid` (no taskset) 09:18: 68 min, every second
+    >= 19 Gb/s (19.57 mean), 10.1 TB, 0 deaths / gaps / drops = PASS** (best so far). Cause: host threads on the NICs'
+    IRQ / RPS CPUs (A 1-9 / 0-8, B 17-24 = HT twins); taskset still allowed CPU 9 + 25 (inference: its one death).
+  - Link B lanes 0 + 2 on one NIC queue (07:17): 925k gaps per lane; 11:35 4-lane run lanes 1 + 3 on one queue: 15 M
+    gaps each -> **`--queue-check retry` (default) HW-verified**: 3 start sequences, 3 - 5 clashes each, every one that
+    streamed was clean; 12:17 run 323 s PASS.
+  - **DF / MON switch HW-verified:** 10:29 65 min PASS (27 starts, BW 1-80 per lane in MON); 12:05 644 s PASS, 51 starts
+    incl. 11 mode switches, all start proofs PASS, 0 loss. **BW 51 on HW (lane 2): step f5f5f5f6, proof bad=-, ch2 at
+    exactly BW/2 = 25.5 M words/s, 0 gaps**; spectral quality NOT measured; BW 60 not tried.
+- **HemP's two bugs fixed (11:51 binary, HW-verified above):** (1) 72 + 72 refused in MON: runtime bw / mode budget now per
   MEASURED link (`runtime_bw_ok(..., &links)`), cap = link_pct unless `--oversubscribe`; (2) BW 51 refused: resampler r
   range is (1/2, 1] (RTL DESIGN.md:18), the 2/3 coercion is gone, `step_of` guards; N line + GUI NOTE when r < 0.65
   (alias -84 dB at r >= 0.65, -50 dB at 0.51). Control command `mode df [LO BW] | mode mon`, S line `mode=`; quad GUI
   has a DF / MON chooser + APPLY MODE. Unit tests 150 / 0. Doubt review: 2 fresh-context cycles, single model.
-- **NEXT:** HW check of mode switch, BW 51 / 60, queue retry and net-cpus (no taskset); RTL resampler sim at r < 2/3
-  (steps >= 2^31) and the GUI test + host gate on a quiet PC; PDF report of the 11-25 Q1 / Q2 worst case; O1 decision.
+- **NEXT:** RTL resampler sim + spectral check at r < 2/3 (steps >= 2^31); BW 60 on HW; soak > 68 min at 2 x 98 %;
+  GUI test + host gate on a quiet PC; PDF report of the 11-25 Q1 / Q2 worst case; O1 decision (ZMQ bind address).
 
 ## 2026-11-25 evening -- NI 2945 (2x TwinRX) on v6: 4 lanes start + stream on 2 links; 4 x 72 all-open FAILS (PC)
 - **2945 serial 31082D8**, v6 image flashed (b3fc398a, probes `v6/runs/probe_2945_31082D8_*`), answers on BOTH SFP+:

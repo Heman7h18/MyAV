@@ -204,8 +204,8 @@ c.send_string("freq 446.106e6 2"); print(c.recv_string())   # lane 2 only
 The host refuses a start / `bw` / `mode` change whose all-open load exceeds 90 % (`--link-pct`) of a link, unless
 `--oversubscribe`. With fewer channels open the traffic is proportionally lower.
 
-**Sustainable rates on this PC (HW):** 4 lanes x 72 MS/s all open, both links at 98 %: 0 loss for about 53 minutes,
-then one lane death (CPU margin, section 10). 72 - 80 MS/s per lane is the practical ceiling with one CPU core per lane's
+**Sustainable rates on this PC (HW):** 4 lanes x 72 MS/s all open, both links at 98 %: 68 minutes with 0 loss
+(built-in CPU placement, section 10). 72 - 80 MS/s per lane is the practical ceiling with one CPU core per lane's
 UHD receive thread; 100 MS/s on one lane works but is at that core's limit.
 
 ---
@@ -293,13 +293,14 @@ second. End with one Ctrl-C and wait for "V6 VERDICT". Full operator guide: `v6/
 Verified on hardware (2945 unless noted):
 - 4-lane coherent start, first sample = T on every lane, every start (dozens, incl. automatic restarts).
 - Channel plan, both lanes, BW 8 - 60 (2942, same FPGA image).
-- 4 lanes x 72 MS/s all 16 channels open, both links 98 %: 0 loss for about 53 min (taskset), then 1 lane death;
+- 4 lanes x 72 MS/s all 16 channels open, both links 98 %: 68 min, 0 loss (2026-11-26);
   plain dual link 72 + 72 (one lane per link) 10 min, 0 loss.
 - CW on all 4 lanes for 100 s: 0 gaps / overflows / drops.
 
-Built and unit-tested, **not yet run on hardware**: the `mode` command and the GUI DF / MON switch, BW 50 .. 65 MS/s and
-other r < 2/3 settings (offline model + unit tests only; the RTL simulation at r < 2/3 is still to do), the automatic
-queue retry, `--net-cpus avoid` as built into the host (the same placement done by hand with taskset is HW-verified).
+Also verified on hardware 2026-11-26 (report `v6/runs/TESTS_20261126_REPORT.md`): 4 lanes x 72 MS/s on both links
+with the host's built-in CPU placement, **68 min at 2 x 98 %, 0 loss**; the automatic NIC queue retry; the `mode`
+command / GUI DF-MON switch (13 switches, every start proof PASS, 0 loss); BW 51 MS/s (r 0.51) starts and streams at
+the right rate. Not yet verified: spectral quality of the resampler below r 2/3 (RTL simulation pending), BW 60.
 
 ---
 
