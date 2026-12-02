@@ -55,9 +55,17 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   single model; cross-model not chosen yet.
 - **Limits (FPGA frozen):** every look restarts the lane -> signals already on are never sent (cellular / GNSS largely
   blind); whole-channel power detection; no time in the IQ (DF alignment by correlation only); retune ~90 ms; one thr.
-- **NEXT (USRP on, both 10 GbE links up -- both had no carrier 12-02 evening):** probe XG / 36.0; host regression run
-  WITHOUT --mainapp; `ant` pair time on the 2945 (clock); LO sharing phase repeat over 20 DF re-tunes (cabled CW); then
-  `cd ~/MAIN_APP_V6 && ./run_all.sh start`. Switch wiring (ant_mon / ant_df in config/channels.conf) still open.
+- **HARDWARE 2026-12-02 evening (2945 31082D8, XG):** (1) host WITHOUT --mainapp, 4 lanes MON 25 s: all proofs PASS, 0 gaps /
+  ovf / drops, VERDICT PASS (behaviour unchanged). (2) --mainapp: `ant 1 / 2,3 / none` OK, pair 2.15-2.44 ms vs 2.08 expected
+  -> UART clock 200 MHz RIGHT (`clock=ok`; chip outputs not metered); `mode df` 446.1 / 2400 / 5300 MHz ~155 ms, DF proof PASS
+  4 lanes one T, lo_share=1, no lock fallback; `mode mon` 285 ms; MON retune 73 ms; VERDICT PASS. (3) full stack via
+  `run_all.sh restart-core`: CH1 lane 0 80 MS/s -> 20 MS/s to the core, ~2.7 looks/s, Wi-Fi 2.4 / 5 GHz ACTIVE with real IQ;
+  CH2 ~1 look/s (none opened); 0 overflows, 0 core restarts; THR / ANT from the dashboard port reach the FPGA. (4) DF via
+  V6Radio (`cpp/build/tests/df_probe`, core stopped): commands / shared-LO tunes / exit OK, but over-the-air Wi-Fi
+  (~-60 dBFS) opened at most ONE lane per 3 s capture (each `mode df` resets every lane's detector) -> no 4-lane capture,
+  LO phase coherence NOT measured. Launcher bugs found + fixed (process names `bash` / `exe`, loop ignored SIGINT).
+- **NEXT:** HackRF CW through the 1:4 divider into all 4 inputs (strong enough to open every lane) -> df_probe: phase repeat
+  over 20 re-tunes = LO sharing proof; switch wiring (ant_mon / ant_df); modules on this PC (built for another PC).
 
 ## 2026-11-26 -- 2945 dual 4 x 72 at 98 % (CPU placement), DF/MON switch, BW 50-65 allowed, integration guide
 - **Integration guide for the frequency-scheduler / downstream teams:** `v6/docs/INTEGRATION_GUIDE_v6.md` (+ page
