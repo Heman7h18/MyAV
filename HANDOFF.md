@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-11-26 (2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-12-02 (MAIN_APP_V6 on the v6 channelizer, offline only; earlier 11-26: 2026-11-26 (2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,31 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-12-02 -- MAIN_APP_V6: the team's main application on the v6 channelizer (OFFLINE ONLY, not run on hardware)
+- **`~/MAIN_APP_V6`** (own local git, 08159c3 as received from `~/Downloads/MAIN_APP_TRANSFER_20261202` -> d6e971b; the
+  download is untouched; modules / AoA / incoming copied, not edited). HemP's decisions: channelized path only (no raw
+  lane), core energy detector dropped, antenna switch (antennas 1..7), DF on one shared LO re-tuned at every DF frequency,
+  live threshold, `rx_channelize_v6` keeps all its working (additions only).
+- **USRP owner = `rx_channelize_v6 --mainapp`** (MyAV commit d42d368, binary md5 1bdf9353, backups `*.bak_pre_mainapp_20261202`;
+  gate `v6/host/results/20261202_192722` 79 / 1 = the same bench failure as before). Off = unchanged. On: `ant <1..7|all|none>`
+  (fp_uart, reply `clock=ok|suspect`: UART clock taken as tick_rate 200 MHz, NOT measured on the 2945); DF LO sharing on 4
+  TwinRX lanes (lane 2 internal + export, 0/1 external, 3 companion; RF timed on the radios T + l x 0.4 ms, again at T + 3 ms;
+  command time cleared incl. front ends; DDC never timed; = MAIN_APP's verified multi_usrp sequence, via RFNoC: UNPROVEN);
+  S lines + `zdrop= lo_share= ant=`.
+- **Core:** `V6Radio` (`cpp/src/sched/v6_radio.cpp`) replaces UhdRadio: ports 5590 / 5591 / 5600 + 4 x lane, lane BW = 4 x CH
+  rate, channelizer channel 0 decimated by 2, tune = `freq <cf> <lane>`, a look is ACTIVE when the FPGA sent samples of it,
+  `THR` / `ANT` on 5310 + dashboard controls; DF = `mode df` (rate 2 x bw_hz), lanes aligned by FFT cross-correlation
+  (narrowband / CW refused -> zeros). `run_all.sh` starts the host (`v6_host_loop.sh`), checks enp101s0 + enp180s0.
+- Evidence (offline): build clean; DF tests 36 / 0; `test_v6_align` 8 / 0; pipeline test 8 failures = the same 8 as the
+  received code (their test still expects 20 ms CH3 looks, plan dwells 40 s); 20 s run against
+  `cpp/tests/v6/fake_rx_channelize_v6.py`: looks, gating, THR / ANT, 0 overflows. 3 review cycles (plan x 2, code x 1),
+  single model; cross-model not chosen yet.
+- **Limits (FPGA frozen):** every look restarts the lane -> signals already on are never sent (cellular / GNSS largely
+  blind); whole-channel power detection; no time in the IQ (DF alignment by correlation only); retune ~90 ms; one thr.
+- **NEXT (USRP on, both 10 GbE links up -- both had no carrier 12-02 evening):** probe XG / 36.0; host regression run
+  WITHOUT --mainapp; `ant` pair time on the 2945 (clock); LO sharing phase repeat over 20 DF re-tunes (cabled CW); then
+  `cd ~/MAIN_APP_V6 && ./run_all.sh start`. Switch wiring (ant_mon / ant_df in config/channels.conf) still open.
 
 ## 2026-11-26 -- 2945 dual 4 x 72 at 98 % (CPU placement), DF/MON switch, BW 50-65 allowed, integration guide
 - **Integration guide for the frequency-scheduler / downstream teams:** `v6/docs/INTEGRATION_GUIDE_v6.md` (+ page
