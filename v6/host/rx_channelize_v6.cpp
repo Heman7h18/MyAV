@@ -29,6 +29,7 @@
 #include "v6_sys.hpp"
 #include "v6_packet.hpp"
 #include "v6_stream.hpp"
+#include "../../fp_uart/host/antsw.hpp"   // --mainapp: front-panel UART -> SN74LV8153 antenna switch (registers + parser)
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -95,6 +96,10 @@ struct Opt {
     int zbase = 5600, meta_port = 5591, ctl_port = 5590, auto_max = -1;   // -1 = backoff restart (default), N = at most N per 60 s, 0 = off
     bool uhd_defaults = true; std::string pin = "auto", queue_check = "retry", antenna = "auto";   // retry: 2026-11-26
     bool oversub = false, check_args = false, tuning = false;
+    // --mainapp (2026-12-02, MAIN_APP_V6): antenna switch command, DF LO sharing on 4 TwinRX lanes, extra S fields.
+    // Off (default) = every command, line and code path exactly as before.
+    bool mainapp = false; double uart_clk = 0; int baud = 9600;   // uart_clk 0 = /mboards/0/tick_rate (the radio_clk)
+    bool uart_opt = false;                                         // --uart-* given (refused without --mainapp)
 };
 
 // ------------------------------------------------------------------------------------------------ logging
@@ -165,6 +170,7 @@ struct Lane {
     uint64_t ctl_err = 0;                       // control reads of the watchdog that threw (main thread only)
     std::atomic<uint64_t> rx_exc{0}, wk_exc{0}; // exceptions caught in this lane's rx / work thread (UHD's overflow
                                                 // handler writes to the radio from inside recv(): rx_stream_terminator.cpp:89-97)
+    std::atomic<uint64_t> zdrop{0};             // IQ messages refused by ZMQ (high-water mark): S line zdrop= with --mainapp
     Lane() { for (auto& s : subs) s = 0; }
 };
 
@@ -210,9 +216,8 @@ static void rx_thread(Lane& L, std::atomic<bool>& run) {
 
 // work thread: words, parse, statistics, ZMQ for subscribed channels, record (D5-D7)
 static void work_loop(Lane& L, std::atomic<bool>& run, v6::ZFmt fmt, int fcap) {
-    std::atomic<uint64_t> zdrop_local{0};
     v6::LaneOut out(L.l, fcap, fmt, v6::msg_samples_for(L.plan.bw), [&](int c, const void* p, size_t len) {
-        if (zmq_send(L.zs[c], p, len, ZMQ_DONTWAIT) < 0) ++zdrop_local; });
+        if (zmq_send(L.zs[c], p, len, ZMQ_DONTWAIT) < 0) ++L.zdrop; });
     int mapping = 0;                             // 1: word = (I << 16) | Q from complex<int16>{I, Q}; 2: swapped (v5 detect)
     uint64_t t_sub = 0;
     std::vector<uint32_t> w(v6::PKT_MAX_WORDS + 4);
@@ -254,7 +259,6 @@ static void work_loop(Lane& L, std::atomic<bool>& run, v6::ZFmt fmt, int fcap) {
     }
     out.flush_all();
     L.stats.lo_mismatch += 0;
-    (void)zdrop_local;
 }
 
 // the work thread never ends the program: an exception is counted, printed and the loop starts again
@@ -285,6 +289,11 @@ struct Ctx {
     double write_s = 10e-6;                      // measured time per settings write
     int connect_clr_bad = 0;
     double accepted_need = 0;                    // worst-case wire load of the fuller link accepted at start (B/s)
+    // --mainapp
+    bool share_ok = false;                       // lanes 0..3 all TwinRX: DF uses one shared LO (lane 2 exports)
+    bool lo_shared = false;                      // the shared-LO routing is in force now (DF)
+    bool sw_ok = false; uint32_t sw_cpb = 0; double sw_clk = 0;   // antenna switch UART brought up
+    bool sw_known = false; uint8_t sw_byte = 0;  // the byte last sent (unknown until the first ant command)
 };
 
 static long long dev_ticks(Ctx& C) { std::lock_guard<std::mutex> g(g_ctl); return C.r0->get_time_now().to_ticks(TICK_HZ); }
@@ -350,6 +359,136 @@ static std::string configure_lane(Ctx& C, Lane& L, double freq, double bw, doubl
     }
     L.lo_half = uint32_t(std::llround(L.lo / 2.0));
     return "";
+}
+
+// ------------------------------------------------------------------------------------------------ --mainapp additions
+// (2026-12-02, MAIN_APP_V6; HemP: "all the inputs ... UART thing ... LO tuning has to happen to maintain coherence").
+// Used only with --mainapp. LO sharing follows MAIN_APP's verified DF rules (MAIN_APP/cpp/src/sched/uhd_radio.cpp:131-228,
+// guru DF work): ONE LO exported by board B's first channel (lane 2), lanes 0 + 1 external, lane 3 companion; routing
+// UNTIMED while nothing streams; the DDC never gets a command time; RF tune timed on the RADIO blocks, lane l at
+// T + l x 0.4 ms and the same RF again at T + 3 ms (one pass leaves the LO dividers in a random 90-degree state);
+// lo_locked read on lane 2 only, after T + 7 ms (host clock). UHD channel k of their multi_usrp setup = lane k here.
+static const double DF_STEP_S = 0.0004, DF_SECOND_PASS_S = 0.003, DF_CMD_LEAD_S = 0.05, DF_LOCK_CHECK_S = 0.007;
+static const int DF_LO_MASTER = 2;
+
+static Lane* lane_of(Ctx& C, int l) { for (auto& p : C.L) if (p->l == l) return p.get(); return nullptr; }
+
+// every lane on its own LO, no export (MON; also at start: a run killed in DF may have left the routing)
+static void lo_internal_all(Ctx& C) {
+    std::lock_guard<std::mutex> g(g_ctl);
+    for (auto& p : C.L) p->radio->set_rx_lo_export_enabled(false, uhd::rfnoc::radio_ctrl::ALL_LOS, p->rport);
+    for (auto& p : C.L) p->radio->set_rx_lo_source("internal", uhd::rfnoc::radio_ctrl::ALL_LOS, p->rport);
+    C.lo_shared = false;
+}
+
+// command time off on both radios, as multi_usrp::clear_command_time does (it writes time 0, which set_command_time also
+// hands to the front ends, rx_frontends/*/time/cmd); block_ctrl_base::clear_command_time alone only forgets the block's own
+// copy (review 2026-12-02 S1). Caller holds g_ctl.
+static void clear_cmd_time(Ctx& C) {
+    for (auto& r : { C.r0, C.r1 }) { r->set_command_time(uhd::time_spec_t(0.0)); for (size_t pt = 0; pt < 2; ++pt) r->clear_command_time(pt); }
+}
+
+// DF on one shared LO: every lane is halted by the caller, who holds C.grp. "" or a problem.
+static std::string df_share_tune(Ctx& C, double lo, double bw) {
+    const v6::Plan p = v6::plan_bw(bw, TICK_HZ);
+    if (!p.ok) return "bandwidth " + std::to_string(bw) + ": " + p.why;
+    Lane* M = lane_of(C, DF_LO_MASTER);
+    if (!C.share_ok || !M || C.L.size() != 4) return "LO sharing needs lanes 0,1,2,3 on TwinRX";
+    for (auto& q : C.L) {                                      // DDC rate + freq 0, UNTIMED (never a command time on a DDC)
+        std::lock_guard<std::mutex> g(g_ctl);
+        q->ddc->set_arg<double>("output_rate", p.ddc_rate, 0);
+        q->ddc->set_arg<double>("freq", 0.0, 0);
+        const double got = q->ddc->get_arg<double>("output_rate", 0);
+        if (std::fabs(got - p.ddc_rate) > 1.0) return "lane " + std::to_string(q->l) + " DDC output rate " + std::to_string(got);
+    }
+    {   std::lock_guard<std::mutex> g(g_ctl);                  // routing, untimed, nothing streaming
+        for (auto& q : C.L) q->radio->set_rx_lo_export_enabled(false, uhd::rfnoc::radio_ctrl::ALL_LOS, q->rport);
+        static const char* SRC[4] = { "external", "external", "internal", "companion" };
+        for (auto& q : C.L) q->radio->set_rx_lo_source(SRC[q->l], uhd::rfnoc::radio_ctrl::ALL_LOS, q->rport);
+        M->radio->set_rx_lo_export_enabled(true, uhd::rfnoc::radio_ctrl::ALL_LOS, M->rport);
+        C.lo_shared = true;
+    }
+    std::vector<Lane*> by_l(4, nullptr); for (auto& q : C.L) by_l[size_t(q->l)] = q.get();
+    const auto h0 = std::chrono::steady_clock::now();
+    double sent = 0;
+    {   // the timed tune: g_ctl held throughout, so no other control call of this program goes out with these times
+        std::lock_guard<std::mutex> g(g_ctl);
+        const uhd::time_spec_t T = C.r0->get_time_now() + uhd::time_spec_t(DF_CMD_LEAD_S);
+        try {
+            for (int l = 0; l < 4; ++l) {
+                for (auto& r : { C.r0, C.r1 }) r->set_command_time(T + uhd::time_spec_t(l * DF_STEP_S));
+                by_l[size_t(l)]->radio->set_rx_frequency(lo, by_l[size_t(l)]->rport);
+            }
+            for (auto& r : { C.r0, C.r1 }) r->set_command_time(T + uhd::time_spec_t(DF_SECOND_PASS_S));
+            for (int l = 0; l < 4; ++l) by_l[size_t(l)]->radio->set_rx_frequency(lo, by_l[size_t(l)]->rport);
+        } catch (...) {
+            clear_cmd_time(C);
+            throw;
+        }
+        clear_cmd_time(C);
+        sent = std::chrono::duration<double>(std::chrono::steady_clock::now() - h0).count();
+    }
+    if (sent > DF_CMD_LEAD_S - 0.005) return "DF tune commands took " + std::to_string(sent * 1e3) + " ms to send: they may have reached the radio late";
+    std::this_thread::sleep_until(h0 + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(DF_CMD_LEAD_S + DF_LOCK_CHECK_S)));
+    if (lo_locked(C, *M) == 0) {
+        const double lo1 = lo - 1.25e9;
+        say("  DF: LO not locked at %.6f MHz; low-side LO1 fallback %.6f MHz on lane %d\n", lo / 1e6, lo1 / 1e6, DF_LO_MASTER);
+        { std::lock_guard<std::mutex> g(g_ctl); M->radio->set_rx_lo_freq(lo1, "LO1", M->rport); }
+        sleep_s(0.02);
+        if (lo_locked(C, *M) == 0) return "DF: shared LO did not lock at " + std::to_string(lo / 1e6) + " MHz";
+        C.meta.push("N " + std::to_string(DF_LO_MASTER) + " DF low-side LO1 at " + std::to_string(lo1 / 1e6) + " MHz: lane 2 phase can step 180 deg; recalibrate at this CF");
+    }
+    for (auto& q : C.L) {
+        std::lock_guard<std::mutex> g(g_ctl);
+        q->lo = q->radio->get_rx_frequency(q->rport); q->freq_req = lo; q->plan = p;
+        q->lo_half = uint32_t(std::llround(q->lo / 2.0));
+    }
+    return "";
+}
+
+// antenna switch (fp_uart on Radio_0 port 0, the antsw_host sequence): bring-up, then one byte per "ant" command
+static uint64_t sw_read(Ctx& C) { std::lock_guard<std::mutex> g(g_ctl); return C.r0->user_reg_read64(antsw::RB_STATUS, 0); }
+static void sw_write(Ctx& C, uint32_t a, uint32_t d) { std::lock_guard<std::mutex> g(g_ctl); C.r0->sr_write(a, d, 0); }
+static std::string sw_bring_up(Ctx& C) {
+    const uint64_t rb = sw_read(C);
+    if (uint32_t(rb >> 32) != antsw::MARKER) return "readback 24 is " + antsw::hex32(uint32_t(rb >> 32)) + antsw::hex32(uint32_t(rb)) + ", not the fp_uart marker FPUA (no front-panel UART in this image)";
+    C.sw_cpb = antsw::clks_per_bit(C.sw_clk, C.o.baud);
+    sw_write(C, antsw::SR_CTRL, 0);
+    sw_write(C, antsw::SR_CTRL, antsw::ctrl_word(true, 0, C.sw_cpb));
+    sw_write(C, antsw::SR_CLEAR, 0);
+    const uint32_t st = uint32_t(sw_read(C));
+    if (!(st & antsw::ST_ENABLE) || (st & (antsw::ST_OVF | antsw::ST_REJ))) return "UART not enabled after bring-up (status " + antsw::hex32(st) + ")";
+    C.sw_ok = true;
+    return "";
+}
+static std::string sw_send(Ctx& C, uint8_t byte) {
+    if (!C.sw_ok) return "ERR antenna switch not available (bring-up failed at start)";
+    const uint32_t st0 = uint32_t(sw_read(C));
+    if (!(st0 & antsw::ST_ENABLE) || (st0 & (antsw::ST_OVF | antsw::ST_REJ))) return "ERR UART not ready (status " + antsw::hex32(st0) + ")";
+    const uint32_t before = st0 & 0xFFFF;
+    const auto t0 = std::chrono::steady_clock::now();
+    sw_write(C, antsw::SR_PAIR, antsw::pair_word(0, byte));
+    const double frame_s = 10.0 * C.sw_cpb / C.sw_clk;
+    const auto deadline = t0 + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(4 * frame_s + 0.25));
+    uint32_t st = 0;
+    for (;;) {
+        st = uint32_t(sw_read(C));
+        const uint32_t n = ((st & 0xFFFF) - before) & 0xFFFF;   // 16-bit frame counter, wrap handled
+        if (st & (antsw::ST_OVF | antsw::ST_REJ)) return "ERR uart flag set (status " + antsw::hex32(st) + ")";
+        if (!(st & antsw::ST_ENABLE)) return "ERR UART disabled while sending (status " + antsw::hex32(st) + ")";
+        if (n >= 2 && !(st & antsw::ST_BUSY) && antsw::queue(st) == 0) break;
+        if (std::chrono::steady_clock::now() > deadline) return "ERR timeout: pair not sent (status " + antsw::hex32(st) + ")";
+        std::this_thread::sleep_for(std::chrono::microseconds(200));
+    }
+    const double ms = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() * 1e3;
+    C.sw_known = true; C.sw_byte = byte;
+    // the UART clock is taken as /mboards/0/tick_rate (the radio_clk) unless --uart-clk-hz: not yet measured on the 2945 (TwinRX
+    // radio 100 MS/s, tick rate 200 MHz). A wrong clock shows as a pair time far from 2 frames: said in the reply (clock=suspect)
+    const double want_ms = 2e3 * frame_s;
+    const bool clk_ok = ms > 0.7 * want_ms && ms < 1.6 * want_ms + 1.0;
+    char b[240]; std::snprintf(b, sizeof b, "OK ant=%s byte=%02x frames=%u pair_ms=%.2f want_ms=%.2f clock=%s",
+                               antsw::mask_name(byte).c_str(), byte, st & 0xFFFF, ms, want_ms, clk_ok ? "ok" : "suspect");
+    return b;
 }
 
 // RB_FAULT bits newly SET since the baseline (bit 4 order error is cleared by every arm, rtl/noc DESIGN 4 -- a 1 -> 0
@@ -557,6 +696,7 @@ static int parse_opts(int argc, char** argv, Opt& o) {
         if (a == "--check-args") { o.check_args = true; continue; }
         if (a == "--oversubscribe") { o.oversub = true; continue; }
         if (a == "--tuning") { o.tuning = true; continue; }
+        if (a == "--mainapp") { o.mainapp = true; continue; }
         if (!(v = val())) return bad("option " + a + " needs a value (or is unknown)");
         if (a == "--lanes") {
             o.lanes.clear(); std::vector<double> t; if (!parse_dlist(v, t)) return bad("--lanes: list of 0..3");
@@ -595,8 +735,11 @@ static int parse_opts(int argc, char** argv, Opt& o) {
         else if (a == "--sargs") o.sargs = v;
         else if (a == "--record") o.record = v;
         else if (a == "--log") o.log = v;
+        else if (a == "--uart-clk-hz") { if (!num(v, d) || d < 1e6 || d > 500e6) return bad("--uart-clk-hz 1e6..500e6"); o.uart_clk = d; o.uart_opt = true; }
+        else if (a == "--uart-baud") { if (!num(v, d) || d != std::floor(d) || d < 300 || d > 1000000) return bad("--uart-baud 300..1000000"); o.baud = int(d); o.uart_opt = true; }
         else return bad("unknown option " + a);
     }
+    if (o.uart_opt && !o.mainapp) return bad("--uart-clk-hz / --uart-baud: unknown option without --mainapp");
     auto ipv4 = [](const std::string& s) { unsigned a, b, c, d; char x; return std::sscanf(s.c_str(), "%u.%u.%u.%u%c", &a, &b, &c, &d, &x) == 4 && a < 256 && b < 256 && c < 256 && d < 256; };
     if (!ipv4(o.addr)) return bad("--addr must be an IPv4 address");
     if (!o.addr2.empty() && (!ipv4(o.addr2) || o.addr2 == o.addr)) return bad("--addr2 must be another IPv4 address (the USRP's second 10 GbE port)");
@@ -852,6 +995,10 @@ static int run_main(int argc, char** argv) {
             if (L.twinrx && o.bw[k] > 80e6) say("  WARNING lane %d: TwinRX analog bandwidth is 80 MHz; above 80 MS/s the band edges are filtered\n", l);
         }
         L.ddc->set_arg<double>("input_rate", TICK_HZ, 0);
+        if (o.mainapp && L.twinrx) {                            // --mainapp: own LO, no export (a run killed in DF may have left it)
+            L.radio->set_rx_lo_export_enabled(false, uhd::rfnoc::radio_ctrl::ALL_LOS, L.rport);
+            L.radio->set_rx_lo_source("internal", uhd::rfnoc::radio_ctrl::ALL_LOS, L.rport);
+        }
         const std::string e = configure_lane(C, L, o.freq[k], o.bw[k], o.gain[k]);
         if (!e.empty()) { say("  *** lane %d: %s\n", l, e.c_str()); close_all(); return 1; }
         if (std::fabs(L.gain - o.gain[k]) > 0.6) say("  WARNING lane %d: gain %.1f dB asked, the board set %.1f dB (outside its range?)\n", l, o.gain[k], L.gain);
@@ -861,6 +1008,24 @@ static int run_main(int argc, char** argv) {
         say("  lane %d: %s:%zu -> DDC_%d -> pfbquad_%d  LO %.6f MHz (asked %.6f) gain %.1f  lock sensor %s  RB_FAULT %llx\n", l, LANE[l].radio, L.rport, l, l,
             L.lo / 1e6, L.freq_req / 1e6, L.gain, L.lock_path.empty() ? "absent" : "yes", (unsigned long long)L.fault0);
         if (L.fault0) say("  lane %d: RB_FAULT already %llx at start: those sticky flags cannot certify this run (H10)\n", l, (unsigned long long)L.fault0);
+    }
+    if (o.mainapp) {                                             // --mainapp: LO sharing check, antenna switch, start-up DF
+        C.share_ok = C.L.size() == 4;
+        for (auto& Lp : C.L) if (!Lp->twinrx) C.share_ok = false;
+        say("  mainapp: DF LO sharing %s\n", C.share_ok ? "ON (lane 2 exports, lanes 0 + 1 external, lane 3 companion)" : "OFF (needs lanes 0,1,2,3 on TwinRX)");
+        const std::string trp = "/mboards/0/tick_rate";
+        C.sw_clk = o.uart_clk > 0 ? o.uart_clk : (C.tree->exists(trp) ? C.tree->access<double>(trp).get() : TICK_HZ);
+        std::string se;
+        try { se = sw_bring_up(C); } catch (const std::exception& ex) { se = ex.what(); note_exc("antenna switch", ex.what()); }
+        if (se.empty()) say("  mainapp: antenna switch UART on (clock %.3f MHz, %d baud, clks_per_bit %u); antennas unknown until the first 'ant'\n", C.sw_clk / 1e6, o.baud, C.sw_cpb);
+        else { say("  *** mainapp: antenna switch not available: %s\n", se.c_str()); C.meta.push("E antenna switch: " + se); }
+        if (C.share_ok && o.mode == DF) {
+            std::string e;
+            try { std::lock_guard<std::mutex> g(C.grp); e = df_share_tune(C, o.freq[0], o.bw[0]); }
+            catch (const std::exception& ex) { e = ex.what(); note_exc("DF LO sharing", ex.what()); }
+            if (!e.empty()) { say("  *** mainapp: start-up DF tune: %s\n", e.c_str()); close_all(); return 1; }
+            say("  mainapp: start-up DF on one shared LO at %.6f MHz\n", C.L[0]->lo / 1e6);
+        }
     }
     for (auto& Lp : C.L) {                                       // streamers last, once the graph is wired
         uhd::stream_args_t sa("sc16", "sc16");
@@ -1039,6 +1204,7 @@ static int run_main(int argc, char** argv) {
                     double v; int l = -1; if (!(is >> v)) rep = "ERR value"; else {
                         is >> l;
                         if (g_mode == DF && l >= 0) rep = "ERR DF mode: one LO / bandwidth for every lane (mode mon first)";
+                        else if (o.mainapp && g_mode == DF && C.lo_shared) rep = "ERR DF on a shared LO: use mode df <LO Hz> <BW S/s> (a per-lane tune would break the coherence)";
                         else if (cmd == "bw" && !v6::plan_bw(v, TICK_HZ).ok) rep = "ERR " + v6::plan_bw(v, TICK_HZ).why;
                         else if (l >= 0 && std::none_of(C.L.begin(), C.L.end(), [&](const std::unique_ptr<Lane>& p) { return p->l == l; })) rep = "ERR lane " + std::to_string(l) + " is not in --lanes";
                         else if (cmd == "bw" && [&] {   // runtime link budget (PERMFIX H2): every lane's current plan, the changed ones at v
@@ -1089,13 +1255,31 @@ static int run_main(int argc, char** argv) {
                             g_mode = m == "df" ? DF : MON; o.mode = g_mode;
                             say("  mode -> %s%s\n", m == "df" ? "DF" : "MON", m == "df" ? (" (every lane: LO " + std::to_string(lo / 1e6) + " MHz, BW " + std::to_string(bw / 1e6) + " MS/s)").c_str() : "");
                             C.meta.push(std::string("E mode ") + m);
-                            if (m == "df") for (auto& Lp : C.L) { const std::string e = configure_lane(C, *Lp, lo, bw, Lp->gain); if (!e.empty()) r += e; }
+                            if (m == "df" && o.mainapp && C.share_ok) {   // --mainapp: one shared LO, timed two-pass tune
+                                try { std::lock_guard<std::mutex> g(C.grp); r += df_share_tune(C, lo, bw); }
+                                catch (const std::exception& e) { r += e.what(); note_exc("DF LO sharing", e.what()); }
+                            }
+                            else if (m == "df") for (auto& Lp : C.L) { const std::string e = configure_lane(C, *Lp, lo, bw, Lp->gain); if (!e.empty()) r += e; }
+                            if (m == "mon" && o.mainapp && C.share_ok) {  // --mainapp: back to one LO per lane, each re-tuned
+                                try { std::lock_guard<std::mutex> g(C.grp); lo_internal_all(C);
+                                      for (auto& Lp : C.L) { const std::string e = configure_lane(C, *Lp, Lp->freq_req, Lp->plan.bw, Lp->gain); if (!e.empty()) r += e; } }
+                                catch (const std::exception& e) { r += e.what(); note_exc("LO sharing off", e.what()); }
+                            }
                             if (r.empty()) for (auto& G : groups()) r += start_group(C, G, "mode");
                         }
                         rep = r.empty() ? "OK mode " + m : "ERR " + r;
                     }
                 }
-                else rep = "ERR commands: status | stop | start | thr <dB> | gain <dB> [lane] | freq <Hz> [lane] | bw <S/s> [lane] | mode df [<LO Hz> <BW S/s>] | mon";
+                else if (cmd == "ant" && o.mainapp) {        // --mainapp: antenna switch, antennas 1..7 (HemP 2026-12-02)
+                    const antsw::Cmd ac = antsw::parse_cmd(b);
+                    if (ac.t != antsw::Cmd::ANT) rep = "ERR " + (ac.err.empty() ? std::string("ant") : ac.err) + " (here: antennas 1..7 as a list, all or none)";
+                    else if (ac.until_ms) rep = "ERR until= is not used here";
+                    else { const uint8_t m = ac.mask == 0xFF ? uint8_t(0x7F) : ac.mask;
+                           if (m & 0x80) rep = "ERR ant: antennas are 1..7";
+                           else { rep = sw_send(C, m); C.meta.push("E ant " + rep); } }
+                }
+                else rep = std::string("ERR commands: status | stop | start | thr <dB> | gain <dB> [lane] | freq <Hz> [lane] | bw <S/s> [lane] | mode df [<LO Hz> <BW S/s>] | mon")
+                           + (o.mainapp ? " | ant <1..7 list | all | none>" : "");
             } catch (const std::exception& e) { rep = std::string("ERR ") + e.what(); note_exc("control command", e.what()); }
             zmq_send(zc, rep.data(), rep.size(), 0);
         }
@@ -1207,6 +1391,11 @@ static int run_main(int argc, char** argv) {
                 (unsigned long long)L.stats.partial_words.load(), (unsigned long long)flt, (unsigned long long)fc, (unsigned long long)L.rx_pkts.load(),
                 L.subs[0].load(), L.subs[1].load(), L.subs[2].load(), L.subs[3].load(), (unsigned long long)L.rec_fail.load(), L.lo, L.plan.bw_actual,
                 L.plan.n, L.plan.step, L.restarts, L.proof_fail, L.link, dt, g_mode == DF ? "df" : "mon");
+            if (o.mainapp) {                                    // --mainapp extra fields (2026-12-02)
+                const size_t u = std::strlen(ln);
+                std::snprintf(ln + u, sizeof ln - u, " zdrop=%llu lo_share=%d ant=%s", (unsigned long long)L.zdrop.load(), int(C.lo_shared),
+                              C.sw_known ? antsw::mask_name(C.sw_byte).c_str() : (C.sw_ok ? "unknown" : "unavailable"));
+            }
             C.meta.push(ln);
             pv[k].pk = pk; pv[k].wd = wd; pv[k].wb = wb;
         }
