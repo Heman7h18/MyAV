@@ -43,7 +43,12 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   71-76 ms. **V6 VERDICT FAIL: 15 seq gaps (lanes 0/1/3), all at t = 795-851 s at < 1 Gb/s, cause unknown** (no NIC
   counters recorded). **Core bug: V6Radio::recv delivers only whole 2 ms chunks -> short gated bursts never reach the
   modules (400 lane 0 looks)**; fix (return what is queued after ~10 ms) proposed, NOT made. Logs `v6/runs/mainapp_hw_20261203/`.
-- **NEXT:** HemP's go for the recv fix + rerun with `live_flow.py`; ops console Qt6 rebuild; LO-sharing proof (HackRF).
+- **recv fix DONE offline (HemP's go, MAIN_APP_V6 40ea451, 3 fresh-context review rounds, single model):** partial chunks
+  after 10 ms, reader clears on flush ack (5 ms receive timeout), entries published after 100 ms silence, verdict waits 30 ms
+  when the host saw ch0 in a retuned look; look line shows drop counters (retune / drain / queue) + core count. New test
+  `cpp/tests/v6/test_short_bursts.py` A/B/C PASS (pinned lane exact: 25 x 500 samples); regression unchanged. NOT yet on HW.
+- **NEXT:** HW rerun (core only changed) with NIC / socket counters recorded -> [OPEN]-with-ch0 count must drop to ~0 and the
+  gap window classified; then the module-path verification (scope in the chat of 2026-12-03); ops console Qt6 rebuild; LO-sharing proof.
 
 ## 2026-12-03 -- MAIN_APP_V6 naming = the FPGA's: lane (= channelizer, 0..3) and channel (= its 4 outputs). OFFLINE ONLY
 - **HemP: "channels -> channelizers / lanes, subchannels -> channels ... according to my FPGA TERMS"**, everything incl. the
