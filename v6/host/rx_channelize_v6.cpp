@@ -171,6 +171,10 @@ struct Lane {
     std::atomic<uint64_t> rx_exc{0}, wk_exc{0}; // exceptions caught in this lane's rx / work thread (UHD's overflow
                                                 // handler writes to the radio from inside recv(): rx_stream_terminator.cpp:89-97)
     std::atomic<uint64_t> zdrop{0};             // IQ messages refused by ZMQ (high-water mark): S line zdrop= with --mainapp
+    // --mainapp look info (2026-12-03, HemP: per look the dBFS of the open channels + CF / BW settle times): timings of the
+    // last configure_lane (measured only, the sequence is unchanged) and the per-channel counters at the last look start
+    double tm_lo = 0, tm_gain = 0, tm_bw = 0, tm_lock = 0;         // ms: set_rx_frequency, set_rx_gain, DDC rate + readback, LO lock wait
+    uint64_t look_pow0[4] = { 0, 0, 0, 0 }, look_fr0[4] = { 0, 0, 0, 0 }; double look_t0 = 0;
     Lane() { for (auto& s : subs) s = 0; }
 };
 
@@ -337,11 +341,15 @@ static std::string configure_lane(Ctx& C, Lane& L, double freq, double bw, doubl
     if (!p.ok) return "bandwidth " + std::to_string(bw) + ": " + p.why + " (radio rate " + std::to_string(TICK_HZ / 1e6) + " MS/s)";
     double got;
     {   std::lock_guard<std::mutex> g(g_ctl);
+        const double a = host_s();
         L.lo = L.radio->set_rx_frequency(freq, L.rport); L.freq_req = freq;
+        const double b = host_s();
         L.gain = L.radio->set_rx_gain(gain, L.rport);
+        const double c = host_s();
         L.ddc->set_arg<double>("output_rate", p.ddc_rate, 0);
         L.ddc->set_arg<double>("freq", 0.0, 0);              // block 9 finding 12
-        got = L.ddc->get_arg<double>("output_rate", 0); }
+        got = L.ddc->get_arg<double>("output_rate", 0);
+        L.tm_lo = (b - a) * 1e3; L.tm_gain = (c - b) * 1e3; L.tm_bw = (host_s() - c) * 1e3; }
     if (std::fabs(got - p.ddc_rate) > 1.0) return "DDC output rate " + std::to_string(got) + " != " + std::to_string(TICK_HZ) + " / " + std::to_string(p.n);
     L.plan = p;
     const double t0 = host_s();
@@ -349,6 +357,7 @@ static std::string configure_lane(Ctx& C, Lane& L, double freq, double bw, doubl
         if (host_s() - t0 >= C.o.lo_min_ms / 1e3 && lo_locked(C, L) != 0) break;
         sleep_s(0.001);
     }
+    L.tm_lock = (host_s() - t0) * 1e3;
     if (lo_locked(C, L) == 0) return "LO not locked 500 ms after the tune";
     if (p.r < 0.65 && L.noted_bw.insert(p.bw).second) {   // 2026-11-26: r down to 1/2 (TwinRX 50 .. 65 MS/s); once per lane and
         const v6::FilterQ q = v6::filter_q(p.r);              // bandwidth, after success; meta "N <lane> ..." (the GUIs show it)
@@ -372,6 +381,27 @@ static const double DF_STEP_S = 0.0004, DF_SECOND_PASS_S = 0.003, DF_CMD_LEAD_S 
 static const int DF_LO_MASTER = 2;
 
 static Lane* lane_of(Ctx& C, int l) { for (auto& p : C.L) if (p->l == l) return p.get(); return nullptr; }
+
+// look info (2026-12-03): what the FPGA sent per channel since the lane's last look start, from the counters the work thread
+// already keeps (LaneStats ch_frames / ch_pow: one sample per open channel per frame). dBFS = mean I^2 + Q^2 of the channel's
+// samples over 32768^2 (a full-scale complex tone = 0 dBFS); "-" = the channel was not open. "s=<look seconds> fr=f0,f1,f2,f3
+// db=d0,d1,d2,d3"
+static void look_mark(Lane& L) {
+    for (int c = 0; c < 4; ++c) { L.look_pow0[c] = L.stats.ch_pow[c]; L.look_fr0[c] = L.stats.ch_frames[c]; }
+    L.look_t0 = host_s();
+}
+static std::string look_stats(Lane& L) {
+    char b[200]; int u = std::snprintf(b, sizeof b, "s=%.3f fr=", L.look_t0 > 0 ? host_s() - L.look_t0 : 0.0);
+    uint64_t fr[4], pw[4];
+    for (int c = 0; c < 4; ++c) { fr[c] = L.stats.ch_frames[c] - L.look_fr0[c]; pw[c] = L.stats.ch_pow[c] - L.look_pow0[c]; }
+    for (int c = 0; c < 4; ++c) u += std::snprintf(b + u, sizeof b - u, "%s%llu", c ? "," : "", (unsigned long long)fr[c]);
+    u += std::snprintf(b + u, sizeof b - u, " db=");
+    for (int c = 0; c < 4; ++c) {
+        if (fr[c]) u += std::snprintf(b + u, sizeof b - u, "%s%.1f", c ? "," : "", 10.0 * std::log10(std::max(double(pw[c]) / double(fr[c]), 1e-3) / 1073741824.0));
+        else u += std::snprintf(b + u, sizeof b - u, "%s-", c ? "," : "");
+    }
+    return b;
+}
 
 // every lane on its own LO, no export (MON; also at start: a run killed in DF may have left the routing)
 static void lo_internal_all(Ctx& C) {
@@ -1218,14 +1248,31 @@ static int run_main(int argc, char** argv) {
                         else {
                             std::string r;
                             C.clear_auto = true;
+                            // --mainapp look info (2026-12-03): the previous look's per-channel counters (read before the halt) and
+                            // the time of every step of this retune; measured only, the sequence is the same as without --mainapp
+                            const bool info = o.mainapp && cmd == "freq" && l >= 0;
+                            std::string prev; double t_halt = 0, t_start = 0; const double t_all = host_s();
+                            if (info) prev = look_stats(*lane_of(C, l));
                             for (auto& G : groups()) {
                                 bool hit = false; for (Lane* p : G) if (l < 0 || p->l == l) hit = true;
                                 if (!hit) continue;
+                                const double h0 = host_s();
                                 { std::lock_guard<std::mutex> g(C.grp); for (Lane* p : G) halt_lane(C, *p); }
+                                t_halt += host_s() - h0;
                                 for (Lane* p : G) { const std::string e = configure_lane(C, *p, cmd == "freq" ? v : p->freq_req, cmd == "bw" ? v : p->plan.bw, p->gain); if (!e.empty()) r += e; }
+                                if (o.mainapp) for (Lane* p : G) look_mark(*p);      // the new look starts here (lane halted)
+                                const double s0 = host_s();
                                 if (r.empty()) r += start_group(C, G, cmd);
+                                t_start += host_s() - s0;
                             }
                             rep = r.empty() ? "OK" : "ERR " + r;
+                            if (info && r.empty()) {
+                                const Lane* L = lane_of(C, l); char b[400];
+                                std::snprintf(b, sizeof b, " halt_ms=%.1f lo_ms=%.1f gain_ms=%.1f bw_ms=%.1f lock_ms=%.1f start_ms=%.1f total_ms=%.1f prev_%s",
+                                              t_halt * 1e3, L->tm_lo, L->tm_gain, L->tm_bw, L->tm_lock, t_start * 1e3, (host_s() - t_all) * 1e3,
+                                              prev.c_str());
+                                rep += b;
+                            }
                         }
                     }
                 }
@@ -1270,6 +1317,10 @@ static int run_main(int argc, char** argv) {
                         rep = r.empty() ? "OK mode " + m : "ERR " + r;
                     }
                 }
+                else if (cmd == "pwr" && o.mainapp) {        // --mainapp: pwr <lane> = this look so far (look info, 2026-12-03)
+                    int l = -1; is >> l; Lane* L = lane_of(C, l);
+                    rep = L ? "OK " + look_stats(*L) : "ERR pwr <lane>: lane not in --lanes";
+                }
                 else if (cmd == "ant" && o.mainapp) {        // --mainapp: antenna switch, antennas 1..7 (HemP 2026-12-02)
                     const antsw::Cmd ac = antsw::parse_cmd(b);
                     if (ac.t != antsw::Cmd::ANT) rep = "ERR " + (ac.err.empty() ? std::string("ant") : ac.err) + " (here: antennas 1..7 as a list, all or none)";
@@ -1279,7 +1330,7 @@ static int run_main(int argc, char** argv) {
                            else { rep = sw_send(C, m); C.meta.push("E ant " + rep); } }
                 }
                 else rep = std::string("ERR commands: status | stop | start | thr <dB> | gain <dB> [lane] | freq <Hz> [lane] | bw <S/s> [lane] | mode df [<LO Hz> <BW S/s>] | mon")
-                           + (o.mainapp ? " | ant <1..7 list | all | none>" : "");
+                           + (o.mainapp ? " | ant <1..7 list | all | none> | pwr <lane>" : "");
             } catch (const std::exception& e) { rep = std::string("ERR ") + e.what(); note_exc("control command", e.what()); }
             zmq_send(zc, rep.data(), rep.size(), 0);
         }
