@@ -34,6 +34,17 @@ Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
 
+## 2026-12-03 -- MAIN_APP_V6 hardware test, 4 antennas, look info (handbook section 12, page 3cniJRj6KZJSTfi5uMo2Pq)
+- **Look info (HemP):** every `[ACTIVE]` line now has the dBFS of each open channel of the lane (host `pwr <lane>`,
+  existing ch_frames / ch_pow counters) + CF / BW settle times (host times each step of `freq`, `--mainapp` only);
+  new `[OPEN]` line. Host md5 7c7a5f10 (MyAV d6f3184, backups `*.bak_pre_lookinfo_20261203`), core MAIN_APP_V6 8d8fff4.
+- **HW 11:41-12:19 (37.8 min), lanes 0..3 (lane 2 switched on):** 13,376 retunes, 0 proof fails, 0 UHD ovf / host drops;
+  medians CF settle 7.7 ms (7 ms = `--lo-min-ms` floor), BW settle 0.4 ms, halt 5-10 ms, start + proof 57 ms, total
+  71-76 ms. **V6 VERDICT FAIL: 15 seq gaps (lanes 0/1/3), all at t = 795-851 s at < 1 Gb/s, cause unknown** (no NIC
+  counters recorded). **Core bug: V6Radio::recv delivers only whole 2 ms chunks -> short gated bursts never reach the
+  modules (400 lane 0 looks)**; fix (return what is queued after ~10 ms) proposed, NOT made. Logs `v6/runs/mainapp_hw_20261203/`.
+- **NEXT:** HemP's go for the recv fix + rerun with `live_flow.py`; ops console Qt6 rebuild; LO-sharing proof (HackRF).
+
 ## 2026-12-03 -- MAIN_APP_V6 naming = the FPGA's: lane (= channelizer, 0..3) and channel (= its 4 outputs). OFFLINE ONLY
 - **HemP: "channels -> channelizers / lanes, subchannels -> channels ... according to my FPGA TERMS"**, everything incl. the
   interface. Spec `~/MAIN_APP_V6/docs/NAMING.md`. Old CH1 = lane 0, CH2 = lane 1, **CH4 = lane 2, CH3 = lane 3** (crossed;
