@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-12-02 (MAIN_APP_V6 on the v6 channelizer, offline only; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-12-03 (MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,24 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-12-03 -- MAIN_APP_V6 naming = the FPGA's: lane (= channelizer, 0..3) and channel (= its 4 outputs). OFFLINE ONLY
+- **HemP: "channels -> channelizers / lanes, subchannels -> channels ... according to my FPGA TERMS"**, everything incl. the
+  interface. Spec `~/MAIN_APP_V6/docs/NAMING.md`. Old CH1 = lane 0, CH2 = lane 1, **CH4 = lane 2, CH3 = lane 3** (crossed;
+  before 2026-11-26 CH3 was the radar = lane 2). **Module buffer ports unchanged** (lane 2 = 5304, lane 3 = 5303: core table
+  `lane_port_offset()`, a plain base + lane would have swapped cellular / IMSI silently).
+- Core index = lane; options `--laneN-rate`, `--lane1-gain`, `--lane3-module-rate`, `--off/--disable/--module-driven L`
+  (old `--chN-*` refused, never mapped); feed `"lane"` 0..3 / `"nlanes"`, protocol 2; StreamHello `lane`;
+  `config/lanes.conf` (`laneL_*`; run_all converts an old channels.conf once, refuses old keys); `cpp/runtime/air_gain.csv`
+  converted; supervisor heartbeat parser follows (`oldest=lane L`); ops console, dashboard, DF trigger, AoA
+  `lane_to_antenna` (old key accepted), modules' text, handbook, docs. Dated logs keep their names + a naming note.
+- Tests: plan golden 0 diff; supervisor + DF align pass; lane off 11/11, module-driven 15/15, timed entries 14/14, DF trigger
+  5/5, aoa_bridge 26/26 (+1 known-flaky timing test), ops console 19/19 (Qt5 build of the new source); pipeline = the
+  same 8 old failures; DF integration = the same 4
+  failures as the pre-rename code built in a worktree (identical reasons).
+- **Open:** ops_console must be REBUILT with Qt6 (this PC: Qt6 runtime only; `sudo apt install qt6-base-dev` or shankar's
+  devroot) -- the binary in `ops_console/build` still speaks the old feed; ops console still checks the old 100 MHz / N +
+  1 GbE rules (run_all uses the v6 25 kHz-25 MHz rule): not changed. `modules/ch4_imsi` = unused old copy, left as received.
 
 ## 2026-12-02 -- MAIN_APP_V6: the team's main application on the v6 channelizer (OFFLINE ONLY, not run on hardware)
 - **`~/MAIN_APP_V6`** (own local git, 08159c3 as received from `~/Downloads/MAIN_APP_TRANSFER_20261202` -> d6e971b; the
