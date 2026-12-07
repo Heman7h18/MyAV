@@ -66,7 +66,8 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   `v6/docs/signal_path_antenna_to_screen.html`.
 - **GitHub images (checked 2026-12-07):** release `backup-20261117` holds all 8 `.bin` images, md5 == local: v6 b3fc398a
   (`usrp_x310_4x4_v6_xg_20261114.bin`), v5 908b9c16 (`..4x16_v5_fpuart_20261014.bin`), antsw 280d7a05, v45 fb808fd5, ...
-  MAIN_APP_V6 has no GitHub remote (local git only).
+  MAIN_APP_V6 sources (411 tracked files) are on GitHub in the folder `MyAV/MAIN_APP_V6/` (commit 5cad726 = a SNAPSHOT of
+  `~/MAIN_APP_V6` c5b704c; the working copy + its own git stay in `~/MAIN_APP_V6`; re-copy with `git ls-files -z | xargs -0 cp --parents -t ~/MyAV/MAIN_APP_V6/`).
 - **NEXT:** HemP checks the FPGA tab by hand on the live stack; module CPU at 40 MS/s (drone) in a long run; MAIN_APP_V6 remote?
 
 ## 2026-12-05 -- LANE 3 RAW (channelizer bypassed, 20 MS/s DDC) + LTE DECODES on hardware (HemP: "LTE to decode at any cost today")
