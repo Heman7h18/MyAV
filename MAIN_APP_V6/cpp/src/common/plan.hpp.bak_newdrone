@@ -1,0 +1,50 @@
+// Scan plan: every channel's band list and dwell. Ported 1:1 from guru_mon_scan/scan_plan.py (same frequency list,
+// same dwell times, same frame order). Each look now also carries the bandwidth and gain the scheduler sends to the USRP.
+#pragma once
+#include <string>
+#include <vector>
+
+namespace mon {
+
+constexpr double SWITCH_MS = 10.0;     // retune + settle after every look (user: 10 ms)
+constexpr double SETTLE_MS = 14.0;     // first samples of a look not used: 10 ms switch + retune transient + chunk boundary
+constexpr double LOOK_BW_HZ = 1e6;     // basic minimal bandwidth: fits the 1 GbE link (4 ch x 1 MS/s = 16 MB/s)
+constexpr double CH1_BW_HZ = 20e6;     // CH1 at 20 MHz (user 2026-11-05: the drone module's own X310 rate, per its repo - DeviceProfile max_sample_rate_hz). No host decimation, module gets the full 20 MS/s. Link budget: CH1 20 + CH2 2 + CH3 1 + CH4 1 = 24 MS/s x 4B = 96 MB/s - at the 1 GbE edge (the drone repo saw ~89 MB/s starve this X310's RFNoC control channel); reliable 20 MS/s needs 10GbE.
+constexpr double CELL_BW_HZ = 500e3;   // CH3 cellular (CH4 before 2026-11-26) is cut to 500 kHz on the host (low-pass + decimate by 2): one GSM channel (270.833 kbaud GMSK needs >= 0.27 MS/s complex) + guard, and the centre of an LTE carrier; user 2026-11-04 "bandwidth less, as the module needs"
+constexpr double CH2_BW_HZ = 200e3;    // CH2 is cut to 200 kHz on the host (low-pass + decimate), as before
+constexpr double CH2_STREAM_HZ = 2e6;  // CH2's own radio stream: ADS-B needs >= 2 MS/s (user: ADS-B 2 MS/s ONLY, every other band stays 200 kS/s)
+constexpr double ADSB_RATE_HZ = 2e6;   // IQ rate of the ADS-B look as delivered to the modules
+constexpr double PIN_DWELL_MS = 600000.0;
+constexpr int CH2 = 1;                 // 0-indexed terrestrial channel
+constexpr int CH_CELLULAR = 2;         // 0-indexed CH3 = Cellular DL / IMSI (user 2026-11-26: "chan3 = IMSI, CH4 has no modules"; it was CH4)
+constexpr int CH_RADAR = 3;            // 0-indexed CH4 = Radar, no module (it was CH3)
+
+struct Look {
+    std::string name;
+    double cf_hz;
+    double dwell_ms;
+    double bw_hz;      // bandwidth sent to the USRP = the stream rate of this look's channel (CH2: 2 MS/s, the others 1 MS/s)
+    double gain_db;    // RX gain sent to the USRP for this look
+    double rate_hz;    // sample rate of the IQ delivered to the modules (CH2: 200 kS/s, ADS-B 2 MS/s; CH3 cellular: 500 kS/s; the others 1 MS/s)
+};
+
+const char* ch_name(int ch);           // "CH1 Drone/Replay" ...
+const char* ch_port(int ch);           // "A/RX1" ...
+const char* ch_antenna(int ch);        // "RX1" / "RX2" (UHD antenna name)
+int ch_uhd(int ch);                    // the UHD channel (radio input) of channel ch: CH3 = UHD 3 (B/RX2), CH4 = UHD 2 (B/RX1)
+const char* subdev_spec();             // "A:0 A:1 B:0 B:1"
+
+// One frame of channel ch (0..3), in scan order. gain_db goes into every look of the channel.
+std::vector<Look> frame_for(int ch, double gain_db);
+// Distinct bands of a frame in order of first appearance (for the dashboard / band lock).
+std::vector<Look> distinct_bands(const std::vector<Look>& frame);
+// Per-band overrides from a CSV file (--bands): lines "channel,band name,gain_db[,bw_hz]", '#' = comment. The values are
+// the user's; nothing is invented. Applies to every look of that band in frames[channel-1]. Returns "" or an error text
+// (unknown channel / band, bad number) - the caller must refuse to start on an error.
+std::string load_band_overrides(const std::string& path, std::vector<std::vector<Look>>& frames);
+// Total frame time = sum(dwell + SWITCH_MS).
+double frame_ms(const std::vector<Look>& frame);
+// CH2 air & maritime bands (AIS, ADS-B).
+bool is_air_band(const std::string& name);
+
+}  // namespace mon

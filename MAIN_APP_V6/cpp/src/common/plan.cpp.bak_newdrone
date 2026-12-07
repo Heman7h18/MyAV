@@ -1,0 +1,209 @@
+#include "plan.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+#include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+
+namespace mon {
+
+namespace {
+struct B { const char* name; double cf; double dwell; };
+
+// ---- CH1 Drone + Replay/DoS (ch0, A/RX1) ----
+const B CH1_CONV[] = {
+    {"Wi-Fi 2.4 2412-2472", 2442e6, 256.0},
+    {"Wi-Fi 5.2 5180-5240", 5210e6, 256.0},
+    {"Wi-Fi 5.8 5745-5825", 5785e6, 256.0},
+    {"LoRa 865-928", 896.5e6, 257.0},
+};
+const B CH1_UNCONV[] = {
+    {"Drone 433", 433.9e6, 256.0},
+    {"FPV 1080-1280", 1180e6, 256.0},
+    {"Video 5645-5945", 5795e6, 256.0},
+};
+const B CH1_DRONEID = {"DroneID listen", 2442e6, 2000.0};   // listen band still TBD (placed at 2.4 GHz)
+// The CH1 drone module's own X310 scan plan (user 2026-11-05: "run according to the module, refer the github repo"): its
+// src/config.hpp scan_plan_for_band() takes one capture per Wi-Fi channel, centred 1.5 MHz above the channel
+// (WIFI_CHANNEL_CAPTURE_OFFSET_HZ, keeps the channel clear of the DC guard). The module HOLDs these to run its sweep (the core
+// accepts a hold within 50 kHz of a band). At 20 MS/s (+/-8.8 MHz usable) the 2.4 GHz captures also contain BLE advertising
+// channels 38 / 39 and the Zigbee channels, which is how the module sees Bluetooth.
+const B CH1_WIFI24[] = {
+    {"WiFi2.4 ch1 2413.5", 2413.5e6, 256.0},  {"WiFi2.4 ch2 2418.5", 2418.5e6, 256.0},  {"WiFi2.4 ch3 2423.5", 2423.5e6, 256.0},
+    {"WiFi2.4 ch4 2428.5", 2428.5e6, 256.0},  {"WiFi2.4 ch5 2433.5", 2433.5e6, 256.0},  {"WiFi2.4 ch6 2438.5", 2438.5e6, 256.0},
+    {"WiFi2.4 ch7 2443.5", 2443.5e6, 256.0},  {"WiFi2.4 ch8 2448.5", 2448.5e6, 256.0},  {"WiFi2.4 ch9 2453.5", 2453.5e6, 256.0},
+    {"WiFi2.4 ch10 2458.5", 2458.5e6, 256.0}, {"WiFi2.4 ch11 2463.5", 2463.5e6, 256.0}, {"WiFi2.4 ch12 2468.5", 2468.5e6, 256.0},
+    {"WiFi2.4 ch13 2473.5", 2473.5e6, 256.0},
+};
+const B CH1_WIFI5[] = {
+    {"WiFi5 ch36 5181.5", 5181.5e6, 256.0},   {"WiFi5 ch40 5201.5", 5201.5e6, 256.0},   {"WiFi5 ch44 5221.5", 5221.5e6, 256.0},
+    {"WiFi5 ch48 5241.5", 5241.5e6, 256.0},   {"WiFi5 ch149 5746.5", 5746.5e6, 256.0},  {"WiFi5 ch153 5766.5", 5766.5e6, 256.0},
+    {"WiFi5 ch157 5786.5", 5786.5e6, 256.0},  {"WiFi5 ch161 5806.5", 5806.5e6, 256.0},  {"WiFi5 ch165 5826.5", 5826.5e6, 256.0},
+};
+const B CH1_SUBGHZ = {"Sub-GHz ISM 865.5", 865.5e6, 256.0};   // the module's sub-GHz (LoRa IN865) scan centre
+
+// ---- CH2 Terrestrial + Air/Maritime (ch1, A/RX2) ----
+const B CH2_TERR[] = {
+    // 2026-11-03 (user): the frequencies are those of the terrestrial module's own band table (c-conversion repo), not the old
+    // Python plan's; dwell: DMR 10 s, every other protocol 1 s.
+    {"D-STAR 439.4125", 439.4125e6, 1000.0},
+    {"TETRA 420.0", 420.0e6, 1000.0},
+    {"DMR 446.118528", 446.118528e6, 10000.0},
+    {"P25 450.09375", 450.09375e6, 1000.0},
+    {"NXDN 451.09375", 451.09375e6, 1000.0},
+    {"NXDN48 451.00625", 451.00625e6, 1000.0},
+    {"X2-TDMA 452.0", 452.0e6, 1000.0},
+    {"ProVoice 453.0", 453.0e6, 1000.0},
+};
+const B CH2_AIR[] = {
+    {"AIS 162.0", 162.0e6, 1000.0},
+    {"ADS-B 1090", 1090.0e6, 1000.0},
+};
+// GNSS (user 2026-11-03, "3 frequencies"): L1, L2, L5 - the GNSS module's Sweep (jamming) detector needs the 2 MS/s view, like ADS-B.
+// Dwell 1 s, like the terrestrial protocols (user 2026-11-05: "all should work like terrestrial"); was 400 ms.
+const B CH2_GNSS[] = {
+    {"GNSS L1 1575.42", 1575.42e6, 1000.0},
+    {"GNSS L2 1227.60", 1227.60e6, 1000.0},
+    {"GNSS L5 1176.45", 1176.45e6, 1000.0},
+};
+
+// ---- CH4 Radar (B/RX1, UHD channel 2; was CH3 until 2026-11-26): 150 ms dwell + 10 ms switch = 160 ms per look ----
+const B RADAR[] = {
+    {"L 1200-1400", 1300e6, 150.0},
+    {"S 2700-3100", 2900e6, 150.0},
+    {"S 3000-3500", 3250e6, 150.0},
+    {"C 5140-5900", 5520e6, 150.0},
+    {"C 5400-5900", 5650e6, 150.0},
+};
+
+// ---- CH3 Cellular downlink / IMSI (B/RX2, UHD channel 3; was CH4 until 2026-11-26): 10 ms dwell + 10 ms switch = 20 ms per band ----
+const B CELL[] = {
+    {"LTE 2463 875.3", 875300000.0, 10.0},
+    {"LTE 3576 937.6", 937600000.0, 10.0},
+    {"GSM 54 945.8", 945800000.0, 10.0},
+    {"GSM 55 946.0", 946000000.0, 10.0},
+    {"GSM 74 949.8", 949800000.0, 10.0},
+    {"GSM 78 950.6", 950600000.0, 10.0},
+    {"LTE 1301 1815.1", 1815100000.0, 10.0},
+    {"LTE 1424 1827.4", 1827400000.0, 10.0},
+    {"LTE 1451 1830.1", 1830100000.0, 10.0},
+    {"LTE 1582 1843.2", 1843200000.0, 10.0},
+    {"LTE 240 2134.0", 2134000000.0, 10.0},
+    {"LTE 340 2144.0", 2144000000.0, 10.0},
+    {"LTE 38750 2310.0", 2310000000.0, 10.0},
+    {"LTE 38948 2329.8", 2329800000.0, 10.0},
+    {"LTE 39125 2347.5", 2347500000.0, 10.0},
+    {"LTE 39275 2362.5", 2362500000.0, 10.0},
+};
+
+// user 2026-11-26: "chan3 = IMSI band, CH4 has no modules" -> numbers swapped, antennas stay where they are cabled:
+// CH3 = Cellular on B/RX2 (UHD channel 3), CH4 = Radar on B/RX1 (UHD channel 2). The subdev spec (UHD order) is unchanged, so the
+// DF LO routing verified on the X310 (board B first channel = UHD 2 exports) is unchanged too; only the radio maps CH -> UHD channel.
+const char* NAMES[4] = {"CH1 Drone/Replay", "CH2 Terrestrial", "CH3 Cellular DL", "CH4 Radar"};
+const char* PORTS[4] = {"A/RX1", "A/RX2", "B/RX2", "B/RX1"};
+const char* ANTS[4] = {"RX1", "RX2", "RX2", "RX1"};
+const int UHD_CH[4] = {0, 1, 3, 2};
+
+template <size_t N>
+void add(std::vector<Look>& v, const B (&a)[N], double gain, bool ch2 = false, double rate_out = LOOK_BW_HZ,
+         double stream_hz = LOOK_BW_HZ) {
+    for (const B& b : a) {
+        const bool wide = std::strstr(b.name, "ADS-B") != nullptr || std::strstr(b.name, "GNSS") != nullptr;      // delivered at the full 2 MS/s
+        v.push_back({b.name, b.cf, b.dwell, ch2 ? CH2_STREAM_HZ : stream_hz, gain, ch2 ? (wide ? ADSB_RATE_HZ : CH2_BW_HZ) : rate_out});
+    }
+}
+}  // namespace
+
+const char* ch_name(int ch) { return NAMES[ch]; }
+const char* ch_port(int ch) { return PORTS[ch]; }
+const char* ch_antenna(int ch) { return ANTS[ch]; }
+int ch_uhd(int ch) { return UHD_CH[ch]; }
+const char* subdev_spec() { return "A:0 A:1 B:0 B:1"; }
+
+std::vector<Look> frame_for(int ch, double gain) {
+    std::vector<Look> v;
+    switch (ch) {
+        case 0:                              // 10 conventional cycles, DroneID listen, 2 unconventional cycles - CH1 at 5 MHz (stream + module feed)
+            for (int i = 0; i < 10; i++) add(v, CH1_CONV, gain, false, CH1_BW_HZ, CH1_BW_HZ);
+            v.push_back({CH1_DRONEID.name, CH1_DRONEID.cf, CH1_DRONEID.dwell, CH1_BW_HZ, gain, CH1_BW_HZ});
+            for (int i = 0; i < 2; i++) add(v, CH1_UNCONV, gain, false, CH1_BW_HZ, CH1_BW_HZ);
+            add(v, CH1_WIFI24, gain, false, CH1_BW_HZ, CH1_BW_HZ);        // the drone module's own sweep centres (held by it)
+            add(v, CH1_WIFI5, gain, false, CH1_BW_HZ, CH1_BW_HZ);
+            v.push_back({CH1_SUBGHZ.name, CH1_SUBGHZ.cf, CH1_SUBGHZ.dwell, CH1_BW_HZ, gain, CH1_BW_HZ});
+            break;
+        case 1:                              // 8 cycles of: 8 terrestrial protocols, AIS, ADS-B
+            // user 2026-11-04 ("noise should show for all"): AIS and ADS-B are in EVERY cycle, not once per frame, so their spectra refresh
+            // about every 19 s, like the terrestrial bands'.
+            // user 2026-11-26: "in CH2 only make the schedule for terrestrial and air-maritime, don't search the GNSS bands, keep the
+            // module": GNSS L1 / L2 / L5 (CH2_GNSS, still defined above) are no longer in the frame. The GNSS module stays connected;
+            // it gets no GNSS IQ and a GNSS hold is refused ("no band of this channel there").
+            for (int i = 0; i < 8; i++) { add(v, CH2_TERR, gain, true); add(v, CH2_AIR, gain, true); }
+            break;
+        case 2: add(v, CELL, gain, false, CELL_BW_HZ); break;   // CH3 cellular / IMSI
+        case 3: add(v, RADAR, gain); break;                     // CH4 radar
+    }
+    return v;
+}
+
+std::vector<Look> distinct_bands(const std::vector<Look>& frame) {
+    std::vector<Look> out;
+    for (const Look& l : frame) {
+        bool seen = false;
+        for (const Look& o : out) if (o.name == l.name) { seen = true; break; }
+        if (!seen) out.push_back(l);
+    }
+    return out;
+}
+
+std::string load_band_overrides(const std::string& path, std::vector<std::vector<Look>>& frames) {
+    std::ifstream in(path);
+    if (!in) return "cannot open " + path;
+    std::string line;
+    int ln = 0;
+    while (std::getline(in, line)) {
+        ln++;
+        size_t a = line.find_first_not_of(" \t\r");
+        if (a == std::string::npos || line[a] == '#') continue;
+        std::vector<std::string> f;
+        std::stringstream ss(line.substr(a));
+        std::string t;
+        while (std::getline(ss, t, ',')) {
+            size_t b = t.find_first_not_of(" \t\r"), e = t.find_last_not_of(" \t\r");
+            f.push_back(b == std::string::npos ? "" : t.substr(b, e - b + 1));
+        }
+        std::string where = path + ":" + std::to_string(ln) + ": ";
+        if (f.size() < 3 || f.size() > 4) return where + "expected channel,band name,gain_db[,bw_hz]";
+        char* e = nullptr;
+        long ch = std::strtol(f[0].c_str(), &e, 10);
+        if (*e || ch < 1 || ch > (long)frames.size()) return where + "channel must be 1.." + std::to_string(frames.size());
+        double g = std::strtod(f[2].c_str(), &e);
+        if (f[2].empty() || *e || !std::isfinite(g)) return where + "bad gain '" + f[2] + "'";
+        double bw = 0;
+        if (f.size() == 4) {
+            bw = std::strtod(f[3].c_str(), &e);
+            if (f[3].empty() || *e || !(bw > 0)) return where + "bad bandwidth '" + f[3] + "'";
+        }
+        bool found = false;
+        for (Look& l : frames[ch - 1])
+            if (l.name == f[1]) { l.gain_db = g; if (bw > 0) l.bw_hz = bw; found = true; }
+        if (!found) return where + "channel " + std::to_string(ch) + " has no band '" + f[1] + "'";
+    }
+    return "";
+}
+
+double frame_ms(const std::vector<Look>& frame) {
+    double t = 0;
+    for (const Look& l : frame) t += l.dwell_ms + SWITCH_MS;
+    return t;
+}
+
+bool is_air_band(const std::string& name) {
+    std::string n = name;
+    std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return std::toupper(c); });
+    return n.rfind("AIS", 0) == 0 || n.find("ADS-B") != std::string::npos;
+}
+
+}  // namespace mon

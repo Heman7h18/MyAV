@@ -1,0 +1,222 @@
+// mon_scheduler_testradio - TEST ONLY. mon_scheduler's own code (run_app) on a TEST RADIO instead of the X310, so the DF
+// integration (monitoring pause / DF mode / resume, DF scheduler inside, AoA bridge, results) can be tested without hardware.
+// Nothing from this program is a measurement.
+//
+//   mon_scheduler_testradio [--test-source AZ,EL[,POWER_DB]]... [--test-df-fail-capture N] [--test-phase-offsets D0,D1,D2,D3]
+//                           <mon_scheduler options>
+// --test-phase-offsets: SIMULATED receive-path phases (deg) added to DF channel k, like the TwinRX after a power-up (for the
+// over-the-air calibration test; default none).
+//
+// Monitoring mode: noise on every channel (streams: CH3+CH4, CH2, CH1, like the product), paced in real time.
+// DF mode: SIMULATED IQ of sources at the given angles, made with the AoA team's steering model (df_core geometry.cpp):
+//   a_k = exp(j 2 pi f r / c sin(el) cos(az - 90 k)), r = 1.85 cm, antenna k on channel k, plus noise (20 dB SNR).
+// It is strict about ORDER and prints "test radio: ERROR ..." (and refuses) when the core:
+//   * calls a DF method while the monitoring streams run, or df_tune/df_capture outside DF mode
+//   * tunes / sets a gain for monitoring while in DF mode, or starts the streams before df_exit
+// Every radio event is printed as "test radio: ..." so the tests can check the sequence.
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <complex>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <random>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "app.hpp"
+
+namespace {
+
+using clk = std::chrono::steady_clock;
+using cf = std::complex<float>;
+
+struct Source {
+    double az, el, p_db;
+};
+
+class TestRadio : public mon::Radio {
+public:
+    TestRadio(std::vector<Source> src, int fail_capture, const double* offs_deg = nullptr)
+        : src_(std::move(src)), fail_capture_(fail_capture), t0_(clk::now()) {
+        for (int a = 0; a < 4; a++) off_rad_[a] = offs_deg ? offs_deg[a] * M_PI / 180.0 : 0.0;
+    }
+
+    double rate(int ch) const override { return ch == 1 ? 2e6 : 1e6; }
+    int groups() const override { return 3; }
+    std::vector<int> group_channels(int g) const override {
+        return g == 0 ? std::vector<int>{2, 3} : g == 1 ? std::vector<int>{1} : std::vector<int>{0};
+    }
+    void start() override {
+        std::lock_guard<std::mutex> g(mu_);
+        if (in_df_) error("start() while in DF mode (df_exit missing)");
+        say("start (monitoring streams on)");
+        for (int k = 0; k < 3; k++) n_[k] = 0;
+        ts_ = clk::now();
+        on_ = true;
+    }
+    void stop() override {
+        std::lock_guard<std::mutex> g(mu_);
+        say("stop (monitoring streams off)");
+        on_ = false;
+    }
+    void tune(int ch, double cf_hz) override {
+        std::lock_guard<std::mutex> g(mu_);
+        if (in_df_) error("monitoring tune(CH" + std::to_string(ch + 1) + ") while in DF mode");
+        mon_tunes_++;
+        (void)cf_hz;
+    }
+    double set_gain(int ch, double db) override {
+        std::lock_guard<std::mutex> g(mu_);
+        if (in_df_) error("monitoring set_gain(CH" + std::to_string(ch + 1) + ") while in DF mode");
+        gain_[ch] = db;
+        return db;
+    }
+    void gain_range(int, double* lo, double* hi) override { *lo = 0; *hi = 60; }
+    double set_bandwidth(int ch, double) override { return rate(ch); }
+    int lo_locked(int) override { return 1; }
+    long recv(int g, mon::cf32* const* bufs, size_t n, bool*) override {
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            if (in_df_) error("monitoring recv() while in DF mode");
+        }
+        if (!on_) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); return 0; }
+        const auto chs = group_channels(g);
+        const double r = rate(chs[0]);
+        auto due = ts_ + std::chrono::duration<double>((n_[g] + n) / r);   // real-time pacing
+        std::this_thread::sleep_until(due);
+        if (!on_) return 0;
+        std::normal_distribution<float> nd(0.f, 0.003f);
+        for (size_t i = 0; i < chs.size(); i++)
+            for (size_t s = 0; s < n; s++) bufs[i][s] = cf(nd(rng_[g]), nd(rng_[g]));
+        n_[g] += n;
+        return long(n);
+    }
+
+    bool df_supported() const override { return true; }
+    void df_enter() override {
+        std::lock_guard<std::mutex> g(mu_);
+        if (on_) error("df_enter() while the monitoring streams run (pause/stop missing)");
+        if (in_df_) error("df_enter() twice");
+        for (int ch = 0; ch < 4; ch++) saved_gain_[ch] = gain_[ch];
+        in_df_ = true;
+        say("df_enter (shared LO, DDC 0 Hz)");
+    }
+    void df_tune(double cf_hz, double gain_db, double rate_hz) override {
+        std::lock_guard<std::mutex> g(mu_);
+        if (!in_df_) error("df_tune() outside DF mode");
+        if (on_) error("df_tune() while streaming");
+        df_cf_ = cf_hz;
+        df_rate_ = rate_hz;
+        char b[160];
+        std::snprintf(b, sizeof b, "df_tune %.6f MHz gain %.1f dB rate %.6f MS/s", cf_hz / 1e6, gain_db, rate_hz / 1e6);
+        say(b);
+    }
+    void df_capture(uint32_t n, DfCapture* out) override {
+        std::lock_guard<std::mutex> g(mu_);
+        if (!in_df_ || df_cf_ <= 0) error("df_capture() outside DF mode / before df_tune");
+        if (on_) error("df_capture() while streaming");
+        if (++captures_ == fail_capture_) { say("df_capture FAILS (requested by the test)"); throw std::runtime_error("test: capture failure requested"); }
+        std::this_thread::sleep_for(std::chrono::duration<double>(n / df_rate_));   // as long as the samples take
+        const double t0 = std::chrono::duration<double>(clk::now() - t0_).count() + 1.0;
+        out->t0_s = t0;
+        out->rate_hz = df_rate_;
+        out->ch.assign(4, std::vector<mon::cf32>(n, mon::cf32(0, 0)));
+        const double c = 299792458.0, r = 0.0185, k = 2 * M_PI * df_cf_ * r / c;
+        for (size_t i = 0; i < src_.size(); i++) {
+            const Source& s = src_[i];
+            const double amp = std::pow(10.0, s.p_db / 20.0) * 0.1;
+            const double w = 2 * M_PI * 100e3 * (1 + 0.37 * double(i)) / df_rate_;
+            for (int a = 0; a < 4; a++) {
+                const double ph = k * std::sin(s.el * M_PI / 180) * std::cos((s.az - 90.0 * a) * M_PI / 180);
+                const std::complex<double> st = std::polar(1.0, ph);
+                for (uint32_t m = 0; m < n; m++)
+                    out->ch[a][m] += mon::cf32(st * std::polar(amp, w * (sample_ + m) + double(i)));
+            }
+        }
+        sample_ += n;
+        std::normal_distribution<double> nd(0.0, 0.1 * std::sqrt(std::pow(10.0, -20.0 / 10.0) / 2.0));   // 20 dB SNR
+        for (int a = 0; a < 4; a++)
+            for (uint32_t m = 0; m < n; m++) out->ch[a][m] += mon::cf32(float(nd(rng_[3])), float(nd(rng_[3])));
+        for (int a = 0; a < 4; a++)                                   // simulated receive-path phases (--test-phase-offsets)
+            if (off_rad_[a] != 0.0) {
+                const mon::cf32 r(float(std::cos(off_rad_[a])), float(std::sin(off_rad_[a])));
+                for (uint32_t m = 0; m < n; m++) out->ch[a][m] *= r;
+            }
+        char b[96];
+        std::snprintf(b, sizeof b, "df_capture %u samples x 4 channels (simulated sources: %zu)", n, src_.size());
+        say(b);
+    }
+    void df_exit() override {
+        std::lock_guard<std::mutex> g(mu_);
+        if (!in_df_) error("df_exit() outside DF mode");
+        if (on_) error("df_exit() while streaming");
+        for (int ch = 0; ch < 4; ch++) gain_[ch] = saved_gain_[ch];
+        in_df_ = false;
+        df_cf_ = 0;
+        say("df_exit (own LOs, monitoring rates and gains)");
+    }
+
+private:
+    static void say(const std::string& s) {
+        std::printf("test radio: %s\n", s.c_str());
+        std::fflush(stdout);
+    }
+    static void error(const std::string& s) {
+        say("ERROR " + s);
+        throw std::runtime_error("test radio: " + s);
+    }
+    std::vector<Source> src_;
+    int fail_capture_;
+    int captures_ = 0;
+    clk::time_point t0_, ts_;
+    std::mutex mu_;
+    std::atomic<bool> on_{false};
+    bool in_df_ = false;
+    double df_cf_ = 0, df_rate_ = 0;
+    uint64_t sample_ = 0;
+    uint64_t n_[3] = {0, 0, 0};
+    double gain_[4] = {0, 0, 0, 0}, saved_gain_[4] = {0, 0, 0, 0};
+    int mon_tunes_ = 0;
+    double off_rad_[4] = {0, 0, 0, 0};
+    std::mt19937 rng_[4] = {std::mt19937(1), std::mt19937(2), std::mt19937(3), std::mt19937(4)};
+};
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    std::vector<Source> src;
+    int fail = 0;
+    double offs[4] = {0, 0, 0, 0};
+    bool have_offs = false;
+    std::vector<char*> rest{argv[0]};
+    for (int i = 1; i < argc; i++) {
+        if (!std::strcmp(argv[i], "--test-source") && i + 1 < argc) {
+            Source s{0, 90, 0};
+            if (std::sscanf(argv[++i], "%lf,%lf,%lf", &s.az, &s.el, &s.p_db) < 2) {
+                std::fprintf(stderr, "--test-source AZ,EL[,POWER_DB]\n");
+                return 2;
+            }
+            src.push_back(s);
+        } else if (!std::strcmp(argv[i], "--test-phase-offsets") && i + 1 < argc) {
+            if (std::sscanf(argv[++i], "%lf,%lf,%lf,%lf", &offs[0], &offs[1], &offs[2], &offs[3]) != 4) {
+                std::fprintf(stderr, "--test-phase-offsets D0,D1,D2,D3 (degrees)\n");
+                return 2;
+            }
+            have_offs = true;
+        } else if (!std::strcmp(argv[i], "--test-df-fail-capture") && i + 1 < argc) {
+            fail = std::atoi(argv[++i]);
+        } else {
+            rest.push_back(argv[i]);
+        }
+    }
+    std::printf("test radio: TEST RADIO (not RF): monitoring = noise; DF = simulated sources:");
+    for (auto& s : src) std::printf(" (az %.1f, el %.1f, %.1f dB)", s.az, s.el, s.p_db);
+    std::printf("\n");
+    return run_app(int(rest.size()), rest.data(), [&](const std::string&, const double*) {
+        return std::unique_ptr<mon::Radio>(new TestRadio(src, fail, have_offs ? offs : nullptr));
+    });
+}

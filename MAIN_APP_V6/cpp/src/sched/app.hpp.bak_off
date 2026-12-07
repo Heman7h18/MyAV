@@ -1,0 +1,11 @@
+// app.hpp - mon_scheduler's body, shared by the product (UHD radio) and the TEST-RADIO build (tests only).
+#pragma once
+#include <functional>
+#include <memory>
+#include <string>
+
+#include "radio.hpp"
+
+// rates[ch] = the stream rate asked for CH1..CH4
+using RadioFactory = std::function<std::unique_ptr<mon::Radio>(const std::string& args, const double* rates)>;
+int run_app(int argc, char** argv, const RadioFactory& make_radio);

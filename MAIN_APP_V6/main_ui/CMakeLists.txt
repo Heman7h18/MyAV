@@ -1,0 +1,16 @@
+# Main UI: one window with a side menu that shows every module's own UI inside it (X11 embedding), Qt6.
+#   cmake -S . -B build -DCMAKE_PREFIX_PATH=$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr && cmake --build build
+cmake_minimum_required(VERSION 3.16)
+project(main_ui CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+set(CMAKE_AUTOMOC ON)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Gui)
+add_executable(main_ui src/main.cpp src/main_window.cpp src/main_window.hpp src/x11_windows.cpp src/x11_windows.hpp)
+target_compile_options(main_ui PRIVATE -Wall -Wextra)
+target_link_libraries(main_ui PRIVATE Qt6::Widgets Qt6::Gui xcb)
+get_filename_component(QT6_LIBDIR "${Qt6_DIR}/../.." ABSOLUTE)
+set_target_properties(main_ui PROPERTIES BUILD_RPATH "${QT6_LIBDIR}")

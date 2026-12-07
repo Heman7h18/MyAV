@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureCOM Console</title>
+<style>
+  :root{--bg:#f4f6f9;--panel:#fff;--ink:#1a1f2b;--muted:#6b7280;--line:#d7dce3;
+    --blue:#1769e0;--blue-soft:#eaf2fd;--red:#e02424;--red-soft:#fdecec;--green:#1a9e5a;--amber:#b8860b;
+    --grid:#e7ebf1;--plotbg:#fbfcfe}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  body{display:flex;min-height:100vh}
+  /* ---- side nav ---- */
+  .nav{width:208px;flex:0 0 208px;background:var(--panel);border-right:1px solid var(--line);
+    padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+  .brand{font-size:15px;font-weight:700;padding:2px 6px 10px}
+  .brand small{display:block;color:var(--muted);font-weight:500;font-size:11px;margin-top:2px}
+  .navbtn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:1px solid transparent;
+    background:transparent;color:var(--ink);border-radius:8px;padding:9px 10px;cursor:pointer;margin:3px 0;font-size:13.5px}
+  .navbtn:hover{background:#eef1f5}
+  .navbtn.on{background:var(--blue-soft);border-color:#bcd6f7;color:var(--blue);font-weight:600}
+  .navbtn .dot{width:8px;height:8px;border-radius:50%;background:#c9d0d9;flex:0 0 8px}
+  .navbtn.on .dot,.navbtn .dot.live{background:var(--green)}
+  .navbtn .dot.bad{background:var(--red)}
+  .navsep{border-top:1px solid var(--line);margin:10px 4px}
+  /* ---- main ---- */
+  .main{flex:1;min-width:0;padding:16px 20px;max-width:1240px}
+  h1{font-size:18px;margin:0}
+  .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  .bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chip{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff}
+  .chip b{font-weight:700}
+  .chip.ok{background:var(--blue-soft);color:var(--blue);border-color:#bcd6f7}
+  .chip.warn{background:#fff6e5;color:var(--amber);border-color:#f0d99a}
+  .chip.bad{background:var(--red-soft);color:var(--red);border-color:#f3b8b8}
+  .chip.good{background:#e7f6ee;color:var(--green);border-color:#aedcc3}
+  label{font-size:12px;color:var(--muted)}
+  input,select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:#fff;color:var(--ink)}
+  input.num{width:84px;text-align:right}
+  input.f{width:96px;text-align:right}
+  button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:6px 11px;cursor:pointer}
+  button:hover{background:#eef1f5}
+  button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.pri:hover{filter:brightness(1.05)}
+  button.danger{background:var(--red);border-color:var(--red);color:#fff}
+  button.x{border-color:#f3b8b8;color:var(--red);padding:2px 8px;line-height:1.2}
+  button.x:hover{background:var(--red-soft)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .card h2{font-size:14px;margin:0}
+  .chead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .port{color:var(--muted);font-size:11px}
+  /* plots */
+  .plots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  @media(max-width:900px){.plots{grid-template-columns:1fr}}
+  .plot{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .plot h3{font-size:12px;margin:0 0 6px;color:var(--muted);display:flex;justify-content:space-between}
+  .plot h3 b{color:var(--ink);font-weight:700}
+  canvas{width:100%;display:block;background:var(--plotbg);border:1px solid var(--line);border-radius:6px}
+  /* tables */
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+  th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11px}
+  td.r,th.r{text-align:right}
+  tr:last-child td{border-bottom:none}
+  .addrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .addrow input.nm{flex:1;min-width:120px}
+  .frame{margin-top:8px;font-size:12px;color:var(--muted)}
+  .frame b{color:var(--ink)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr}}
+  .foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+  .note{font-size:12px;color:var(--muted)}
+  .lock{width:9px;height:9px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:4px}
+  .view{display:none}
+  .view.on{display:block}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:none;border-radius:0;border-right:1px solid var(--line);padding:5px 12px}
+  .seg button:last-child{border-right:none}
+  .seg button.on{background:var(--blue);color:#fff}
+  .pill{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue);border:1px solid #bcd6f7;font-weight:600}
+  .pill.red{background:var(--red-soft);color:var(--red);border-color:#f3b8b8}
+  .det td{font-variant-numeric:tabular-nums}
+  .badge{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px}
+  .badge.on{background:#e7f6ee;color:var(--green)}
+  .badge.off{background:#f0f2f5;color:var(--muted)}
+  .plot.wide{grid-column:1/-1}
+  .gtools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px}
+  .gtools button{padding:2px 8px;font-size:11px}
+  .gtools button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .gtools .hint{font-size:11px;color:var(--muted);margin-left:auto}
+  .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px;font-size:11px}
+  .ctl label{font-size:11px;color:var(--muted);display:flex;gap:4px;align-items:center}
+  .ctl select,.ctl input{font-size:11px;padding:2px 4px}
+  .ctl input.n{width:64px}
+  .ctl button{padding:2px 8px;font-size:11px}
+  .ctl button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .ctl .hint{font-size:11px;color:var(--muted);margin-left:auto}
+  /* GNU Radio 3.8 QT GUI sink look (copied from the real sinks rendered on this PC) */
+  .grsink{background:#efefef;border:1px solid #c9c9c9;border-radius:4px;margin-top:12px;padding:6px 6px 8px;font-family:"DejaVu Sans","Bitstream Vera Sans",Verdana,sans-serif;color:#000}
+  .grtitle{font-size:13px;font-weight:bold;margin:0 0 4px 2px;display:flex;align-items:center;gap:6px}
+  label.grq{margin-left:auto;font-size:12px;font-weight:normal;color:#000;display:flex;align-items:center;gap:4px}
+  label.grq select{font-size:12px;padding:1px 4px}
+  label.grq+button.grcp{margin-left:6px}
+  button.grcp{margin-left:auto;font-size:12px;font-weight:normal;padding:2px 10px;background:#f7f7f7;border:1px solid #b5b5b5;border-radius:3px;color:#000}
+  button.grcp.on{background:#d6e4f7;border-color:#7a9fd6}
+  .grtitle b{font-weight:normal;color:#333;font-size:12px}
+  .grbody{display:flex;gap:8px;align-items:stretch}
+  .grplot{flex:1;min-width:0;position:relative}
+  .grplot canvas.grcv{position:absolute;left:0;top:0;width:100%;height:100%}
+  canvas.grcv{flex:1;min-width:0;width:100%;display:block;background:#efefef;border:none;border-radius:0}
+  .grpanel{width:205px;flex:0 0 205px;font-size:13px}
+  .grgrp{margin-bottom:8px}
+  .grgt{font-size:14px;margin:0 0 3px 2px}
+  .grgb{border:1px solid #c5c5c5;background:#e8e8e8;border-radius:3px;padding:6px 8px;display:flex;flex-direction:column;gap:5px}
+  label.grcb{font-size:13px;color:#000;display:flex;align-items:center;gap:6px}
+  .grrow{display:flex;align-items:center;gap:4px;font-size:13px;color:#000}
+  .grrow>span:first-child{flex:1}
+  .grv{font-size:11px;color:#444;min-width:48px;text-align:right}
+  button.grpm{width:28px;height:24px;padding:0;font-size:15px;background:#f7f7f7;border:1px solid #b5b5b5;border-radius:3px;color:#000}
+  button.grbtn{width:100%;padding:4px;font-size:13px;background:#f7f7f7;border:1px solid #b5b5b5;border-radius:3px;color:#000}
+  select.grsel{width:100%;font-size:13px;padding:3px;color:#000;background:#fbfbfb;border:1px solid #b5b5b5}
+  input.grslider{flex:2;min-width:60px}
+  .grpair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grpair .grpanel{width:150px;flex:0 0 150px}
+  @media(max-width:1200px){.grpair{grid-template-columns:1fr}}
+  /* one-frame dashboard: all plots on one screen, tiles swap by dragging their title bar */
+  .main{max-width:none}
+  .grgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr) 128px;gap:8px;margin-top:8px}
+  .grslot{min-height:0;min-width:0;display:flex}
+  .grslot[data-slot="1"]{grid-column:1;grid-row:1}
+  .grslot[data-slot="2"]{grid-column:1;grid-row:2}
+  .grslot[data-slot="3"]{grid-column:2;grid-row:1}
+  .grslot[data-slot="4"]{grid-column:2;grid-row:2}
+  .grslot[data-slot="5"]{grid-column:1/-1;grid-row:3}
+  .grgrid.noconst .grslot[data-slot="4"]{grid-row:1/3}
+  .grslot.drop{outline:2px dashed #1769e0;outline-offset:1px}
+  .grgrid .grsink{margin-top:0;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .grgrid .grbody{flex:1;min-height:0}
+  .grgrid .grplot{min-height:0}
+  .grgrid .grpanel{overflow:auto;max-height:100%}
+  .grgrid .grpanel{width:190px;flex:0 0 190px}
+  .grtitle[draggable=true]{cursor:move;user-select:none}
+  .grtable{flex:1;min-height:0;overflow:auto;background:#fff;border:1px solid #c9c9c9}
+  .grtable table{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="brand">SecureCOM<small>X310 31082D8 · GR 3.8 / UHD 3.15</small></div>
+  <button class="navbtn on" data-view="drone"><span class="dot"></span>Drone Detection<small style="margin-left:auto;color:var(--muted)">CH1</small></button>
+  <button class="navbtn" data-view="terr"><span class="dot"></span>Terrestrial / Air-Marine<small style="margin-left:auto;color:var(--muted)">CH2</small></button>
+  <button class="navbtn" data-view="radar"><span class="dot"></span>Radar Classification<small style="margin-left:auto;color:var(--muted)">CH3</small></button>
+  <button class="navbtn" data-view="imsi"><span class="dot"></span>IMSI Catcher<small style="margin-left:auto;color:var(--muted)">CH4</small></button>
+  <div class="navsep"></div>
+  <button class="navbtn" data-view="backend"><span class="dot"></span>Monitoring Backend</button>
+</nav>
+
+<main class="main">
+
+  <!-- top hardware bar (shared) -->
+  <div class="bar">
+    <div class="chips" id="hwchips"></div>
+    <div class="chips">
+      <span class="pill" id="activeTag">CH1</span>
+      <label>Run <input type="checkbox" id="runToggle" checked></label>
+    </div>
+  </div>
+
+  <!-- ============ SIGNAL VIEWS (CH1..CH4) ============ -->
+  <section class="view on" id="view-drone"></section>
+  <section class="view" id="view-terr"></section>
+  <section class="view" id="view-radar"></section>
+  <section class="view" id="view-imsi"></section>
+
+  <!-- ============ MONITORING BACKEND ============ -->
+  <section class="view" id="view-backend">
+    <h1>Monitoring Backend</h1>
+    <div class="sub">Saved, editable copy of the scan plan. It does NOT show or change the running scanner (control API not wired), and its values can differ from the running scan_plan.py.</div>
+    <div class="bar">
+      <div class="chips">
+        <label>Switch (ms) <input class="num" id="switchMs" type="number" min="0" step="1"></label>
+        <label>Sample rate (MS/s) <input class="num" id="sampMs" type="number" min="0.1" step="0.1"></label>
+        <label>RX gain (dB) <input class="num" id="gain" type="number" min="0" max="93" step="1" value="45"></label>
+      </div>
+    </div>
+    <div class="grid2" id="channels"></div>
+    <div class="foot">
+      <button class="pri" id="applyBtn">Apply to backend</button>
+      <button id="exportBtn">Export scan_plan JSON</button>
+      <button id="resetBtn">Reset to saved</button>
+      <span class="note" id="status"></span>
+    </div>
+    <div class="note">Apply pushes this config to the monitoring backend (mon_scan/mon_server) when its control API is wired. Export downloads the JSON that regenerates scan_plan. Hardware state is live when the backend is running.</div>
+  </section>
+
+</main>
+
+<script>
+/* =================== CONFIG (from scan_plan) =================== */
+const PORTS_HW = ["A/RX1","A/RX2","B/RX1","B/RX2"];
+const INITIAL = {"switch_ms": 10.0, "samp_rate": 1000000.0, "channels": [{"name": "CH1 Drone/Replay", "port": "A/RX1", "bands": [{"name": "Wi-Fi 2.4 2412-2472", "freq_mhz": 2442.0, "dwell_ms": 256.0, "rep": 10}, {"name": "Wi-Fi 5.2 5180-5240", "freq_mhz": 5210.0, "dwell_ms": 256.0, "rep": 10}, {"name": "Wi-Fi 5.8 5745-5825", "freq_mhz": 5785.0, "dwell_ms": 256.0, "rep": 10}, {"name": "LoRa 865-928", "freq_mhz": 896.5, "dwell_ms": 257.0, "rep": 10}, {"name": "DroneID listen", "freq_mhz": 2442.0, "dwell_ms": 2000.0, "rep": 1}, {"name": "Drone 433", "freq_mhz": 433.9, "dwell_ms": 256.0, "rep": 2}, {"name": "FPV 1080-1280", "freq_mhz": 1180.0, "dwell_ms": 256.0, "rep": 2}, {"name": "Video 5645-5945", "freq_mhz": 5795.0, "dwell_ms": 256.0, "rep": 2}]}, {"name": "CH2 Terrestrial", "port": "A/RX2", "bands": [{"name": "D-STAR 145.0", "freq_mhz": 145.0, "dwell_ms": 50.0}, {"name": "TETRA 420.0", "freq_mhz": 420.0, "dwell_ms": 142.0}, {"name": "DMR 446.100", "freq_mhz": 446.1, "dwell_ms": 150.0}, {"name": "P25 450.0", "freq_mhz": 450.0, "dwell_ms": 450.0}, {"name": "NXDN 451.0", "freq_mhz": 451.0, "dwell_ms": 200.0}, {"name": "AIS 161.975", "freq_mhz": 161.975, "dwell_ms": 400.0}, {"name": "ADS-B 1090", "freq_mhz": 1090.0, "dwell_ms": 400.0}]}, {"name": "CH3 Radar", "port": "B/RX1", "bands": [{"name": "L 1200-1400", "freq_mhz": 1300.0, "dwell_ms": 150.0}, {"name": "S 2700-3100", "freq_mhz": 2900.0, "dwell_ms": 150.0}, {"name": "S 3000-3500", "freq_mhz": 3250.0, "dwell_ms": 150.0}, {"name": "C 5140-5900", "freq_mhz": 5520.0, "dwell_ms": 150.0}, {"name": "C 5400-5900", "freq_mhz": 5650.0, "dwell_ms": 150.0}]}, {"name": "CH4 Cellular DL", "port": "B/RX2", "bands": [{"name": "LTE 2463 875.3", "freq_mhz": 875.3, "dwell_ms": 10.0}, {"name": "LTE 3576 937.6", "freq_mhz": 937.6, "dwell_ms": 10.0}, {"name": "GSM 54 945.8", "freq_mhz": 945.8, "dwell_ms": 10.0}, {"name": "GSM 55 946.0", "freq_mhz": 946.0, "dwell_ms": 10.0}, {"name": "GSM 74 949.8", "freq_mhz": 949.8, "dwell_ms": 10.0}, {"name": "GSM 78 950.6", "freq_mhz": 950.6, "dwell_ms": 10.0}, {"name": "LTE 1301 1815.1", "freq_mhz": 1815.1, "dwell_ms": 10.0}, {"name": "LTE 1424 1827.4", "freq_mhz": 1827.4, "dwell_ms": 10.0}, {"name": "LTE 1451 1830.1", "freq_mhz": 1830.1, "dwell_ms": 10.0}, {"name": "LTE 1582 1843.2", "freq_mhz": 1843.2, "dwell_ms": 10.0}, {"name": "LTE 240 2134.0", "freq_mhz": 2134.0, "dwell_ms": 10.0}, {"name": "LTE 340 2144.0", "freq_mhz": 2144.0, "dwell_ms": 10.0}, {"name": "LTE 38750 2310.0", "freq_mhz": 2310.0, "dwell_ms": 10.0}, {"name": "LTE 38948 2329.8", "freq_mhz": 2329.8, "dwell_ms": 10.0}, {"name": "LTE 39125 2347.5", "freq_mhz": 2347.5, "dwell_ms": 10.0}, {"name": "LTE 39275 2362.5", "freq_mhz": 2362.5, "dwell_ms": 10.0}]}]};
+let CFG = JSON.parse(JSON.stringify(INITIAL));
+
+/* =================== STATUS CHIPS (live feed only) =================== */
+// Only facts the page can verify: is the feed connected, does each channel deliver data
+// right now, and which sample rate the feed reports. LO lock / overflow / CPU are NOT
+// reported by the backend yet, so they are not shown (no placeholder values).
+function renderHW(){
+  const now=performance.now(), chips=[];
+  chips.push(`<span class="chip ${monConnected?'good':'bad'}">Feed <b>${monConnected?'connected':'offline'}</b></span>`);
+  for(let c=1;c<=4;c++){
+    const m=STAT[c], live=m && (now-m._rx)<2500;
+    chips.push(`<span class="chip"><span class="lock" style="background:${live?'var(--green)':'var(--red)'}"></span>CH${c} ${live?'live':'no data'}</span>`);
+  }
+  const sr=[1,2,3,4].map(c=>STAT[c]&&STAT[c].samp_rate).find(v=>v>0);
+  chips.push(`<span class="chip">Sample rate <b>${sr?(sr/1e6)+' MS/s':'—'}</b></span>`);
+  chips.push(`<span class="chip good">Mode <b>MON</b></span>`);
+  document.getElementById('hwchips').innerHTML=chips.join('')+`<span class="note">LO lock · overflow · CPU: not reported by the backend yet</span>`;
+}
+
+/* =================== VIEW SWITCHING =================== */
+const VIEWS = ["drone","terr","radar","imsi","backend"];
+const TAGMAP = {drone:"CH1",terr:"CH2",radar:"CH3",imsi:"CH4",backend:"BACKEND"};
+let curView = "drone";
+document.querySelectorAll('.navbtn').forEach(btn=>btn.onclick=()=>{
+  curView = btn.dataset.view;
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('on',b===btn));
+  VIEWS.forEach(v=>document.getElementById('view-'+v).classList.toggle('on',v===curView));
+  document.getElementById('activeTag').textContent = TAGMAP[curView];
+  document.getElementById('activeTag').classList.toggle('red', curView==='imsi');
+  if(S[curView]){ S[curView].lastMsg=null; S[curView]._aoa=0; }
+  sendView();
+  document.scrollingElement.scrollTop=0; setTimeout(fitGrid,0);
+});
+
+/* =================== SIGNAL-VIEW SCAFFOLD (FFT / TIME / POLAR) =================== */
+// each signal channel: a header, FFT + Time + Polar canvases, and a detections table.
+function signalViewHTML(cfg){
+  const id=cfg.id;
+  const grp=(t,inner)=>`<div class="grgrp"><div class="grgt">${t}</div><div class="grgb">${inner}</div></div>`;
+  const cb=(k,label,on)=>`<label class="grcb"><input type="checkbox" id="${id}-${k}" ${on?'checked':''}> ${label}</label>`;
+  const pm=(k,label)=>`<div class="grrow"><span>${label}:</span><span class="grv" id="${id}-${k}-v"></span><button id="${id}-${k}-p" class="grpm">+</button><button id="${id}-${k}-m" class="grpm">-</button></div>`;
+  const sel=(k,opts,def)=>`<select class="grsel" id="${id}-${k}">${opts.map(o=>`<option value="${o[0]}" ${o[0]==def?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+  const btn=(k,label)=>`<button class="grbtn" id="${id}-${k}">${label}</button>`;
+  const lock = cfg.lockable
+    ? `<label>Receiver <select id="${id}-lock"><option value="">MON plan — all bands (scan)</option></select></label><span class="chip" id="${id}-lockstat">plan: waiting…</span>`
+    : `<label>Show band <select id="${id}-bandsel"><option value="">All bands (sweep)</option></select></label>`;
+  const WIN=[['blackmanharris','Blackman-harris'],['hamming','Hamming'],['hann','Hann'],['blackman','Blackman'],['rect','Rectangular'],['kaiser','Kaiser'],['flattop','Flat-top']];
+  const NF=[256,512,1024,2048,4096,8192].map(n=>[n,n]);
+  return `
+  <h1>${cfg.title}</h1>
+  <div class="sub">${cfg.sub}</div>
+  <div class="bar">
+    <div class="chips">
+      <span class="chip ok">Band <b id="${id}-band">—</b></span>
+      <span class="chip">Center <b id="${id}-cf">—</b></span>
+      <span class="chip">Span <b id="${id}-span">—</b></span>
+      <span class="chip warn" id="${id}-dc" title="Receiver DC offset left after DC removal">DC <b>—</b></span>
+      <span class="chip" id="${id}-stat">● waiting for data</span>
+    </div>
+    <div class="chips">${cfg.gainCtl?`<label>RX gain <input class="num" id="${id}-gain" type="number" min="0" max="99" step="1" style="width:64px"> dB</label><button id="${id}-gainset">Set gain</button><span class="chip" id="${id}-gainstat" title="gain the radio is really using (reported by the scanner with every detection verdict)">applied —</span>`:''}${lock}<button id="${id}-relayout" title="put the plots back in their default places">Reset layout</button></div>
+  </div>
+  <div class="grgrid${cfg.noConst?' noconst':''}" id="${id}-grid">
+    <div class="grslot" data-slot="1"><div class="grsink" id="${id}-tile-f"><div class="grtitle" draggable="true" title="drag this title bar onto another plot to swap places">Frequency Sink <b id="${id}-pk"></b><label class="grq">Span <select id="${id}-fspan">${[[1e6,"1 MHz"],[5e5,"500 kHz"],[2e5,"200 kHz"],[1e5,"100 kHz"],[5e4,"50 kHz"],[2e4,"20 kHz"],[1e4,"10 kHz"]].map(o=>`<option value="${o[0]}" ${o[0]==2e5?"selected":""}>${o[1]}</option>`).join("")}</select></label><button class="grcp" id="${id}-cp-f" title="show / hide the control panel (GNU Radio: Control Panel)">Control Panel</button></div><div class="grbody">
+    <div class="grplot"><canvas id="${id}-fft" class="grcv"></canvas></div>
+    <div class="grpanel" id="${id}-pan-f" style="display:none">
+      ${grp('Trace Options', cb('fmax','Max Hold',false)+cb('fmin','Min Hold',false)+`<div class="grrow"><span>Avg:</span><input type="range" class="grslider" id="${id}-favg" min="1" max="100" value="100"></div>`)}
+      ${grp('Axis Options', cb('fgrid','Grid',false)+cb('fax','Axis Labels',true)+pm('fyr','Y Range')+pm('fref','Ref Level')+btn('fauto','Autoscale'))}
+      ${grp('FFT', sel('nfft',NF,1024)+sel('win',WIN,'blackmanharris'))}
+      ${grp('Trigger', sel('ftm',[['free','Free'],['auto','Auto'],['normal','Normal']],'free')+pm('flev','Level'))}
+      ${grp('Extras', btn('fstop','Stop')+btn('fpng','Save Image')+btn('fcsv','Export CSV'))}
+    </div></div></div></div>
+    <div class="grslot" data-slot="2"><div class="grsink" id="${id}-tile-t"><div class="grtitle" draggable="true" title="drag this title bar onto another plot to swap places">Time Sink <b id="${id}-tv"></b><label class="grq">Window <select id="${id}-twin">${[4096,2048,1024,512,256,128,64].map(n=>`<option value="${n}" ${n==512?"selected":""}>${n} µs</option>`).join("")}</select></label><button class="grcp" id="${id}-cp-t" title="show / hide the control panel (GNU Radio: Control Panel)">Control Panel</button></div><div class="grbody">
+    <div class="grplot"><canvas id="${id}-time" class="grcv"></canvas></div>
+    <div class="grpanel" id="${id}-pan-t" style="display:none">
+      ${grp('Axes', cb('tauto','Autoscale',false)+cb('tgrid','Grid',false)+cb('tax','Axis Labels',true)+pm('tyo','Y Offset')+pm('tyr','Y Range')+pm('txm','X Max'))}
+      ${grp('Trigger', sel('ttm',[['free','Free'],['auto','Auto'],['normal','Normal']],'free')+sel('tsl',[['pos','Positive'],['neg','Negative']],'pos')+sel('tch',[['0','Data 0 (I)'],['1','Data 1 (Q)']],'0')+pm('tlev','Level')+pm('tdel','Delay'))}
+      ${grp('Extras', btn('tone','Autoscale')+btn('tstop','Stop')+btn('tpng','Save Image')+btn('tcsv','Export CSV'))}
+    </div></div></div></div>
+    ${cfg.noConst?'':`<div class="grslot" data-slot="3"><div class="grsink" id="${id}-tile-c"><div class="grtitle" draggable="true" title="drag this title bar onto another plot to swap places">Constellation Sink <b id="${id}-pv"></b><button class="grcp" id="${id}-cp-c" title="show / hide the control panel (GNU Radio: Control Panel)">Control Panel</button></div><div class="grbody">
+    <div class="grplot"><canvas id="${id}-iq" class="grcv"></canvas></div>
+    <div class="grpanel" id="${id}-pan-c" style="display:none">
+      ${grp('Axes', cb('cauto','Autoscale',false)+cb('cgrid','Grid',false)+cb('cax','Axis Labels',true)+pm('cr','Range'))}
+      ${grp('Extras', btn('cstop','Stop')+btn('cpng','Save Image'))}
+    </div></div></div></div>`}
+    <div class="grslot" data-slot="4"><div class="grsink" id="${id}-tile-a"><div class="grtitle" draggable="true" title="drag this title bar onto another plot to swap places">AOA — polar (azimuth) <b>0 bearings</b></div><div class="grbody"><div class="grplot"><canvas id="${id}-polar" class="grcv"></canvas></div></div></div></div>
+    <div class="grslot" data-slot="5"><div class="grsink" id="${id}-tile-d"><div class="grtitle" draggable="true" title="drag this title bar onto another plot to swap places">${cfg.tableTitle} <b id="${id}-cnt">0</b></div><div class="grtable"><table class="det"><thead>${cfg.tableHead}</thead><tbody id="${id}-tbody"></tbody></table></div></div></div>
+  </div>`;
+}
+
+const SIGVIEWS = {
+  drone:{ id:"drone", kind:"drone", lockable:true, noConst:true, gainCtl:true,
+    title:"Drone Detection — CH1", sub:"A/RX1 · Wi‑Fi / LoRa / drone bands · every look = 10 ms switch + dwell",
+    bands:["Wi‑Fi 2.4 2442","Wi‑Fi 5.2 5210","Wi‑Fi 5.8 5785","LoRa 896.5","Drone 433.9","FPV 1180","Video 5795"],
+    timeLabel:"|IQ| envelope", polarLabel:"IQ scatter", tableTitle:"Detections (detector verdicts: narrowband line or band power)",
+    tableHead:"<tr><th>Time</th><th>Band</th><th class='r'>MHz (line or band)</th><th class='r'>Level dBFS</th><th class='r'>Detected by</th></tr>" },
+  terr:{ id:"terr", kind:"terr", lockable:true, noConst:true, gainCtl:true,
+    title:"CH2 — Terrestrial + Air/Maritime bands", sub:"A/RX2 · 200 kS/s per look · scan + detection only (no decoding) · every look = 10 ms switch + dwell",
+    bands:["D-STAR 145.0","TETRA 420.0","DMR 446.100","P25 450.0","NXDN 451.0","AIS 161.975","ADS-B 1090"],
+    timeLabel:"|IQ| envelope", polarLabel:"IQ scatter", tableTitle:"Detections (detector verdicts: narrowband line or band power)",
+    tableHead:"<tr><th>Time</th><th>Band</th><th class='r'>MHz (line or band)</th><th class='r'>Level dBFS</th><th class='r'>Detected by</th></tr>" },
+  radar:{ id:"radar", kind:"radar",
+    title:"Radar Classification — CH3", sub:"B/RX1 · L / S / C ground radars · pulse PW / PRI / scan",
+    bands:["L 1300","S 2900","S 3250","C 5520","C 5650"],
+    timeLabel:"|IQ| envelope", polarLabel:"IQ scatter", tableTitle:"Detections (detector verdicts: narrowband line or band power)",
+    tableHead:"<tr><th>Time</th><th>Band</th><th class='r'>MHz (line or band)</th><th class='r'>Level dBFS</th><th class='r'>Detected by</th></tr>" },
+  imsi:{ id:"imsi", kind:"imsi",
+    title:"IMSI Catcher — CH4", sub:"B/RX2 · 2G/4G/5G downlink · cell / ARFCN survey (DL only)",
+    bands:["2G 930.0","2G 947.5","2G 1842.5","B28 780.5","B5 881.5","B8 942.5","B1 2140","B40 2350","n78 3485"],
+    timeLabel:"|IQ| envelope", polarLabel:"IQ scatter", tableTitle:"Detections (detector verdicts: narrowband line or band power)",
+    tableHead:"<tr><th>Time</th><th>Band</th><th class='r'>MHz (line or band)</th><th class='r'>Level dBFS</th><th class='r'>Detected by</th></tr>" },
+};
+for(const k in SIGVIEWS){ document.getElementById('view-'+k).innerHTML = signalViewHTML(SIGVIEWS[k]); }
+
+/* =================== PER‑VIEW STATE + LIVE FEED =================== */
+// Real data only: spectrum / I-Q from mon_ws_bridge (what the radio received in this look), detections from
+// mon_server's detector, band list from scan_plan.py. No feed -> "waiting for data".
+const S = {};
+const MON  = {1:null,2:null,3:null,4:null};   // latest full graph data (binary) per channel
+const LAST = {1:{},2:{},3:{},4:{}};            // ... per channel AND band
+const STAT = {1:null,2:null,3:null,4:null};   // 2 Hz status of every channel
+const LASTDET = {1:{},2:{},3:{},4:{}};         // latest detector verdict per channel AND band
+const DETROWS = {1:[],2:[],3:[],4:[]}, DETDIRTY = {};
+const PIN = {1:'',2:'',3:'',4:''};
+const GAINREQ = {1:null,2:null,3:null,4:null};   // RX gain requested from the UI (bridge echo)             // band each channel is locked to ('' = MON plan), as the backend reports
+let PLAN = null;
+const CH_OF = {drone:1, terr:2, radar:3, imsi:4};
+let monWs=null, monConnected=false;
+const TD=new TextDecoder();
+function wsSend(o){ try{ if(monWs && monWs.readyState===1){ monWs.send(JSON.stringify(o)); return true; } }catch(e){} return false; }
+function sendView(){ wsSend({cmd:'view',ch:CH_OF[curView]||0}); }
+function monConnect(){
+  try{ monWs=new WebSocket('ws://127.0.0.1:8780'); monWs.binaryType='arraybuffer'; }catch(e){ setTimeout(monConnect,2000); return; }
+  monWs.onopen=()=>{ monConnected=true; for(const k in S) sendFftCfg(k); sendView(); };
+  monWs.onclose=()=>{ monConnected=false; setTimeout(monConnect,2000); };
+  monWs.onerror=()=>{ try{monWs.close();}catch(e){} };
+  monWs.onmessage=(ev)=>{ try{
+    if(typeof ev.data!=='string'){
+      const buf=ev.data, dv=new DataView(buf); if(buf.byteLength<8||dv.getUint32(0,false)!==0x4D4F4E31) return;
+      const hl=dv.getUint32(4,true), m=JSON.parse(TD.decode(new Uint8Array(buf,8,hl))); let off=8+hl;
+      const f32=n=>{ const a=new Float32Array(buf.slice(off,off+4*n)); off+=4*n; return a; };
+      m.spectrum=f32(m.nfft); m.i=f32(m.ntime); m.q=f32(m.ntime); m._rx=performance.now();
+      MON[m.ch]=m; if(m.band) LAST[m.ch][m.band]=m; return;
+    }
+    const m=JSON.parse(ev.data);
+    if(m.type==='stat'&&m.ch){ m._rx=performance.now(); STAT[m.ch]=m; }
+    else if(m.type==='det'&&m.ch){ m._rx=performance.now(); LASTDET[m.ch][m.band]=m;
+      if(m.active){ const r=DETROWS[m.ch]; r.unshift(m); if(r.length>8) r.pop(); DETDIRTY[m.ch]=true; } }
+    else if(m.type==='plan'){ PLAN=m.plan; for(const k in SIGVIEWS) fillBandList(k); }
+    else if(m.type==='gain'&&m.ch){ GAINREQ[m.ch]=m.req; for(const k in SIGVIEWS) if(CH_OF[k]===m.ch) showGain(k); }
+    else if(m.type==='pin'&&m.ch){ PIN[m.ch]=m.band||''; for(const k in SIGVIEWS) if(CH_OF[k]===m.ch) showLock(k); }
+  }catch(e){} };
+}
+monConnect();
+/* =================== GNU Radio 3.8 QT GUI style plot ===================
+   Copied from the real qtgui sinks (rendered from GNU Radio 3.8 on this PC): light grey widget, white canvas with a grey
+   frame, black axes with major + minor ticks, bold axis titles, 1 px traces Data 0 = blue / Data 1 = red, legend on the
+   right, fixed Y range (Freq -140..10 dB, Time -1..1, Constellation -2..2) until Autoscale / Y Range / Ref Level,
+   dotted trigger-level line. Mouse (Qwt zoomer): left-drag = zoom box, right-click = zoom out one step,
+   double-click = reset, hover = coordinate tracker. (Wheel = zoom X, shift+wheel = zoom Y: extra.) */
+const GRF='"DejaVu Sans","Bitstream Vera Sans",Verdana,sans-serif';
+const GR={bg:'#efefef',canvas:'#ffffff',frame:'#8c8c8c',ink:'#000000',grid:'#c8c8c8',c0:'#0000ff',c1:'#ff0000'};
+function niceStep(range,target){ const raw=range/Math.max(1,target), p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p; return (f<1.5?1:f<3?2:f<7?5:10)*p; }
+function grNum(v,step,o){ v=Math.round(v/step)*step; let d=o&&o.dec!=null?o.dec:Math.max(0,Math.min(6,Math.ceil(-Math.log10(step)-1e-9)));
+  if(o&&o.sci) return v.toExponential(2).replace(/e([+-])(\d)$/,'e$10$2');
+  let s=v.toFixed(d); if(o&&o.sep){ const p=s.split('.'); s=Number(p[0]).toLocaleString('en-US')+(p[1]?'.'+p[1]:''); }
+  if(/^-0(\.0*)?$/.test(s)) s=s.slice(1); return s; }
+function download(name,href){ const a=document.createElement('a'); a.download=name; a.href=href; document.body.appendChild(a); a.click(); a.remove(); }
+function stamp(){ const d=new Date(), z=n=>String(n).padStart(2,'0'); return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds()); }
+function getCSS(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function grSize(cv){ const w=cv.clientWidth,h=cv.clientHeight; if(w<120||h<80) return null; const dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+  const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {c,w,h}; }
+// axes, ticks, grid, titles, legend in GNU Radio style; returns the canvas rectangle
+function grFrame(c,w,h,o){
+  const legendW=o.legend&&o.legend.length?96:44, B=o.labels?50:28, H=h-12-B;
+  const [x0,x1]=o.xr,[y0,y1]=o.yr, sy=niceStep(y1-y0,Math.max(2,Math.min(8,Math.floor(H/34))));
+  c.font='13px '+GRF; let lw=0; for(let v=Math.ceil(y0/sy)*sy; v<=y1+sy*1e-6; v+=sy) lw=Math.max(lw,c.measureText(grNum(v,sy,o.yfmt)).width);
+  const L=Math.ceil(lw)+(o.labels?44:22);                  // left margin sized to the tick labels (as Qwt)
+  const R={x:L,y:12,w:w-L-legendW,h:H};
+  c.fillStyle=GR.bg; c.fillRect(0,0,w,h);
+  c.fillStyle=GR.canvas; c.fillRect(R.x,R.y,R.w,R.h);
+  const X=v=>R.x+(v-x0)/(x1-x0)*R.w, Y=v=>R.y+R.h-(v-y0)/(y1-y0)*R.h;
+  const sx=niceStep(x1-x0,Math.max(2,Math.floor(R.w/120)));
+  c.font='13px '+GRF; c.fillStyle=GR.ink; c.strokeStyle=GR.ink; c.lineWidth=1;
+  // grid (dashed light grey, only when Grid is on)
+  if(o.grid){ c.save(); c.strokeStyle=GR.grid; c.setLineDash([4,4]); c.beginPath();
+    for(let v=Math.ceil(x0/sx)*sx; v<=x1+sx*1e-6; v+=sx){ const px=Math.round(X(v))+0.5; c.moveTo(px,R.y); c.lineTo(px,R.y+R.h); }
+    for(let v=Math.ceil(y0/sy)*sy; v<=y1+sy*1e-6; v+=sy){ const py=Math.round(Y(v))+0.5; c.moveTo(R.x,py); c.lineTo(R.x+R.w,py); }
+    c.stroke(); c.restore(); }
+  // left axis: backbone, major (8 px) + minor (4 px, 5 per major) ticks, labels
+  c.beginPath(); c.moveTo(R.x-2.5,R.y); c.lineTo(R.x-2.5,R.y+R.h);
+  for(let v=Math.floor(y0/sy)*sy; v<=y1+sy*1e-6; v+=sy){
+    for(let k=0;k<5;k++){ const vv=v+k*sy/5; if(vv<y0-1e-9||vv>y1+1e-9) continue; const py=Math.round(Y(vv))+0.5; c.moveTo(R.x-2.5,py); c.lineTo(R.x-2.5-(k?4:8),py); } }
+  c.stroke();
+  c.textAlign='right'; c.textBaseline='middle';
+  for(let v=Math.ceil(y0/sy)*sy; v<=y1+sy*1e-6; v+=sy) c.fillText(grNum(v,sy,o.yfmt),R.x-13,Math.round(Y(v)));
+  // bottom axis
+  c.beginPath(); c.moveTo(R.x,R.y+R.h+2.5); c.lineTo(R.x+R.w,R.y+R.h+2.5);
+  for(let v=Math.floor(x0/sx)*sx; v<=x1+sx*1e-6; v+=sx){
+    for(let k=0;k<5;k++){ const vv=v+k*sx/5; if(vv<x0-1e-9||vv>x1+1e-9) continue; const px=Math.round(X(vv))+0.5; c.moveTo(px,R.y+R.h+2.5); c.lineTo(px,R.y+R.h+2.5+(k?4:8)); } }
+  c.stroke();
+  c.textAlign='center'; c.textBaseline='top';
+  for(let v=Math.ceil(x0/sx)*sx; v<=x1+sx*1e-6; v+=sx) c.fillText(grNum(v,sx,o.xfmt),Math.round(X(v)),R.y+R.h+13);
+  // axis titles (bold)
+  if(o.labels){ c.font='bold 15px '+GRF; c.textAlign='center'; c.textBaseline='bottom'; c.fillText(o.xlabel,R.x+R.w/2,h-4);
+    c.save(); c.translate(R.x-lw-30,R.y+R.h/2); c.rotate(-Math.PI/2); c.textBaseline='middle'; c.fillText(o.ylabel,0,0); c.restore(); }
+  // canvas frame (Qwt sunken look: dark top/left, light bottom/right)
+  c.lineWidth=1; c.strokeStyle=GR.frame; c.beginPath(); c.moveTo(R.x+0.5,R.y+R.h); c.lineTo(R.x+0.5,R.y+0.5); c.lineTo(R.x+R.w,R.y+0.5); c.stroke();
+  c.strokeStyle='#dcdcdc'; c.beginPath(); c.moveTo(R.x+R.w-0.5,R.y); c.lineTo(R.x+R.w-0.5,R.y+R.h-0.5); c.lineTo(R.x,R.y+R.h-0.5); c.stroke();
+  // legend (outside the canvas, right)
+  if(o.legend){ c.font='15px '+GRF; c.textAlign='left'; c.textBaseline='middle';
+    o.legend.forEach((L2,i)=>{ const ly=R.y+12+i*26; c.fillStyle=L2.color; c.fillRect(R.x+R.w+12,ly-4,8,8); c.fillStyle=GR.ink; c.fillText(L2.label,R.x+R.w+26,ly); }); }
+  return {R,X,Y,sx,sy,xr:o.xr,yr:o.yr};
+}
+function grGrid(c,F){ const {R,X,Y,sx,sy,xr,yr}=F; c.save(); c.strokeStyle=GR.grid; c.setLineDash([4,4]); c.beginPath();
+  for(let v=Math.ceil(xr[0]/sx)*sx; v<=xr[1]+sx*1e-6; v+=sx){ const px=Math.round(X(v))+0.5; c.moveTo(px,R.y); c.lineTo(px,R.y+R.h); }
+  for(let v=Math.ceil(yr[0]/sy)*sy; v<=yr[1]+sy*1e-6; v+=sy){ const py=Math.round(Y(v))+0.5; c.moveTo(R.x,py); c.lineTo(R.x+R.w,py); }
+  c.stroke(); c.restore(); }
+
+class GRPlot{
+  constructor(cv,o){
+    this.cv=cv; this.o=o; this.ylim=o.ylim.slice(); this.xlim=o.xlim?o.xlim.slice():null; this.zoom=[]; this.data=null;
+    this.grid=false; this.labels=true; this.autoY=false; this.hov=null; this.drag=null; this._ay=null; this._key=null;
+    cv.style.cursor='crosshair';
+    cv.addEventListener('mousedown',e=>this.down(e));
+    cv.addEventListener('mousemove',e=>this.move(e));
+    cv.addEventListener('mouseleave',()=>{ if(!this.drag){ this.hov=null; this.draw(); } });
+    window.addEventListener('mouseup',e=>this.up(e));
+    window.addEventListener('mousemove',e=>{ if(this.drag) this.move(e); });
+    cv.addEventListener('contextmenu',e=>{ e.preventDefault(); this.zoom.pop(); this.draw(); });   // right-click: zoom out one step
+    cv.addEventListener('dblclick',()=>{ this.zoom=[]; this.draw(); });
+    cv.addEventListener('wheel',e=>this.wheel(e),{passive:false});
+  }
+  view(){ const d=this.data, z=this.zoom[this.zoom.length-1];
+    if(!z && this.autoY && d.xs){ const a=this.auto(true); return {xr:a,yr:a}; }   // constellation autoscale: both axes
+    const xr=z?z.x:(this.xlim||d.xview||d.xfull); let yr;
+    if(z) yr=z.y; else if(this.autoY) yr=this.auto(true); else yr=this.ylim;
+    return {xr,yr}; }
+  auto(smooth){ const d=this.data; let lo=Infinity,hi=-Infinity;
+    for(const s of d.series){ if(s.ghost) continue; const y=s.y; for(let i=0;i<y.length;i++){ const v=y[i]; if(v<lo)lo=v; if(v>hi)hi=v; } }
+    if(d.xs){ for(const v of d.xs){ if(v<lo)lo=v; if(v>hi)hi=v; } }
+    if(!isFinite(lo)){ lo=-1; hi=1; }
+    if(this.o.sym){ const a=Math.max(Math.abs(lo),Math.abs(hi),1e-6)*1.1; lo=-a; hi=a; } else { const p=Math.max((hi-lo)*0.1,1); lo-=p; hi+=p; }
+    if(smooth&&this._ay){ lo=Math.min(lo,this._ay[0]*0.9+lo*0.1); hi=Math.max(hi,this._ay[1]*0.9+hi*0.1); }
+    this._ay=[lo,hi]; return [lo,hi]; }
+  setData(d){ if(this._key!==d.key){ this._key=d.key; this.zoom=[]; this._ay=null; } this.data=d; this.draw(); }
+  blank(msg){ const g=grSize(this.cv); if(!g) return; const {c,w,h}=g; c.fillStyle=GR.bg; c.fillRect(0,0,w,h); c.fillStyle='#555'; c.font='13px '+GRF; c.textAlign='center'; c.textBaseline='middle'; c.fillText(msg,w/2,h/2); }
+  draw(){
+    if(!this.data){ this.blank('waiting for data…'); return; }
+    const g=grSize(this.cv); if(!g) return; const {c,w,h}=g, d=this.data, {xr,yr}=this.view();
+    const F=grFrame(c,w,h,{xr,yr,grid:this.grid,labels:this.labels,xlabel:d.xlabel,ylabel:d.ylabel,xfmt:d.xfmt,yfmt:d.yfmt,legend:d.legend});
+    const {R,X,Y}=F; this._R=R; this._xr=xr; this._yr=yr;
+    c.save(); c.beginPath(); c.rect(R.x+1,R.y+1,R.w-1,R.h-1); c.clip();
+    for(const hl of (d.hlines||[])){ c.strokeStyle=hl.color||GR.ink; c.setLineDash([1,2]); c.beginPath(); c.moveTo(R.x,Math.round(Y(hl.y))+0.5); c.lineTo(R.x+R.w,Math.round(Y(hl.y))+0.5); c.stroke(); c.setLineDash([]); }
+    for(const vl of (d.vlines||[])){ c.strokeStyle=vl.color||GR.ink; c.setLineDash([1,2]); c.beginPath(); c.moveTo(Math.round(X(vl.x))+0.5,R.y); c.lineTo(Math.round(X(vl.x))+0.5,R.y+R.h); c.stroke(); c.setLineDash([]); }
+    if(d.xs){                                            // constellation: filled dots
+      c.fillStyle=d.series[0].color; const r=3.2;
+      for(let i=0;i<d.xs.length;i++){ const px=X(d.xs[i]), py=Y(d.series[0].y[i]); if(px<R.x-r||px>R.x+R.w+r||py<R.y-r||py>R.y+R.h+r) continue; c.beginPath(); c.arc(px,py,r,0,7); c.fill(); }
+    }else{
+      const n=d.n, dx=n>1?(d.x(n-1)-d.x(0))/(n-1):1, [x0,x1]=xr;
+      const i0=Math.max(0,Math.floor((x0-d.x(0))/dx)-1), i1=Math.min(n-1,Math.ceil((x1-d.x(0))/dx)+1), vis=i1-i0+1;
+      for(const s of d.series){
+        const y=s.y; c.strokeStyle=s.color; c.lineWidth=1; c.globalAlpha=s.ghost?0.75:1; c.beginPath();
+        if(vis>2*R.w){                                   // more samples than pixels: min/max envelope, one continuous line
+          const cols=Math.max(1,Math.floor(R.w)), mn=new Float32Array(cols).fill(Infinity), mx=new Float32Array(cols).fill(-Infinity);
+          for(let i=i0;i<=i1;i++){ const px=Math.floor((d.x(i)-x0)/(x1-x0)*cols); if(px<0||px>=cols) continue; const v=y[i]; if(v<mn[px])mn[px]=v; if(v>mx[px])mx[px]=v; }
+          let on=false; for(let px=0;px<cols;px++){ if(mn[px]===Infinity) continue; const xx=R.x+px+0.5; if(!on){ c.moveTo(xx,Y(mn[px])); on=true; } else c.lineTo(xx,Y(mn[px])); c.lineTo(xx,Y(mx[px])); }
+        }else{ c.moveTo(X(d.x(i0)),Y(y[i0])); for(let i=i0+1;i<=i1;i++) c.lineTo(X(d.x(i)),Y(y[i])); }
+        c.stroke(); c.globalAlpha=1;
+      }
+    }
+    c.restore();
+    if(this.drag){ const q=this.drag; c.strokeStyle=GR.ink; c.setLineDash([3,3]); c.strokeRect(Math.min(q.x0,q.x)+0.5,Math.min(q.y0,q.y)+0.5,Math.abs(q.x-q.x0),Math.abs(q.y-q.y0)); c.setLineDash([]); }
+    if(this.hov&&!this.drag&&d.track){                    // Qwt-style tracker text next to the cursor
+      const p=this.hov, xv=xr[0]+(p.x-R.x)/R.w*(xr[1]-xr[0]), yv=yr[0]+(R.y+R.h-p.y)/R.h*(yr[1]-yr[0]);
+      const txt=d.track(xv,yv); c.font='13px '+GRF; const tw=c.measureText(txt).width;
+      let tx=p.x+12, ty=p.y-14; if(tx+tw>R.x+R.w) tx=p.x-12-tw; if(ty<R.y+4) ty=p.y+18;
+      c.fillStyle='rgba(255,255,255,0.85)'; c.fillRect(tx-3,ty-9,tw+6,18); c.fillStyle=GR.ink; c.textAlign='left'; c.textBaseline='middle'; c.fillText(txt,tx,ty);
+    }
+  }
+  pt(e){ const r=this.cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+  inR(p){ const R=this._R; return R&&p.x>=R.x&&p.x<=R.x+R.w&&p.y>=R.y&&p.y<=R.y+R.h; }
+  down(e){ if(e.button!==0||!this.data) return; const p=this.pt(e); if(!this.inR(p)) return; this.drag={x0:p.x,y0:p.y,x:p.x,y:p.y}; e.preventDefault(); }
+  move(e){ if(!this.data) return; const p=this.pt(e); if(this.drag){ this.drag.x=p.x; this.drag.y=p.y; this.draw(); } else { this.hov=this.inR(p)?p:null; this.draw(); } }
+  up(e){ const q=this.drag; if(!q) return; this.drag=null; const R=this._R, xr=this._xr, yr=this._yr;
+    if(Math.abs(q.x-q.x0)>5&&Math.abs(q.y-q.y0)>5){
+      const xs=v=>xr[0]+(v-R.x)/R.w*(xr[1]-xr[0]), ys=v=>yr[0]+(R.y+R.h-v)/R.h*(yr[1]-yr[0]);
+      this.zoom.push({x:[xs(Math.min(q.x0,q.x)),xs(Math.max(q.x0,q.x))],y:[ys(Math.max(q.y0,q.y)),ys(Math.min(q.y0,q.y))]}); }
+    this.draw(); }
+  wheel(e){ if(!this.data||!this._R) return; e.preventDefault(); const p=this.pt(e), R=this._R, f=e.deltaY<0?0.8:1.25, {xr,yr}=this.view(), z={x:xr.slice(),y:yr.slice()};
+    if(e.shiftKey){ const c0=yr[1]-(p.y-R.y)/R.h*(yr[1]-yr[0]); z.y=[c0-(c0-yr[0])*f,c0+(yr[1]-c0)*f]; }
+    else { const c0=xr[0]+(p.x-R.x)/R.w*(xr[1]-xr[0]); z.x=[c0-(c0-xr[0])*f,c0+(xr[1]-c0)*f];
+      if(!this.data.xs){ const F=this.data.xfull, W=F[1]-F[0]; if(z.x[1]-z.x[0]>=W) z.x=F.slice(); else { if(z.x[0]<F[0]) z.x=[F[0],F[0]+(z.x[1]-z.x[0])]; if(z.x[1]>F[1]) z.x=[F[1]-(z.x[1]-z.x[0]),F[1]]; } } }
+    if(this.zoom.length) this.zoom[this.zoom.length-1]=z; else this.zoom.push(z); this.draw(); }
+  png(name){ download(name+'_'+stamp()+'.png', this.cv.toDataURL('image/png')); }
+  csv(name){ const d=this.data; if(!d) return; const rows=[];
+    if(d.xs){ rows.push('in_phase,quadrature'); for(let i=0;i<d.xs.length;i++) rows.push(d.xs[i]+','+d.series[0].y[i]); }
+    else { rows.push([d.xlabel].concat(d.series.map(s=>s.label)).join(',')); for(let i=0;i<d.n;i++) rows.push([d.x(i)].concat(d.series.map(s=>s.y[i])).join(',')); }
+    download(name+'_'+stamp()+'.csv', URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}))); }
+}
+
+/* ---- Frequency Sink data: averaging (Avg slider), max / min hold, trigger (Free / Auto / Normal) ---- */
+function fftData(m,st){
+  const n=m.spectrum.length, fs=m.samp_rate, fc=m.freq_mhz, df=fs/n/1e6, f0=fc-fs/2e6;
+  const key=m.band+'|'+fc+'|'+n+'|'+m.window;
+  let b=st.bands[key]; if(!b){ b=st.bands[key]={avg:null,max:null,min:null}; }
+  const lin=new Float64Array(n); for(let i=0;i<n;i++) lin[i]=Math.pow(10,m.spectrum[i]/10);
+  if(!b.avg||st.avg>=1) b.avg=lin; else for(let i=0;i<n;i++) b.avg[i]=b.avg[i]*(1-st.avg)+lin[i]*st.avg;
+  const y=new Float32Array(n); for(let i=0;i<n;i++) y[i]=10*Math.log10(b.avg[i]+1e-20);
+  if(!b.max){ b.max=Float32Array.from(y); b.min=Float32Array.from(y); }
+  else for(let i=0;i<n;i++){ if(y[i]>b.max[i]) b.max[i]=y[i]; if(y[i]<b.min[i]) b.min[i]=y[i]; }
+  let pk=0; for(let i=1;i<n;i++) if(y[i]>y[pk]) pk=i;
+  const series=[];
+  if(st.fmax) series.push({y:b.max,color:'#00c8ff',ghost:true,label:'max_hold_dB'});
+  if(st.fmin) series.push({y:b.min,color:'#00a000',ghost:true,label:'min_hold_dB'});
+  series.push({y,color:GR.c0,label:'dB'});
+  const sp=Math.min(st.fspan||fs,fs)/2e6;
+  return {key:m.band+'|'+fc+'|'+st.fspan,n,x:i=>f0+i*df,xfull:[f0,f0+n*df],xview:[fc-sp,fc+sp],series,y,pk,legend:[{label:'Data 0',color:GR.c0}],
+    hlines:[{y:st.flev,color:GR.ink}],
+    xlabel:'Frequency (MHz)',ylabel:'Relative Gain (dB)',xfmt:{dec:3},
+    track:(xv,yv)=>xv.toFixed(3)+' MHz, '+yv.toFixed(2)+' dB'};
+}
+/* ---- Time Sink data: X Max (points), trigger Free / Auto / Normal, slope, channel, level, delay ---- */
+function timeUnits(T){ return T<=1.5e-3?{u:'us',k:1e6}:T<=1.5?{u:'ms',k:1e3}:{u:'s',k:1}; }
+function timeData(m,st){
+  const N=m.i.length, P=Math.min(st.pts,N), U=timeUnits(P/m.samp_rate), dt=U.k/m.samp_rate;
+  const src=st.tch==='1'?m.q:m.i;
+  let start=Math.max(0,N-P), trig=false;
+  if(st.ttm!=='free'){
+    const L=st.tlev, del=Math.max(0,Math.min(P-1,st.tdel));
+    for(let k=1+del;k<=N-P+del;k++){ const a=src[k-1], b=src[k];
+      if(st.tsl==='pos'?(a<L&&b>=L):(a>L&&b<=L)){ start=k-del; trig=true; break; } }
+    if(!trig&&st.ttm==='normal') return null;              // Normal: no trigger -> keep the last trace
+  }
+  const I=m.i.subarray(start,start+P), Q=m.q.subarray(start,start+P);
+  const vl=(st.ttm!=='free')?[{x:Math.min(P-1,st.tdel)*dt,color:GR.ink}]:[];
+  return {key:m.band+'|'+m.freq_mhz+'|'+U.u,n:P,x:k=>k*dt,xfull:[0,(P-1)*dt],
+    series:[{y:I,color:GR.c0,label:'Data 0 (I)'},{y:Q,color:GR.c1,label:'Data 1 (Q)'}],
+    legend:[{label:'Data 0',color:GR.c0},{label:'Data 1',color:GR.c1}],
+    hlines:(st.ttm!=='free')?[{y:st.tlev,color:GR.ink}]:[], vlines:vl,
+    xlabel:'Time ('+U.u+')',ylabel:'Amplitude',xfmt:{sep:true},
+    track:(xv,yv)=>grNum(xv,U.u==='us'?1:0.001,{sep:true})+' '+U.u+', '+yv.toFixed(4), trig};
+}
+/* ---- Constellation Sink data ---- */
+function constData(m,st){ const N=Math.min(st.iqn,m.i.length), off=m.i.length-N;
+  return {key:'const',xs:m.i.subarray(off),n:N,series:[{y:m.q.subarray(off),color:GR.c0,label:'quadrature'}],legend:[{label:'Data 0',color:GR.c0}],
+    xfull:[-2,2],xlabel:'In-phase',ylabel:'Quadrature',track:(xv,yv)=>xv.toFixed(4)+', '+yv.toFixed(4)}; }
+
+/* ---- Waterfall Sink: GNU Radio colour maps, newest row at the bottom (Time (s) = age), 10 rows / s ---- */
+const CMAPS={
+  multi:[[0,[0,128,128]],[0.25,[0,255,255]],[0.5,[255,255,0]],[0.75,[255,0,0]],[1,[255,255,255]]],
+  whitehot:[[0,[0,0,0]],[1,[255,255,255]]],
+  blackhot:[[0,[255,255,255]],[1,[0,0,0]]],
+  incand:[[0,[0,0,0]],[0.5,[128,0,0]],[1,[255,255,255]]]
+};
+function cmap(name,t){ const c=CMAPS[name]||CMAPS.multi; t=Math.max(0,Math.min(1,t)); let i=0; while(i<c.length-2&&t>c[i+1][0]) i++;
+  const a=c[i],b=c[i+1],f=(t-a[0])/(b[0]-a[0]); return [a[1][0]+(b[1][0]-a[1][0])*f,a[1][1]+(b[1][1]-a[1][1])*f,a[1][2]+(b[1][2]-a[1][2])*f]; }
+const WF_ROWS=200, WF_DT=0.1;                              // 200 rows x 0.1 s = 20 s, as the GNU Radio waterfall
+function wfPaintRow(h,st,r,y){ const n=y.length, img=h.ctx.createImageData(n,1);
+  for(let i=0;i<n;i++){ const c=cmap(st.wcm,(y[i]-st.wmin)/Math.max(1e-6,st.wmax-st.wmin)), o=i*4; img.data[o]=c[0]; img.data[o+1]=c[1]; img.data[o+2]=c[2]; img.data[o+3]=255; }
+  h.ctx.putImageData(img,0,WF_ROWS-1-r); }
+function wfRebuild(h,st){ h.ctx.clearRect(0,0,h.cv.width,h.cv.height); for(let r=0;r<h.rows.length;r++) wfPaintRow(h,st,r,h.rows[r]); h.ver=st.wver; }
+function wfPush(st,key,y){
+  let h=st.wf[key];
+  if(!h){ const cv=document.createElement('canvas'); cv.width=y.length; cv.height=WF_ROWS; h=st.wf[key]={rows:[],cv,ctx:cv.getContext('2d'),ver:st.wver}; }
+  h.rows.unshift(Float32Array.from(y)); if(h.rows.length>WF_ROWS) h.rows.pop();
+  if(h.ver!==st.wver) wfRebuild(h,st);
+  else { h.ctx.drawImage(h.cv,0,1,h.cv.width,WF_ROWS-1,0,0,h.cv.width,WF_ROWS-1); wfPaintRow(h,st,0,y); }   // shift up, newest at the bottom
+}
+function drawWF(cv,st,m,key){
+  const g=grSize(cv); if(!g) return; const {c,w,h}=g, hist=st.wf[key];
+  if(!m||!hist){ c.fillStyle=GR.bg; c.fillRect(0,0,w,h); c.fillStyle='#555'; c.font='13px '+GRF; c.textAlign='center'; c.fillText('waiting for data…',w/2,h/2); return; }
+  const fs=m.samp_rate/1e6, f0=m.freq_mhz-fs/2, f1=m.freq_mhz+fs/2;
+  const F=grFrame(c,w,h,{xr:[f0,f1],yr:[0,WF_ROWS*WF_DT],grid:false,labels:st.wax,xlabel:'Frequency (MHz)',ylabel:'Time (s)',xfmt:{dec:3},yfmt:{sci:true}});
+  const R=F.R;
+  if(hist.ver!==st.wver) wfRebuild(hist,st);
+  c.fillStyle='#ffb9b9'; c.fillRect(R.x+1,R.y+1,R.w-1,R.h-1);                 // not yet filled (as GNU Radio)
+  const rows=hist.rows.length, ph=R.h*rows/WF_ROWS;
+  c.imageSmoothingEnabled=false; c.drawImage(hist.cv,0,WF_ROWS-rows,hist.cv.width,rows,R.x+1,R.y+R.h-ph,R.w-1,ph);
+  if(st.wgrid) grGrid(c,F);
+  document.getElementById(st.id+'-wfinfo').textContent='· '+m.band+' · '+rows+' rows · intensity '+st.wmin.toFixed(0)+' … '+st.wmax.toFixed(0)+' dB';
+}
+function ring(c,cx,cy,R,spokes){ c.strokeStyle='#c8c8c8'; c.lineWidth=1;
+  for(let r=R;r>1;r-=R/3){ c.beginPath(); c.arc(cx,cy,r,0,7); c.stroke(); }
+  c.beginPath(); for(let a=0;a<360;a+=spokes){ const t=a*Math.PI/180; c.moveTo(cx,cy); c.lineTo(cx+R*Math.sin(t),cy-R*Math.cos(t)); } c.stroke(); }
+// AOA polar plot: draws real bearings only; no AOA data -> just the empty polar grid (no text).
+function drawAOA(cv){ const g=grSize(cv); if(!g) return; const {c,w,h}=g, cx=w/2, cy=h/2, R=Math.max(20,Math.min(w-100,h-56)/2);
+  c.fillStyle=GR.bg; c.fillRect(0,0,w,h); c.fillStyle=GR.canvas; c.beginPath(); c.arc(cx,cy,R,0,7); c.fill(); ring(c,cx,cy,R,30);
+  c.fillStyle=GR.ink; c.font='13px '+GRF; c.textAlign='center'; c.textBaseline='middle';
+  c.fillText('0°',cx,cy-R-12); c.fillText('180°',cx,cy+R+12); c.fillText('90°',cx+R+16,cy); c.fillText('270°',cx-R-18,cy);
+  c.fillStyle=GR.ink; c.beginPath(); c.arc(cx,cy,2.5,0,7); c.fill(); }   // bearings are drawn only when real AOA data arrives (none yet)
+
+/* ---- band list (from the real scan plan) and the band lock ---- */
+function fillBandList(k){
+  const cf=SIGVIEWS[k], ch=CH_OF[k], pl=PLAN&&PLAN[ch]; if(!pl) return;
+  const sel=document.getElementById(cf.id+(cf.lockable?'-lock':'-bandsel')); if(!sel) return;
+  const keep=sel.value; sel.innerHTML='';
+  const o0=document.createElement('option'); o0.value=''; o0.textContent=cf.lockable?('MON plan — all bands ('+pl.looks+' looks, '+(pl.frame_ms/1000).toFixed(2)+' s frame)'):'All bands (sweep)'; sel.appendChild(o0);
+  for(const b of pl.bands){ const o=document.createElement('option'); o.value=b.name; o.textContent=(cf.lockable?'Lock: ':'')+b.name+'  ·  '+b.freq_mhz.toFixed(b.freq_mhz<1000?3:1)+' MHz · dwell '+b.dwell_ms+' ms ×'+b.count; sel.appendChild(o); }
+  sel.value=cf.lockable?PIN[ch]:keep; if(cf.lockable) showLock(k);
+}
+function showLock(k){
+  const cf=SIGVIEWS[k]; if(!cf.lockable) return; const ch=CH_OF[k], sel=document.getElementById(cf.id+'-lock'), st=document.getElementById(cf.id+'-lockstat');
+  if(sel && document.activeElement!==sel) sel.value=PIN[ch];
+  if(st){ if(PIN[ch]){ st.textContent='● LOCKED on '+PIN[ch]; st.className='chip bad'; } else { st.textContent='● MON plan running'; st.className='chip good'; } }
+}
+function showGain(k){
+  const cf=SIGVIEWS[k]; if(!cf.gainCtl) return; const ch=CH_OF[k], inp=document.getElementById(cf.id+'-gain'), st=document.getElementById(cf.id+'-gainstat');
+  const d=Object.values(LASTDET[ch]).sort((a,b)=>b.t-a.t)[0], applied=d&&d.gain_db!=null?d.gain_db:null;
+  if(inp && document.activeElement!==inp && inp.value==='') inp.value=(GAINREQ[ch]!=null?GAINREQ[ch]:(applied!=null?applied:''));
+  if(st){ if(applied==null){ st.textContent='applied —'; st.className='chip'; }
+    else if(GAINREQ[ch]!=null && Math.abs(GAINREQ[ch]-applied)>0.5){ st.textContent='applied '+applied+' dB · setting '+GAINREQ[ch]+' dB…'; st.className='chip warn'; }
+    else { st.textContent='applied '+applied+' dB'; st.className='chip good'; } }
+}
+function sendFftCfg(k){ const st=S[k]; if(!st) return; wsSend({cmd:'fftcfg',ch:CH_OF[k],nfft:st.nfft,window:st.win}); }
+
+/* ---- per-view wiring (GNU Radio control panels) ---- */
+for(const k in SIGVIEWS){
+  const cf=SIGVIEWS[k], id=cf.id, $=s=>document.getElementById(id+'-'+s);
+  const st = S[k] = { id, lastMsg:null, rows:[], bands:{}, wf:{},
+    nfft:1024, win:'blackmanharris', avg:1, fmax:false, fmin:false, flev:0, runF:true,
+    pts:512, fspan:2e5, ttm:'free', tsl:'pos', tch:'0', tlev:0, tdel:0, runT:true,
+    runW:true, wcm:'multi', wmin:-140, wmax:10, wver:0, wax:true, wgrid:false,
+    runC:true, iqn:1024,
+    gf:new GRPlot($('fft'),{ylim:[-140,10]}), gt:new GRPlot($('time'),{ylim:[-1,1],sym:true}),
+    gc:cf.noConst?null:new GRPlot($('iq'),{ylim:[-2,2],xlim:[-2,2],sym:true}), pol:$('polar') };
+  const val=(k2,txt)=>{ const e=$(k2+'-v'); if(e) e.textContent=txt; };
+  const showVals=()=>{ val('fyr',(st.gf.ylim[1]-st.gf.ylim[0]).toFixed(0)+' dB'); val('fref',st.gf.ylim[1].toFixed(0)+' dB'); val('flev',st.flev.toFixed(0)+' dB');
+    val('tyo',((st.gt.ylim[0]+st.gt.ylim[1])/2).toFixed(3)); val('tyr','±'+((st.gt.ylim[1]-st.gt.ylim[0])/2).toPrecision(3)); val('txm',st.pts+' pts');
+    val('tlev',st.tlev.toPrecision(3)); val('tdel',st.tdel+' smp'); val('wmin',st.wmin.toFixed(0)); val('wmax',st.wmax.toFixed(0)); if(st.gc) val('cr','±'+st.gc.ylim[1].toPrecision(3)); };
+  const re=()=>{ st.lastMsg=null; showVals(); };
+  const on=(k2,fn)=>{ $(k2).onclick=fn; };
+  // Frequency Sink
+  $('fmax').onchange=e=>{ st.fmax=e.target.checked; re(); }; $('fmin').onchange=e=>{ st.fmin=e.target.checked; re(); };
+  $('favg').oninput=e=>{ st.avg=Math.max(0.01,+e.target.value/100); for(const b in st.bands) st.bands[b].avg=null; re(); };
+  $('fgrid').onchange=e=>{ st.gf.grid=e.target.checked; st.gf.draw(); }; $('fax').onchange=e=>{ st.gf.labels=e.target.checked; st.gf.draw(); };
+  on('fyr-p',()=>{ st.gf.ylim[0]-=10; st.gf.zoom=[]; re(); }); on('fyr-m',()=>{ if(st.gf.ylim[1]-st.gf.ylim[0]>10) st.gf.ylim[0]+=10; st.gf.zoom=[]; re(); });
+  on('fref-p',()=>{ st.gf.ylim[0]+=10; st.gf.ylim[1]+=10; st.gf.zoom=[]; re(); }); on('fref-m',()=>{ st.gf.ylim[0]-=10; st.gf.ylim[1]-=10; st.gf.zoom=[]; re(); });
+  on('fauto',()=>{ if(!st.gf.data) return; const a=st.gf.auto(false); st.gf.ylim=[Math.floor(a[0]),Math.ceil(a[1])]; st.gf.zoom=[]; re(); });
+  $('nfft').onchange=e=>{ st.nfft=+e.target.value; st.bands={}; st.wf={}; sendFftCfg(k); re(); };
+  $('win').onchange=e=>{ st.win=e.target.value; st.bands={}; st.wf={}; sendFftCfg(k); re(); };
+  $('ftm').onchange=e=>{ st.ftm=e.target.value; re(); };
+  on('flev-p',()=>{ st.flev+=1; re(); }); on('flev-m',()=>{ st.flev-=1; re(); });
+  on('fstop',()=>{ st.runF=!st.runF; $('fstop').textContent=st.runF?'Stop':'Start'; re(); });
+  on('fpng',()=>st.gf.png(id+'_frequency')); on('fcsv',()=>st.gf.csv(id+'_frequency'));
+  // Time Sink
+  $('tauto').onchange=e=>{ st.gt.autoY=e.target.checked; st.gt._ay=null; re(); };
+  $('tgrid').onchange=e=>{ st.gt.grid=e.target.checked; st.gt.draw(); }; $('tax').onchange=e=>{ st.gt.labels=e.target.checked; st.gt.draw(); };
+  const tspan=()=>st.gt.ylim[1]-st.gt.ylim[0];
+  on('tyo-p',()=>{ const d=tspan()/10; st.gt.ylim=[st.gt.ylim[0]+d,st.gt.ylim[1]+d]; st.gt.zoom=[]; re(); });
+  on('tyo-m',()=>{ const d=tspan()/10; st.gt.ylim=[st.gt.ylim[0]-d,st.gt.ylim[1]-d]; st.gt.zoom=[]; re(); });
+  on('tyr-p',()=>{ const c0=(st.gt.ylim[0]+st.gt.ylim[1])/2, h2=tspan(); st.gt.ylim=[c0-h2,c0+h2]; st.gt.zoom=[]; re(); });
+  on('tyr-m',()=>{ const c0=(st.gt.ylim[0]+st.gt.ylim[1])/2, h2=tspan()/4; st.gt.ylim=[c0-h2,c0+h2]; st.gt.zoom=[]; re(); });
+  const syncTwin=()=>{ const s=$('twin'); if(s) s.value=String(st.pts); };
+  on('txm-p',()=>{ st.pts=Math.min(4096,st.pts*2); syncTwin(); re(); }); on('txm-m',()=>{ st.pts=Math.max(64,st.pts/2); syncTwin(); re(); });
+  $('ttm').onchange=e=>{ st.ttm=e.target.value; re(); }; $('tsl').onchange=e=>{ st.tsl=e.target.value; re(); }; $('tch').onchange=e=>{ st.tch=e.target.value; re(); };
+  on('tlev-p',()=>{ st.tlev+=tspan()/40; re(); }); on('tlev-m',()=>{ st.tlev-=tspan()/40; re(); });
+  on('tdel-p',()=>{ st.tdel=Math.min(st.pts-1,st.tdel+Math.max(1,Math.round(st.pts/20))); re(); }); on('tdel-m',()=>{ st.tdel=Math.max(0,st.tdel-Math.max(1,Math.round(st.pts/20))); re(); });
+  on('tone',()=>{ if(!st.gt.data) return; const a=st.gt.auto(false); st.gt.ylim=a; st.gt.zoom=[]; re(); });
+  on('tstop',()=>{ st.runT=!st.runT; $('tstop').textContent=st.runT?'Stop':'Start'; re(); });
+  on('tpng',()=>st.gt.png(id+'_time')); on('tcsv',()=>st.gt.csv(id+'_time'));
+  // Constellation Sink
+  if(st.gc){
+  $('cauto').onchange=e=>{ st.gc.autoY=e.target.checked; re(); };
+  $('cgrid').onchange=e=>{ st.gc.grid=e.target.checked; st.gc.draw(); }; $('cax').onchange=e=>{ st.gc.labels=e.target.checked; st.gc.draw(); };
+  on('cr-p',()=>{ const r=st.gc.ylim[1]*2; st.gc.ylim=[-r,r]; st.gc.xlim=[-r,r]; st.gc.zoom=[]; re(); });
+  on('cr-m',()=>{ const r=st.gc.ylim[1]/2; st.gc.ylim=[-r,r]; st.gc.xlim=[-r,r]; st.gc.zoom=[]; re(); });
+  on('cstop',()=>{ st.runC=!st.runC; $('cstop').textContent=st.runC?'Stop':'Start'; re(); });
+  on('cpng',()=>st.gc.png(id+'_constellation'));
+  }
+  for(const x of (st.gc?['f','t','c']:['f','t'])){ const b=$('cp-'+x), p=$('pan-'+x);
+    b.onclick=()=>{ const show=p.style.display==='none'; p.style.display=show?'':'none'; b.classList.toggle('on',show);
+      st.lastMsg=null; setTimeout(()=>{ st.gf.draw(); st.gt.draw(); if(st.gc) st.gc.draw(); },0); }; }
+  $('fspan').onchange=e=>{ st.fspan=+e.target.value; st.gf.zoom=[]; re(); };
+  $('twin').onchange=e=>{ st.pts=+e.target.value; st.gt.zoom=[]; re(); };
+  st.ftm='free'; showVals();
+  if(cf.gainCtl){
+    $('gainset').onclick=()=>{ const v=parseFloat($('gain').value);
+      if(!isFinite(v)||v<0||v>99){ $('gainstat').textContent='enter 0 … 99 dB'; $('gainstat').className='chip warn'; return; }
+      if(!wsSend({cmd:'gain',ch:CH_OF[k],db:v})){ $('gainstat').textContent='not sent — feed offline'; $('gainstat').className='chip warn'; return; }
+      st.bands={}; $('gainstat').textContent='setting '+v+' dB…'; $('gainstat').className='chip warn'; };
+  }
+  if(cf.lockable){
+    $('lock').onchange=e=>{ const band=e.target.value;
+      if(!wsSend({cmd:'pin',ch:CH_OF[k],band})){ const s=$('lockstat'); s.textContent='● not sent — feed offline'; s.className='chip warn'; e.target.value=PIN[CH_OF[k]]; return; }
+      const s=$('lockstat'); s.textContent=band?('● locking on '+band+'…'):'● returning to MON plan…'; s.className='chip warn'; };
+  }else{ $('bandsel').onchange=()=>{ st.lastMsg=null; }; }
+}
+function viewMsg(k){
+  const cf=SIGVIEWS[k]; if(cf.lockable) return MON[CH_OF[k]];
+  const sel=document.getElementById(cf.id+'-bandsel').value;
+  return sel ? (LAST[CH_OF[k]][sel]||null) : MON[CH_OF[k]];
+}
+function updateChips(k,m){
+  const cf=SIGVIEWS[k], age=(performance.now()-m._rx)/1000;
+  const s0=STAT[CH_OF[k]]; if(s0 && s0.band===m.band && s0.t>=m.t){ m.dc_dbfs=s0.dc_dbfs; m.rms_dbfs=s0.rms_dbfs; }
+  document.getElementById(cf.id+'-band').textContent=m.band||'—';
+  document.getElementById(cf.id+'-cf').textContent=m.freq_mhz.toFixed(m.freq_mhz<1000?3:1)+' MHz';
+  document.getElementById(cf.id+'-span').textContent=(m.samp_rate/1e6).toFixed(2)+' MHz · '+m.nfft+'-pt FFT';
+  const dcEl=document.querySelector('#'+cf.id+'-dc b'); if(dcEl&&m.dc_dbfs!=null) dcEl.textContent=m.dc_dbfs+' dBFS';
+  const stat=document.getElementById(cf.id+'-stat'), tag=age>2.5?' · last IQ '+age.toFixed(1)+' s ago':'';
+  const d=LASTDET[CH_OF[k]][m.band], dage=d?(performance.now()-d._rx)/1000:0;
+  if(d){ const nbtxt=d.nb_active?(' · line '+d.nb_mhz.toFixed(6)+' MHz +'+d.nb_db+' dB'):'';
+    stat.textContent=(d.active?'● ACTIVE ':'● quiet ')+'peak '+d.peak_dbfs+' dBFS (floor '+d.floor_dbfs+')'+nbtxt+(dage>3?' · verdict '+dage.toFixed(0)+' s ago':'')+tag;
+    stat.className='chip '+(age>2.5?'warn':(d.active?'bad':'good')); }
+  else{ stat.textContent='● no verdict yet for this band · signal '+m.rms_dbfs+' dBFS'+tag; stat.className='chip '+(age>2.5?'warn':'good'); }
+}
+
+/* =================== DETECTION TABLES =================== */
+function tickDetections(k){
+  const cf=SIGVIEWS[k], ch=CH_OF[k]; if(!DETDIRTY[ch]) return; DETDIRTY[ch]=false;
+  document.getElementById(cf.id+'-tbody').innerHTML=DETROWS[ch].map(d=>{
+    const tm=new Date(d.t*1000).toLocaleTimeString([], {hour12:false});
+    const nb=d.nb_active, mhz=nb?d.nb_mhz.toFixed(6):d.freq_mhz.toFixed(3), how=(nb?'line +'+d.nb_db+' dB':'')+(nb&&d.power_active?' · ':'')+(d.power_active?'power +'+(d.peak_dbfs-d.floor_dbfs).toFixed(1)+' dB':'');
+    return `<tr><td>${tm}</td><td>${d.band}</td><td class='r'>${mhz}</td><td class='r'>${nb?d.nb_dbfs:d.peak_dbfs}</td><td class='r'>${how}</td></tr>`; }).join('');
+  document.getElementById(cf.id+'-cnt').textContent=DETROWS[ch].length;
+}
+
+/* =================== LOOP (only the visible signal view draws; timer-driven) =================== */
+let _opt=0;
+function loop(ts){
+  const k=curView;
+  if(SIGVIEWS[k]){
+    const st=S[k], cf=SIGVIEWS[k], run=document.getElementById('runToggle').checked;
+    if(!cf.lockable && ts-_opt>500){ _opt=ts; const sel=document.getElementById(cf.id+'-bandsel'), have=new Set([...sel.options].map(o=>o.value));
+      for(const b in LAST[CH_OF[k]]) if(!have.has(b)){ const o=document.createElement('option'); o.value=b; o.textContent=b; sel.appendChild(o); } }
+    const m=viewMsg(k);
+    if(run && m && m.samp_rate>0){
+      updateChips(k,m);
+      if(m!==st.lastMsg){
+        const fresh=(st._lastData!==m); st.lastMsg=m; st._lastData=m;
+        const fd=fftData(m,st), key=m.band+'|'+m.freq_mhz+'|'+m.spectrum.length; st.lastKey=key;
+        const fTrig=st.ftm!=='normal' || fd.y[fd.pk]>=st.flev;
+        if(st.runF&&fTrig){ st.gf.setData(fd); document.getElementById(cf.id+'-pk').textContent='· '+m.band+' · peak '+fd.y[fd.pk].toFixed(1)+' dB @ '+fd.x(fd.pk).toFixed(4)+' MHz'; }
+        else if(!st.runF||!fTrig) st.gf.draw();
+        if(st.runT){ const td=timeData(m,st); if(td){ st.gt.setData(td); document.getElementById(cf.id+'-tv').textContent='· '+m.band+(td.trig?' · triggered':'')+' · signal rms '+m.rms_dbfs+' dBFS'; } }
+        else st.gt.draw();
+        if(st.gc && st.runC){ const cd=constData(m,st); st.gc.setData(cd); document.getElementById(cf.id+'-pv').textContent='· '+cd.n+' points · '+(m.active?'signal':'noise'); }
+      }
+      tickDetections(k); if(cf.gainCtl) showGain(k);
+    }else if(run && !m && st.lastMsg!==false){
+      st.lastMsg=false; st.gf.data=null; st.gt.data=null; if(st.gc) st.gc.data=null; st.gf.blank('waiting for this band’s dwell…'); st.gt.blank('waiting for this band’s dwell…'); if(st.gc) st.gc.blank('waiting for data…');
+      document.getElementById(cf.id+'-stat').textContent='● waiting for data'; document.getElementById(cf.id+'-stat').className='chip';
+    }
+    if(!st._aoa||ts-st._aoa>1000){ st._aoa=ts; drawAOA(st.pol); }
+  }
+}
+setInterval(()=>{ try{ loop(performance.now()); }catch(e){ console.error('loop',e); } }, 33);
+window.addEventListener('resize',()=>{ for(const k in S){ S[k].gf.draw(); S[k].gt.draw(); if(S[k].gc) S[k].gc.draw(); S[k]._aoa=0; S[k].lastMsg=null; } });
+/* ---- one-frame layout: fit the grid to the window; tiles swap by dragging their title bar ---- */
+const TILE_ORDER=['tile-f','tile-t','tile-c','tile-a','tile-d'];
+function layoutKey(id){ return 'securecom.layout.'+id; }
+function saveLayout(id,slots){ try{ localStorage.setItem(layoutKey(id),JSON.stringify(slots.map(s=>{ const c=s.querySelector('.grsink'); return c?c.id:''; }))); }catch(e){} }
+function applyOrder(slots,ids){ ids.forEach((tid,i)=>{ const t=document.getElementById(tid); if(t&&slots[i]) slots[i].appendChild(t); }); }
+function redrawAll(){ for(const k in S){ S[k].lastMsg=null; S[k]._aoa=0; } setTimeout(()=>{ for(const k in S){ S[k].gf.draw(); S[k].gt.draw(); if(S[k].gc) S[k].gc.draw(); } },0); }
+function setupGrid(k){
+  const id=SIGVIEWS[k].id, grid=document.getElementById(id+'-grid'); if(!grid) return;
+  const slots=[...grid.querySelectorAll('.grslot')];
+  const defOrder=slots.map(s=>{ const c=s.querySelector('.grsink'); return c?c.id:''; });
+  try{ const saved=JSON.parse(localStorage.getItem(layoutKey(id))||'null'); if(Array.isArray(saved)&&saved.length===slots.length&&saved.every(x=>document.getElementById(x))) applyOrder(slots,saved); }catch(e){}
+  grid.querySelectorAll('.grtitle[draggable]').forEach(h=>h.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain',h.closest('.grsink').id); e.dataTransfer.effectAllowed='move'; }));
+  slots.forEach(sl=>{
+    sl.addEventListener('dragover',e=>{ e.preventDefault(); sl.classList.add('drop'); });
+    sl.addEventListener('dragleave',()=>sl.classList.remove('drop'));
+    sl.addEventListener('drop',e=>{ e.preventDefault(); sl.classList.remove('drop');
+      const tile=document.getElementById(e.dataTransfer.getData('text/plain')); if(!tile||tile.parentElement===sl) return;
+      const from=tile.parentElement, other=sl.querySelector('.grsink'); sl.appendChild(tile); if(other) from.appendChild(other);
+      saveLayout(id,slots); redrawAll(); });
+  });
+  const rb=document.getElementById(id+'-relayout');
+  if(rb) rb.onclick=()=>{ applyOrder(slots,defOrder); try{ localStorage.removeItem(layoutKey(id)); }catch(e){} redrawAll(); };
+}
+function fitGrid(){
+  const cf=SIGVIEWS[curView]; if(!cf) return; const g=document.getElementById(cf.id+'-grid'); if(!g) return;
+  const top=g.getBoundingClientRect().top+document.scrollingElement.scrollTop;
+  g.style.height=Math.max(560,window.innerHeight-top-10)+'px'; redrawAll();
+}
+for(const k in SIGVIEWS) setupGrid(k);
+window.addEventListener('resize',fitGrid);
+setTimeout(fitGrid,0);
+
+
+/* =================== BACKEND CONFIG VIEW (unchanged logic) =================== */
+function repOf(b){ return Number(b.rep)>0?Number(b.rep):1; }
+function frameMs(ch){ return ch.bands.reduce((s,b)=>s+repOf(b)*(Number(b.dwell_ms)+Number(CFG.switch_ms)),0); }
+function looksOf(ch){ return ch.bands.reduce((s,b)=>s+repOf(b),0); }
+function renderBackend(){
+  document.getElementById('switchMs').value = CFG.switch_ms;
+  document.getElementById('sampMs').value = (CFG.samp_rate/1e6);
+  const wrap=document.getElementById('channels'); wrap.innerHTML='';
+  CFG.channels.forEach((ch,ci)=>{
+    const card=document.createElement('div'); card.className='card';
+    let rows = ch.bands.map((b,bi)=>`
+      <tr>
+        <td><input class="nm" style="width:100%" value="${b.name.replace(/"/g,'&quot;')}" data-c="${ci}" data-b="${bi}" data-k="name"></td>
+        <td class="r"><input class="f" type="number" step="0.0001" value="${b.freq_mhz}" data-c="${ci}" data-b="${bi}" data-k="freq_mhz"></td>
+        <td class="r"><input class="num" type="number" step="1" value="${b.dwell_ms}" data-c="${ci}" data-b="${bi}" data-k="dwell_ms"></td>
+        <td class="r"><input class="num" style="width:56px" type="number" min="1" step="1" value="${repOf(b)}" data-c="${ci}" data-b="${bi}" data-k="rep"></td>
+        <td class="r"><button class="x" data-del="${ci}:${bi}">×</button></td>
+      </tr>`).join('');
+    card.innerHTML=`
+      <div class="chead"><h2>${ch.name}</h2><span class="port">${ch.port} · ${ch.bands.length} bands · ${looksOf(ch)} looks</span></div>
+      <table>
+        <thead><tr><th>Band</th><th class="r">Freq MHz</th><th class="r">Dwell ms</th><th class="r">Cycles</th><th class="r"></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="addrow">
+        <input class="nm" placeholder="band name" id="an${ci}">
+        <input class="f" type="number" step="0.0001" placeholder="MHz" id="af${ci}">
+        <input class="num" type="number" step="1" placeholder="dwell ms" id="ad${ci}">
+        <button data-add="${ci}">+ Add band</button>
+      </div>
+      <div class="frame">Frame: <b>${(frameMs(ch)/1000).toFixed(2)} s</b> &nbsp;(${looksOf(ch)} looks, each = dwell + ${CFG.switch_ms} ms switch; Cycles = how often the band repeats in one frame)</div>`;
+    wrap.appendChild(card);
+  });
+  wireBackend();
+}
+function wireBackend(){
+  document.querySelectorAll('#view-backend input[data-k]').forEach(inp=>inp.onchange=()=>{
+    const c=+inp.dataset.c,b=+inp.dataset.b,k=inp.dataset.k;
+    CFG.channels[c].bands[b][k] = (k==='name')?inp.value:Number(inp.value);
+    if(k!=='name') renderBackend();
+  });
+  document.querySelectorAll('#view-backend button[data-del]').forEach(btn=>btn.onclick=()=>{
+    const [c,b]=btn.dataset.del.split(':').map(Number);
+    CFG.channels[c].bands.splice(b,1); renderBackend();
+  });
+  document.querySelectorAll('#view-backend button[data-add]').forEach(btn=>btn.onclick=()=>{
+    const c=+btn.dataset.add;
+    const nm=document.getElementById('an'+c).value.trim();
+    const f=parseFloat(document.getElementById('af'+c).value);
+    const d=parseFloat(document.getElementById('ad'+c).value);
+    if(!nm||isNaN(f)||isNaN(d)){flash('fill name, MHz and dwell');return;}
+    CFG.channels[c].bands.push({name:nm,freq_mhz:f,dwell_ms:d,rep:1}); renderBackend();
+  });
+}
+document.getElementById('switchMs').onchange=e=>{CFG.switch_ms=Number(e.target.value);renderBackend();};
+document.getElementById('sampMs').onchange=e=>{CFG.samp_rate=Number(e.target.value)*1e6;};
+document.getElementById('resetBtn').onclick=()=>{CFG=JSON.parse(JSON.stringify(INITIAL));renderBackend();for(const k in SIGVIEWS)refreshBandInfo(k);flash('reset');};
+document.getElementById('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify(CFG,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='scan_plan_config.json';a.click();
+  flash('exported scan_plan_config.json');
+};
+document.getElementById('applyBtn').onclick=()=>flash('Apply: backend control API not wired yet — use Export for now');
+function flash(m){const s=document.getElementById('status');s.textContent=m;setTimeout(()=>{if(s.textContent===m)s.textContent='';},4000);}
+
+/* =================== INIT =================== */
+renderHW(); setInterval(renderHW,1000); renderBackend();
+</script>
+</body>
+</html>

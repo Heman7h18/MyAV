@@ -1,0 +1,145 @@
+// app.cpp - the body of mon_scheduler (moved out of main.cpp 2026-11-25 so the TEST-RADIO build runs the same code).
+// mon_scheduler: the monitoring scheduler on the real X310 (stock image, UHD 3.15).
+//   mon_scheduler [--addr addr=192.168.10.2] [--gain 25] [--ch2-gain 10] [--samp-rate 1e6] [--results DIR]
+//                 [--module-port 5301] [--feed-port 5310] [--dc-alpha 0.001]
+//                 [--bands FILE.csv]   per-band gain overrides: lines 'channel,band name,gain_db[,bw_hz]'
+//                 [--pin '2=DMR 446.118528']  start with a channel locked on one band (repeatable)
+//                 [--disable N]        channel N (1..4) is not scanned from the start (repeatable; ENABLE N on the control path)
+//                 [--only '2=GNSS']   scan only the bands of a channel whose name contains the text (repeatable; a module test)
+//                 [--df DF.cfg]   run the DF Freq Scheduler inside (ports 5801-5803); monitoring pauses while DF is active
+//                 [--ch1-rate 20e6] [--ch2-rate 2e6] [--ch3-rate 1e6] [--ch4-rate 1e6]   stream rate per channel (CH3, CH4 default
+//                                 = --samp-rate); the TwinRX gives 100 MHz / N. Defaults = the 1 GbE set (24 MS/s). With 10 GbE every channel can run its full rate.
+//                 [--ch3-module-rate 500e3]   CH3 cellular's IQ rate to the IMSI module (0 = the full CH3 stream rate, no host decimation)
+//                 CH3 = Cellular/IMSI (B/RX2), CH4 = Radar (B/RX1) since 2026-11-26 (they were the other way round).
+// Ctrl-C (or SIGTERM) stops it; it exits non-zero if the radio stream died, so a watchdog can restart it.
+#include <csignal>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <thread>
+
+#include "scheduler.hpp"
+#include "app.hpp"
+#include "df_config.hpp"
+#include "df_link.hpp"
+#include "df_scheduler.hpp"
+
+namespace {
+static volatile std::sig_atomic_t g_stop = 0;
+static void on_sig(int) { g_stop = 1; }
+
+}  // namespace
+
+int run_app(int argc, char** argv, const RadioFactory& make_radio) {
+    std::string addr = "addr=192.168.10.2";
+    double rate = mon::LOOK_BW_HZ;
+    double ch1_rate = mon::CH1_BW_HZ, ch2_rate = mon::CH2_STREAM_HZ, ch3_rate = -1, ch4_rate = -1;   // -1 = --samp-rate
+    mon::SchedConfig cfg;
+    std::string df_cfg;
+    for (int i = 1; i < argc; i++) {
+        auto arg = [&](const char* n) { return !std::strcmp(argv[i], n) && i + 1 < argc; };
+        if (arg("--addr")) addr = argv[++i];
+        else if (arg("--gain")) cfg.gain = std::atof(argv[++i]);
+        else if (arg("--ch2-gain")) cfg.ch2_gain = std::atof(argv[++i]);
+        else if (arg("--samp-rate")) rate = std::atof(argv[++i]);
+        else if (arg("--ch1-rate")) ch1_rate = std::atof(argv[++i]);
+        else if (arg("--ch2-rate")) ch2_rate = std::atof(argv[++i]);
+        else if (arg("--ch3-rate")) ch3_rate = std::atof(argv[++i]);
+        else if (arg("--ch4-rate")) ch4_rate = std::atof(argv[++i]);
+        else if (arg("--ch3-module-rate")) cfg.cell_module_hz = std::atof(argv[++i]);
+        else if (arg("--ch4-module-rate")) {   // the old name: CH4 is the radar now, so refuse instead of guessing
+            std::fprintf(stderr, "--ch4-module-rate: CH4 is the radar now (no module); the cellular/IMSI channel is CH3: use --ch3-rate and --ch3-module-rate\n");
+            return 2;
+        }
+        else if (arg("--dc-alpha")) cfg.dc_alpha = std::atof(argv[++i]);
+        else if (arg("--results")) cfg.results_dir = argv[++i];
+        else if (arg("--module-port")) cfg.module_base_port = std::atoi(argv[++i]);
+        else if (arg("--feed-port")) cfg.feed_port = std::atoi(argv[++i]);
+        else if (arg("--bands")) cfg.bands_file = argv[++i];
+        else if (arg("--pin")) {
+            std::string v = argv[++i];
+            size_t eq = v.find('=');
+            if (eq == std::string::npos) { std::fprintf(stderr, "--pin expects CH=band name\n"); return 2; }
+            cfg.pins.emplace_back(std::atoi(v.substr(0, eq).c_str()), v.substr(eq + 1));
+        }
+        else if (arg("--only")) {
+            std::string v = argv[++i];
+            size_t eq = v.find('=');
+            if (eq == std::string::npos) { std::fprintf(stderr, "--only expects CH=text\n"); return 2; }
+            cfg.only.emplace_back(std::atoi(v.substr(0, eq).c_str()), v.substr(eq + 1));
+        }
+        else if (arg("--disable")) cfg.disabled.push_back(std::atoi(argv[++i]));
+        else if (arg("--df")) df_cfg = argv[++i];
+        else { std::fprintf(stderr, "unknown or incomplete option: %s\n", argv[i]); return 2; }
+    }
+    df::Config dfc;
+    if (!df_cfg.empty()) {
+        try { dfc = df::load_config(df_cfg); }
+        catch (const std::exception& e) { std::fprintf(stderr, "DF config: %s\n", e.what()); return 2; }
+    }
+    std::signal(SIGINT, on_sig);
+    std::signal(SIGTERM, on_sig);
+    try {
+        const double rates[4] = {ch1_rate, ch2_rate, ch3_rate > 0 ? ch3_rate : rate, ch4_rate > 0 ? ch4_rate : rate};
+        for (double r : rates)
+            if (!(r > 0) || r > 100e6) { std::fprintf(stderr, "bad channel rate %g\n", r); return 2; }
+        auto radio = make_radio(addr, rates);
+        mon::MonScheduler sched(*radio, cfg);
+        if (!sched.start()) return 1;
+        std::printf("[server] scanning. Ctrl-C to stop.\n");
+        // DF inside the main application: the DF Freq Scheduler shares the radio through DfLink
+        std::unique_ptr<mon::DfLink> link;
+        std::unique_ptr<df::Scheduler> dfs;
+        std::thread df_thread;
+        if (!df_cfg.empty()) {
+            link.reset(new mon::DfLink(*radio, sched, dfc.max_samp_rate_hz));
+            dfs.reset(new df::Scheduler(dfc, *link));
+            mon::DfLink* lk = link.get();
+            dfs->on_activity = [lk](bool on) {
+                try { lk->set_active(on); }
+                catch (const std::exception& e) { std::printf("[df] %s DF mode failed: %s\n", on ? "entering" : "leaving", e.what()); }
+            };
+            try { dfs->start(); }
+            catch (const std::exception& e) {
+                std::fprintf(stderr, "[server] DF scheduler did not start: %s\n", e.what());
+                sched.stop();
+                return 1;
+            }
+            df_thread = std::thread([&] { dfs->run(); });
+            std::printf("[server] DF Freq Scheduler running inside (modules %d, AoA %d, sub %d); monitoring pauses while DF is active\n",
+                        dfs->module_port(), dfs->aoa_port(), dfs->sub_port());
+        }
+        std::fflush(stdout);
+        double hb = 0;
+        while (!g_stop && sched.running()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            hb += 0.2;
+            if (hb >= 5.0) {
+                hb = 0;
+                int ch = 0;
+                double age = sched.oldest_tick_age(&ch);
+                std::printf("[hb] alive  oldest=CH%d %.1fs  overflows=%llu%s\n", ch + 1, age,
+                            (unsigned long long)sched.overflows(), sched.mon_paused() ? "  (monitoring paused: DF active)" : "");
+                std::fflush(stdout);
+            }
+        }
+        if (dfs) {                                       // DF first: its exit gives the radio back to monitoring
+            dfs->stop();
+            if (df_thread.joinable()) df_thread.join();
+        }
+        sched.stop();
+        if (sched.failed()) {
+            // the radio link failed (a lost control reply / stream packet): leave at once with exit code 3 for the supervisor. Running the UHD
+            // destructors now would talk to the radio again and throw from a destructor (seen 2026-11-05: "terminate called ... uhd::io_error", SIGABRT)
+            std::printf("\n[server] stopped: radio link failed (exit 3, the supervisor restarts the scheduler)\n");
+            std::fflush(nullptr);
+            std::_Exit(3);
+        }
+        std::printf("\n[server] stopped.\n");
+        return 0;
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "[server] fatal: %s\n", e.what());
+        return 1;
+    }
+}
