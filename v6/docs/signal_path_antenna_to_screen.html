@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antenna to Screen</title>
+<style>
+:root{
+  --paper:#f6f4ef; --card:#fffdf8; --ink:#1d2430; --muted:#5d6675; --rule:#d9d4c7;
+  --rf:#b4540a; --fpga:#1f5fa8; --wire:#6b3fa0; --host:#12705a; --core:#8a6d00; --ui:#a8324a;
+  --code:#ece8dc; --warn:#b4540a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#12161d; --card:#1a2029; --ink:#e6e9ee; --muted:#9aa4b2; --rule:#2b3442;
+    --rf:#f0a060; --fpga:#6fa8ee; --wire:#b99be6; --host:#4fcfa8; --core:#e0c050; --ui:#f08aa0;
+    --code:#222a36; --warn:#f0a060; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#12161d; --card:#1a2029; --ink:#e6e9ee; --muted:#9aa4b2; --rule:#2b3442;
+  --rf:#f0a060; --fpga:#6fa8ee; --wire:#b99be6; --host:#4fcfa8; --core:#e0c050; --ui:#f08aa0;
+  --code:#222a36; --warn:#f0a060; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-inline:max(16px,calc((100vw - 980px)/2));padding-block:28px 80px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:22px;margin:48px 0 8px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:8px 0}
+.lead{color:var(--muted);font-size:18px;max-width:62ch;text-wrap:balance}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+.zone-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:18px 0 6px;font-size:13px;color:var(--muted)}
+.zone-key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.diagram{overflow-x:auto;border:1px solid var(--rule);border-radius:10px;background:var(--card);padding:10px}
+.diagram svg{min-width:900px;width:100%;height:auto;display:block}
+.diagram text{fill:var(--ink);font:12px system-ui,sans-serif}
+.diagram .sub{fill:var(--muted);font-size:10.5px}
+.diagram a:hover rect{stroke-width:3}
+.stage{display:grid;grid-template-columns:48px 1fr;gap:0 14px;padding:18px 0;border-top:1px solid var(--rule)}
+.stage:first-of-type{border-top:none}
+.num{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--c);font-size:15px}
+.stage h3 .tag{font-size:12px;font-weight:600;color:var(--c);border:1px solid var(--c);border-radius:99px;padding:0 8px;margin-left:8px;vertical-align:2px;white-space:nowrap}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 14px;margin:10px 0 0;font-size:14.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.box{border:1px solid var(--rule);background:var(--card);border-radius:10px;padding:14px 16px;margin:14px 0}
+.box.warn{border-left:4px solid var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.tablewrap{overflow-x:auto}
+.num-r{font-variant-numeric:tabular-nums}
+footer{margin-top:50px;color:var(--muted);font-size:13px}
+.theme{position:fixed;top:12px;right:12px;font-size:13px;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 12px;cursor:pointer}
+@media (max-width:560px){.stage{grid-template-columns:1fr}.num{margin-bottom:6px}}
+</style>
+</head>
+<body>
+<button class="theme" id="theme" type="button">light / dark</button>
+
+<h1>Antenna to screen</h1>
+<p class="lead">What happens to one radio signal, from the metal of the antenna to a number on your UI, in the MAIN_APP_V6 stack on the USRP-2945.
+Written 2026-12-07 from the code and the live logs of this PC; every rate below is the one the running system printed.</p>
+
+<div class="zone-key">
+  <span style="--c:var(--rf)">RF / analog</span><span style="--c:var(--fpga)">FPGA (X310 image v6)</span>
+  <span style="--c:var(--wire)">10 GbE wire</span><span style="--c:var(--host)">Host program rx_channelize_v6</span>
+  <span style="--c:var(--core)">Scheduler core</span><span style="--c:var(--ui)">Modules and screens</span>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 1180 330" role="img" aria-label="Signal chain from antenna through the TwinRX front end, the FPGA lane, the 10 GbE link, the host program, the scheduler core and the modules to the screens. Click a box to jump to its section.">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+  <g fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar)">
+    <path d="M118,70 H150"/><path d="M270,70 H302"/><path d="M422,70 H454"/><path d="M574,70 H606"/><path d="M726,70 H758"/><path d="M878,70 H910"/>
+    <path d="M1030,70 H1062"/>
+    <path d="M1122,102 V150 H1002"/><path d="M880,150 H800"/><path d="M680,150 H610"/><path d="M490,150 H430"/><path d="M310,150 H260"/>
+  </g>
+  <g stroke-width="2.2">
+    <a href="#s0"><rect x="10" y="40" width="108" height="60" rx="8" fill="var(--card)" stroke="var(--rf)"/><text x="64" y="66" text-anchor="middle">Antenna +</text><text x="64" y="82" text-anchor="middle">switch</text></a>
+    <a href="#s1"><rect x="150" y="40" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--rf)"/><text x="210" y="66" text-anchor="middle">TwinRX</text><text x="210" y="82" text-anchor="middle">LO, gain, 80 MHz</text></a>
+    <a href="#s2"><rect x="302" y="40" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--rf)"/><text x="362" y="66" text-anchor="middle">ADC</text><text x="362" y="82" text-anchor="middle">100 MS/s</text></a>
+    <a href="#s3"><rect x="454" y="40" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--fpga)"/><text x="514" y="66" text-anchor="middle">DDC</text><text x="514" y="82" text-anchor="middle">100 / N</text></a>
+    <a href="#s4"><rect x="606" y="40" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--fpga)"/><text x="666" y="66" text-anchor="middle">Resampler</text><text x="666" y="82" text-anchor="middle">x r, sync gate</text></a>
+    <a href="#s5"><rect x="758" y="40" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--fpga)"/><text x="818" y="66" text-anchor="middle">1:4 PFB + FFT</text><text x="818" y="82" text-anchor="middle">4 channels</text></a>
+    <a href="#s6"><rect x="910" y="40" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--fpga)"/><text x="970" y="66" text-anchor="middle">Detector +</text><text x="970" y="82" text-anchor="middle">packet gate</text></a>
+    <a href="#s7"><rect x="1062" y="40" width="108" height="60" rx="8" fill="var(--card)" stroke="var(--wire)"/><text x="1116" y="66" text-anchor="middle">10 GbE</text><text x="1116" y="82" text-anchor="middle">link A / B</text></a>
+
+    <a href="#s8"><rect x="1002" y="120" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--host)"/><text x="1062" y="146" text-anchor="middle">NIC + UHD</text><text x="1062" y="162" text-anchor="middle">receive</text></a>
+    <a href="#s9"><rect x="760" y="120" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--host)"/><text x="820" y="146" text-anchor="middle">rx_channelize</text><text x="820" y="162" text-anchor="middle">_v6</text></a>
+    <a href="#s10"><rect x="490" y="120" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--core)"/><text x="550" y="146" text-anchor="middle">Core</text><text x="550" y="162" text-anchor="middle">mon_scheduler</text></a>
+    <a href="#s11"><rect x="310" y="120" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--core)"/><text x="370" y="146" text-anchor="middle">Module</text><text x="370" y="162" text-anchor="middle">buffers</text></a>
+    <a href="#s12"><rect x="140" y="120" width="120" height="60" rx="8" fill="var(--card)" stroke="var(--ui)"/><text x="200" y="146" text-anchor="middle">Modules</text><text x="200" y="162" text-anchor="middle">decode</text></a>
+    <a href="#s13"><rect x="10" y="120" width="100" height="60" rx="8" fill="var(--card)" stroke="var(--ui)"/><text x="60" y="146" text-anchor="middle">Screens</text><text x="60" y="162" text-anchor="middle">main UI</text></a>
+  </g>
+  <path d="M110,150 H125" stroke="var(--muted)" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+  <text x="10" y="230" class="sub">Data flows left to right on the top row, then right to left on the bottom row. Control flows the other way (section 14).</text>
+  <text x="10" y="252" class="sub">Raw lane (bypass): the signal leaves the chain after the DDC and goes straight to the host (section 3).</text>
+  <text x="10" y="274" class="sub">Each lane is its own copy of this chain: lane 0 drone, lane 1 terrestrial + air/maritime, lane 2 radar, lane 3 cellular / IMSI.</text>
+</svg>
+</div>
+
+<h2>The four lanes right now</h2>
+<div class="tablewrap box">
+<table>
+  <tr><th>Lane</th><th>Used for</th><th>Path</th><th>Lane BW (FPGA)</th><th>Core + modules get</th><th>Link</th></tr>
+  <tr><td>0</td><td>drone</td><td>channelizer</td><td class="num-r">80 MHz</td><td class="num-r">channel 0: 40 MS/s</td><td>A</td></tr>
+  <tr><td>1</td><td>terrestrial, air / maritime</td><td>channelizer</td><td class="num-r">0.8 MHz</td><td class="num-r">channel 0: 0.4 MS/s</td><td>A</td></tr>
+  <tr><td>2</td><td>radar (no module yet)</td><td>channelizer</td><td class="num-r">80 MHz</td><td class="num-r">channel 0: 40 MS/s</td><td>B</td></tr>
+  <tr><td>3</td><td>cellular / IMSI</td><td>bypassed (raw)</td><td class="num-r">20 MHz</td><td class="num-r">DDC output: 20 MS/s</td><td>B</td></tr>
+</table>
+<p style="font-size:14px;color:var(--muted);margin-top:10px">Why 80 MHz gives 40 MS/s: the FPGA splits a lane into 4 channels, each BW/4 wide and sampled at BW/2 (twice oversampled). The core reads channel 0 only, so it sees the middle quarter of the band. See section 5.</p>
+</div>
+
+<h2>The walk, stage by stage</h2>
+
+<section class="stage" id="s0" style="--c:var(--rf)">
+  <div><div class="num">0</div></div>
+  <div>
+    <h3>Antenna and antenna switch <span class="tag">RF</span></h3>
+    <p>The wave induces a tiny voltage in the antenna. Up to seven antennas share the radio inputs through an SN74LV8153 switch chip.
+    The FPGA drives it with one serial line (front-panel DB-15 pin 3, a small UART block called <code>fp_uart</code>). The host sends <code>ant 1,2,3</code> (any combination, 1..7; <code>all</code>, <code>none</code>) and the byte it sends is 1 shifted left by (n-1) for each selected antenna.</p>
+    <dl class="kv"><dt>Knob</dt><dd>FPGA UI antenna boxes, scheduler <code>ANT</code>, <code>ant_mon</code> / <code>ant_df</code> in <code>lanes.conf</code></dd>
+    <dt>Unknown</dt><dd>which physical antenna each switch output is wired to; the wiring decides it, not the software</dd></dl>
+  </div>
+</section>
+
+<section class="stage" id="s1" style="--c:var(--rf)">
+  <div><div class="num">1</div></div>
+  <div>
+    <h3>TwinRX front end <span class="tag">analog</span></h3>
+    <p>Each lane has one TwinRX input (lane 0 = A/RX1, lane 1 = A/RX2, lane 2 = B/RX1, lane 3 = B/RX2). The front end mixes the chosen centre frequency (the LO) down to zero and keeps an analog window about 80 MHz wide, with a gain stage (0..93 dB) in front of the converter.</p>
+    <p>The LO is set per lane: <code>freq &lt;Hz&gt; &lt;lane&gt;</code> on the host. A retune takes about 7.7 ms to settle (measured median on 2026-12-03). Gain too high clips the converter, gain too low buries the signal in converter noise; this is why the lane 3 cellular gain went from 25 to 45 dB on 12-05 and LTE started to decode.</p>
+    <dl class="kv"><dt>Knob</dt><dd>LO (frequency), gain, antenna</dd><dt>Limit</dt><dd>about 80 MHz of analog bandwidth; no lane BW above 80 MHz makes sense</dd></dl>
+  </div>
+</section>
+
+<section class="stage" id="s2" style="--c:var(--rf)">
+  <div><div class="num">2</div></div>
+  <div>
+    <h3>ADC and radio block <span class="tag">100 MS/s</span></h3>
+    <p>The converter samples I and Q at 100 MS/s. From here on the signal is numbers. The radio block stamps every sample with the time of a 64-bit counter; both radios share one counter, which is what makes a <em>coherent start</em> possible: all lanes can be told "start at tick T" and all begin on the same sample.</p>
+  </div>
+</section>
+
+<section class="stage" id="s3" style="--c:var(--fpga)">
+  <div><div class="num">3</div></div>
+  <div>
+    <h3>DDC: the digital down-converter <span class="tag">FPGA, 100 / N</span></h3>
+    <p>The DDC low-pass filters and keeps one sample in N, so the rate becomes 100 MS/s / N (N is a whole number). For an 80 MHz lane N = 1 (no decimation); for 0.8 MHz N = 125.</p>
+    <p><b>Raw (bypassed) lane.</b> On a raw lane the DDC output leaves the FPGA here: UHD sends it to the host as one continuous stream at 100 / N MS/s, with no channelizer, no resampler and no activity gate. Lane 3 uses this at 20 MS/s (N = 5, filter without half-bands) because LTE needs the whole 20 MHz carrier with nothing cut out. The host limits raw lanes to N between 4 and 1000, so a raw lane is at most 25 MS/s.</p>
+    <dl class="kv"><dt>Seen in logs</dt><dd><code>[v6] lane 3 ... RAW, channelizer bypassed ... delivered 20.000 MS/s</code></dd></dl>
+  </div>
+</section>
+
+<section class="stage" id="s4" style="--c:var(--fpga)">
+  <div><div class="num">4</div></div>
+  <div>
+    <h3>Resampler and sync gate <span class="tag">FPGA</span></h3>
+    <p>The lane bandwidth you ask for is rarely 100 / N exactly. A polyphase resampler (257 phases x 32 taps, 25-bit coefficients, linear interpolation between phases) multiplies the rate by r, with r between 1/2 and 1. For 80 MHz: N = 1, r = 0.8, so 100 MS/s becomes 80 MS/s.</p>
+    <p>Next the <em>sync gate</em> holds the data until the commanded start time T arrives, so the first sample that enters the channelizer is the one at T. Every start prints a proof (<code>vita_first == T</code>, <code>bad=-</code>, <code>proof=PASS</code>); <code>bad=-</code> means "no check failed".</p>
+  </div>
+</section>
+
+<section class="stage" id="s5" style="--c:var(--fpga)">
+  <div><div class="num">5</div></div>
+  <div>
+    <h3>The 1:4 channelizer (PFB + FFT) <span class="tag">FPGA</span></h3>
+    <p>A polyphase filter bank (32 taps per phase) followed by a 4-point FFT splits the lane into 4 channels. Each is BW/4 wide and delivered at BW/2 samples per second, which is twice what it needs: that oversampling keeps the filter edges away from the part you use.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Channel</th><th>Centre</th><th>Example, lane BW 80 MHz, LO 2412 MHz</th></tr>
+      <tr><td>ch0</td><td>LO</td><td>2402 .. 2422 MHz, 40 MS/s</td></tr>
+      <tr><td>ch1</td><td>LO + BW/4</td><td>2422 .. 2442 MHz (centre 2432)</td></tr>
+      <tr><td>ch2</td><td>LO &plusmn; BW/2</td><td>band edge: 2372 .. 2392 and 2432 .. 2452 meet here (centre 2452 / 2372)</td></tr>
+      <tr><td>ch3</td><td>LO - BW/4</td><td>2382 .. 2402 MHz (centre 2392)</td></tr>
+    </table></div>
+    <p><b>The answer to "why 40 MS/s for 80 MHz":</b> a channel carries BW/4 = 20 MHz of spectrum and is sampled at BW/2 = 40 MS/s. The core and the modules take channel 0, so they get the middle 20 MHz of the 80 MHz lane. The other three channels are on their own ZMQ ports; nothing is lost, they just are not what the modules read.</p>
+    <p>After the FFT a scaling stage (block floating point, headroom 2 bits) shifts each frame so the values fit 16 bits, then a selector passes the channels that are switched on.</p>
+  </div>
+</section>
+
+<section class="stage" id="s6" style="--c:var(--fpga)">
+  <div><div class="num">6</div></div>
+  <div>
+    <h3>Activity detector and packet gate <span class="tag">FPGA</span></h3>
+    <p>Sending 80 MS/s of noise to the PC all day would fill the link. So the FPGA measures the power of every channel (a moving average of 64 frames), compares it with that channel's floor, and opens a channel only when it is above the floor by the threshold (<code>SR_THRESH_T</code>, 9 dB at start, 6 .. 24 dB through the scheduler). Once open it stays open for a hang time of 350 ms.</p>
+    <p>A closed channel sends <em>nothing</em>. That is why the FPGA UI shows "open %" per channel: it is the share of the time that channel was sent. The core calls a look ACTIVE only when samples of it actually arrived.</p>
+    <dl class="kv"><dt>Packet</dt><dd>word 0 = <code>{A5, antenna, open-mask}</code>, word 1 = LO/2 in Hz, word 2 = the channel slots, then up to 349 IQ words (16-bit I + 16-bit Q each)</dd>
+    <dt>Not on raw lanes</dt><dd>a raw lane has no gate: it is continuous</dd></dl>
+  </div>
+</section>
+
+<section class="stage" id="s7" style="--c:var(--wire)">
+  <div><div class="num">7</div></div>
+  <div>
+    <h3>10 GbE: link A and link B <span class="tag">wire</span></h3>
+    <p>Packets leave as UDP over the X310's two SFP+ ports. Lanes 0 and 1 use link A (<code>enp101s0</code>, 192.168.40.2); lanes 2 and 3 use link B (<code>enp180s0</code>, 192.168.30.2). UHD hands streamers to links in turn, so the host creates them in the order 0, 2, 1, 3 to get that split.</p>
+    <p>One full packet is about 1.4 kB of IQ and about 1.48 kB on the wire. A lane with every channel open at 80 MHz BW needs about 460 000 packets per second, roughly 5.5 Gb/s; two such lanes on one link are over 98 % of 10 GbE, which is why the host refuses to start with more than 90 % of a link in the worst case unless <code>--oversubscribe</code> is given.</p>
+  </div>
+</section>
+
+<section class="stage" id="s8" style="--c:var(--host)">
+  <div><div class="num">8</div></div>
+  <div>
+    <h3>Network card and UHD receive thread <span class="tag">PC</span></h3>
+    <p>The card's receive queues are tuned (ring 8184, interrupts pinned to chosen CPUs, packet steering), and the host keeps its own threads off those CPUs. UHD runs one receive thread per stream and passes packets to the host through a queue; its default depth of 2 caused lane deaths at 80 MHz, so the host sets <code>num_recv_frames=256</code> and a 100 MB socket buffer.</p>
+    <p>If this stage falls behind, packets are lost <em>before</em> the host sees them; the FPGA UI then shows <code>gaps</code> and the radio can report an overflow.</p>
+  </div>
+</section>
+
+<section class="stage" id="s9" style="--c:var(--host)">
+  <div><div class="num">9</div></div>
+  <div>
+    <h3>rx_channelize_v6, the USRP owner <span class="tag">host</span></h3>
+    <p>One program owns the USRP. Per lane a receive thread only receives; a ring hands packets to a work thread that checks the header, splits the channels, converts 16-bit integers to 32-bit float complex, and publishes them. It does <b>not</b> filter, decimate or resample anything.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Port</th><th>What</th></tr>
+      <tr><td>5590 (REQ / REP)</td><td>commands: <code>start stop thr gain freq bw mode ant pwr info regs</code></td></tr>
+      <tr><td>5591 (PUB)</td><td>text lines: <code>S</code> every second per lane, <code>T</code> / <code>G</code> start proofs, <code>E</code> events</td></tr>
+      <tr><td>5600 + 4 x lane + channel</td><td>IQ of that channel (raw lane: its port +0); only channels somebody subscribed to are converted</td></tr>
+    </table></div>
+    <p>It also watches every lane: if a lane dies (radio overflow, no samples) it restarts it at once and keeps counting restarts.</p>
+  </div>
+</section>
+
+<section class="stage" id="s10" style="--c:var(--core)">
+  <div><div class="num">10</div></div>
+  <div>
+    <h3>The scheduler core: mon_scheduler <span class="tag">core</span></h3>
+    <p>The core is the frequency scheduler. It walks each lane through its plan (a list of bands with dwell times), tells the host to retune (<code>freq</code>, about 75 ms per retune in total), reads channel 0 of the lane over ZMQ, and decides whether the look is ACTIVE.</p>
+    <p>Since 12-07 there is <b>no DSP in the core</b> on the data path: no decimator (<code>--v6-decim 1</code>, <code>--lane1-module-rate 0</code>), no DC blocker (<code>--dc-alpha 0</code>). The samples are passed on exactly as the FPGA made them. A one-second queue per lane absorbs bursts; if a lane falls more than a second behind the core drops the queue and counts an overflow (earlier today that was a 99.9 % CPU decimator thread; it is gone).</p>
+    <p>Lanes 0 and 3 are <em>module driven</em>: the drone and the cellular module ask for their own frequencies and the core follows them; after 10 s without a request the core plan takes over.</p>
+  </div>
+</section>
+
+<section class="stage" id="s11" style="--c:var(--core)">
+  <div><div class="num">11</div></div>
+  <div>
+    <h3>Module buffers <span class="tag">core, TCP</span></h3>
+    <p>Each lane has a TCP server on localhost. A module connects, receives a small hello (<code>MONS</code>, protocol 2, lane, sample rate), then gets, per look, the centre frequency and the IQ. The rate in the hello is the real rate of that lane, so a module never has to guess.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Lane</th><th>Port</th><th>Rate announced now</th></tr>
+      <tr><td>0 drone</td><td>5301</td><td class="num-r">40 MS/s</td></tr>
+      <tr><td>1 terrestrial / air</td><td>5302</td><td class="num-r">0.4 MS/s</td></tr>
+      <tr><td>2 radar</td><td>5304</td><td class="num-r">40 MS/s</td></tr>
+      <tr><td>3 cellular / IMSI</td><td>5303</td><td class="num-r">20 MS/s</td></tr>
+    </table></div>
+    <p style="font-size:14px;color:var(--muted)">Lane 2 is 5304 and lane 3 is 5303 on purpose: the ports were fixed before the lanes were renamed, and swapping them would have fed radar data to the cellular module.</p>
+  </div>
+</section>
+
+<section class="stage" id="s12" style="--c:var(--ui)">
+  <div><div class="num">12</div></div>
+  <div>
+    <h3>The modules decode <span class="tag">modules</span></h3>
+    <dl class="kv">
+      <dt>Drone (lane 0)</dt><dd>Wi-Fi / BLE / DroneID decoders and a classifier on the IQ; one DJI OcuSync detection in the 12-04 run</dd>
+      <dt>Terrestrial (lane 1)</dt><dd>cuts the channels it needs from the 0.4 MS/s stream and decodes TETRA / DMR style signals</dd>
+      <dt>Air / maritime (lane 1)</dt><dd>AIS and ADS-B (ADS-B needs at least 2 MS/s, so at 0.4 MS/s it is scanned but cannot be decoded)</dd>
+      <dt>Cellular / IMSI (lane 3)</dt><dd>a buffer streamer resamples the 20 MS/s raw stream for LTESniffer (LTE, 20 MHz cell decoded on 12-05) and gr-gsm (GSM)</dd>
+    </dl>
+    <p>Modules may hold a lane at a frequency (a <em>hold</em>) and may ask for a DF measurement; DF requests wait for an Approve click.</p>
+  </div>
+</section>
+
+<section class="stage" id="s13" style="--c:var(--ui)">
+  <div><div class="num">13</div></div>
+  <div>
+    <h3>What you see on the screen <span class="tag">UI</span></h3>
+    <dl class="kv">
+      <dt>Main UI</dt><dd>one window; each program's own window is embedded as a tab (Start, Stop, Pop out per tab)</dd>
+      <dt>Operations</dt><dd>lane status, bandwidths, DF requests (Approve), AoA answers, module switches</dd>
+      <dt>MON + DF dashboard</dt><dd>per lane: spectrum, waterfall, band table, threshold and antenna; fed by the core on port 5310 (JSON)</dd>
+      <dt>FPGA tab</dt><dd>talks to the host (5590 / 5591 / 5600+) and the core: image badge, start proofs, 4 x 4 gate activity, one-channel FFT and I/Q, registers</dd>
+      <dt>Module UIs</dt><dd>drone, terrestrial, air / maritime, IMSI dashboard, GNSS, AoA</dd>
+    </dl>
+    <p><b>DF (direction finding)</b> is a different mode: all four lanes are retuned to one shared LO, started on the same tick, and the core aligns them by cross-correlation; the AoA bridge turns the phase differences into an angle. Bypass is not allowed in DF (every lane must go through the channelizer).</p>
+  </div>
+</section>
+
+<h2 id="control">Control goes the other way (section 14)</h2>
+<div class="box">
+  <p><b>Two kinds of setting.</b></p>
+  <p><b>Live:</b> LO, gain, antenna, threshold, mode. Sent through the core (port 5310) while it runs, or straight to the host (5590) when it does not. With the scheduler running a lane's LO needs <em>Hold</em> first, otherwise the scheduler retunes it at its next look.</p>
+  <p><b>Start-time:</b> bypass or channelizer, lane on/off, and each lane's bandwidth. They live in <code>config/lanes.conf</code> and apply when the host and core restart (<code>run_all.sh restart-core</code>, about 20 s). The FPGA UI collects them in the pending bar: you change several, press Apply, then Confirm. It checks the new file with <code>run_all.sh check-config</code> first and puts the old file back if it is refused.</p>
+  <p><b>Bandwidth field.</b> The field is the lane BW. For a channelizer lane the file stores BW/2 (what the core gets); for a raw lane it stores the DDC rate (100 MHz / N, at most 25 MS/s).</p>
+</div>
+
+<h2>Where it can go wrong, and what you see</h2>
+<div class="tablewrap box"><table>
+  <tr><th>Symptom</th><th>Where</th><th>Cause</th></tr>
+  <tr><td><code>gaps</code> rises in the lane health</td><td>stage 8</td><td>packets lost before the host: socket or NIC queue full, or two lanes on one NIC queue</td></tr>
+  <tr><td><code>ovf</code> (UHD) or <code>restarts</code> rises</td><td>stages 2 to 8</td><td>radio overflow because the PC side did not keep up; the host restarts the lane</td></tr>
+  <tr><td>core <code>[ovf]</code></td><td>stage 10</td><td>the core fell more than 1 s behind a lane</td></tr>
+  <tr><td>channel "open %" is 0</td><td>stage 6</td><td>nothing above floor + threshold; lower the threshold or raise the gain</td></tr>
+  <tr><td>FFT shows a tone but modules see nothing</td><td>stage 11 / 12</td><td>module not connected to the lane's port, or it needs a rate the lane does not deliver</td></tr>
+  <tr><td><code>bad=</code> shows a word instead of <code>-</code></td><td>stage 4</td><td>start proof failed (late command, fault flag, wrong register): the host restarts the lane</td></tr>
+</table></div>
+
+<footer>Sources: <code>v6/host/rx_channelize_v6.cpp</code>, <code>v6/rtl/*</code>, <code>MAIN_APP_V6/cpp/src/common/scheduler.cpp</code>, <code>MAIN_APP_V6/cpp/src/sched/v6_radio.cpp</code>, <code>run_all.sh</code>, <code>config/lanes.conf</code>, HANDOFF.md.
+Not yet confirmed on hardware today: the 40 MS/s module path for the drone at full rate (CPU load of the drone module) and the radar lane at 80 MHz with a real detector.</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('theme'), r=document.documentElement;
+  var dark=function(){return r.getAttribute('data-theme')?r.getAttribute('data-theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches;};
+  b.addEventListener('click',function(){r.setAttribute('data-theme',dark()?'light':'dark');});
+})();
+</script>
+</body>
+</html>

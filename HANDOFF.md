@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-12-03 (MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-12-07 (FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,128 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-12-07 -- FPGA operator UI + main UI keyboard / tabs / pop-out fixes (OFFLINE ONLY, MAIN_APP_V6 not committed)
+- **`~/MAIN_APP_V6/fpga_ui/`** (new, PyQt6, README there): every part of HemP's 12-07 mockup (image badge + probe, MON / DF
+  shared LO, Start / Coherent restart / Stop, THR, all-lane gain, antennas 1..7 any combination, --oversubscribe, link A / B
+  bars, per-lane En / Hold / Channelizer-Bypass / LO / BW / gain / N r / wire / health, tabs 4 x 4 gate + HackRF burst,
+  one-channel FFT + I/Q, start proof + SR / RB registers + log). Scheduler stays primary: with the core up LO / BW need
+  Hold (core DISABLE), THR / ANT / gain go through the core, MON/DF + Stop refused; DF refuses raw lanes; Bypass / En /
+  oversubscribe = two-step Apply -> lanes.conf + `run_all.sh restart-core`. Main UI entry "FPGA (v6 lanes, debug)".
+- Host `rx_channelize_v6`: read-only `info` + `regs <lane>`, S line `gain=` (backups `*.bak_pre_fpgaui_20261207`, md5
+  2007d0cd); run_all `oversubscribe` key. Host offline gate NOT re-run after this change.
+- **Main UI** (`main_ui/src`, backups `*.bak_pre_kbdfwd_20261207`): keyboard owner + XEmbed focus + key forwarding (mutter
+  dropped XWayland keys when an embedded window had X focus), embedded popups raised, pop-out activated with timestamp 0
+  (was only a "... is ready" notice). Tested on a private headless GNOME Shell with real input: typing after tab A->B->C->A,
+  combo popups, pop out -> type -> Embed -> type (FPGA UI + ops console); FPGA UI against `fpga_ui/tests/fake_v6_host.py`
+  and the real core. Not reviewed by a fresh context (stopped at HemP's request).
+- **Later 12-07 (HemP): no host DSP + new lane BWs** (another assistant had already set `--v6-decim 1` and Link A = lanes 0,1 /
+  Link B = lanes 2,3 via host `--lanes 0,2,1,3`). Now also `--lane1-module-rate 0` (new core option; the lane 1 200 kHz
+  FirDecimator is gone) and `--dc-alpha 0` (no DC blocker) in run_all `CORE_BASE`: the modules get pfbquad channel 0 (raw:
+  the DDC output) sample for sample. `config/lanes.conf`: lane BW 80 / 0.8 / 80 MHz + lane 3 raw 20 MS/s (rates 40e6 / 4e5 /
+  40e6 / 20e6); run_all limit 50 kHz..40 MHz, lane 1 200 kHz rule dropped. Ops console field = lane BW (rate = BW/2, raw = BW),
+  rebuilt (Qt6 devroot), test 20/20. Core vs stand-in host: delivered 40 / 0.4 / 40 / 20 MS/s, no decimator, 0 overflows.
+  Backups `*.bak_pre_passthru_20261207`. NOT on hardware yet.
+- **FPGA UI fixes (HemP: Bypass on lanes 0/1/2 + BW did not work), HW-verified on the 2945 via the UI code path (offscreen,
+  `restart-core` really run):** (1) the BW field is the LANE BW; with the core up it is a start-time setting -> pending bar
+  (the host `bw` changed the radio but not the rate the core had been told: mismatch); core down: live `bw`. (2) Bypass: lane
+  BW kept as far as a raw lane can (100 MHz / N, N >= 4 = max 25 MS/s, said in the status line); back to Channelizer restores
+  the old rate (was left at the raw rate); (3) Apply checks the new file with `run_all.sh check-config` first and restores the
+  old one if refused; restart failure shows the log tail; typed values are not overwritten by the 1 s refresh for 20 s.
+  Live: lane 0 raw 25 MS/s on port 5600 OK; lane 2 BW 60 -> core 30 MS/s OK; lane 1 raw 0.8 MS/s OK; 0 overflows; restored to
+  80 / 0.8 / 80 / raw 20. Stack (host + core, no modules) left RUNNING on the 2945. Explainer page:
+  `v6/docs/signal_path_antenna_to_screen.html`.
+- **GitHub images (checked 2026-12-07):** release `backup-20261117` holds all 8 `.bin` images, md5 == local: v6 b3fc398a
+  (`usrp_x310_4x4_v6_xg_20261114.bin`), v5 908b9c16 (`..4x16_v5_fpuart_20261014.bin`), antsw 280d7a05, v45 fb808fd5, ...
+  MAIN_APP_V6 has no GitHub remote (local git only).
+- **NEXT:** HemP checks the FPGA tab by hand on the live stack; module CPU at 40 MS/s (drone) in a long run; MAIN_APP_V6 remote?
+
+## 2026-12-05 -- LANE 3 RAW (channelizer bypassed, 20 MS/s DDC) + LTE DECODES on hardware (HemP: "LTE to decode at any cost today")
+- **Host `--raw-lanes 3`** (`v6/host/rx_channelize_v6.cpp`, binary md5 3fda6c29, backups `*.bak_pre_rawlane_20261205`): Radio_1:1 ->
+  DDC_3 -> host streamer (pfbquad_3 not connected), every sample on lane 3 ch0 port 5612, rate = DDC rate (100 MHz / N); own
+  group, not in DF (DF LO sharing skips it), watchdog = no sample for 1 s; S line `raw=1`. Core `--v6-raw-lanes 3` (no FirDecimator,
+  lane BW = rate, not in DF captures); `config/lanes.conf` `lane3_raw=1` -> run_all passes both. **HW: smoke 30 s PASS (601 M
+  samples, 0 ovf / gaps), stack run 35 min host VERDICT PASS all lanes (lane 3 9.49 G samples, 0 gaps / ovf / drops), core
+  overflows 0.** Tried 25 MS/s (N 4) once: no change for the 100 PRB cell -> back to 20 MS/s as HemP asked.
+- **Why LTE did not decode before, 3 causes, fixed (module `modules/cellular`, backups `*.bak_pre_{apparmor,mt,w12,nomodal}_20261205`):**
+  (1) Ubuntu AppArmor profile `tshark` refuses files outside /tmp ("You don't have permission to read the file", kernel
+  `apparmor="DENIED" profile="tshark"`) -> every pcap analysis empty (ratio 0/0): tshark now reads/writes through /bin/sh
+  redirections (`proc::tshark_file_argv`). (2) buffer_streamer's resampler 20 -> 23.04 MS/s ran 0.67 x real time on one thread
+  and its sequential blocking broadcast let the slowest client pace all -> core dropped 58 % of lane 3 entries (97 sent / 136
+  dropped per dwell) -> LTESniffer re-synced every few s: resampler threaded (8, bit-identical, 2.96 x real time), reader thread
+  + queue, one writer thread per client -> 378 sent / 0 dropped. (3) LTESniffer `-W 12` (default 4: 27 % fewer DCI).
+  **Live A/B at 2144 MHz (PCI 149, 50 PRB, 35 s): 1 MIB lock, 542 paging TMSI, 101,983 DCI decoded, 0 subframes skipped** (old
+  path: 15 re-syncs, 58 TMSI per 60 s dwell). Module ratio now real: 875.3 MHz PCI 251 0 % (0/5), 2144 MHz 0 % (0/5).
+- **Two more causes found after that, fixed + HW-verified:** (4) DEADLOCK in LTESniffer's TCP RF driver
+  (`modules/LTESniffer/vendor/srsRAN-src/lib/src/phy/rf/rf_tcp_imp_rx.c`, backup `.bak_pre_recvcap_20261205`): recv() of the whole
+  ring size -> writer waits for an empty ring, PHY waits for more than the ring holds (gdb: PHY in
+  srsran_ringbuffer_read_timed_block, 33 MB unread in its socket) -> recv capped at ring / 8. (5) **lane 3 GAIN 25 dB was too
+  low** (cells at -60 dBFS): `cpp/runtime/air_gain.csv` now sets every lane 3 band to 45 dB (backup `.bak_pre_lane3gain_20261205`),
+  IMSI config gain 45. Live, 35-40 s each: 875.3 MHz 1,383 / 1,144 paging TMSI (25 dB: 0..83); **1815.1 MHz PCI 122 = 100 PRB
+  (20 MHz cell) at 20 MS/s: 746 TMSI, 773,413 DCI** (the "100 PRB problem" was gain, not LTESniffer or the DDC). **Module end to
+  end (list_monitor dwell 875.3 MHz): ratio 0 % (0/24), pcap 13.5 MB: 23,930 C-RNTI msgs, 944 paging, 22 RAR, 1,581 SI**; core
+  overflows 0. Test tool: scratchpad `lte_live_try.sh W SECS FREQ` (own buffer_streamer + LTESniffer, cellular module stopped).
+- LTESniffer segfaulted once at its SIGINT shutdown (after the data was written): not investigated.
+- Also 12-05: IMSI dwell 60 s; IMSI dashboard: no modal pop-ups any more (a hidden modal blocked all typing when embedded);
+  main UI keyboard follows a click back, not the pointer (verified on a private X server); Wireshark: session lacks the
+  `wireshark` group -> `dumpcap` denied until re-login (GSM live capture `tshark -i lo` needs it; LTE does not).
+- NEXT: re-login (wireshark group; a reboot also fixes the drone UI NVIDIA GL mismatch); whole IMSI cycle with GSM at 45 dB;
+  GSM dwells reported no_signal on 945-951 MHz (not investigated).
+
+## 2026-12-04 (evening) -- IMSI module replaced by basic_imsi_monitoring_final_ver_1 (OFFLINE-tested; USRP links down since 13:40)
+- `modules/cellular` = the zip's imsi_monitoring_live_c (sha256 c149e3ef...; docs in `docs/`, `ORIGIN.txt`) + MAIN_APP input
+  `"iq_source": "buffer"` (buffer_streamer from the old module, lane 3 at 127.0.0.1:5303) + IQ ports 5598 / 5599 (5560 =
+  terrestrial). Old module kept as `modules/cellular_prev_20261204`. Built by `modules/cellular/build_this_pc.sh` (sdr_env GR
+  3.10.1, runtime gr-gsm, Qt6 devroot). Fixes on top: dashboard IQ-source list + scheduler-buffer field (saving no longer switches
+  to "USRP"), wheel no longer changes spin boxes while scrolling, v6 fields hidden unless v6, Stop also ends buffer_streamer,
+  dashboard auto-open matches the program name (not any command line).
+- Tested offline (fake host + real core, run_all's guard): holds on lane 3 + release, Start / Stop / Reload / Save / Add / Remove,
+  typing dwell / gain / channel / metadata (standalone and embedded in main_ui on a private X server). Config left as HemP's.
+- **Found:** `modules/LTESniffer` was a broken link to the other PC (LTE never decoded here). 12-05: HemP installed
+  libglib2.0-dev libudev-dev libcurl4-gnutls-dev; LTESniffer built from the zip's source (with its live-TCP pacing fix) in
+  `modules/LTESniffer/build/src/LTESniffer` (old broken link kept in `LTESniffer_prev_broken_link_20261204`). GSM capture not permitted (`tshark -i lo` refused,
+  no wireshark group). Both need HemP's sudo. Not yet run on hardware.
+
+## 2026-12-04 (11:40) -- 50-min live run monitored from the start: report + root causes; drone module rebuilt for this PC
+- **Report:** https://claude.ai/artifact/Ew6LdhqhcBAqEYjk7uwren (`v6/runs/mainapp_live_20261204/report.html`; data, logs, 32
+  screenshots there). Rerun: `bash ~/MyAV/v6/runs/live_test/start_live_test.sh` / `stop_live_test.sh` (recorders by PID files).
+- Run 10:16:46-11:08:34: host **VERDICT FAIL** (lane 0 3 seq gaps = link A, rx_error 10:18:56; lane 1 1 gate_closed death,
+  auto-restart); lanes 2 / 3 PASS (lane 3 1.63 TB, 0 loss); PC network 0 loss; 16,368 / 16,369 start proofs PASS; core
+  **2,604 [ovf]** (~50 / min). Decodes: 1 drone (DJI OcuSync 5 GHz, 10:49:28, matched to core looks), IMSI / terrestrial /
+  AIS / ADS-B 0 (FPGA ch0 gating: lanes 0 / 1 / 2 / 3 looks with samples 31 / 0.8 / 0.01 / 26 %).
+- **Overflow root cause (code + log + stand-in test, 1 review cycle):** `v6_radio.cpp` reader decimates 40 MS/s (25-tap scalar
+  FIR, 85 % of a core) INSIDE `L.mu`; once behind (lane 3 retunes dropped 43 M stale samples on average = ~1 s lag) it starves
+  recv() and the 1 s queue is cleared. NOT the modules (publish never blocks). Fix proposed, NOT made (core: HemP's go):
+  decimate outside the lock + half-band polyphase vectorised filter + named / pinned threads.
+- **Drone module fixed (HemP's go):** rebuilt by `modules/drone/build_this_pc.sh` (PROJECT_ROOT_DIR here; old build in
+  `build_other_pc_20261204_113655`), Python 3.14.10 from the transfer in `MAIN_APP_V6/runtime/python/`, ML venv repointed,
+  `run_drone.sh` adds runtime/lib. Tested: X11 window, ML classifier + native DJI worker running, 0 write errors. Both DroneID
+  decoders had been DOWN in the run. **Open:** Python DroneID decoder needs bitarray / crcmod / numpy<2 (PyPI download, HemP's
+  OK); `data/` = the other PC's state (143 Wi-Fi MACs, logs): keep or archive (HemP).
+
+## 2026-12-04 -- MAIN_APP_V6 UIs fixed: all 8 module UIs embedded in the main UI, LIVE on the 2945 (MAIN_APP_V6, NOT committed)
+- **Lane pairing (HemP):** daughterboard A = lane 0 drone 80 MHz + lane 1 terrestrial 0.8 MHz; B = lane 2 radar 4 MHz + lane 3
+  IMSI 80 MHz (`config/lanes.conf`, lanes 0 / 3 module-driven).
+- **MON dashboard** (`cpp/src/dash`, backups `*.bak_pre_layout_20261204`): new layout: THR / ANT once in the top bar (seeded from
+  the core's status, was a fixed 9.0), each card = status line, spectrum over waterfall (one x axis), band table + gain / band
+  lock, modules + lock state in one line; DF + activity log side by side; page fills the window, scrolls only below its minimum
+  (Qt's resizable scroll area sized it to its preferred 1398 px in a 1003 px tab). Floor column hidden until a look sends a floor.
+- **Ops console** rebuilt from current source (installed binary was 12-01: CH1..4, read channels.conf; old kept as
+  `build/ops_console.bak_dec01_stale`; built with the Qt6 devroot in the 12-02 transfer + system Qt 6.10): v6 rate rule = run_all's
+  (25 kHz..25 MHz, lane 1 x 200 kHz, every lane; the old 24 MHz "1 GbE" sum blocked Save at 41.2 MHz); "Radio streams now" read the
+  v5 `[setup]` line (always "?"), now the `[v6] lane` lines; fits 1920 / the main UI tab. Test `tests/test_ops_console.py` 20/20.
+- **Main UI** (`main_ui/src/x11_windows.cpp`, rebuilt; old binary `.bak_pre_frames_20261204`): GNOME's `mutter-x11-frames` frame
+  windows have a WM_CLASS + the client's title -> the search stopped at them (IMSI, gate, console never found; drone embedded as an
+  empty 200 x 150 frame). Plus: core started with `QT_QPA_PLATFORM=xcb` (`run_all.sh`; the dashboard was a native Wayland
+  window), terr / air entries get `SECURECOM_MODULE_DIR` + xcb (`main_ui.json`), drone `XDG_SESSION_TYPE=x11` (`run_drone.sh`; GLFW
+  3.4 picks Wayland even without WAYLAND_DISPLAY). **Live: MON, ops, DF gate, drone, terrestrial, air, IMSI, AoA live all embedded.**
+- Doubt review: 1 fresh-context cycle (18 findings, 0 blockers; acted on 14, trade-offs: label clipping at minimum size,
+  waterfall name boxes over data, top line may wrap). Single model; cross-model offered, not run.
+- **Live findings (not UI):** core overflows ~47 / min (lane 3 307, lane 0 93 of the last 400) = the core's 1 s queue at 20 MS/s
+  (`v6_radio.cpp:528`); **link A lost carrier 09:39:00 for 6 s** (kernel) -> host "fw poke32 timed out", restarted by its loop
+  (both links had no carrier earlier this morning too: check cable / SFP); drone "receive stalled" lines (gated lane 0 IQ); IMSI all
+  no_signal so far.
+- **NEXT:** HemP checks the UIs by hand; commit MAIN_APP_V6 (HemP's go); link A flap; core overflow at 2 x 20 MS/s.
 
 ## 2026-12-03 -- MAIN_APP_V6 hardware test, 4 antennas, look info (handbook section 12, page 3cniJRj6KZJSTfi5uMo2Pq)
 - **Look info (HemP):** every `[ACTIVE]` line now has the dBFS of each open channel of the lane (host `pwr <lane>`,

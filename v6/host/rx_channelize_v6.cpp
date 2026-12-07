@@ -100,6 +100,10 @@ struct Opt {
     // Off (default) = every command, line and code path exactly as before.
     bool mainapp = false; double uart_clk = 0; int baud = 9600;   // uart_clk 0 = /mboards/0/tick_rate (the radio_clk)
     bool uart_opt = false;                                         // --uart-* given (refused without --mainapp)
+    // --raw-lanes (2026-12-05, HemP: "lane 3 bypass the whole channelizer, 20 MHz from the DDC, for LTE"): Radio -> DDC_l -> host,
+    // the pfbquad is not connected; every DDC sample is published on the lane's channel 0 port (continuous, no gate); channels
+    // 1..3 send nothing. The lane's rate = its DDC rate (radio rate / N, N from --bw). Not in the DF group (own LO and rate).
+    std::vector<int> raw_lanes;
 };
 
 // ------------------------------------------------------------------------------------------------ logging
@@ -175,6 +179,8 @@ struct Lane {
     // last configure_lane (measured only, the sequence is unchanged) and the per-channel counters at the last look start
     double tm_lo = 0, tm_gain = 0, tm_bw = 0, tm_lock = 0;         // ms: set_rx_frequency, set_rx_gain, DDC rate + readback, LO lock wait
     uint64_t look_pow0[4] = { 0, 0, 0, 0 }, look_fr0[4] = { 0, 0, 0, 0 }; double look_t0 = 0;
+    bool raw = false;                           // --raw-lanes: DDC -> host, no channelizer (ch_frames[0] counts samples)
+    double raw_t0 = 0;                          // host time of the raw lane's last start (stall watchdog)
     Lane() { for (auto& s : subs) s = 0; }
 };
 
@@ -215,6 +221,70 @@ static void rx_thread(Lane& L, std::atomic<bool>& run) {
         s->n = uint32_t(n); s->flags = fl | (L.run_id.load() << 8); s->t_ns = L.last_rx_ns;
         L.ring->produce();
         const uint64_t lv = L.ring->level(); if (lv > L.ring_max) L.ring_max = lv;
+    }
+}
+
+// raw lane (--raw-lanes): one thread does recv + publish. UHD converts sc16 -> fc32 / sc16 itself; messages of ~2 ms of
+// samples go to channel 0's XPUB (it drops them when nobody subscribed); the statistics count every sample as one "frame" of
+// channel 0, so open% = 100 and look_stats / pwr give channel 0's level in dBFS like a channelized lane.
+static void raw_rx_thread(Lane& L, std::atomic<bool>& run, v6::ZFmt fmt) {
+    uhd::rx_metadata_t md;
+    const bool f32 = fmt == v6::Z_FC32;
+    const size_t esz = f32 ? 2 * sizeof(float) : 2 * sizeof(int16_t);
+    const size_t chunk = 8192;                                 // samples per recv
+    std::vector<char> buf;
+    size_t have = 0;                                           // samples waiting in buf
+    uint64_t t_sub = 0; char sb[256];
+    uint32_t run_seen = L.run_id;
+    while (run) {
+        const uint64_t t = now_ns();
+        if (t - t_sub > 10000000ull) {                         // XPUB subscription messages, every 10 ms
+            t_sub = t;
+            for (int c = 0; c < 4; ++c) for (;;) {
+                const int n = zmq_recv(L.zs[c], sb, sizeof sb, ZMQ_DONTWAIT);
+                if (n <= 0) break;
+                if (sb[0] == 1) ++L.subs[c]; else if (sb[0] == 0 && L.subs[c] > 0) --L.subs[c];
+            }
+            if (have && L.subs[0] > 0) { if (zmq_send(L.zs[0], buf.data(), have * esz, ZMQ_DONTWAIT) < 0) ++L.zdrop; have = 0; }
+        }
+        const size_t msg = std::max<size_t>(4096, size_t(L.plan.bw_actual * 0.002));
+        if (buf.size() < (msg + chunk) * esz) buf.resize((msg + chunk) * esz);
+        if (L.run_id != run_seen) { run_seen = L.run_id; have = 0; }   // a new start: never join samples across a restart
+        size_t n = 0;
+        try { n = L.st->recv(buf.data() + have * esz, chunk, md, 0.1, true); }
+        catch (const std::exception& e) {
+            if (L.rx_exc++ < 5) say("  *** lane %d rx: %s\n", L.l, e.what());
+            note_exc("lane rx", e.what());
+            if (L.running) { L.running = false; L.need_restart = true; }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            continue;
+        }
+        catch (...) { if (L.rx_exc++ < 5) say("  *** lane %d rx: unknown exception\n", L.l);
+            if (L.running) { L.running = false; L.need_restart = true; }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20)); continue; }
+        using E = uhd::rx_metadata_t;
+        if (md.error_code == E::ERROR_CODE_TIMEOUT) { ++L.uhd_timeout; continue; }
+        if (md.error_code == E::ERROR_CODE_OVERFLOW) {
+            if (md.out_of_sequence) ++L.stats.seq_gaps;
+            else ++L.uhd_ovf;                                  // UHD's overflow handler restarts the radio stream by itself
+        } else if (md.error_code == E::ERROR_CODE_LATE_COMMAND) { ++L.uhd_late; if (L.running) L.need_restart = true; }
+        else if (md.error_code != E::ERROR_CODE_NONE) ++L.uhd_other;
+        if (n == 0) continue;
+        L.last_rx_ns = now_ns(); ++L.rx_pkts;
+        if (!L.running) continue;                              // halted: drained, not published
+        uint64_t pw = 0;
+        if (f32) { const float* x = reinterpret_cast<const float*>(buf.data() + have * esz);
+            double a = 0; for (size_t i = 0; i < 2 * n; ++i) a += double(x[i]) * double(x[i]);
+            pw = uint64_t(a * 1073741824.0); }
+        else { const int16_t* x = reinterpret_cast<const int16_t*>(buf.data() + have * esz);
+            for (size_t i = 0; i < 2 * n; ++i) pw += uint64_t(int32_t(x[i]) * int32_t(x[i])); }
+        ++L.stats.pkts; L.stats.iq_words += n; L.stats.wire_bytes += uint64_t(4 * n) + 86u * ((n + 363) / 364);
+        L.stats.frames += n; L.stats.ch_frames[0] += n; L.stats.ch_pow[0] += pw; L.stats.last_mask = 1;
+        have += n;
+        if (have >= msg) {
+            if (L.subs[0] > 0 && zmq_send(L.zs[0], buf.data(), have * esz, ZMQ_DONTWAIT) < 0) ++L.zdrop;
+            have = 0;
+        }
     }
 }
 
@@ -320,7 +390,7 @@ static std::string halt_lane(Ctx& C, Lane& L) {
     L.running = false;
     { uhd::stream_cmd_t c(uhd::stream_cmd_t::STREAM_MODE_STOP_CONTINUOUS); c.stream_now = true;
       std::lock_guard<std::mutex> g(g_ctl); L.st->issue_stream_cmd(c); }
-    wr(L, SR_HALT, 1);
+    if (!L.raw) wr(L, SR_HALT, 1);
     const double t0 = host_s();
     while (host_s() - t0 < C.o.drain_ms / 1e3) {             // drained: socket empty and no packet for 10 ms
         sleep_s(0.005);
@@ -329,6 +399,7 @@ static std::string halt_lane(Ctx& C, Lane& L) {
     }
     std::string why;
     if (now_ns() - L.last_rx_ns <= 10000000ull) why = "packets still arriving after --drain-ms";
+    if (L.raw) return why;
     const double t1 = host_s();
     while (host_s() - t1 < 0.05 && !((rd(L, RB_SYNC) >> 15) & 1)) sleep_s(0.002);   // arm_quiet
     if (!((rd(L, RB_SYNC) >> 15) & 1)) why += (why.empty() ? "" : "; ") + std::string("arm_quiet not reached in 50 ms");
@@ -337,7 +408,8 @@ static std::string halt_lane(Ctx& C, Lane& L) {
 
 // tune + rate (D4 step 2) for one lane; "" or a problem
 static std::string configure_lane(Ctx& C, Lane& L, double freq, double bw, double gain) {
-    const v6::Plan p = v6::plan_bw(bw, TICK_HZ);
+    v6::Plan p = v6::plan_bw(bw, TICK_HZ);
+    if (L.raw && p.ok) { p.bw_actual = p.ddc_rate; p.r = 1.0; }   // raw lane: the host gets the DDC output itself
     if (!p.ok) return "bandwidth " + std::to_string(bw) + ": " + p.why + " (radio rate " + std::to_string(TICK_HZ / 1e6) + " MS/s)";
     double got;
     {   std::lock_guard<std::mutex> g(g_ctl);
@@ -425,6 +497,7 @@ static std::string df_share_tune(Ctx& C, double lo, double bw) {
     Lane* M = lane_of(C, DF_LO_MASTER);
     if (!C.share_ok || !M || C.L.size() != 4) return "LO sharing needs lanes 0,1,2,3 on TwinRX";
     for (auto& q : C.L) {                                      // DDC rate + freq 0, UNTIMED (never a command time on a DDC)
+        if (q->raw) continue;                                  // a raw lane keeps its own LO + rate (not in DF)
         std::lock_guard<std::mutex> g(g_ctl);
         q->ddc->set_arg<double>("output_rate", p.ddc_rate, 0);
         q->ddc->set_arg<double>("freq", 0.0, 0);
@@ -432,9 +505,9 @@ static std::string df_share_tune(Ctx& C, double lo, double bw) {
         if (std::fabs(got - p.ddc_rate) > 1.0) return "lane " + std::to_string(q->l) + " DDC output rate " + std::to_string(got);
     }
     {   std::lock_guard<std::mutex> g(g_ctl);                  // routing, untimed, nothing streaming
-        for (auto& q : C.L) q->radio->set_rx_lo_export_enabled(false, uhd::rfnoc::radio_ctrl::ALL_LOS, q->rport);
+        for (auto& q : C.L) if (!q->raw) q->radio->set_rx_lo_export_enabled(false, uhd::rfnoc::radio_ctrl::ALL_LOS, q->rport);
         static const char* SRC[4] = { "external", "external", "internal", "companion" };
-        for (auto& q : C.L) q->radio->set_rx_lo_source(SRC[q->l], uhd::rfnoc::radio_ctrl::ALL_LOS, q->rport);
+        for (auto& q : C.L) if (!q->raw) q->radio->set_rx_lo_source(SRC[q->l], uhd::rfnoc::radio_ctrl::ALL_LOS, q->rport);
         M->radio->set_rx_lo_export_enabled(true, uhd::rfnoc::radio_ctrl::ALL_LOS, M->rport);
         C.lo_shared = true;
     }
@@ -446,11 +519,12 @@ static std::string df_share_tune(Ctx& C, double lo, double bw) {
         const uhd::time_spec_t T = C.r0->get_time_now() + uhd::time_spec_t(DF_CMD_LEAD_S);
         try {
             for (int l = 0; l < 4; ++l) {
+                if (by_l[size_t(l)]->raw) continue;
                 for (auto& r : { C.r0, C.r1 }) r->set_command_time(T + uhd::time_spec_t(l * DF_STEP_S));
                 by_l[size_t(l)]->radio->set_rx_frequency(lo, by_l[size_t(l)]->rport);
             }
             for (auto& r : { C.r0, C.r1 }) r->set_command_time(T + uhd::time_spec_t(DF_SECOND_PASS_S));
-            for (int l = 0; l < 4; ++l) by_l[size_t(l)]->radio->set_rx_frequency(lo, by_l[size_t(l)]->rport);
+            for (int l = 0; l < 4; ++l) if (!by_l[size_t(l)]->raw) by_l[size_t(l)]->radio->set_rx_frequency(lo, by_l[size_t(l)]->rport);
         } catch (...) {
             clear_cmd_time(C);
             throw;
@@ -469,6 +543,7 @@ static std::string df_share_tune(Ctx& C, double lo, double bw) {
         C.meta.push("N " + std::to_string(DF_LO_MASTER) + " DF low-side LO1 at " + std::to_string(lo1 / 1e6) + " MHz: lane 2 phase can step 180 deg; recalibrate at this CF");
     }
     for (auto& q : C.L) {
+        if (q->raw) continue;
         std::lock_guard<std::mutex> g(g_ctl);
         q->lo = q->radio->get_rx_frequency(q->rport); q->freq_req = lo; q->plan = p;
         q->lo_half = uint32_t(std::llround(q->lo / 2.0));
@@ -559,6 +634,18 @@ static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::str
     const Opt& o = C.o;
     std::sort(G.begin(), G.end(), [](Lane* a, Lane* b) { return a->l < b->l; });   // lane 0 first: its checks are read first
     char line[1024];
+    if (G.size() == 1 && G[0]->raw) {                           // raw lane: halt + drain, then stream now (no T, no proof registers)
+        Lane& L = *G[0];
+        const std::string h = halt_lane(C, L); if (!h.empty()) say("  lane %d halt: %s\n", L.l, h.c_str());
+        { uhd::stream_cmd_t c(uhd::stream_cmd_t::STREAM_MODE_START_CONTINUOUS); c.stream_now = true;
+          std::lock_guard<std::mutex> g(g_ctl); L.st->issue_stream_cmd(c); }
+        L.raw_t0 = host_s(); ++L.run_id; L.running = true; L.fc_still = 0; L.fc_prev = 0;
+        ++C.starts;
+        std::snprintf(line, sizeof line, "G start why=%s lanes=%x raw=1 rate=%.0f lo=%.0f proof=PASS (raw lane: DDC -> host, no channelizer)",
+                      why.c_str(), 1u << L.l, L.plan.bw_actual, L.lo);
+        C.meta.push(line); say("  %s\n", line);
+        return "";
+    }
     uint32_t gmask = 0; for (Lane* p : G) gmask |= 1u << p->l;
     if (g_mode == DF) {                                         // H3: same N and step on every DF lane
         for (Lane* p : G) if (p->plan.n != G[0]->plan.n || p->plan.step != G[0]->plan.step) return "DF lanes differ in N / step";
@@ -765,11 +852,16 @@ static int parse_opts(int argc, char** argv, Opt& o) {
         else if (a == "--sargs") o.sargs = v;
         else if (a == "--record") o.record = v;
         else if (a == "--log") o.log = v;
+        else if (a == "--raw-lanes") {
+            o.raw_lanes.clear(); std::vector<double> t; if (!parse_dlist(v, t)) return bad("--raw-lanes: list of 0..3");
+            for (double x : t) { if (x != std::floor(x) || x < 0 || x > 3) return bad("--raw-lanes: each lane is 0..3"); o.raw_lanes.push_back(int(x)); }
+        }
         else if (a == "--uart-clk-hz") { if (!num(v, d) || d < 1e6 || d > 500e6) return bad("--uart-clk-hz 1e6..500e6"); o.uart_clk = d; o.uart_opt = true; }
         else if (a == "--uart-baud") { if (!num(v, d) || d != std::floor(d) || d < 300 || d > 1000000) return bad("--uart-baud 300..1000000"); o.baud = int(d); o.uart_opt = true; }
         else return bad("unknown option " + a);
     }
     if (o.uart_opt && !o.mainapp) return bad("--uart-clk-hz / --uart-baud: unknown option without --mainapp");
+    for (int l : o.raw_lanes) if (std::find(o.lanes.begin(), o.lanes.end(), l) == o.lanes.end()) return bad("--raw-lanes: lane " + std::to_string(l) + " is not in --lanes");
     auto ipv4 = [](const std::string& s) { unsigned a, b, c, d; char x; return std::sscanf(s.c_str(), "%u.%u.%u.%u%c", &a, &b, &c, &d, &x) == 4 && a < 256 && b < 256 && c < 256 && d < 256; };
     if (!ipv4(o.addr)) return bad("--addr must be an IPv4 address");
     if (!o.addr2.empty() && (!ipv4(o.addr2) || o.addr2 == o.addr)) return bad("--addr2 must be another IPv4 address (the USRP's second 10 GbE port)");
@@ -783,8 +875,10 @@ static int parse_opts(int argc, char** argv, Opt& o) {
         if (!(o.gain[i] >= 0 && o.gain[i] <= 93.0)) return bad("--gain 0 .. 93 dB (UBX 0 .. 31.5, TwinRX 0 .. 93; checked against the board after open)");
         const v6::Plan p = v6::plan_bw(o.bw[i]); if (!p.ok) return bad("--bw " + std::to_string(o.bw[i]) + ": " + p.why);
     }
-    if (o.mode == DF) {
-        for (size_t i = 1; i < N; ++i) if (o.freq[i] != o.freq[0] || o.bw[i] != o.bw[0]) return bad("--mode df: one LO and one bandwidth for every lane (use --mode mon)");
+    if (o.mode == DF) {                                         // raw lanes are not in the DF group
+        auto rw = [&](size_t i) { return std::find(o.raw_lanes.begin(), o.raw_lanes.end(), o.lanes[i]) != o.raw_lanes.end(); };
+        size_t f = 0; while (f < N && rw(f)) ++f;
+        for (size_t i = f + 1; i < N; ++i) if (!rw(i) && (o.freq[i] != o.freq[f] || o.bw[i] != o.bw[f])) return bad("--mode df: one LO and one bandwidth for every lane (use --mode mon)");
     }
     {   // link budget, worst case every channel open (D1)
         const int nl = o.addr2.empty() ? 1 : 2; double per[2] = { 0, 0 };
@@ -1007,6 +1101,7 @@ static int run_main(int argc, char** argv) {
         const int l = o.lanes[k];
         C.L.emplace_back(new Lane); Lane& L = *C.L.back();
         L.l = l; L.rport = LANE[l].rport; L.q = C.all_q[size_t(l)];
+        L.raw = std::find(o.raw_lanes.begin(), o.raw_lanes.end(), l) != o.raw_lanes.end();
         L.ddc = C.dev->get_block_ctrl<uhd::rfnoc::ddc_block_ctrl>(uhd::rfnoc::block_id_t("0/DDC_" + std::to_string(l)));
         L.radio = l < 2 ? C.r0 : C.r1;
         if (!L.ddc) { say("  *** DDC_%d missing -- not the v6 image\n", l); close_all(); return 3; }
@@ -1034,8 +1129,10 @@ static int run_main(int argc, char** argv) {
         if (std::fabs(L.gain - o.gain[k]) > 0.6) say("  WARNING lane %d: gain %.1f dB asked, the board set %.1f dB (outside its range?)\n", l, o.gain[k], L.gain);
         L.fault0 = L.q->user_reg_read64(RB_FAULT);
         graph->connect(uhd::rfnoc::block_id_t(LANE[l].radio), L.rport, uhd::rfnoc::block_id_t("0/DDC_" + std::to_string(l)), 0);
-        graph->connect(uhd::rfnoc::block_id_t("0/DDC_" + std::to_string(l)), 0, uhd::rfnoc::block_id_t("0/pfbquad_" + std::to_string(l)), 0);
-        say("  lane %d: %s:%zu -> DDC_%d -> pfbquad_%d  LO %.6f MHz (asked %.6f) gain %.1f  lock sensor %s  RB_FAULT %llx\n", l, LANE[l].radio, L.rport, l, l,
+        if (!L.raw) graph->connect(uhd::rfnoc::block_id_t("0/DDC_" + std::to_string(l)), 0, uhd::rfnoc::block_id_t("0/pfbquad_" + std::to_string(l)), 0);
+        if (L.raw) say("  lane %d: %s:%zu -> DDC_%d -> host (RAW, channelizer bypassed: %.6f MS/s continuous on port %d)  LO %.6f MHz (asked %.6f) gain %.1f  lock sensor %s\n",
+                       l, LANE[l].radio, L.rport, l, L.plan.bw_actual / 1e6, o.zbase + 4 * l, L.lo / 1e6, L.freq_req / 1e6, L.gain, L.lock_path.empty() ? "absent" : "yes");
+        else say("  lane %d: %s:%zu -> DDC_%d -> pfbquad_%d  LO %.6f MHz (asked %.6f) gain %.1f  lock sensor %s  RB_FAULT %llx\n", l, LANE[l].radio, L.rport, l, l,
             L.lo / 1e6, L.freq_req / 1e6, L.gain, L.lock_path.empty() ? "absent" : "yes", (unsigned long long)L.fault0);
         if (L.fault0) say("  lane %d: RB_FAULT already %llx at start: those sticky flags cannot certify this run (H10)\n", l, (unsigned long long)L.fault0);
     }
@@ -1058,8 +1155,8 @@ static int run_main(int argc, char** argv) {
         }
     }
     for (auto& Lp : C.L) {                                       // streamers last, once the graph is wired
-        uhd::stream_args_t sa("sc16", "sc16");
-        sa.args["block_id"] = "0/pfbquad_" + std::to_string(Lp->l); sa.args["block_port"] = "0";
+        uhd::stream_args_t sa(Lp->raw && o.zfmt == "fc32" ? "fc32" : "sc16", "sc16");
+        sa.args["block_id"] = (Lp->raw ? "0/DDC_" : "0/pfbquad_") + std::to_string(Lp->l); sa.args["block_port"] = "0";
         if (!o.sargs.empty()) { std::string kv; for (char ch : o.sargs + ",") { if (ch != ',') { kv += ch; continue; }
             const size_t e = kv.find('='); if (e != std::string::npos) sa.args[kv.substr(0, e)] = kv.substr(e + 1); kv.clear(); } }
         const auto fd0 = v6sys::socket_fds(); const auto tk0 = v6sys::tasks();
@@ -1090,6 +1187,7 @@ static int run_main(int argc, char** argv) {
             }
             say("  lane %d: data on link %c = %s via %s\n", Lp->l, 'A' + Lp->link, Lp->link ? o.addr2.c_str() : o.addr.c_str(), Lp->ifn.empty() ? "(interface not found)" : Lp->ifn.c_str());
         }
+        if (Lp->raw) continue;                                      // the pfbquad is not in a raw lane's path
         const uint64_t s2 = Lp->q->user_reg_read64(RB_SYNC2);       // H12: what UHD's connect-time clear did
         say("  lane %d: after connect RB_SYNC2 %016llx (clr_bad %d, clear_tx %llu, clear_rx %llu, flush_tx %d, flush_rx %d)\n", Lp->l,
             (unsigned long long)s2, int((s2 >> 8) & 1), (unsigned long long)(s2 & 15), (unsigned long long)((s2 >> 4) & 15), int((s2 >> 12) & 1), int((s2 >> 13) & 1));
@@ -1099,6 +1197,7 @@ static int run_main(int argc, char** argv) {
     if (!o.record.empty()) {
         ::mkdir(o.record.c_str(), 0775);
         for (auto& Lp : C.L) {
+            if (Lp->raw) { say("  record lane %d: not recorded (raw lane)\n", Lp->l); continue; }
             v6::RecHeader h{}; std::memcpy(h.magic, "V6PK0001", 8); h.lane = uint32_t(Lp->l); h.fcap = uint32_t(o.fcap);
             h.lo_hz = Lp->lo; h.bw = Lp->plan.bw_actual; h.n = uint32_t(Lp->plan.n); h.step = Lp->plan.step;
             h.start_unix_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
@@ -1185,7 +1284,9 @@ static int run_main(int argc, char** argv) {
     std::atomic<bool> run{true}, run_aux{true};
     std::vector<std::thread> th;
     const v6::ZFmt zf = o.zfmt == "sc16" ? v6::Z_SC16 : v6::Z_FC32;
-    for (auto& Lp : C.L) { Lane* p = Lp.get(); th.emplace_back([&, p] { rx_thread(*p, run); }); th.emplace_back([&, p] { work_thread(*p, run, zf, o.fcap); }); }
+    for (auto& Lp : C.L) { Lane* p = Lp.get();
+        if (p->raw) { th.emplace_back([&, p] { raw_rx_thread(*p, run, zf); }); th.emplace_back([] {}); continue; }
+        th.emplace_back([&, p] { rx_thread(*p, run); }); th.emplace_back([&, p] { work_thread(*p, run, zf, o.fcap); }); }
     if (pin) {
         std::string m;
         for (size_t k = 0; k < N; ++k) {
@@ -1209,7 +1310,8 @@ static int run_main(int argc, char** argv) {
         }
     });
     auto groups = [&]() { std::vector<std::vector<Lane*>> g;
-        if (g_mode == DF) { std::vector<Lane*> a; for (auto& Lp : C.L) a.push_back(Lp.get()); g.push_back(a); }
+        if (g_mode == DF) { std::vector<Lane*> a; for (auto& Lp : C.L) if (!Lp->raw) a.push_back(Lp.get()); if (!a.empty()) g.push_back(a);
+                            for (auto& Lp : C.L) if (Lp->raw) g.push_back({ Lp.get() }); }
         else for (auto& Lp : C.L) g.push_back({ Lp.get() });
         return g; };
     for (auto& G : groups()) start_group(C, G, "start");
@@ -1226,15 +1328,16 @@ static int run_main(int argc, char** argv) {
                 else if (cmd == "stop") { std::lock_guard<std::mutex> g(C.grp); for (auto& Lp : C.L) { Lp->need_restart = false; halt_lane(C, *Lp); Lp->need_restart = false; } rep = "OK stopped"; }
                 else if (cmd == "start") { C.clear_auto = true; std::string r; for (auto& G : groups()) r += start_group(C, G, "cmd_start"); rep = r.empty() ? "OK started" : "ERR " + r; }
                 else if (cmd == "thr") { double db; if (!(is >> db) || db < 0 || db > 24) rep = "ERR thr 0..24";
-                    else { o.thr_db = db; for (auto& Lp : C.L) wr(*Lp, SR_THRESH_T, uint32_t(std::min(65535.0, std::round(std::pow(10.0, db / 10.0) * 256.0)))); rep = "OK"; } }
+                    else { o.thr_db = db; for (auto& Lp : C.L) if (!Lp->raw) wr(*Lp, SR_THRESH_T, uint32_t(std::min(65535.0, std::round(std::pow(10.0, db / 10.0) * 256.0)))); rep = "OK"; } }
                 else if (cmd == "gain") { double db; int l = -1; if (!(is >> db) || db < 0 || db > 93.0) rep = "ERR gain 0..93 (UBX: up to 31.5)"; else { is >> l;
                     for (auto& Lp : C.L) { if (l < 0 || Lp->l == l) { std::lock_guard<std::mutex> g(g_ctl); Lp->gain = Lp->radio->set_rx_gain(db, Lp->rport); } }
                     rep = "OK"; } }
                 else if (cmd == "freq" || cmd == "bw") {
                     double v; int l = -1; if (!(is >> v)) rep = "ERR value"; else {
                         is >> l;
-                        if (g_mode == DF && l >= 0) rep = "ERR DF mode: one LO / bandwidth for every lane (mode mon first)";
-                        else if (o.mainapp && g_mode == DF && C.lo_shared) rep = "ERR DF on a shared LO: use mode df <LO Hz> <BW S/s> (a per-lane tune would break the coherence)";
+                        const bool rawl = l >= 0 && lane_of(C, l) && lane_of(C, l)->raw;   // a raw lane is never in DF
+                        if (g_mode == DF && l >= 0 && !rawl) rep = "ERR DF mode: one LO / bandwidth for every lane (mode mon first)";
+                        else if (o.mainapp && g_mode == DF && C.lo_shared && !rawl) rep = "ERR DF on a shared LO: use mode df <LO Hz> <BW S/s> (a per-lane tune would break the coherence)";
                         else if (cmd == "bw" && !v6::plan_bw(v, TICK_HZ).ok) rep = "ERR " + v6::plan_bw(v, TICK_HZ).why;
                         else if (l >= 0 && std::none_of(C.L.begin(), C.L.end(), [&](const std::unique_ptr<Lane>& p) { return p->l == l; })) rep = "ERR lane " + std::to_string(l) + " is not in --lanes";
                         else if (cmd == "bw" && [&] {   // runtime link budget (PERMFIX H2): every lane's current plan, the changed ones at v
@@ -1285,12 +1388,13 @@ static int run_main(int argc, char** argv) {
                     else if (m == "df" && given && !(lo >= 10e6 && lo <= 6e9)) rep = "ERR mode df: LO 10e6 .. 6e9 Hz";
                     else if (m == "df" && given && !v6::plan_bw(bw, TICK_HZ).ok) rep = "ERR mode df: " + v6::plan_bw(bw, TICK_HZ).why;
                     else {
-                        if (m == "df" && !given) { lo = C.L[0]->freq_req; bw = C.L[0]->plan.bw; }
+                        if (m == "df" && !given) { Lane* f0 = C.L[0].get(); for (auto& Lp : C.L) if (!Lp->raw) { f0 = Lp.get(); break; }
+                                                   lo = f0->freq_req; bw = f0->plan.bw; }
                         std::string r;
                         if (m == "df") {           // the same runtime link budget as "bw" (PERMFIX H2), every lane at bw
                             std::vector<double> cur, nw; std::vector<int> lks; for (size_t k = 0; k < N; ++k) lks.push_back(C.L[k]->link);
                             for (size_t k = 0; k < N; ++k) { cur.push_back(v6::lane_wire_Bps(C.L[k]->plan.bw_actual, 4, o.fcap));
-                                nw.push_back(v6::lane_wire_Bps(v6::plan_bw(bw, TICK_HZ).bw_actual, 4, o.fcap)); }
+                                nw.push_back(v6::lane_wire_Bps(C.L[k]->raw ? C.L[k]->plan.bw_actual : v6::plan_bw(bw, TICK_HZ).bw_actual, 4, o.fcap)); }
                             double need = 0, lim = 0;
                             if (!v6sys::runtime_bw_ok(cur, nw, o.addr2.empty() ? 1 : 2, v6::LINK_10G_BPS, (o.oversub ? v6::LINK_10G_BPS : v6::LINK_10G_BPS * o.link_pct / 100.0), C.accepted_need, need, lim, &lks)) {
                                 char b[200]; std::snprintf(b, sizeof b, "link budget: every channel open would need %.2f Gb/s on one link, allowed %.2f Gb/s", need * 8e-9, lim * 8e-9);
@@ -1306,7 +1410,7 @@ static int run_main(int argc, char** argv) {
                                 try { std::lock_guard<std::mutex> g(C.grp); r += df_share_tune(C, lo, bw); }
                                 catch (const std::exception& e) { r += e.what(); note_exc("DF LO sharing", e.what()); }
                             }
-                            else if (m == "df") for (auto& Lp : C.L) { const std::string e = configure_lane(C, *Lp, lo, bw, Lp->gain); if (!e.empty()) r += e; }
+                            else if (m == "df") for (auto& Lp : C.L) { if (Lp->raw) continue; const std::string e = configure_lane(C, *Lp, lo, bw, Lp->gain); if (!e.empty()) r += e; }
                             if (m == "mon" && o.mainapp && C.share_ok) {  // --mainapp: back to one LO per lane, each re-tuned
                                 try { std::lock_guard<std::mutex> g(C.grp); lo_internal_all(C);
                                       for (auto& Lp : C.L) { const std::string e = configure_lane(C, *Lp, Lp->freq_req, Lp->plan.bw, Lp->gain); if (!e.empty()) r += e; } }
@@ -1315,6 +1419,44 @@ static int run_main(int argc, char** argv) {
                             if (r.empty()) for (auto& G : groups()) r += start_group(C, G, "mode");
                         }
                         rep = r.empty() ? "OK mode " + m : "ERR " + r;
+                    }
+                }
+                else if (cmd == "info") {                     // FPGA UI (2026-12-07): image identity + how this host runs (read-only)
+                    auto tree_str = [&](const std::string& p) -> std::string {
+                        try { std::lock_guard<std::mutex> g(g_ctl); if (C.tree->exists(p)) return C.tree->access<std::string>(p).get(); }
+                        catch (...) {}
+                        return "?";
+                    };
+                    std::string raw, lanes;
+                    for (auto& Lp : C.L) { lanes += (lanes.empty() ? "" : ",") + std::to_string(Lp->l); if (Lp->raw) raw += (raw.empty() ? "" : ",") + std::to_string(Lp->l); }
+                    uint64_t ver = 0; { std::lock_guard<std::mutex> g(g_ctl); ver = C.all_q[0]->user_reg_read64(RB_VERSION); }
+                    char b[700];
+                    std::snprintf(b, sizeof b, "OK fpga=%s fpga_hash=%s v6_version=%016llx noc_id=56364348414E3434 blocks=DDC_0..3,pfbquad_0..3 "
+                                  "radio_rate=%.0f tick_m=%u lanes=%s raw=%s addr=%s addr2=%s oversub=%d link_pct=%.0f mainapp=%d mode=%s fcap=%d win_half=%d",
+                                  tree_str("/mboards/0/fpga_version").c_str(), tree_str("/mboards/0/fpga_version_hash").c_str(),
+                                  (unsigned long long)ver, TICK_HZ, TICK_M, lanes.c_str(), raw.empty() ? "-" : raw.c_str(), o.addr.c_str(),
+                                  o.addr2.empty() ? "-" : o.addr2.c_str(), int(o.oversub), o.link_pct, int(o.mainapp), g_mode == DF ? "df" : "mon",
+                                  o.fcap, o.win_half);
+                    rep = b;
+                }
+                else if (cmd == "regs") {                     // FPGA UI: live register readback of one lane (read-only)
+                    int l = -1; is >> l; Lane* L = lane_of(C, l);
+                    if (!L) rep = "ERR regs <lane>: lane not in --lanes";
+                    else if (L->raw) {
+                        char b[200]; std::snprintf(b, sizeof b, "OK lane=%d raw=1 ddc_rate=%.0f n=%d lo=%.0f (pfbquad_%d not in the path)", l, L->plan.ddc_rate, L->plan.n, L->lo, l);
+                        rep = b;
+                    } else {
+                        static const std::pair<const char*, uint32_t> RB[] = { { "RB_SYNC", RB_SYNC }, { "RB_SYNC2", RB_SYNC2 }, { "RB_FAULT", RB_FAULT },
+                            { "RB_FRAME_COUNT", RB_FRAME_COUNT }, { "RB_STATUS", RB_STATUS }, { "RB_RS", RB_RS }, { "RB_TW_SUM", RB_TW_SUM },
+                            { "RB_T_USED", RB_T_USED }, { "RB_VITA_FIRST", RB_VITA_FIRST }, { "RB_T_FIRST", RB_T_FIRST }, { "RB_T_REL", RB_T_REL },
+                            { "RB_USED", RB_USED }, { "RB_USED2", RB_USED2 } };
+                        rep = "OK lane=" + std::to_string(l) + " raw=0";
+                        for (auto& r : RB) rep += std::string(" ") + r.first + "=" + hex64(rd(*L, r.second));
+                        char b[300];
+                        std::snprintf(b, sizeof b, " SR_THRESH_T=%u SR_ANT=%d SR_LO_HALF=%u SR_RS_STEP=%08x SR_N_TICK=%u SR_FCAP=%d SR_WIN_HALF=%d fault0=%016llx",
+                                      unsigned(std::min(65535.0, std::max(0.0, std::round(std::pow(10.0, o.thr_db / 10.0) * 256.0)))), L->l, L->lo_half,
+                                      L->plan.step, unsigned(L->plan.n) * TICK_M, o.fcap, o.win_half, (unsigned long long)L->fault0);
+                        rep += b;
                     }
                 }
                 else if (cmd == "pwr" && o.mainapp) {        // --mainapp: pwr <lane> = this look so far (look info, 2026-12-03)
@@ -1329,7 +1471,7 @@ static int run_main(int argc, char** argv) {
                            if (m & 0x80) rep = "ERR ant: antennas are 1..7";
                            else { rep = sw_send(C, m); C.meta.push("E ant " + rep); } }
                 }
-                else rep = std::string("ERR commands: status | stop | start | thr <dB> | gain <dB> [lane] | freq <Hz> [lane] | bw <S/s> [lane] | mode df [<LO Hz> <BW S/s>] | mon")
+                else rep = std::string("ERR commands: status | stop | start | thr <dB> | gain <dB> [lane] | freq <Hz> [lane] | bw <S/s> [lane] | mode df [<LO Hz> <BW S/s>] | mon | info | regs <lane>")
                            + (o.mainapp ? " | ant <1..7 list | all | none> | pwr <lane>" : "");
             } catch (const std::exception& e) { rep = std::string("ERR ") + e.what(); note_exc("control command", e.what()); }
             zmq_send(zc, rep.data(), rep.size(), 0);
@@ -1349,6 +1491,13 @@ static int run_main(int argc, char** argv) {
         if (C.grp.try_lock()) {
             for (auto& Lp : C.L) {
                 Lane& L = *Lp; if (!L.running) continue;
+                if (L.raw) {                            // raw lane: no pfbquad status; dead = no sample for 1 s after the start
+                    const double now = host_s(), last = double(L.last_rx_ns.load()) * 1e-9;
+                    if (now - L.raw_t0 > 1.0 && now - std::max(last, L.raw_t0) > 1.0) {
+                        L.running = false; L.need_restart = true; ++L.dead; L.dead_why = " no samples for 1 s (raw lane)";
+                        C.meta.push("E " + std::to_string(L.l) + " lane dead: no samples for 1 s (raw lane)"); say("  *** lane %d dead: no samples for 1 s (raw lane)\n", L.l); }
+                    continue;
+                }
                 uint64_t sy = 0;
                 try { sy = rd(L, RB_SYNC); }
                 catch (const std::exception& e) {       // dual 10 GbE: UHD spreads the control paths over BOTH links (x300_eth_mgr.cpp:212-230)
@@ -1411,9 +1560,9 @@ static int run_main(int argc, char** argv) {
         for (size_t k = 0; k < N; ++k) {
             Lane& L = *C.L[k];
             uint64_t flt = L.fault0, fc = 0;
-            try { flt = rd(L, RB_FAULT); fc = rd(L, RB_FRAME_COUNT); } catch (const std::exception& e) { C.meta.push(std::string("E read ") + e.what()); note_exc("status read", e.what()); }
+            if (!L.raw) try { flt = rd(L, RB_FAULT); fc = rd(L, RB_FRAME_COUNT); } catch (const std::exception& e) { C.meta.push(std::string("E read ") + e.what()); note_exc("status read", e.what()); }
             if (fault_new(flt, L.fault0)) fault_seen = true;
-            if (L.running) {                                           // frame counter stall (v5 watchdog, rx_channelize_v5.cpp:1252)
+            if (L.running && !L.raw) {                                 // frame counter stall (v5 watchdog, rx_channelize_v5.cpp:1252)
                 if (L.fc_prev && fc == L.fc_prev) { if (++L.fc_still >= 1) { L.running = false; L.need_restart = true; L.recover = true; ++L.dead;
                     L.dead_why = " frame counter stopped"; C.meta.push("E " + std::to_string(L.l) + " lane dead: RB_FRAME_COUNT stopped for 1 s");
                     say("\n  *** lane %d dead: RB_FRAME_COUNT stopped for 1 s\n", L.l); } }
@@ -1424,7 +1573,7 @@ static int run_main(int argc, char** argv) {
             uint64_t rej = 0; for (auto& r : L.stats.rejected) rej += r;
             double open[4]; const uint64_t dfr_tot = 0; (void)dfr_tot;
             const double gbps = double(wb - pv[k].wb) * 8e-9 / dt; tot += gbps; per_link[L.link & 1] += gbps;
-            const double frames_s = L.plan.bw_actual / 2.0;          // a lane's frame rate (one sample per channel per frame)
+            const double frames_s = L.raw ? L.plan.bw_actual : L.plan.bw_actual / 2.0;   // a lane's frame rate (one sample per channel per frame; raw: per sample)
             for (int c = 0; c < 4; ++c) { open[c] = 100.0 * double(L.stats.ch_frames[c] - pv[k].fr[c]) / (frames_s * dt); pv[k].fr[c] = L.stats.ch_frames[c]; }
             const unsigned long long pk_s = (unsigned long long)std::llround(double(pk - pv[k].pk) / dt), wd_s = (unsigned long long)std::llround(double(wd - pv[k].wd) / dt);
             say(" | lane%d %s %6llu pkt/s %7.2f MW/s %5.2f Gb/s mask %x open%% %3.0f %3.0f %3.0f %3.0f rej %llu gap %llu ovf %llu drop %llu ring %llu",
@@ -1442,6 +1591,7 @@ static int run_main(int argc, char** argv) {
                 (unsigned long long)L.stats.partial_words.load(), (unsigned long long)flt, (unsigned long long)fc, (unsigned long long)L.rx_pkts.load(),
                 L.subs[0].load(), L.subs[1].load(), L.subs[2].load(), L.subs[3].load(), (unsigned long long)L.rec_fail.load(), L.lo, L.plan.bw_actual,
                 L.plan.n, L.plan.step, L.restarts, L.proof_fail, L.link, dt, g_mode == DF ? "df" : "mon");
+            {   const size_t u = std::strlen(ln); std::snprintf(ln + u, sizeof ln - u, " gain=%.1f%s", L.gain, L.raw ? " raw=1" : ""); }   // FPGA UI
             if (o.mainapp) {                                    // --mainapp extra fields (2026-12-02)
                 const size_t u = std::strlen(ln);
                 std::snprintf(ln + u, sizeof ln - u, " zdrop=%llu lo_share=%d ant=%s", (unsigned long long)L.zdrop.load(), int(C.lo_shared),
