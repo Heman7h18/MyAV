@@ -2,7 +2,8 @@
 # v6_host_loop.sh (MAIN_APP_V6, 2026-12-02): keeps rx_channelize_v6 --mainapp (the USRP owner, MyAV/v6/host) running.
 # run_all.sh starts it before the core and stops it with SIGTERM (started in the background, this script ignores SIGINT
 # from birth); the host then gets SIGINT, which its own handler takes: clean stop, VERDICT written, never SIGKILL while it streams. The host exits by itself with 6 when a UHD control path is lost (only a new UHD session
-# clears that) and with 5 when two lanes share one NIC queue (its own retry): both are started again here after 2 s.
+# clears that), with 5 when two lanes share one NIC queue (its own retry) and with 7 when a raw lane wedged (2026-12-08: only a
+# new host start revived it): all are started again here after 2 s.
 #   v6_host_loop.sh <rx_channelize_v6 binary> <its arguments...>
 set -u
 bin="$1"; shift

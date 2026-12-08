@@ -10,6 +10,8 @@
 // Exit: 0 VERDICT PASS, 1 runtime failure or VERDICT FAIL, 2 bad arguments (nothing opened), 3 wrong image / missing
 //       block or frontend, 4 a ZMQ port is in use, 5 --queue-check exit: two lanes share one NIC RSS queue,
 //       6 CONTROL PATH LOST: a UHD control channel went out of step (ANALYSIS.md I1); only a new UHD session clears it.
+//       7 RAW LANE WEDGED (2026-12-08): a raw lane that had delivered samples gave none for --raw-wedge-s over >= 3 starts
+//         (its stop + start never revived it; a new host start always did): the supervisor restarts the host.
 // Receive-path defaults (2026-11-24, v6/runs/cores_20261123/PERMFIX_PROPOSAL.md rev 2; hardware: 72 + 72 MS/s at
 // >= 9.7 Gb/s for 10 min with 0 drops): UHD device args num_recv_frames=256 + recv_buff_size=100e6 (--uhd-defaults off),
 // thread pinning (--pin auto|on|off), NIC queue check (--queue-check warn|exit|off), runtime link-budget check on `bw`,
@@ -90,6 +92,7 @@ struct Opt {
     std::vector<double> freq{446.10625e6}, bw{1e6}, gain{30.0};   // one value = every lane, else one per lane
     int mode = DF;
     double thr_db = 9.0, secs = 0, link_pct = 90, margin_ms = 30, lo_min_ms = 7, drain_ms = 1000, restart_max_s = 2.0;
+    double raw_wedge_s = 6.0;                             // 2026-12-08: raw lane dead this long over >= 3 starts -> exit 7 (0 = off)
     int fcap = 349, win_half = 818, k = 8, tmo = 65536;
     std::string addr = "192.168.40.2", addr2, devargs, sargs, record, log, zfmt = "fc32";
     std::string net_cpus = "avoid";                       // avoid | off (2026-11-26: host threads off the NICs' CPUs)
@@ -122,6 +125,9 @@ static void on_signal(int s) { g_stop = true; std::signal(s, SIG_DFL); }
 // throws "packet parse error - ... Expected packet index: n Received index: n+1". Only a new UHD session clears it, so
 // the host stops and exits 6 (a supervisor restarts it). A "no response packet" timeout pops nothing: not out of step.
 static std::atomic<bool> g_ctl_lost{false};
+// Raw lane wedged (2026-12-08, lane 1 at 0.2 MS/s twice in one day): after a retune it sends nothing, and the per-lane
+// stop + start (start_group_once raw path: no DDC clear) never revives it; a new host start did both times. Exit 7.
+static std::atomic<bool> g_raw_wedged{false};
 static void note_exc(const char* where, const std::string& what) {   // every catch site calls this
     if (v6sys::ctl_out_of_step(what) && !g_ctl_lost.exchange(true))
         say("  *** CONTROL PATH LOST (%s): %s -- this UHD session cannot recover; stopping, exit code 6\n", where, what.c_str());
@@ -181,6 +187,8 @@ struct Lane {
     uint64_t look_pow0[4] = { 0, 0, 0, 0 }, look_fr0[4] = { 0, 0, 0, 0 }; double look_t0 = 0;
     bool raw = false;                           // --raw-lanes: DDC -> host, no channelizer (ch_frames[0] counts samples)
     double raw_t0 = 0;                          // host time of the raw lane's last start (stall watchdog)
+    // raw-lane wedge check (2026-12-08, main thread only): last_rx_ns seen, run_id + host time when it last moved
+    uint64_t raw_seen_ns = 0; uint32_t raw_mark_run = 0; double raw_mark_t = 0; bool raw_ok = false;
     Lane() { for (auto& s : subs) s = 0; }
 };
 
@@ -839,6 +847,7 @@ static int parse_opts(int argc, char** argv, Opt& o) {
         else if (a == "--pin") { o.pin = v; if (o.pin != "auto" && o.pin != "on" && o.pin != "off") return bad("--pin auto|on|off"); }
         else if (a == "--queue-check") { o.queue_check = v; if (o.queue_check != "retry" && o.queue_check != "warn" && o.queue_check != "exit" && o.queue_check != "off") return bad("--queue-check retry|warn|exit|off"); }
         else if (a == "--restart-max-s") { if (!num(v, d) || d < 0.05 || d > 60) return bad("--restart-max-s 0.05..60"); o.restart_max_s = d; }
+        else if (a == "--raw-wedge-s") { if (!num(v, d) || (d != 0 && (d < 2 || d > 120))) return bad("--raw-wedge-s 0 or 2..120"); o.raw_wedge_s = d; }
         else if (a == "--auto-max") { if (!num(v, d) || d != std::floor(d) || d < 0 || d > 100) return bad("--auto-max 0..100"); o.auto_max = int(d); }
         else if (a == "--zbase") { if (!num(v, d) || d != std::floor(d) || d < 1024 || d > 65519) return bad("--zbase 1024..65519"); o.zbase = int(d); }
         else if (a == "--meta-port") { if (!num(v, d) || d != std::floor(d) || d < 1024 || d > 65535) return bad("--meta-port 1024..65535"); o.meta_port = int(d); }
@@ -1484,7 +1493,7 @@ static int run_main(int argc, char** argv) {
     const double t0 = host_s(); int tick = 0; bool fault_seen = false;
     double t_rep = host_s();                    // I7: per-second figures over the MEASURED interval
     try {
-    while (!g_stop && !g_ctl_lost && (o.secs <= 0 || host_s() - t0 < o.secs)) {
+    while (!g_stop && !g_ctl_lost && !g_raw_wedged && (o.secs <= 0 || host_s() - t0 < o.secs)) {
         sleep_s(0.1);
         // dead-lane watchdog (review B1): the radio's overflow / late error never reaches UHD (the DDC re-sends it as
         // data, axi_rate_change.v:424); the lane sees EOB and closes for good. Seen here, then the group restarts.
@@ -1493,6 +1502,14 @@ static int run_main(int argc, char** argv) {
                 Lane& L = *Lp; if (!L.running) continue;
                 if (L.raw) {                            // raw lane: no pfbquad status; dead = no sample for 1 s after the start
                     const double now = host_s(), last = double(L.last_rx_ns.load()) * 1e-9;
+                    const uint64_t lr = L.last_rx_ns.load();   // wedge check: wall time since the last sample, across restarts
+                    if (lr != L.raw_seen_ns) { L.raw_seen_ns = lr; L.raw_ok = true; L.raw_mark_run = L.run_id; L.raw_mark_t = now; }
+                    if (o.raw_wedge_s > 0 && L.raw_ok && now - L.raw_mark_t > o.raw_wedge_s && L.run_id - L.raw_mark_run >= 3) {
+                        char b[240]; std::snprintf(b, sizeof b, "lane %d wedged: no samples for %.1f s over %u starts (stop + start does not revive a raw lane) -- host exits 7, its supervisor starts it again",
+                                                   L.l, now - L.raw_mark_t, unsigned(L.run_id - L.raw_mark_run));
+                        C.meta.push(std::string("E ") + std::to_string(L.l) + " " + b); say("  *** %s\n", b);
+                        g_raw_wedged = true; L.dead_why = " wedged (raw lane)"; break;
+                    }
                     if (now - L.raw_t0 > 1.0 && now - std::max(last, L.raw_t0) > 1.0) {
                         L.running = false; L.need_restart = true; ++L.dead; L.dead_why = " no samples for 1 s (raw lane)";
                         C.meta.push("E " + std::to_string(L.l) + " lane dead: no samples for 1 s (raw lane)"); say("  *** lane %d dead: no samples for 1 s (raw lane)\n", L.l); }
@@ -1523,7 +1540,7 @@ static int run_main(int argc, char** argv) {
         for (auto& G : groups()) {
             bool need = false; for (Lane* p : G) need = need || p->need_restart.load();
             if (!need) continue;
-            if (g_ctl_lost) break;                                 // no restart can work on an out-of-step control path
+            if (g_ctl_lost || g_raw_wedged) break;                 // no restart can work on an out-of-step control path / wedged raw lane
             const double now = host_s();
             Ctx::Hist& H = C.hist[G[0]->l];
             while (!H.t.empty() && now - H.t.front() > 60.0) H.t.pop_front();
@@ -1637,11 +1654,12 @@ static int run_main(int argc, char** argv) {
         C.autos.load(), fault_seen ? "YES" : "no", C.connect_clr_bad);
     if (C.meta.dropped) say("  metadata lines dropped: %llu\n", (unsigned long long)C.meta.dropped);
     if (g_ctl_lost) say("  CONTROL PATH LOST: a control channel is out of step; exit code 6 (restart the host: a new UHD session clears it)\n");
-    say("  V6 VERDICT: %s\n", ok && !g_ctl_lost ? "PASS" : "FAIL");
+    if (g_raw_wedged) say("  RAW LANE WEDGED: exit code 7 (the supervisor starts the host again: a new UHD session revives the lane)\n");
+    say("  V6 VERDICT: %s\n", ok && !g_ctl_lost && !g_raw_wedged ? "PASS" : "FAIL");
     C.L.clear();
     close_all();
     if (g_log) { std::fclose(g_log); g_log = nullptr; }
-    return g_ctl_lost ? 6 : (ok ? 0 : 1);
+    return g_ctl_lost ? 6 : g_raw_wedged ? 7 : (ok ? 0 : 1);
 }
 
 int main(int argc, char** argv) {

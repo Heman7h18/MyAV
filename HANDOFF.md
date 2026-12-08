@@ -39,6 +39,13 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   accepts N down to 1 (the N >= 4 limit was only in run_all / FPGA UI / ops console); HW: all start proofs PASS, lane 2 raw
   100 MS/s ~85 MW/s, 0 ovf / drops (gaps 1-3 on lanes 0 / 2 seen in the S line, not analysed). run_all + `snap_raw` now N 1..1000.
   **Leftovers:** fpga_ui `RAW_MAX` still 25 MS/s when toggling Bypass; ops_console still checks N 4..1000 (source, needs Qt6 rebuild).
+- **Lane 1 (raw 0.2 MS/s) wedged twice** (14:18, 15:58): after a retune it sent nothing (its UHD receive thread idle in poll,
+  i.e. the radio / DDC_1 stopped); the raw restart path (`start_group_once`: stop + start only, no DDC clear) never revived it
+  (1,827 + 545 restarts); a new host start did both times. **Fix (HemP's go, 16:21):** host exits 7 when a raw lane that had
+  delivered gives no sample for `--raw-wedge-s` (default 6 s, 0 = off) over >= 3 starts; `v6_host_loop.sh` restarts it after 2 s
+  (~20 s no IQ, core / modules / UIs keep running). Binary md5 9f7cb2d9 (backups `*.bak_pre_rawwedge_20261208`), check-args +
+  option refusals OK; the exit-7 path itself NOT yet seen live. Root cause of the wedge NOT found (both at a lane 1 retune, lane 0
+  on the same Radio_0 retuning ~1/s). Gaps (lanes 0/2/3, 2 bursts 13:21 + 15:05, both links at once, 1e-8) not explained.
 - **Monitors (new, `MAIN_APP_V6/tools/`):** `sys_monitor.py` (whole PC: 32 cores, RAM, GPU, NICs, CSV + report) and
   `proc_monitor.py` (per program: host / core / each module / UIs, hottest threads, NIC + loopback, phases per host config, SBC
   sizing report; `--mark "text"` annotates the running monitor). Both run until 18:00 today (`run_logs/proc_monitor.pid`).
