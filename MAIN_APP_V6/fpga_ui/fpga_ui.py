@@ -825,7 +825,7 @@ class FpgaWindow(QMainWindow):
     RAW_MAX = 25e6                                   # host raw-lane rule: DDC rate = 100 MHz / N, N 4..1000
 
     def snap_raw(self, v):
-        n = max(4, min(1000, round(100e6 / max(1.0, v))))
+        n = max(1, min(1000, round(100e6 / max(1.0, v))))
         return 100e6 / n, n
 
     def send_bw(self, l):
@@ -837,7 +837,7 @@ class FpgaWindow(QMainWindow):
         if raw:
             v2, n = self.snap_raw(v)
             if abs(v2 - v) > 1:
-                self.say("bypass lane %d: rate snapped to 100 MHz / %d = %.3f MS/s (a raw lane is 100 MHz / N, N >= 4: at most 25 MS/s)%s"
+                self.say("bypass lane %d: rate snapped to 100 MHz / %d = %.3f MS/s (a raw lane is 100 MHz / N, N >= 1: at most 100 MS/s)%s"
                          % (l, n, v2 / 1e6, " - odd N: CIC only, edge droop" if n % 2 else ""), "warn")
             v = v2
         elif not (0.1e6 <= v <= 80e6):
@@ -1249,7 +1249,7 @@ class FpgaWindow(QMainWindow):
             bad = ovf + gaps + pf + drop > 0 or flt not in ("0",)
             w["health"].setText(pill("ovf=%d gaps=%d drop=%d<br>fault=%s restarts=%d%s" % (ovf, gaps, drop, flt, rs,
                                                                                          " proof_fail=%d" % pf if pf else ""),
-                                     ERR_C if bad else OK_C) + ("" if s.get("running") == "1" else " " + pill("STOPPED", ERR_C)))
+                                     ERR_C if bad else OK_C))
             head, bars = self.act[l]
             op = [float(x) for x in s.get("open", "0,0,0,0").split(",")[:4]]
             if raw:

@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-12-07 (FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-12-08 (all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,17 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-12-08 -- all lanes raw on the 2945 (HW), resource monitors for the SBC choice (MAIN_APP_V6 6fc66df)
+- HemP's live config since 13:13: lanes 0 / 1 / 2 / 3 all bypassed (raw) = 20 / 0.2 / 100 / 20 MS/s (`config/lanes.conf`). Host
+  accepts N down to 1 (the N >= 4 limit was only in run_all / FPGA UI / ops console); HW: all start proofs PASS, lane 2 raw
+  100 MS/s ~85 MW/s, 0 ovf / drops (gaps 1-3 on lanes 0 / 2 seen in the S line, not analysed). run_all + `snap_raw` now N 1..1000.
+  **Leftovers:** fpga_ui `RAW_MAX` still 25 MS/s when toggling Bypass; ops_console still checks N 4..1000 (source, needs Qt6 rebuild).
+- **Monitors (new, `MAIN_APP_V6/tools/`):** `sys_monitor.py` (whole PC: 32 cores, RAM, GPU, NICs, CSV + report) and
+  `proc_monitor.py` (per program: host / core / each module / UIs, hottest threads, NIC + loopback, phases per host config, SBC
+  sizing report; `--mark "text"` annotates the running monitor). Both run until 18:00 today (`run_logs/proc_monitor.pid`).
+  First 25 s sample: backend ~13 of 32 cores (p95 17), RAM ~3.6 GB PSS, link B 6.9 Gb/s, loopback ~14.5 Gb/s, hottest thread
+  (`mon_scheduler`) 0.89 core. SBC core-speed ratio in the report is an ASSUMPTION; measure on the candidate board.
 
 ## 2026-12-07 -- FPGA operator UI + main UI keyboard / tabs / pop-out fixes (OFFLINE ONLY, MAIN_APP_V6 not committed)
 - **`~/MAIN_APP_V6/fpga_ui/`** (new, PyQt6, README there): every part of HemP's 12-07 mockup (image badge + probe, MON / DF

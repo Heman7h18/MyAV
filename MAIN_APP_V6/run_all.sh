@@ -111,7 +111,7 @@ except ValueError:
 # raw lane (2026-12-05): the host streams the DDC itself, rate = 100 MS/s (TwinRX radio) / whole N, delivered as is
 if raw:
     n = 100e6 / r if r > 0 else 0
-    if not (4 <= round(n) <= 1000) or abs(n - round(n)) > 1e-6: print("is not 100 MHz / N, N 4..1000 (raw lane: the DDC rate itself, e.g. 20000000 = N 5, 25000000 = N 4)")
+    if not (1 <= round(n) <= 1000) or abs(n - round(n)) > 1e-6: print("is not 100 MHz / N, N 1..1000 (raw lane: the DDC rate itself, e.g. 100000000 = N 1, 20000000 = N 5, 25000000 = N 4)")
     sys.exit()
 # MAIN_APP_V6 (no host DSP, 2026-12-07): channel 0 of pfbquad goes to the modules untouched; lane BW = 2 x rate, up to the TwinRX
 # analog band 80 MHz -> rate 50 kHz .. 40 MHz (lane BW 100 kS/s .. 80 MS/s). Lane 1 is no longer cut to 200 kHz.
