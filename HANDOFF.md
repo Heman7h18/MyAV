@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-12-08 (all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-12-11 (DF integration verified on the 2945: LO-share proof, D2 priority, D3 track until lost; earlier 12-08: all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,20 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-12-11 -- DF INTEGRATION VERIFIED ON HARDWARE (2945, all 4 lanes channelizer in MON + DF). Notes `v6/runs/df_20261211/NOTES.md`
+- USRP was on a stock HG image -> re-flashed v6 b3fc398a. PC link B card (enp180s0) had dropped off PCIe (root port b2:02.0 absent:
+  seating, not software); reseated by HemP, both links 10 Gb/s, 0 errors. `lanes.conf`: no raw lanes; BW 80 / 0.8 / 10 / 80 MHz.
+- Shared LO proven: HackRF via 1:4 divider, df_probe 20 relocks: coherence 0.99-1.00, phase spread <= 0.4 deg per CF. **A host
+  restart shifts board A vs B by ~180 deg** (lanes 0/1 -178.7 / +180.8, lane 3 +0.7): DF calibration is lost at every host restart.
+- Host (MyAV a34f16c, md5 0331f083): LO-share read-back after every DF tune (TwinRX tree; lanes 0/1 external, 2 internal + export,
+  3 companion, all lo_locked=1, one LO1/LO2) -> `D lo_proof verdict=PASS`, FAIL refuses DF; commands `lo`, `tree <path>`.
+- Core (MAIN_APP_V6 b9c1639): DF capture skips the host's leading zero padding (2438 MHz 0/10 -> 10/10). D3: track until lost /
+  End / module gone (request_track_answers 0, request_max_s 86400). D2 (6950ada): df_gate AUTO by priority drone > radar > imsi >
+  terrestrial, live changes, pre-emption with resume, user Approve/Pin/Hold/Back-to-MON win; test 21/21; HW pre-empt + resume PASS.
+- Full chain HW: request -> gate -> one-group DF start PASS -> scan -> P3 -> track -> P4 (flowtest = UNCALIBRATED) -> MON resumed.
+- **Open:** v6_align fails when a carrier sits at DC (remove each lane's mean first); drone "drops" = 1091 empty captures (lane 0 ch0
+  gated closed by the FPGA detector, not buffers): HemP decides; calibration + 2nd-bearing check over the air not done yet.
 
 ## 2026-12-08 -- all lanes raw on the 2945 (HW), resource monitors for the SBC choice (MAIN_APP_V6 6fc66df)
 - HemP's live config since 13:13: lanes 0 / 1 / 2 / 3 all bypassed (raw) = 20 / 0.2 / 100 / 20 MS/s (`config/lanes.conf`). Host
