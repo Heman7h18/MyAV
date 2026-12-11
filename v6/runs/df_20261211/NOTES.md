@@ -58,3 +58,15 @@
 - lanes.conf BW 80 / 0.8 / 10 / 80 MHz (rates 40e6 / 4e5 / 5e6 / 40e6), all start proofs PASS, core delivers 40 / 0.4 / 5 / 40 MS/s.
 - df_scheduler.cfg request_track_answers 0, request_max_s 86400. HW: request 2 tracked 23 answers in 35 s (past the old 10),
   End via df_gate 09:34:24 -> "no requester left" -> MONITORING RESUMED the same second.
+
+## 10:00-10:12 LO-share proof (host) + D2 (df_gate)
+- Host (MyAV v6/host/rx_channelize_v6.cpp, binary 0331f083 + tree cmd, backups *.bak_pre_loproof_20261211): after every DF tune
+  "D lo_proof" per lane from the TwinRX tree (radio_ctrl::get_rx_lo_source looks for los/LO1/source: not in UHD 3.15 TwinRX;
+  real paths los/all/source/value, los/all/export, los/LO1|LO2/freq/value) + lo_locked sensor; verdict FAIL refuses DF.
+  HW 5.8 GHz: lanes 0/1 external, lane 2 internal + export, lane 3 companion, all locked=1, LO1 4550000000 / LO2 1400000000
+  on every lane, RF equal -> PASS. Commands: `lo` (read back now), `tree <path>`. S line lo_proof=.
+- Drone "drops" = empty captures (1091 in 168 cycles; receiver overflows 0; core module drops 0): lane 0 ch0 gated closed by the
+  FPGA detector when nothing is > 9 dB above floor -> nothing to deliver. Not a buffer problem. Options to HemP.
+- D2 (MAIN_APP_V6 19d4d12): AUTO by priority drone > radar > imsi > terrestrial, live changes, pre-emption with resume, user wins.
+  First live run found an edge bug (DF stayed active across the hand-over), fixed by matching the core's df_cf. HW: terrestrial
+  auto -> drone pre-empts -> drone done -> terrestrial resumes -> done; every DF entry lo_proof PASS + one-group proof PASS.

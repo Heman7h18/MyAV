@@ -374,6 +374,7 @@ struct Ctx {
     // --mainapp
     bool share_ok = false;                       // lanes 0..3 all TwinRX: DF uses one shared LO (lane 2 exports)
     bool lo_shared = false;                      // the shared-LO routing is in force now (DF)
+    std::string lo_proof = "-";                  // DF LO-share read-back after the last DF tune: PASS / FAIL / - (2026-12-11)
     bool sw_ok = false; uint32_t sw_cpb = 0; double sw_clk = 0;   // antenna switch UART brought up
     bool sw_known = false; uint8_t sw_byte = 0;  // the byte last sent (unknown until the first ant command)
 };
@@ -489,6 +490,7 @@ static void lo_internal_all(Ctx& C) {
     for (auto& p : C.L) p->radio->set_rx_lo_export_enabled(false, uhd::rfnoc::radio_ctrl::ALL_LOS, p->rport);
     for (auto& p : C.L) p->radio->set_rx_lo_source("internal", uhd::rfnoc::radio_ctrl::ALL_LOS, p->rport);
     C.lo_shared = false;
+    C.lo_proof = "-";
 }
 
 // command time off on both radios, as multi_usrp::clear_command_time does (it writes time 0, which set_command_time also
@@ -498,6 +500,7 @@ static void clear_cmd_time(Ctx& C) {
     for (auto& r : { C.r0, C.r1 }) { r->set_command_time(uhd::time_spec_t(0.0)); for (size_t pt = 0; pt < 2; ++pt) r->clear_command_time(pt); }
 }
 
+static void df_lo_proof(Ctx& C);
 // DF on one shared LO: every lane is halted by the caller, who holds C.grp. "" or a problem.
 static std::string df_share_tune(Ctx& C, double lo, double bw) {
     const v6::Plan p = v6::plan_bw(bw, TICK_HZ);
@@ -556,7 +559,54 @@ static std::string df_share_tune(Ctx& C, double lo, double bw) {
         q->lo = q->radio->get_rx_frequency(q->rport); q->freq_req = lo; q->plan = p;
         q->lo_half = uint32_t(std::llround(q->lo / 2.0));
     }
+    df_lo_proof(C);
+    if (C.lo_proof != "PASS") return "DF LO-share proof FAIL (see the D lo_proof lines)";
     return "";
+}
+
+// DF LO-share proof (2026-12-11, HemP: "I need proof for LO sharing"): read back what every lane's TwinRX really uses after
+// the DF tune -- per LO stage (LO1, LO2) its source, export flag and frequency, the channel's lo_locked sensor and its RF
+// frequency -- and compare with what df_share_tune set: lane 2 internal + exported, lanes 0 / 1 external, lane 3 companion,
+// one LO1 / LO2 / RF frequency on every lane. One "D lo_proof" line per lane + a verdict line (meta + log), C.lo_proof.
+// A FAIL refuses the DF tune ("mode df" answers ERR). HW 2026-12-11, 5.8 GHz: all 4 lanes locked=1, routing as set: PASS.
+static std::string lo_proof_lane(Ctx& C, Lane& q, double ref[3], std::string& bad) {
+    static const char* WANT_SRC[4] = { "external", "external", "internal", "companion" };
+    const int lk = lo_locked(C, q);
+    std::lock_guard<std::mutex> g(g_ctl);
+    char b[400];
+    const double rf = q.radio->get_rx_frequency(q.rport);
+    int u = std::snprintf(b, sizeof b, "D lo_proof lane=%d rf=%.0f locked=%d", q.l, rf, lk);
+    if (lk != 1) bad += " lane" + std::to_string(q.l) + ":not_locked";
+    if (!std::isfinite(ref[2])) ref[2] = rf; else if (std::fabs(rf - ref[2]) > 1.0) bad += " lane" + std::to_string(q.l) + ":rf_differs";
+    // TwinRX in UHD 3.15 keeps source + export only for "all" LO stages (radio_ctrl::get_rx_lo_source looks for
+    // los/<LO1|LO2>/source, which does not exist: read 2026-12-11); the stage frequencies are los/LO1, LO2/freq/value
+    const std::string fe = std::string("/mboards/0/dboards/") + LANE[q.l].dboard + "/rx_frontends/" + LANE[q.l].fe + "/los/";
+    const std::string src = C.tree->access<std::string>(fe + "all/source/value").get();
+    const bool exp = C.tree->access<bool>(fe + "all/export").get();
+    u += std::snprintf(b + u, sizeof b - u, " src=%s export=%d", src.c_str(), int(exp));
+    if (src != WANT_SRC[q.l]) bad += " lane" + std::to_string(q.l) + ":src=" + src;
+    if (exp != (q.l == DF_LO_MASTER)) bad += " lane" + std::to_string(q.l) + (exp ? ":exported" : ":not_exported");
+    const char* NAMES[2] = { "LO1", "LO2" };
+    for (int s = 0; s < 2; ++s) {
+        const double f = C.tree->access<double>(fe + NAMES[s] + "/freq/value").get();
+        u += std::snprintf(b + u, sizeof b - u, " %s=%.0f", NAMES[s], f);
+        if (!std::isfinite(ref[s])) ref[s] = f; else if (std::fabs(f - ref[s]) > 1.0) bad += " lane" + std::to_string(q.l) + ":" + NAMES[s] + "_freq_differs";
+    }
+    return b;
+}
+static void df_lo_proof(Ctx& C) {
+    double ref[3] = { NAN, NAN, NAN };
+    std::string bad;
+    for (auto& q : C.L) {
+        if (q->raw) continue;
+        std::string line;
+        try { line = lo_proof_lane(C, *q, ref, bad); }
+        catch (const std::exception& e) { line = "D lo_proof lane=" + std::to_string(q->l) + " read failed: " + e.what(); bad += " lane" + std::to_string(q->l) + ":read_failed"; }
+        C.meta.push(line); say("  %s\n", line.c_str());
+    }
+    C.lo_proof = bad.empty() ? "PASS" : "FAIL";
+    const std::string v = "D lo_proof verdict=" + C.lo_proof + (bad.empty() ? "" : bad);
+    C.meta.push(v); say("  %s\n", v.c_str());
 }
 
 // antenna switch (fp_uart on Radio_0 port 0, the antsw_host sequence): bring-up, then one byte per "ant" command
@@ -1468,6 +1518,15 @@ static int run_main(int argc, char** argv) {
                         rep += b;
                     }
                 }
+                else if (cmd == "tree") {                    // read-only: tree <path> lists the property tree children (2026-12-11)
+                    std::string p; is >> p;
+                    try { std::lock_guard<std::mutex> g(g_ctl); std::string l; for (const auto& n : C.tree->list(p)) l += " " + n; rep = "OK" + l; }
+                    catch (const std::exception& e) { rep = std::string("ERR ") + e.what(); }
+                }
+                else if (cmd == "lo" && o.mainapp) {         // --mainapp: read the LO routing back now (2026-12-11, read-only)
+                    if (!C.lo_shared) rep = "OK lo_share=0 (MON: every lane on its own LO) lo_proof=-";
+                    else { std::lock_guard<std::mutex> g(C.grp); df_lo_proof(C); rep = "OK lo_share=1 lo_proof=" + C.lo_proof + " (lines: D lo_proof on the metadata port / log)"; }
+                }
                 else if (cmd == "pwr" && o.mainapp) {        // --mainapp: pwr <lane> = this look so far (look info, 2026-12-03)
                     int l = -1; is >> l; Lane* L = lane_of(C, l);
                     rep = L ? "OK " + look_stats(*L) : "ERR pwr <lane>: lane not in --lanes";
@@ -1611,7 +1670,7 @@ static int run_main(int argc, char** argv) {
             {   const size_t u = std::strlen(ln); std::snprintf(ln + u, sizeof ln - u, " gain=%.1f%s", L.gain, L.raw ? " raw=1" : ""); }   // FPGA UI
             if (o.mainapp) {                                    // --mainapp extra fields (2026-12-02)
                 const size_t u = std::strlen(ln);
-                std::snprintf(ln + u, sizeof ln - u, " zdrop=%llu lo_share=%d ant=%s", (unsigned long long)L.zdrop.load(), int(C.lo_shared),
+                std::snprintf(ln + u, sizeof ln - u, " zdrop=%llu lo_share=%d lo_proof=%s ant=%s", (unsigned long long)L.zdrop.load(), int(C.lo_shared), C.lo_proof.c_str(),
                               C.sw_known ? antsw::mask_name(C.sw_byte).c_str() : (C.sw_ok ? "unknown" : "unavailable"));
             }
             C.meta.push(ln);
