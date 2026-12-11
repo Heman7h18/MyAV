@@ -70,3 +70,17 @@
 - D2 (MAIN_APP_V6 19d4d12): AUTO by priority drone > radar > imsi > terrestrial, live changes, pre-emption with resume, user wins.
   First live run found an edge bug (DF stayed active across the hand-over), fixed by matching the core's df_cf. HW: terrestrial
   auto -> drone pre-empts -> drone done -> terrestrial resumes -> done; every DF entry lo_proof PASS + one-group proof PASS.
+
+## 10:37-11:14 live test, all lanes channelizer, BW 80 / 0.8 / 10 / 80: the PC loses USRP packets (measured)
+- Host exited 6 (control path lost) 13x in 16 min, lanes died 111x (lane 3 67, lane 1 26, lane 0 18: eob_seen = radio overflow),
+  seq gaps; core restarted 11x (freq reply timeout 20 s). Modules then see overflows / drops, nothing decodes.
+- 60 s baseline: NIC InDroppedDma A +32,098 B +7,019, UdpRcvbufErrors +28,575, 8 deaths. Lane 3 alone 401k pkt/s 4.75 Gb/s
+  (all 4 channels open on LTE); its queue CPU 66 % softirq. CPU budget: NIC IRQ 1-8 / 17-24 (= each other's HT twins), host
+  10-15 / 26-31 -> only 0, 9, 16, 25 left; modules (drone 370 %, buffer_streamer 250 %, LTESniffer 100 %) float everywhere.
+- Experiment: modules confined off the active queue CPUs + host CPUs: link A 0 drops, UDP 0, deaths 0 in 60 s (link B: the
+  host restarted with new ports, its queues landed in the module set again). -> CPU competition at the network path is the cause;
+  static pinning is not a fix (queues move at every host start). Affinity restored to 0-31.
+- Structural: a BW-80 channelizer lane sends up to 4 channels (~400k pkt/s) although the modules use channel 0 only; the gate
+  has no per-channel enable (mask_in = detector mask): channel-0-only needs RTL.
+- Drone option 1 (quiet visits) built and running: 0 "receive stalled" reconnects since 10:37 (were every few s). The orange now
+  shown is real receiver overflow = the packet loss above.
