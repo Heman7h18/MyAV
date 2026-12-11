@@ -84,3 +84,13 @@
   has no per-channel enable (mask_in = detector mask): channel-0-only needs RTL.
 - Drone option 1 (quiet visits) built and running: 0 "receive stalled" reconnects since 10:37 (were every few s). The orange now
   shown is real receiver overflow = the packet loss above.
+
+## 11:44 FIRST FULL LIVE CHAIN on the 2945 (option B, all lanes channelizer, DMR walkie keyed by HemP) -- df_chain_20261211_113911.log
+- Root cause of "no decode": terrestrial chain expects iq_rate_sps 200000; lane 1 had been set to 400 kS/s (BW 0.8) today ->
+  DSD silent. lane1_rate back to 200000 (MAIN_APP_V6 commit) -> decoded within seconds.
+- 11:44:28 MODULE decoded DMR voice -> request 446.1062 MHz -> GATE AUTO approved -> CORE DF ACTIVE, monitoring paused ->
+  USRP mode df, lo_proof lane 0/1 external, 2 internal+export, 3 companion, all locked=1, LO1 2791106228 / LO2 2495000000 ->
+  verdict PASS; one-group start proof PASS -> scan -> P3 1 source -> track -> (PTT released) 3 x NO SIGNAL -> lost ->
+  MONITORING RESUMED 11:44:38. Request #2 11:44:49: same + P4 AZ 1.00 EL 90.00 delivered to the module (11:44:55).
+- Limitation seen: DMR is narrowband -> v6_align refuses (no sharp correlation peak) -> 3 of 4 lanes zeros in most captures
+  (C2). The chain works; the AZ/EL from such captures is not meaningful (and uncalibrated, flowtest).
