@@ -39,6 +39,7 @@ v6_chan_pkt_gate dut (.clk(clk), .rst(rst), .hard_rst(hard_rst), .s_valid(o_vali
 // plusarg-set variables have NO declaration initialiser: a declaration initialiser runs at time 0 in no fixed order
 // against the initial block and could overwrite the plusarg (it did, in the first gate run)
 integer fo, fe, cyc = 0, CAD, BL, GL, RR, RSEED, BP, NF, OVL, SKIPBC, HR, HOLD;
+integer n64 = 0, stuck = 0;   // v6.1 review #1 monitors
 integer gap = 0, inb = 0, cad_cnt = 0, nrec = 0, nout = 0, bh_cnt = 0, occ_max = 0, hq_max = 0, srdy_bad = 0, unstable = 0;
 integer n0 = 0, nsoft = 0, nhard = 0, nrel = 0, nerr = 0;
 reg [31:0] lfsr;
@@ -70,6 +71,8 @@ task sched; input [31:0] f; begin
     if (f == 50) begin mask <= 4'hF; fcap <= 9'd1; end
   end else if (OVL == 2) begin
     if (f == 50) begin mask <= 4'hF; fcap <= 9'd349; end
+  end else if (OVL == 3) begin                            // v6.1 review #1: 1-record ch0 packets every frame + output
+    if (f == 50) begin mask <= 4'b0001; fcap <= 9'd1; end   // stalls -> header queue full while a W0 waits in ob
   end else if (SKIPBC && f >= 6000 && f < 18000) begin   // B + C replaced: steady (sustainable at 1 record / clock)
     if (f == 6000) begin mask <= 4'b0010; fcap <= 9'd349; end
   end else if (f < 6000) begin                            // A: masks 1..15 then 0, 375 frames each, fcap 349
@@ -113,7 +116,7 @@ function is_rel;  input [31:0] f; is_rel  = (f == 5) || (f % 1013 == 17); endfun
 function e_drop1; input [31:0] f; e_drop1 = OVL != 1 && (f % 2111 == 300 || f == 18500 || (f >= 24000 && f < 25000 && f % 50 == 7)); endfunction // ch0 then ch2
 function e_rep2;  input [31:0] f; e_rep2  = OVL != 1 && (f % 3001 == 1200 || f == 21500); endfunction // ch2 twice
 function e_drop0; input [31:0] f; e_drop0 = OVL != 1 && (f % 4999 == 2500); endfunction           // ch3 then ch1
-function e_drop3; input [31:0] f; e_drop3 = OVL != 1 && (f % 2777 == 1500 || (f >= 24000 && f < 26000 && f % 50 == 23)); endfunction // ch2 then ch0 (short frame)
+function e_drop3; input [31:0] f; e_drop3 = OVL != 1 && (f % 2777 == 1500 || (f >= 24000 && f < 26000 && f % 50 == 23) || (OVL == 3 && f % 13 == 5)); endfunction // ch2 then ch0 (short frame)
 // soft reset after the record (f, c); hard reset after (12500, 3) once the output has drained
 function softpt; input [31:0] f; input [1:0] c;
   softpt = !OVL && ((f == 4100 && c == 3) || (f == 9001 && c == 2) || (f == 15500 && c == 1) || (f == 23001 && c == 0) ||
@@ -197,13 +200,16 @@ always @(posedge clk) begin
   if (bh) bh_cnt <= bh_cnt + 1;
   if (((dut.wp - dut.rp) & 11'h7FF) > occ_max) occ_max <= (dut.wp - dut.rp) & 11'h7FF;
   if (dut.hq_cnt > hq_max) hq_max <= dut.hq_cnt;
+  if (dut.hs == 3'd4 && dut.dcw == 7'd64) n64 <= n64 + 1;              // v6.1: the reader at W4 with 64 codes past its slot
+  if (dut.hq_cnt != 7'd0 && !(m_valid && m_ready)) stuck <= stuck + 1; else stuck <= 0;
 end
 
 // ---------------------------------------------------------------- end: drain, summary
 integer idle = 0;
 always @(posedge clk) begin
   if (done && !m_valid && dut.cp == dut.rp && !dut.cm && !dut.ra_v) idle <= idle + 1; else idle <= 0;
-  if (idle == 300 || cyc > 60000000) begin
+  if (idle == 300 || cyc > 60000000 || stuck == 200000) begin
+    $display("GATE V61 dcw64_clocks %0d stuck %0d", n64, stuck >= 200000);
     $display("GATE CONFIG CAD %0d BL %0d GL %0d RR %0d RSEED %0d BP %0d NF %0d OVL %0d SKIPBC %0d HR %0d HOLD %0d cycles %0d",
              CAD, BL, GL, RR, RSEED, BP, NF, OVL, SKIPBC, HR, HOLD, cyc);
     $display("GATE SUMMARY rec %0d out %0d flags %02x srdy_bad %0d unstable %0d backlog_cycles %0d occ_max %0d hq_max %0d soft %0d hard %0d rel %0d err %0d open_at_end %0d frame_count %0d ch0_since_reset %0d timeout %0d",

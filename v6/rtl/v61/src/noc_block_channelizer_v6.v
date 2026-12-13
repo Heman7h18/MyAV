@@ -336,7 +336,8 @@ module noc_block_channelizer_v6 #(
 
   // ------------------------------------------------------------------ v6.1 mode: raw only outside a DF group
   wire        mode_ok  = ~|(gmask & ~SELF_MASK) & ~|(u_gmask & ~SELF_MASK) & ~sync_mask_err;
-  wire        mode_raw = mode_req & mode_ok;
+  reg         mode_raw = 1'b0;            // registered (review 2026-12-13 #2): cuts sync_mask_err / gmask -> sw -> ready
+  always @(posedge ce_clk) mode_raw <= ~ce_rst & mode_req & mode_ok;   // paths; a switch one clock later is harmless
   wire        mode_act, raw_discard_seen;
   wire [15:0] sw_cnt, g_drained, raw_discards;
 

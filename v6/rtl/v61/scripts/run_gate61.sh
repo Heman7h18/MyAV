@@ -48,7 +48,8 @@ mut masklive $G 's/wire  \[3:0\] eM   = opening ? mask_r : M;/wire  [3:0] eM   =
 mut fmax346 $G 's/default: fmax = 9.d347;/default: fmax = 9'"'"'d346;/'
 mut idxp1   $G 's/h_ant <= ant_l; h_idx <= fcnt;/h_ant <= ant_l; h_idx <= fcnt + 32'"'"'d1;/'
 mut pendfe  $G 's/        add = me ? pw : (op ? 33.d0 : pn);/        add = me ? pw : 33'"'"'d0;/'
-mut nowait  $G 's/wire       c_rdy   = (dcw != 7.d0) \& ~dcw\[6\];/wire       c_rdy   = 1'"'"'b1;/'
+mut nowait  $G 's/wire       c_rdy   = (dcw != 7.d0) \& (dcw <= 7.d64);/wire       c_rdy   = 1'"'"'b1;/'
+mut dcw6    $G 's/wire       c_rdy   = (dcw != 7.d0) \& (dcw <= 7.d64);/wire       c_rdy   = (dcw != 7'"'"'d0) \& ~dcw[6];/'   # the pre-review test
 mut kconst  $G 's/l5_pr\[li\] <= l4_zv\[li\] \* 32.sd24660;/l5_pr[li] <= l4_zv[li] * 32'"'"'sd24600;/'
 mut fitsr   $G 's/    fits_r <= ((wp - rp) < 11.d1019);/    fits_r <= 1'"'"'b1;/'
 mut softrd  $G 's/        wp <= hard_rst ? 11.d0 : cpe; seq <= 8.d0;/        wp <= hard_rst ? 11'"'"'d0 : rp; seq <= 8'"'"'d0;/'
@@ -62,7 +63,7 @@ comp() {  # snap top files...
 cerr=""
 comp gu   tb_v6_gate $G $V/tb/tb_v6_gate.v || cerr="$cerr gu"
 GMUT="wrap16 fcap22 slotrev locommit masklive fmax346 fitsr softrd lolatch snap2 idxp1 pendfe nowait kconst"
-for m in $GMUT; do comp gm_$m tb_v6_gate $B/mut_$m.v $V/tb/tb_v6_gate.v || cerr="$cerr gm_$m"; done
+for m in $GMUT dcw6; do comp gm_$m tb_v6_gate $B/mut_$m.v $V/tb/tb_v6_gate.v || cerr="$cerr gm_$m"; done
 comp cg   tb_core_gated $CORE $DT $G $F/tb/tb_core_gated.v $GLBL || cerr="$cerr cg"
 comp cgm  tb_core_gated $CORE $DT $B/mut_wrap16.v $F/tb/tb_core_gated.v $GLBL || cerr="$cerr cgm"
 COREF="$COMMON $P6/v6_pfb_2x.v $P6/v6_mem_ctrl_pfb.v $P6/v6_tap_rom_m4.v $MYAV/v6/rtl/fft4/src/fft4.v $B/mut_maskF.v"
@@ -99,6 +100,9 @@ done; wait
 simrun u_ovl gu -testplusarg EV=ev.txt -testplusarg OUT=out.txt -testplusarg CAD=1 -testplusarg NF=3000 -testplusarg OVL=1 -testplusarg BP=0 &
 simrun u_ovl2 gu -testplusarg EV=ev.txt -testplusarg OUT=out.txt -testplusarg CAD=1 -testplusarg NF=6000 -testplusarg OVL=2 -testplusarg BP=2 &
 simrun u_hr gu -testplusarg EV=ev.txt -testplusarg OUT=out.txt -testplusarg CAD=4 -testplusarg HR=1 -testplusarg BP=2 &
+O3="-testplusarg EV=ev.txt -testplusarg OUT=out.txt -testplusarg CAD=1 -testplusarg NF=6000 -testplusarg OVL=3 -testplusarg BP=2"
+simrun u_ovl3 gu $O3 &
+simrun m_dcw6 gm_dcw6 $O3 &
 wait
 for u in $U; do
   IFS=: read n r bp <<< "$u"
@@ -131,6 +135,17 @@ $GM $RES/u_hr/ev.txt $RES/u_hr/out.txt --overload > $RES/u_hr/check.txt 2>&1; rc
 [ $rc = 0 ] && cfgok u_hr HR=1 BP=2 CAD=4 && grep -q "hard 1 " $RES/u_hr/sim.log && grep -q "cut by a hard reset: 1 " $RES/u_hr/check.txt \
   && ok "unit hard reset under load (output busy, packets queued): every packet = a model packet in order, at most one packet cut at the reset ($(grep hard_reset_cuts $RES/u_hr/check.txt | sed 's/.*reset: //'))" \
   || bad "unit hard reset under load: rc $rc: $(grep FAIL $RES/u_hr/check.txt | head -2)"
+# v6.1 review #1: header queue full (63 + the reader's slot) while a W0 waits in the output register -> the reader
+# reaches W4 with 64 codes past its slot; must continue (every delivered packet = a model packet); the pre-review
+# test (~dcw[6]) must get stuck there
+$GM $RES/u_ovl3/ev.txt $RES/u_ovl3/out.txt --overload > $RES/u_ovl3/check.txt 2>&1; rc=$?
+n64=$(sed -n 's/^GATE V61 dcw64_clocks \([0-9]*\) stuck \([01]\)$/\1/p' $RES/u_ovl3/sim.log)
+st=$(sed -n 's/^GATE V61 dcw64_clocks [0-9]* stuck \([01]\)$/\1/p' $RES/u_ovl3/sim.log)
+mst=$(sed -n 's/^GATE V61 dcw64_clocks [0-9]* stuck \([01]\)$/\1/p' $RES/m_dcw6/sim.log)
+[ $rc = 0 ] && [ "$st" = 0 ] && cfgok u_ovl3 OVL=3 BP=2 CAD=1 \
+  && ok "unit header-queue stress (1-record ch0 packets, early close every 13 frames, output stalled 1500 of 3000 clocks): never stuck, every delivered packet = a model packet, hq_max $(field u_ovl3 hq_max)" \
+  || bad "unit header-queue stress: rc $rc stuck ${st:-?}: $(grep FAIL $RES/u_ovl3/check.txt | head -2)"
+note "INFO  review #1 (W4 wait at dcw 64 = 63 queued + the reader's slot): reached for ${n64:-?} clocks in u_ovl3 (needs two commits on consecutive edges with 61 queued; the 2026-12-13 tries peaked at 62, so not reproduced); pre-review c_rdy mutant stuck: ${mst:-?}"
 
 # ---------------------------------------------------------------- 3. gate mutants
 # each mutant in the run that exercises it; it must FAIL the model check while its simulation itself ran to the end

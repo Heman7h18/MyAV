@@ -690,8 +690,9 @@ reg  [6:0] hslot;                                      // header-queue slot of t
 wire       ob_free = ~ob_v | m_ready;
 wire       hq_ne   = (hq_wp != hq_rp);
 wire [75:0] hq_top = hq[hq_rp[5:0]];
-wire [6:0] dcw     = cw - hslot;                       // codes written past this slot (0..63; <0 shows as >= 64)
-wire       c_rdy   = (dcw != 7'd0) & ~dcw[6];
+wire [6:0] dcw     = cw - hslot;                       // codes written past this slot: 0..64 (64: the reader's slot +
+                                                       // 63 queued entries, ctab[hslot] still intact); cw behind = 118..127
+wire       c_rdy   = (dcw != 7'd0) & (dcw <= 7'd64);   // review 2026-12-13 #1: ~dcw[6] refused 64 -> reader stuck at W4
 assign a_take  = ob_free & (hs == 3'd5) & ra_v;
 assign m_valid = ob_v;
 assign m_data  = ob_d;

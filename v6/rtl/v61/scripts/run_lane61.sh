@@ -51,12 +51,12 @@ res() { grep -q "^RESULT PASS" $1/check.txt 2>/dev/null; }
 NEW="raw sw swbp rawre"
 SCNS="df df4 fill idle mon monstale mon2 mask mmiss kcancel kintmo relhalt arms restart eob hard early bp midpkt pkt wsoft
       sclr tedge kclamp tmo0 tmo1 tmo2 tmo3 khalt khalt2 masym qdrain armfill sclr2 sclr3 tmoclamp sat"
-for s in $NEW; do case $s in swbp) gen $RES/new/$s $s --cad 2,1,1,1;; *) gen $RES/new/$s $s;; esac; done
+for s in $NEW; do case $s in swbp) gen $RES/new/$s $s --cad 3,1,1,1;; *) gen $RES/new/$s $s;; esac; done
 gen $RES/new/sw_c3 sw --cad 3,1,1,1 --swgap 1700
-gen $RES/new/swbp_r9 swbp --r 0.9 --swgap 3100 --cad 2,1,1,1
+gen $RES/new/swbp_r9 swbp --r 0.9 --swgap 3100 --cad 3,1,1,1
 gen $RES/new/raw_r55 raw --r 0.55
 for s in $SCNS; do gen $RES/s1/$s $s; done
-for m in swnow noskip norawrst; do gen $RES/mut/$m ${MS[$m]} $( [ ${MS[$m]} = swbp ] && echo --cad 2,1,1,1 ); done
+for m in swnow noskip norawrst; do gen $RES/mut/$m ${MS[$m]} $( [ ${MS[$m]} = swbp ] && echo --cad 3,1,1,1 ); done
 ls -d $RES/new/*/ $RES/s1/*/ | xargs -P 8 -I{} bash -c 'runscn g1 {}'
 for m in swnow noskip norawrst; do echo "m_$m $RES/mut/$m"; done | xargs -P 3 -L1 bash -c 'runscn $0 $1'
 

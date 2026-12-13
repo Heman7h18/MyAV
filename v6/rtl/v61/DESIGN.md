@@ -32,8 +32,10 @@ Scope: v6 sources stay untouched. Changed modules are COPIES in `v6/rtl/v61/src/
   128 flush zeros. NO arithmetic in RTL: the frame -> sample constant (64 or 65, review finding 7) and the filter
   delays (resampler 16 samples, PFB group delay) are measured in simulation and documented for the host. They are
   the same on every lane of one BW, so DF does not need them.
-- Raw: W3 = count of core-feed samples accepted after the 128 flush zeros (sample 0 = x[0], the first sample of
-  the first packet with time >= T).
+- Raw: W3 = count of core-feed samples accepted after the 128 flush zeros. Sample 0 is NOT x[0]: the resampler's
+  output starts with its cleared history, so at r = 1 (y[m] = x[m - 16]) raw indexes 0..15 are zeros and index 16 =
+  x[0], the first sample of the first packet with time >= T (review 2, finding 8). The offset is the same on every
+  lane of one BW, so DF alignment is unaffected; the host subtracts it for absolute time.
 - 32 bit. Wrap: frame index 2^32 / (lane rate / 2) = 85.9 s at 100 MS/s, 107.4 s at 80; sample index 2^32 / rate
   = 42.9 s at 100 MS/s (40.1 s at the resampler's own ceiling 107.14 MS/s, never used: lane rate <= 100 MS/s).
   16 bit would wrap in 0.66-1.6 ms at these rates: shorter than one DF capture.
@@ -51,7 +53,7 @@ Scope: v6 sources stay untouched. Changed modules are COPIES in `v6/rtl/v61/src/
 - Code byte = clamp(round(-2 x dBFS), 0, 254), 0.5 dB steps, 0 = at or above 0 dBFS (max +3.01 dBFS at I = Q =
   -32768), 254 = -127 dBFS or below, S = 0 or Fw = 0 -> 254. Smallest non-zero mean over 347 frames = -115.7 dBFS.
 - Accumulators 40 bit: 347 x 2^31 = 7.45e11 < 2^40 = 1.10e12.
-- log2 = leading-one position + 8-bit mantissa table (error <= 0.017 dB) for S and Fw; code from a constant multiply
+- log2 = leading-one position + 8-bit mantissa table (mantissa truncated: worst L(x) error 1.87 Q8 units = 0.022 dB; code within +-1 of float, review 2 finding 5) for S and Fw; code from a constant multiply
   6.0206 x (30 - log2(S / Fw)), round, clamp. A bit-exact Python model defines the code; the host float value must
   agree within +-1 code (review finding 8).
 - Raw: the band code over the raw packet's samples, same formula with Fw = sample count. Raw and channel codes are on
@@ -66,7 +68,10 @@ the same number of clocks, so their order is kept: squares (2 clk) -> per-channe
 in commit order (pointer `cw`). Discarded packets never commit, so they never write a code. A soft reset does not
 touch the side pipeline (a commit already issued must still get its code); hard_rst clears it.
 The reader waits in a new state before W4 until the code of the packet it is sending has been written (`cw` past
-its slot). Only back-to-back tiny packets ever wait (a few clocks); fcap 347 packets never do.
+its slot): `c_rdy = (cw - hslot) in 1..64` (64 = the reader's slot + 63 queued, its code still intact; review 2
+finding 1: the first version refused 64 and could stop the reader for good). Every packet that reaches an idle
+reader waits about 6 clocks before W4 (commit n+1, pop n+2, W4 state n+5, code written n+10): a gap inside the
+header, legal on AXI, no throughput cost (review 2 finding 4).
 
 ## 4. Live switch (per lane)
 
@@ -81,10 +86,15 @@ its slot). Only back-to-back tiny packets ever wait (a few clocks); fcap 347 pac
   (the new path's packet in progress is drained, not cut). Drained packets and overflow discards are counted
   SEPARATELY (review finding 16). Mux output registered (review finding 10).
 - Arm / restart (review B2): the raw packer drops its uncommitted packet on the core reset (core_rst); the lane's
-  `core_out_valid` (arm quiet check, `v6_sync_lane.v:16`) = mux output valid OR either path's output valid OR either
-  buffer non-empty, so an arm waits until nothing of the old run is left.
+  `core_out_valid` (arm quiet check, `v6_sync_lane.v:16`) = mux output valid OR either path's output valid OR the raw
+  packer busy (buffer, header queue, reader, pending commit). For the gate only its output valid is seen: it is low
+  in the ~6-clock W4 wait and on read bubbles while it still holds data; safe because QUIET needs 1024 idle clocks
+  (review 2 finding 3, accepted trade-off).
+- `mode_raw` is registered in the wrapper (review 2 finding 2: cuts the sync_mask_err / gmask -> switch -> ready ->
+  BRAM-reader path at 214.286 MHz); a switch request takes effect one clock later.
 - Registers: SR_MODE = 160 (per lane, 1 bit, 0 = channelizer, reset 0 -> power-up MON + channelizer). RB_MODE = 160
-  = {requested, active, refused, 13'd0, drained[7:0], raw_discards[7:0]} (exact layout in the wrapper).
+  = {g_drained[63:48], raw_discards[47:32], sw_cnt[31:16], 12'd0, raw_discard_seen[3], refused[2], active[1],
+  requested[0]} (the RTL, `noc_block_channelizer_v6.v`; the host and the UHD XML follow this).
   Raw is REFUSED (channelizer kept, `refused` = 1) while the live SR_GMASK or the arm-latched `u_gmask` names
   another lane, or `mask_err` is set (review finding 5). The host writes SR_MODE = 0 at its start (SR_MODE survives
   a host restart, review finding 15) and refuses raw in DF itself too. UHD block XML gets SR_MODE / RB_MODE.
@@ -141,3 +151,13 @@ preconditions -> section 2 (host). 7 frame -> sample constant -> measured in sim
 10 timing -> gate 5 (no claim before OOC). 11 epoch -> host sequencing (W0[15:0] stays 0). 12 107.14 MS/s ->
 section 2. 13 low-rate switch time -> section 4. 14 raw W2 / scales -> section 1 + 3. 15 SR_MODE persistence +
 VERSION -> section 4. 16 separate counters -> section 4. 17 availability -> section 6 (scope, accepted).
+
+## 10. Review 2 record (fresh context on the RTL, 2026-12-13, single model)
+2 should-fix + 8 minor, no blocker in normal operation. Fixed in the RTL: 1 gate reader stuck at W4 when 63 headers are
+queued (`c_rdy` now accepts dcw 64; the case needs two commits on consecutive edges with 61 queued and was NOT
+reproduced in simulation: u_ovl3 stress peaked at 62, reported as INFO by the gate); 2 `mode_raw` registered (timing).
+Documented: 3 QUIET sees only the gate's output valid (section 4), 4 the W4 wait of every packet (3.1), 5 log error
+0.022 dB (3), 6 RB_MODE layout (4), 8 raw index offset 16 (2). Host rule from 7: in raw mode the inactive gate is still
+drained at 1 word / clock; a very small fcap (channelizer words per sample 2 + 2.5 / fcap with 4 channels open) can
+throttle the raw feed -> keep fcap >= 18 at 100 MS/s (default 347 is fine). 9 (bench assertions for the zero-margin
+alignments) and 10 (stale comments / fcap_r 349 initial value in the unchanged v6 core files) accepted, no effect.

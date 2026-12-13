@@ -56,7 +56,7 @@ MUT = [
     ('tlohi', 'flags1', "flush_rx, flush_tx, t_hi_w, t_lo_w, clr_hold,", "flush_rx, flush_tx, t_lo_w, t_hi_w, clr_hold,"),
     # v6.1
     ('modeaddr', 'regs', "localparam SR_MODE       = 160;", "localparam SR_MODE       = 161;"),
-    ('norefuse', 'mode', "wire        mode_raw = mode_req & mode_ok;", "wire        mode_raw = mode_req;"),
+    ('norefuse', 'mode', "mode_raw <= ~ce_rst & mode_req & mode_ok;", "mode_raw <= ~ce_rst & mode_req;"),
     ('rbmode', 'regs', "mode_act, mode_req};", "mode_req, mode_act};"),
     ('version1', 'regs', "64'h5636_0004_0000_0002;", "64'h5636_0004_0000_0001;"),
     ('fcap349', 'regs', ".width(9), .at_reset(347)) sr_fcap", ".width(9), .at_reset(349)) sr_fcap"),
