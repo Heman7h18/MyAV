@@ -47,10 +47,11 @@ mut locommit $G 's/cm_h <= {eHm, eHi, eHo, eHa};/cm_h <= {eHm, eHi, lo_l, eHa};/
 mut masklive $G 's/wire  \[3:0\] eM   = opening ? mask_r : M;/wire  [3:0] eM   = mask_r;/'
 mut fmax346 $G 's/default: fmax = 9.d347;/default: fmax = 9'"'"'d346;/'
 mut idxp1   $G 's/h_ant <= ant_l; h_idx <= fcnt;/h_ant <= ant_l; h_idx <= fcnt + 32'"'"'d1;/'
-mut pendfe  $G 's/        add = me ? pw : (op ? 33.d0 : pn);/        add = me ? pw : 33'"'"'d0;/'
+mut pendfe  $G 's/    nadd = fe ? (me ? pw : (op ? 33.d0 : pn)) : 33.d0;/    nadd = fe ? (me ? pw : 33'"'"'d0) : 33'"'"'d0;/'   # timing rev 2026-12-14: nadd
 mut nowait  $G 's/wire       c_rdy   = (dcw != 7.d0) \& (dcw <= 7.d64);/wire       c_rdy   = 1'"'"'b1;/'
 mut dcw6    $G 's/wire       c_rdy   = (dcw != 7.d0) \& (dcw <= 7.d64);/wire       c_rdy   = (dcw != 7'"'"'d0) \& ~dcw[6];/'   # the pre-review test
-mut kconst  $G 's/l5_pr\[li\] <= l4_zv\[li\] \* 32.sd24660;/l5_pr[li] <= l4_zv[li] * 32'"'"'sd24600;/'
+mut kconst  $G 's/a6_pr <= a5_zv \* 32.sd24660;/a6_pr <= a5_zv * 32'"'"'sd24600;/'
+mut snapcm  $G 's/    if (cm_d\[3\]) stab\[sw\[5:0\]\] <=/    if (cm_d[2]) stab[sw[5:0]] <=/'   # snapshot one clock early: misses the last word
 mut fitsr   $G 's/    fits_r <= ((wp - rp) < 11.d1019);/    fits_r <= 1'"'"'b1;/'
 mut softrd  $G 's/        wp <= hard_rst ? 11.d0 : cpe; seq <= 8.d0;/        wp <= hard_rst ? 11'"'"'d0 : rp; seq <= 8'"'"'d0;/'
 mut lolatch $G 's/    end else if (sync_release) begin/    end else begin/'
@@ -62,7 +63,7 @@ comp() {  # snap top files...
     xelab --relax --debug off -L unisims_ver -L w_$S -s $S w_$S.$T $( [ "$T" = tb_core_gated ] && echo w_$S.glbl ) > xelab_$S.log 2>&1 ) }
 cerr=""
 comp gu   tb_v6_gate $G $V/tb/tb_v6_gate.v || cerr="$cerr gu"
-GMUT="wrap16 fcap22 slotrev locommit masklive fmax346 fitsr softrd lolatch snap2 idxp1 pendfe nowait kconst"
+GMUT="wrap16 fcap22 slotrev locommit masklive fmax346 fitsr softrd lolatch snap2 idxp1 pendfe nowait kconst snapcm"
 for m in $GMUT dcw6; do comp gm_$m tb_v6_gate $B/mut_$m.v $V/tb/tb_v6_gate.v || cerr="$cerr gm_$m"; done
 comp cg   tb_core_gated $CORE $DT $G $F/tb/tb_core_gated.v $GLBL || cerr="$cerr cg"
 comp cgm  tb_core_gated $CORE $DT $B/mut_wrap16.v $F/tb/tb_core_gated.v $GLBL || cerr="$cerr cgm"

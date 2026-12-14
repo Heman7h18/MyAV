@@ -6,6 +6,9 @@
 //   W4 = dBFS code per slot (byte i <-> slot i of W2, FF = empty): from a side pipeline fed by delayed copies of
 //        this block's own per-record events; the commit path (cm / cm_p / cm_h / cpe / hq_ok) is unchanged, the
 //        reader waits before W4 until the code of its packet is written (code table, commit order)
+//        timing rev 2026-12-14 (routed image missed ce_clk by 1.07 ns): sums one stage later (registered operand),
+//        snapshots queued in commit order and run through ONE shared log lane (4 clocks per packet, was five
+//        parallel lanes), round + clamp registered after the DSP. Same arithmetic, same codes.
 //   payload cap 349 -> 347 (5 header words + 347 = 352): fmax 347 / 173 / 115 / 86, fcap clamp, pcx
 // ---- v6 block 4 header (unchanged text below; "349" there reads 347 in v6.1) ----
 // v6_chan_pkt_gate.v -- v6 block 4: activity-gated packetiser for the 1:4 channelizer (M = 4).
@@ -280,10 +283,11 @@ end
 
 // ---------------------------------------------------------------- v6.1 dBFS side pipeline (DESIGN.md 3.1)
 // Fed by delayed copies of the main block's per-record events; never writes anything the commit path reads.
-// Record accepted at edge n -> d1 (n+1) operands + events -> d2 squares -> d3 p = I^2 + Q^2 -> applied at edge n+3.
-// The commit of a packet whose last word (or early close) was at edge n is `cm` during n+1; delayed 3 more
-// clocks it snapshots the sums at edge n+4, after its last word was applied (n+3) and before the next packet's
-// first word (n+1 -> applied n+4) zeroes them (the zeroing lands on that same edge, the snapshot reads the old value).
+// Record accepted at edge n -> d1 (n+1) operands + events -> d2 squares -> d3 p = I^2 + Q^2 -> d4 the operand each
+// sum adds (registered: timing 2026-12-14, the d3_p -> mux -> 40-bit add path failed at 214.286 MHz) -> applied at
+// edge n+4. The commit of a packet whose last word (or early close) was at edge n is `cm` during n+1; delayed 4
+// more clocks it snapshots the sums at edge n+5, after its last word was applied (n+4) and before the next packet's
+// first word (n+1 -> applied n+5) zeroes them (the zeroing lands on that same edge, the snapshot reads the old value).
 wire        ev_ok   = in_ord & ~rst & ~hard_rst;
 wire        ev_pay  = ev_ok & is_pay;
 wire        ev_fend = ev_pay & (s_ch == eL);              // the packet's last masked channel of a frame
@@ -293,7 +297,7 @@ reg         d1_pay, d1_fend, d1_open, d2_pay, d2_fend, d2_open, d3_pay, d3_fend,
 reg   [1:0] d1_ch, d2_ch, d3_ch;
 reg  [31:0] d2_ii, d2_qq;                                 // DSP products (MREG)
 reg  [32:0] d3_p;                                         // I^2 + Q^2 <= 2^31
-reg   [2:0] cm_d;                                         // cm delayed 1..3
+reg   [3:0] cm_d;                                         // cm delayed 1..4
 reg  [39:0] sum0, sum1, sum2, sum3;                       // whole-frame sums of the open packet
 reg  [32:0] pnd0, pnd1, pnd2, pnd3;                       // this frame's square per channel (not yet whole)
 reg   [8:0] fw;                                           // whole frames of the open packet
@@ -304,16 +308,14 @@ always @(posedge clk) begin
     d2_pay <= d1_pay; d2_fend <= d1_fend; d2_open <= d1_open; d2_ch <= d1_ch;
     d3_p <= {1'b0, d2_ii} + {1'b0, d2_qq};
     d3_pay <= d2_pay; d3_fend <= d2_fend; d3_open <= d2_open; d3_ch <= d2_ch;
-    cm_d <= hard_rst ? 3'd0 : {cm_d[1:0], cm};
+    cm_d <= hard_rst ? 4'd0 : {cm_d[2:0], cm};
 end
-// per-channel update at d3: open zeroes first, then this word goes to pending (or straight into the sum at a frame end)
-function [39:0] nsum; input [39:0] sm; input [32:0] pn; input [32:0] pw; input op, me, fe;
-    reg [39:0] b; reg [32:0] add;
-    begin
-        b = op ? 40'd0 : sm;
-        add = me ? pw : (op ? 33'd0 : pn);
-        nsum = fe ? b + {7'd0, add} : b;
-    end
+// per-channel update, split over d3 -> d4 (same arithmetic as v6.1 rev 1, one clock later):
+//   d3: pending update (open zeroes first, then this word goes to pending, or is taken at its frame end) and the
+//       operand each sum adds at d4: fe ? (me ? p : (op ? 0 : pending)) : 0
+//   d4: sum <= (op ? 0 : sum) + operand   (one LUT per bit in front of the carry chain)
+function [32:0] nadd; input [32:0] pn; input [32:0] pw; input op, me, fe;
+    nadd = fe ? (me ? pw : (op ? 33'd0 : pn)) : 33'd0;
 endfunction
 function [32:0] npnd; input [32:0] pn; input [32:0] pw; input op, me, fe;
     npnd = fe ? 33'd0 : me ? pw : (op ? 33'd0 : pn);
@@ -321,26 +323,47 @@ endfunction
 // An opening ch0 whose channel is not in the mask (mask 1010) is not payload but must still zero the sums: update on
 // pay OR open; a channel takes the word only when it is payload of that channel (me).
 wire me0 = d3_pay & (d3_ch == 2'd0), me1 = d3_pay & (d3_ch == 2'd1), me2 = d3_pay & (d3_ch == 2'd2), me3 = d3_pay & (d3_ch == 2'd3);
+wire d3_upd = d3_pay | d3_open;
+reg  [32:0] d4_a0, d4_a1, d4_a2, d4_a3;                   // operand each sum adds at d4 (0 when no frame end)
+reg         d4_upd, d4_open, d4_fend;
 always @(posedge clk) begin
     if (hard_rst) begin
-        sum0 <= 40'd0; sum1 <= 40'd0; sum2 <= 40'd0; sum3 <= 40'd0;
-        pnd0 <= 33'd0; pnd1 <= 33'd0; pnd2 <= 33'd0; pnd3 <= 33'd0; fw <= 9'd0;
-    end else if (d3_pay | d3_open) begin
-        sum0 <= nsum(sum0, pnd0, d3_p, d3_open, me0, d3_fend);
-        sum1 <= nsum(sum1, pnd1, d3_p, d3_open, me1, d3_fend);
-        sum2 <= nsum(sum2, pnd2, d3_p, d3_open, me2, d3_fend);
-        sum3 <= nsum(sum3, pnd3, d3_p, d3_open, me3, d3_fend);
-        pnd0 <= npnd(pnd0, d3_p, d3_open, me0, d3_fend);
-        pnd1 <= npnd(pnd1, d3_p, d3_open, me1, d3_fend);
-        pnd2 <= npnd(pnd2, d3_p, d3_open, me2, d3_fend);
-        pnd3 <= npnd(pnd3, d3_p, d3_open, me3, d3_fend);
-        fw   <= (d3_open ? 9'd0 : fw) + {8'd0, d3_fend};
+        pnd0 <= 33'd0; pnd1 <= 33'd0; pnd2 <= 33'd0; pnd3 <= 33'd0;
+        d4_upd <= 1'b0; d4_open <= 1'b0; d4_fend <= 1'b0;
+        d4_a0 <= 33'd0; d4_a1 <= 33'd0; d4_a2 <= 33'd0; d4_a3 <= 33'd0;
+    end else begin
+        d4_upd  <= d3_upd;
+        d4_open <= d3_open;
+        d4_fend <= d3_fend;
+        d4_a0 <= nadd(pnd0, d3_p, d3_open, me0, d3_fend);
+        d4_a1 <= nadd(pnd1, d3_p, d3_open, me1, d3_fend);
+        d4_a2 <= nadd(pnd2, d3_p, d3_open, me2, d3_fend);
+        d4_a3 <= nadd(pnd3, d3_p, d3_open, me3, d3_fend);
+        if (d3_upd) begin
+            pnd0 <= npnd(pnd0, d3_p, d3_open, me0, d3_fend);
+            pnd1 <= npnd(pnd1, d3_p, d3_open, me1, d3_fend);
+            pnd2 <= npnd(pnd2, d3_p, d3_open, me2, d3_fend);
+            pnd3 <= npnd(pnd3, d3_p, d3_open, me3, d3_fend);
+        end
+    end
+    if (hard_rst) begin
+        sum0 <= 40'd0; sum1 <= 40'd0; sum2 <= 40'd0; sum3 <= 40'd0; fw <= 9'd0;
+    end else if (d4_upd) begin
+        sum0 <= (d4_open ? 40'd0 : sum0) + {7'd0, d4_a0};
+        sum1 <= (d4_open ? 40'd0 : sum1) + {7'd0, d4_a1};
+        sum2 <= (d4_open ? 40'd0 : sum2) + {7'd0, d4_a2};
+        sum3 <= (d4_open ? 40'd0 : sum3) + {7'd0, d4_a3};
+        fw   <= (d4_open ? 9'd0 : fw) + {8'd0, d4_fend};
     end
 end
-// ---- snapshot on the delayed commit, then log pipeline (6 stages) -> code table in commit order
+// ---- snapshot on the delayed commit -> snapshot table (commit order) -> ONE shared log lane, 4 clocks per packet
+// (timing 2026-12-14: five parallel 40-bit lanes per gate = +1,200 LUT per lane; the routed v6.1 image missed
+// ce_clk by 1.07 ns) -> code table in commit order. Commits can come back to back (order-error early close), so
+// snapshots are queued in a 64-entry table like the code table: snapshot k is overwritten only by commit k + 64,
+// which needs header-queue room, i.e. the reader past packet k's W4, i.e. code k already written (read before).
 // code = clamp(round(K (7680 - (L(S) - L(Fw))) / 2^20), 0, 254), L(x) = 256 e + lg_t(m) (Q8 log2: e = leading-one
 // position, m = the 8 bits after it), K = 24660 = round(20 log10(2) x 2^12): 0.5 dB units of -dBFS, 2^30 = 0 dBFS.
-// S = 0 or Fw = 0 -> 254. Bit-exact model: v6/rtl/v61/model/dbfs_model.py.
+// S = 0 or Fw = 0 -> 254. Bit-exact model: v6/rtl/v61/model/dbfs_model.py (unchanged).
 function [7:0] lg_t; input [7:0] m;
     case (m)
         8'd0: lg_t = 8'd0;
@@ -605,16 +628,23 @@ endfunction
 function [5:0] msb40; input [39:0] x; integer b;   // leading-one position (0 when x = 0; zero is flagged apart)
     begin msb40 = 6'd0; for (b = 0; b < 40; b = b + 1) if (x[b]) msb40 = b; end
 endfunction
-reg         l0_v = 1'b0, l1_v = 1'b0, l2_v = 1'b0, l3_v = 1'b0, l4_v = 1'b0, l5_v = 1'b0;
-reg  [39:0] l0_x [0:4];                                   // 0..3 = S_c, 4 = Fw
-reg  [39:0] l1_x [0:4]; reg [5:0] l1_e [0:4];
-reg   [5:0] l2_e [0:4]; reg [7:0] l2_m [0:4]; reg [4:0] l2_z;
-reg  [13:0] l3_l [0:4]; reg [4:0] l3_z;
-reg  signed [15:0] l4_zv [0:3]; reg [4:0] l4_z;
-reg  signed [31:0] l5_pr [0:3]; reg [4:0] l5_z;
+(* ram_style = "distributed" *) reg [168:0] stab [0:63];  // {fw, S3, S2, S1, S0} per committed packet
+reg   [6:0] sw = 7'd0, sr = 7'd0;                        // snapshots written / taken by the log lane (commit order)
+reg   [1:0] ph = 2'd0;                                    // slot of the snapshot being fed (0..3)
+wire        s_rdy = (sw != sr);
+wire [168:0] s_ent = stab[sr[5:0]];
+reg         a1_v = 1'b0, a2_v = 1'b0, a3_v = 1'b0, a4_v = 1'b0, a5_v = 1'b0, a6_v = 1'b0, a7_v = 1'b0, a8_v = 1'b0;
+reg   [1:0] a1_k, a2_k, a3_k, a4_k, a5_k, a6_k, a7_k, a8_k;  // slot (channel) of the value in each stage
+reg  [39:0] a1_x, a2_x;  reg [8:0] a1_f, a2_f;            // S_c and Fw
+reg   [5:0] a2_e, a3_e;  reg [3:0] a2_fe, a3_fe;          // leading-one positions
+reg   [7:0] a3_m, a3_fm; reg a3_z, a3_fz;                 // mantissas, zero flags
+reg  [13:0] a4_l, a4_fl; reg a4_z;                        // L(S_c), L(Fw), S_c = 0 or Fw = 0
+reg  signed [15:0] a5_zv; reg a5_z, a6_z, a7_z;
+reg  signed [31:0] a6_pr, a7_pr;                          // DSP product (MREG) and its P register
+reg   [7:0] a8_c;                                         // clamped code
+reg  [23:0] cb;                                           // codes of slots 0..2 of the packet being written
 reg   [6:0] cw = 7'd0;                                    // codes written (commit order, = hq_wp order)
 (* ram_style = "distributed" *) reg [31:0] ctab [0:63];  // {code3, code2, code1, code0} per committed packet
-integer li;
 function [7:0] clampc; input signed [31:0] pr; input zf;
     reg signed [31:0] c;
     begin
@@ -622,31 +652,51 @@ function [7:0] clampc; input signed [31:0] pr; input zf;
         clampc = zf ? 8'd254 : (c < 0) ? 8'd0 : (c > 254) ? 8'd254 : c[7:0];
     end
 endfunction
+function [3:0] msb9; input [8:0] x; integer b;      // msb40 of a 9-bit value
+    begin msb9 = 4'd0; for (b = 0; b < 9; b = b + 1) if (x[b]) msb9 = b; end
+endfunction
 always @(posedge clk) begin
-    l0_v <= cm_d[2] & ~hard_rst;
-    if (cm_d[2]) begin l0_x[0] <= sum0; l0_x[1] <= sum1; l0_x[2] <= sum2; l0_x[3] <= sum3; l0_x[4] <= {31'd0, fw}; end
-    l1_v <= l0_v & ~hard_rst;
-    for (li = 0; li < 5; li = li + 1) begin l1_x[li] <= l0_x[li]; l1_e[li] <= msb40(l0_x[li]); end
-    l2_v <= l1_v & ~hard_rst;
-    for (li = 0; li < 5; li = li + 1) begin
-        l2_e[li] <= l1_e[li];
-        l2_m[li] <= (l1_x[li] << (6'd39 - l1_e[li])) >> 31;   // the 8 bits below the leading one
-        l2_z[li] <= (l1_x[li] == 40'd0);
-    end
-    l3_v <= l2_v & ~hard_rst;
-    for (li = 0; li < 5; li = li + 1) l3_l[li] <= {l2_e[li], 8'd0} + {6'd0, lg_t(l2_m[li])};
-    l3_z <= l2_z;
-    l4_v <= l3_v & ~hard_rst;
-    for (li = 0; li < 4; li = li + 1) l4_zv[li] <= 16'sd7680 - ($signed({2'd0, l3_l[li]}) - $signed({2'd0, l3_l[4]}));
-    l4_z <= l3_z;
-    l5_v <= l4_v & ~hard_rst;
-    for (li = 0; li < 4; li = li + 1) l5_pr[li] <= l4_zv[li] * 32'sd24660;
-    l5_z <= l4_z;
-    if (hard_rst) cw <= 7'd0;
-    else if (l5_v) begin
-        ctab[cw[5:0]] <= {clampc(l5_pr[3], l5_z[3] | l5_z[4]), clampc(l5_pr[2], l5_z[2] | l5_z[4]),
-                          clampc(l5_pr[1], l5_z[1] | l5_z[4]), clampc(l5_pr[0], l5_z[0] | l5_z[4])};
-        cw <= cw + 7'd1;
+    if (cm_d[3]) stab[sw[5:0]] <= {fw, sum3, sum2, sum1, sum0};
+    // feed: one value per clock, slots 0..3 of the oldest snapshot not yet taken
+    a1_v <= s_rdy & ~hard_rst;
+    a1_k <= ph;
+    a1_x <= s_ent[40 * ph +: 40];
+    a1_f <= s_ent[168:160];
+    // stage 2: leading-one positions
+    a2_v <= a1_v & ~hard_rst; a2_k <= a1_k; a2_x <= a1_x; a2_f <= a1_f;
+    a2_e <= msb40(a1_x); a2_fe <= msb9(a1_f);
+    // stage 3: the 8 bits below the leading one, zero flags
+    a3_v <= a2_v & ~hard_rst; a3_k <= a2_k; a3_e <= a2_e; a3_fe <= a2_fe;
+    a3_m  <= (a2_x << (6'd39 - a2_e)) >> 31;
+    a3_fm <= ({31'd0, a2_f} << (6'd39 - {2'd0, a2_fe})) >> 31;
+    a3_z  <= (a2_x == 40'd0); a3_fz <= (a2_f == 9'd0);
+    // stage 4: Q8 log2
+    a4_v <= a3_v & ~hard_rst; a4_k <= a3_k;
+    a4_l  <= {a3_e, 8'd0} + {6'd0, lg_t(a3_m)};
+    a4_fl <= {2'd0, a3_fe, 8'd0} + {6'd0, lg_t(a3_fm)};
+    a4_z  <= a3_z | a3_fz;
+    // stage 5: 7680 - (L(S) - L(Fw))
+    a5_v <= a4_v & ~hard_rst; a5_k <= a4_k; a5_z <= a4_z;
+    a5_zv <= 16'sd7680 - ($signed({2'd0, a4_l}) - $signed({2'd0, a4_fl}));
+    // stages 6 / 7: x K in the DSP (M and P registers)
+    a6_v <= a5_v & ~hard_rst; a6_k <= a5_k; a6_z <= a5_z; a6_pr <= a5_zv * 32'sd24660;
+    a7_v <= a6_v & ~hard_rst; a7_k <= a6_k; a7_z <= a6_z; a7_pr <= a6_pr;
+    // stage 8: round + clamp into a register (the failing DSP -> round -> clamp -> code-table path of rev 1)
+    a8_v <= a7_v & ~hard_rst; a8_k <= a7_k; a8_c <= clampc(a7_pr, a7_z);
+    if (hard_rst) begin
+        sw <= 7'd0; sr <= 7'd0; ph <= 2'd0; cw <= 7'd0;
+    end else begin
+        if (cm_d[3]) sw <= sw + 7'd1;
+        if (s_rdy) begin
+            ph <= ph + 2'd1;
+            if (ph == 2'd3) sr <= sr + 7'd1;
+        end
+        if (a8_v) begin
+            if (a8_k == 2'd3) begin
+                ctab[cw[5:0]] <= {a8_c, cb};
+                cw <= cw + 7'd1;
+            end else cb[8 * a8_k +: 8] <= a8_c;
+        end
     end
 end
 // W4: the codes of the mask's channels ascending in [31:24] .. [7:0], 8'hFF in the empty slots (same order as W2)

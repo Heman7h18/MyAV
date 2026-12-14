@@ -72,6 +72,14 @@ its slot): `c_rdy = (cw - hslot) in 1..64` (64 = the reader's slot + 63 queued, 
 finding 1: the first version refused 64 and could stop the reader for good). Every packet that reaches an idle
 reader waits about 6 clocks before W4 (commit n+1, pop n+2, W4 state n+5, code written n+10): a gap inside the
 header, legal on AXI, no throughput cost (review 2 finding 4).
+**Timing rev 2026-12-14** (the routed v6.1 image missed ce_clk by 1.07 ns; the gate had grown from 342 to 1,564
+LUT per lane): the sums add a registered operand one clock later (snapshot at cm + 5); each snapshot {S_0..S_3, Fw}
+goes into a 64-entry snapshot table in commit order (commits can be back to back after an order error; snapshot k
+is overwritten only by commit k + 64, which needs the reader past packet k's W4, so code k was already computed);
+ONE log lane takes the four values of the oldest snapshot one per clock (4 clocks per packet; the reader needs >= 6
+clocks per packet, so the lane never falls behind on average); round + clamp is a register after the DSP, then the
+code table write. Same arithmetic, same codes; the idle reader now waits about 15 clocks before W4 (still far
+below the 1024-clock QUIET window).
 
 ## 4. Live switch (per lane)
 
