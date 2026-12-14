@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v6.1 Real-Time W3 Alignment Lab</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+    <!-- Header -->
+    <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--card-border)]">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">v6.1 Real-Time W3 Alignment Lab</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Live model of your pipeline: <span class="font-mono">RF Wave → TwinRX (1 shared LO) → FPGA fcnt (W3) → A6 Packet → ZMQ 5616–5631 → df_capture_ix() → AoA</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button id="btn-play" onclick="togglePlay()" class="px-3 py-1.5 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Pause</button>
+        <button onclick="resetSim()" class="px-3 py-1.5 rounded font-medium bg-[var(--card)] border border-[var(--card-border)] hover:border-[var(--primary)]">New DF Capture</button>
+        <button id="btn-slip" onclick="toggleSlip()" class="px-3 py-1.5 rounded font-medium bg-[var(--card)] border border-[var(--card-border)]">Inject +1 Frame Slip: OFF</button>
+      </div>
+    </div>
+
+    <!-- Top Controls -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-2 text-xs">
+        <div class="font-semibold">Alignment Method</div>
+        <div class="flex gap-1.5">
+          <button id="mode-v61" onclick="setAlgo('v61')" class="flex-1 py-1.5 rounded font-medium border">v6.1 W3 Index</button>
+          <button id="mode-v60" onclick="setAlgo('v60')" class="flex-1 py-1.5 rounded font-medium border">v6.0 Cross-Corr</button>
+        </div>
+        <div class="font-semibold pt-1">Target Signal</div>
+        <div class="flex gap-1.5">
+          <button id="sig-nb" onclick="setSig('nb')" class="flex-1 py-1.5 rounded font-medium border">CW / DMR (Narrow)</button>
+          <button id="sig-wb" onclick="setSig('wb')" class="flex-1 py-1.5 rounded font-medium border">Drone / Wi-Fi (Wide)</button>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="font-semibold">True Target Azimuth</span>
+          <span id="az-val" class="font-mono font-bold text-[var(--primary)]">137°</span>
+        </div>
+        <input id="az-slider" type="range" min="0" max="359" value="137" oninput="updateParams()" class="w-full accent-[var(--primary)]" />
+        <p class="text-[var(--muted-foreground)] leading-snug">
+          Same value tested in <span class="font-mono">aoa4</span> (5.8 GHz, 137°). Notice the phase shift between antennas — that tiny fractional offset is the AoA answer and must be kept.
+        </p>
+      </div>
+
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-1.5 text-xs">
+        <div class="font-semibold mb-1">FPGA Gate Open Delay (per lane)</div>
+        <div id="delay-sliders" class="space-y-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Main Visual Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Real-Time Streaming & Buffer Canvas -->
+      <div class="lg:col-span-2 p-4 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-3 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="font-semibold">Live 4-Lane Stream &amp; <span class="font-mono">df_capture_ix()</span> Alignment Window</div>
+          <div id="status-badge" class="font-mono px-2 py-0.5 rounded border border-[var(--card-border)] font-semibold"></div>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <canvas id="sim-canvas" class="w-full rounded border border-[var(--card-border)]" height="310"></canvas>
+        </div>
+        <div id="math-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono"></div>
+      </div>
+
+      <!-- Polar AoA Bearing Dial -->
+      <div class="p-4 rounded-lg bg-[var(--card)] border border-[var(--card-border)] flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold">AoA Bearing Result</span>
+          <span id="err-badge" class="font-mono font-bold"></span>
+        </div>
+        <div class="flex items-center justify-center">
+          <canvas id="polar-canvas" width="230" height="230" class="max-w-full"></canvas>
+        </div>
+        <div id="aoa-readout" class="text-xs space-y-1.5 pt-2 border-t border-[var(--card-border)]"></div>
+      </div>
+    </div>
+
+    <!-- Step-by-step live code trace -->
+    <div class="p-4 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-2">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-semibold">What <span class="font-mono">MAIN_APP_V61/cpp/src/sched/v6_radio.cpp</span> Is Doing Right Now</span>
+        <span class="font-mono text-[var(--muted-foreground)]">df_epoch_ = <span id="epoch-val">1</span> · window n = 10 frames</span>
+      </div>
+      <div id="code-trace" class="font-mono text-xs p-3 rounded bg-[var(--content)] border border-[var(--card-border)] overflow-x-auto whitespace-pre leading-relaxed"></div>
+    </div>
+  </div>
+
+  <script>
+    const NL = 4;
+    const N_WIN = 10;
+    const MAX_F = 28;
+    let algo = 'v61';
+    let sig = 'nb';
+    let az = 137;
+    let delays = [2, 7, 1, 5]; // staggered gate opening (frames after T)
+    let playing = true;
+    let slip = false;
+    let simFrame = 0;
+    let epoch = 1;
+    let lastTs = 0;
+    let accum = 0;
+
+    function theme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (k, fb) => s.getPropertyValue(k).trim() || fb;
+      return {
+        bg: get('--content', '#111827'),
+        card: get('--card', '#1f2937'),
+        border: get('--card-border', '#374151'),
+        fg: get('--foreground', '#f9fafb'),
+        muted: get('--muted-foreground', '#9ca3af'),
+        primary: get('--primary', '#3b82f6'),
+        success: get('--success', '#22c55e'),
+        warning: get('--warning', '#f59e0b'),
+        error: get('--error', '#ef4444'),
+      };
+    }
+
+    function buildDelaySliders() {
+      const el = document.getElementById('delay-sliders');
+      el.innerHTML = delays.map((d, l) => `
+        <div class="flex items-center gap-2">
+          <span class="w-12 font-mono text-[var(--muted-foreground)]">Lane ${l}</span>
+          <input type="range" min="0" max="12" value="${d}" oninput="delays[${l}]=+this.value; updateParams()" class="flex-1 accent-[var(--primary)]" />
+          <span id="dval-${l}" class="w-14 text-right font-mono">+${d} fr</span>
+        </div>
+      `).join('');
+    }
+
+    function setAlgo(a) { algo = a; syncButtons(); drawAll(); }
+    function setSig(s) { sig = s; syncButtons(); drawAll(); }
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('btn-play').textContent = playing ? 'Pause' : 'Play';
+    }
+    function toggleSlip() {
+      slip = !slip;
+      const b = document.getElementById('btn-slip');
+      b.textContent = 'Inject +1 Frame Slip: ' + (slip ? 'ON' : 'OFF');
+      b.style.borderColor = slip ? 'var(--error)' : 'var(--card-border)';
+      b.style.color = slip ? 'var(--error)' : 'var(--foreground)';
+      drawAll();
+    }
+    function resetSim() {
+      simFrame = 0;
+      epoch += 1;
+      document.getElementById('epoch-val').textContent = epoch;
+      drawAll();
+    }
+    function updateParams() {
+      az = +document.getElementById('az-slider').value;
+      document.getElementById('az-val').textContent = az + '°';
+      delays.forEach((d, l) => {
+        const span = document.getElementById('dval-' + l);
+        if (span) span.textContent = '+' + d + ' fr';
+      });
+      drawAll();
+    }
+    function syncButtons() {
+      const active = 'flex-1 py-1.5 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)] border border-[var(--primary)]';
+      const idle = 'flex-1 py-1.5 rounded font-medium bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--card-border)]';
+      document.getElementById('mode-v61').className = algo === 'v61' ? active : idle;
+      document.getElementById('mode-v60').className = algo === 'v60' ? active : idle;
+      document.getElementById('sig-nb').className = sig === 'nb' ? active : idle;
+      document.getElementById('sig-wb').className = sig === 'wb' ? active : idle;
+    }
+
+    function computeState() {
+      const first = delays.map(d => d);
+      const s0 = Math.max(...first);
+      const off = first.map(f => s0 - f);
+      const alignedEnd = s0 + N_WIN;
+      const ready = simFrame >= alignedEnd;
+
+      // Lane 1 phase error if +1 frame slip is injected (matches aoa4 negative control scale ~26.5°)
+      const v60FailedNB = (algo === 'v60' && sig === 'nb');
+      let estAz = az;
+      let worstPhaseErr = 0.0;
+      let status = 'ok';
+      let statusTxt = '';
+
+      if (v60FailedNB) {
+        status = 'fail';
+        statusTxt = 'ZEROS on 3/4 lanes (narrowband peak too wide)';
+        estAz = null;
+      } else if (slip) {
+        status = 'slip';
+        worstPhaseErr = 26.5;
+        estAz = (az + 161) % 360;
+        statusTxt = 'WRONG BEARING (Lane 2 slipped +1 frame)';
+      } else if (algo === 'v60' && sig === 'wb') {
+        status = 'ok';
+        worstPhaseErr = 0.4;
+        estAz = (az + 0.2) % 360;
+        statusTxt = 'OK (wideband correlation peak sharp)';
+      } else {
+        status = 'ok';
+        worstPhaseErr = 0.39;
+        estAz = az;
+        statusTxt = ready ? `LOCKED by W3 = [${s0}..${s0 + N_WIN - 1}]` : `Collecting W3 frames... (${Math.floor(simFrame)}/${alignedEnd})`;
+      }
+
+      return { first, s0, off, alignedEnd, ready, v60FailedNB, estAz, worstPhaseErr, status, statusTxt };
+    }
+
+    function drawTimeline(st) {
+      const c = document.getElementById('sim-canvas');
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = Math.max(520, c.parentElement.clientWidth - 2);
+      const cssH = 310;
+      if (c.width !== Math.round(cssW * dpr) || c.height !== Math.round(cssH * dpr)) {
+        c.width = Math.round(cssW * dpr);
+        c.height = Math.round(cssH * dpr);
+        c.style.width = cssW + 'px';
+        c.style.height = cssH + 'px';
+      }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const T = theme();
+
+      ctx.fillStyle = T.bg;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      const padL = 72, padR = 16, padT = 34, padB = 34;
+      const plotW = cssW - padL - padR;
+      const cellW = plotW / MAX_F;
+      const rowH = (cssH - padT - padB) / NL;
+
+      // Top W3 ruler
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillStyle = T.muted;
+      ctx.textAlign = 'center';
+      for (let f = 0; f < MAX_F; f++) {
+        if (f % 2 === 0 || cellW > 22) {
+          ctx.fillText(algo === 'v61' ? String(f) : '?', padL + (f + 0.5) * cellW, 20);
+        }
+      }
+      ctx.textAlign = 'left';
+      ctx.fillText(algo === 'v61' ? 'W3 frame #' : 'no W3', 8, 20);
+
+      // Common start line s0
+      const s0x = padL + st.s0 * cellW;
+      const e0x = padL + st.alignedEnd * cellW;
+      ctx.fillStyle = st.status === 'fail' ? 'rgba(239,68,68,0.10)' : st.status === 'slip' ? 'rgba(245,158,11,0.12)' : 'rgba(34,197,94,0.10)';
+      ctx.fillRect(s0x, padT - 4, e0x - s0x, rowH * NL + 8);
+
+      // Draw each lane
+      for (let l = 0; l < NL; l++) {
+        const y0 = padT + l * rowH;
+        const cy = y0 + rowH * 0.5;
+        const slipShift = (slip && l === 2) ? 1 : 0;
+
+        // Lane label
+        ctx.fillStyle = T.fg;
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Lane ${l}`, 8, cy - 2);
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillStyle = T.muted;
+        ctx.fillText(`off=${st.off[l]}`, 8, cy + 13);
+
+        // Cells
+        for (let f = 0; f < MAX_F; f++) {
+          const x = padL + f * cellW + 1;
+          const w = Math.max(4, cellW - 2);
+          const h = rowH - 12;
+          const y = y0 + 6;
+          const open = f >= st.first[l] && f <= Math.floor(simFrame);
+          const inWin = f >= st.s0 && f < st.alignedEnd && open;
+
+          if (!open) {
+            ctx.fillStyle = 'rgba(156,163,175,0.08)';
+            ctx.strokeStyle = T.border;
+          } else if (st.v60FailedNB && l !== 0) {
+            ctx.fillStyle = 'rgba(239,68,68,0.22)';
+            ctx.strokeStyle = T.error;
+          } else if (inWin) {
+            if (slip && l === 2) {
+              ctx.fillStyle = 'rgba(239,68,68,0.28)';
+              ctx.strokeStyle = T.error;
+            } else {
+              ctx.fillStyle = 'rgba(34,197,94,0.22)';
+              ctx.strokeStyle = T.success;
+            }
+          } else {
+            ctx.fillStyle = 'rgba(59,130,246,0.14)';
+            ctx.strokeStyle = T.border;
+          }
+          ctx.lineWidth = inWin ? 1.4 : 0.8;
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeRect(x, y, w, h);
+
+          // Tiny RF wave inside open frames
+          if (open && !(st.v60FailedNB && l !== 0)) {
+            const rad = (az * Math.PI) / 180;
+            const antPhase = l * 0.85 * Math.cos(rad) + (slipShift * 0.46);
+            ctx.beginPath();
+            ctx.strokeStyle = inWin ? (slip && l === 2 ? T.error : T.success) : T.primary;
+            ctx.lineWidth = 1.4;
+            for (let px = 0; px <= w; px += 2) {
+              const t = f + px / w;
+              const freq = sig === 'nb' ? 1.0 : 3.2;
+              const env = sig === 'nb' ? 1.0 : (0.45 + 0.55 * Math.sin(t * 1.9));
+              const amp = Math.sin(t * freq * Math.PI * 2 + antPhase) * env;
+              const py = cy + amp * (h * 0.3);
+              if (px === 0) ctx.moveTo(x + px, py); else ctx.lineTo(x + px, py);
+            }
+            ctx.stroke();
+          } else if (open && st.v60FailedNB && l !== 0 && cellW > 18) {
+            ctx.fillStyle = T.error;
+            ctx.font = 'bold 10px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('0', x + w / 2, cy + 3);
+          }
+        }
+      }
+
+      // Vertical playhead & s0 / s0+n markers
+      const playX = padL + Math.min(simFrame, MAX_F) * cellW;
+      ctx.strokeStyle = T.primary;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(playX, padT - 6);
+      ctx.lineTo(playX, padT + rowH * NL + 4);
+      ctx.stroke();
+
+      ctx.strokeStyle = st.status === 'fail' ? T.error : st.status === 'slip' ? T.warning : T.success;
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(s0x, padT - 8);
+      ctx.lineTo(s0x, padT + rowH * NL + 6);
+      ctx.moveTo(e0x, padT - 8);
+      ctx.lineTo(e0x, padT + rowH * NL + 6);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = st.status === 'fail' ? T.error : st.status === 'slip' ? T.warning : T.success;
+      ctx.fillText(`s0 = ${st.s0}`, s0x, cssH - 12);
+      ctx.fillText(`s0 + n = ${st.alignedEnd}`, e0x, cssH - 12);
+    }
+
+    function drawPolar(st) {
+      const c = document.getElementById('polar-canvas');
+      const ctx = c.getContext('2d');
+      const T = theme();
+      const W = c.width, H = c.height, cx = W / 2, cy = H / 2, R = 88;
+      ctx.clearRect(0, 0, W, H);
+
+      // Rings
+      ctx.strokeStyle = T.border;
+      ctx.lineWidth = 1;
+      [0.33, 0.66, 1.0].forEach(k => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * k, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Crosshairs + labels
+      ctx.beginPath();
+      ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy);
+      ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R);
+      ctx.stroke();
+      ctx.fillStyle = T.muted;
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('0°', cx, cy - R - 7);
+      ctx.fillText('180°', cx, cy + R + 14);
+      ctx.textAlign = 'left';
+      ctx.fillText('90°', cx + R + 6, cy + 4);
+      ctx.textAlign = 'right';
+      ctx.fillText('270°', cx - R - 6, cy + 4);
+
+      const drawArrow = (deg, color, dash) => {
+        const rad = (deg - 90) * Math.PI / 180;
+        const x2 = cx + Math.cos(rad) * (R - 6);
+        const y2 = cy + Math.sin(rad) * (R - 6);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 3;
+        if (dash) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(x2, y2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+
+      drawArrow(az, T.muted, true);
+      if (st.estAz !== null) {
+        drawArrow(st.estAz, st.status === 'slip' ? T.error : T.success, false);
+      } else {
+        ctx.fillStyle = T.error;
+        ctx.font = 'bold 14px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('NO BEARING', cx, cy + 5);
+      }
+    }
+
+    function updateReadouts(st) {
+      const badge = document.getElementById('status-badge');
+      badge.textContent = st.statusTxt;
+      badge.style.color = st.status === 'fail' ? 'var(--error)' : st.status === 'slip' ? 'var(--warning)' : 'var(--success)';
+
+      const eb = document.getElementById('err-badge');
+      if (st.estAz === null) {
+        eb.textContent = '3 lanes = 0';
+        eb.style.color = 'var(--error)';
+      } else if (st.status === 'slip') {
+        eb.textContent = `err: +161°`;
+        eb.style.color = 'var(--error)';
+      } else {
+        eb.textContent = `err: ${Math.abs(st.estAz - az).toFixed(1)}°`;
+        eb.style.color = 'var(--success)';
+      }
+
+      document.getElementById('math-bar').innerHTML = [0, 1, 2, 3].map(l => `
+        <div class="p-2 rounded bg-[var(--content)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">Lane ${l}</div>
+          <div>first=${st.first[l]} · off=${st.off[l]}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('aoa-readout').innerHTML = `
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">True azimuth (dashed):</span><span class="font-mono font-semibold">${az}°</span></div>
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Computed (solid):</span><span class="font-mono font-semibold">${st.estAz === null ? '— (zeros)' : st.estAz.toFixed(1) + '°'}</span></div>
+        <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Worst lane phase err:</span><span class="font-mono font-semibold">${st.estAz === null ? 'N/A' : st.worstPhaseErr.toFixed(2) + '°'}</span></div>
+      `;
+
+      const trace = algo === 'v61'
+        ? `// v6_radio.cpp df_capture_ix()  (NO cross-correlation!)\n` +
+          `first[0..3] = { ${st.first.join(', ')} };   // each lane's first W3 index\n` +
+          `s0          = max(first) = ${st.s0};         // latest lane start\n` +
+          `off[0..3]   = { ${st.off.join(', ')} };   // off[l] = s0 - first[l] skipped frames\n` +
+          `out->lane[l] = buf[l][off[l] .. off[l] + 10); // ${st.status === 'slip' ? '⚠ NEGATIVE CONTROL: Lane 2 shifted +1 -> ~26.5° phase error!' : 'exact same ADC-time on all 4 lanes!'}`
+        : `// v6.0 legacy df_capture()  (NO W3 index -> calls v6_align())\n` +
+          (sig === 'nb'
+            ? `v6_align(seg[0], seg[l]) -> FALSE (peak not 1.5x above ±8 sample neighborhood!)\n` +
+              `out->lane[1..3] = ZEROS;  // narrowband DMR/GSM/CW cannot produce a sharp peak`
+            : `v6_align(seg[0], seg[l]) -> OK (wideband peak sharp enough)\n` +
+              `lag = s0 + lag[l];       // aligns only wideband signals (Drone/LTE/Wi-Fi)`);
+      document.getElementById('code-trace').textContent = trace;
+    }
+
+    function drawAll() {
+      const st = computeState();
+      drawTimeline(st);
+      drawPolar(st);
+      updateReadouts(st);
+    }
+
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = (ts - lastTs) / 1000;
+      lastTs = ts;
+      if (playing) {
+        accum += dt * 3.5; // frames per second visually
+        if (accum >= 0.08) {
+          simFrame += accum;
+          accum = 0;
+          if (simFrame > MAX_F + 2) simFrame = 0;
+          drawAll();
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    buildDelaySliders();
+    syncButtons();
+    updateParams();
+    window.addEventListener('themechange', drawAll);
+    window.addEventListener('resize', drawAll);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
