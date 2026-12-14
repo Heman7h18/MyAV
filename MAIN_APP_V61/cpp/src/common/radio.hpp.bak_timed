@@ -1,0 +1,52 @@
+// The radio as the scheduler sees it. The product implementation is UhdRadio (src/sched/uhd_radio.cpp: X310 + 2 x TwinRX,
+// stock FPGA image, UHD 3.15). Tests supply their own implementation; the scheduler never knows the difference.
+// The channels are split into independent STREAMS (groups): all channels of a group share one sample rate and are read together.
+// Today: group 0 = CH1, CH3, CH4 at 1 MS/s, group 1 = CH2 at 2 MS/s (ADS-B needs >= 2 MS/s; every other CH2 band is cut to 200 kS/s on the host).
+//
+// DF mode (2026-11-25, DF integrated into the main application): the same radio is switched to DF for the DF
+// Freq Scheduler and back. The scheduler pauses monitoring and stops the streams first (MonScheduler::pause_mon),
+// then df_enter(); df_exit() restores the monitoring setup, then the scheduler restarts the streams (resume_mon).
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <stdexcept>
+#include <vector>
+
+#include "dsp.hpp"
+
+namespace mon {
+
+class Radio {
+public:
+    virtual ~Radio() {}
+    virtual double rate(int ch) const = 0;                   // stream rate of channel ch
+    virtual int groups() const = 0;                          // number of independent streams
+    virtual std::vector<int> group_channels(int g) const = 0;
+    virtual void start() = 0;                                // start streaming all groups
+    virtual void stop() = 0;
+    virtual void tune(int ch, double cf_hz) = 0;             // retune one channel (own LO); returns when accepted
+    virtual double set_gain(int ch, double db) = 0;          // returns the gain actually in effect
+    virtual void gain_range(int ch, double* lo, double* hi) = 0;
+    virtual double set_bandwidth(int ch, double bw_hz) = 0;  // returns the bandwidth actually in effect (= the channel's stream rate)
+    // fills n samples for each channel of group g (bufs[i] belongs to group_channels(g)[i]); returns n, 0 on timeout, -1 on a fatal error.
+    virtual long recv(int g, cf32* const* bufs, size_t n, bool* overflow) = 0;
+    virtual int lo_locked(int ch) = 0;                       // 1 locked, 0 not locked, -1 unknown
+
+    // ---- DF mode (defaults: not supported) ----
+    struct DfCapture {
+        double t0_s = 0;                                     // radio time of the first sample (all 4 channels)
+        double rate_hz = 0;
+        std::vector<std::vector<cf32>> ch;                   // 4 rows, one per channel, n samples each
+    };
+    virtual bool df_supported() const { return false; }
+    // Monitoring streams are already stopped. Shared LO (board B exports), DDCs at 0 Hz, MON gains remembered.
+    virtual void df_enter() { throw std::runtime_error("this radio has no DF mode"); }
+    // Phase-correct timed tune of all 4 channels to cf_hz at gain_db, sample rate rate_hz on all 4 channels.
+    virtual void df_tune(double cf_hz, double gain_db, double rate_hz) { (void)cf_hz; (void)gain_db; (void)rate_hz; throw std::runtime_error("no DF mode"); }
+    // One coherent capture: n samples of all 4 channels starting at the same radio time.
+    virtual void df_capture(uint32_t n, DfCapture* out) { (void)n; (void)out; throw std::runtime_error("no DF mode"); }
+    // Back to the monitoring setup (own LO per channel, MON rates, MON gains). The streams stay stopped.
+    virtual void df_exit() { throw std::runtime_error("no DF mode"); }
+};
+
+}  // namespace mon

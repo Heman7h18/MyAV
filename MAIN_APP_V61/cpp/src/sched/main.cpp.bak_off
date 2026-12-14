@@ -1,0 +1,5 @@
+// mon_scheduler: the monitoring scheduler on the real X310 (stock image, UHD 3.15). Options: see app.cpp.
+#include "app.hpp"
+#include "uhd_radio.hpp"
+
+int main(int argc, char** argv) { return run_app(argc, argv, mon::make_uhd_radio); }

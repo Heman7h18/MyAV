@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Naming (2026-12-03): old design record (before 2026-11-26), names kept as written. In the current naming (docs/NAMING.md) CH1, CH2, CH3 (radar), CH4 (cellular) of this page are the FPGA lanes 0, 1, 2, 3; "channel" now means one output of a lane's 1:4 channelizer. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MON block diagram</title>
+<style>
+:root{--bg:#fff;--b:#b4b2a9;--t:#2c2c2a;--s:#5f5e5a}
+@media (prefers-color-scheme:dark){:root{--bg:#1e1e1c;--b:#888780;--t:#f1efe8;--s:#b4b2a9}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--t);font-family:system-ui,sans-serif}
+h1{font-size:18px;font-weight:500;margin:0 0 4px}p{font-size:13px;color:var(--s);margin:0 0 12px;max-width:680px}
+svg{max-width:760px;width:100%;display:block}
+.t{font-size:14px;fill:var(--t)}.ts{font-size:12px;fill:var(--s)}.th{font-size:14px;font-weight:500;fill:var(--t)}
+.arr{fill:none;stroke:var(--s);stroke-width:1.5}
+.c-teal>rect{fill:#E1F5EE;stroke:#0F6E56}.c-teal .th,.c-teal .t{fill:#085041}.c-teal .ts{fill:#0F6E56}
+.c-amber>rect{fill:#FAEEDA;stroke:#854F0B}.c-amber .th,.c-amber .t{fill:#633806}.c-amber .ts{fill:#854F0B}
+.c-gray>rect{fill:#F1EFE8;stroke:#5F5E5A}.c-gray .th,.c-gray .t{fill:#444441}.c-gray .ts{fill:#5F5E5A}
+@media (prefers-color-scheme:dark){
+.c-teal>rect{fill:#085041;stroke:#9FE1CB}.c-teal .th,.c-teal .t{fill:#E1F5EE}.c-teal .ts{fill:#9FE1CB}
+.c-amber>rect{fill:#633806;stroke:#FAC775}.c-amber .th,.c-amber .t{fill:#FAEEDA}.c-amber .ts{fill:#FAC775}
+.c-gray>rect{fill:#444441;stroke:#D3D1C7}.c-gray .th,.c-gray .t{fill:#F1EFE8}.c-gray .ts{fill:#D3D1C7}}
+</style></head><body>
+<h1>Monitoring system block diagram</h1>
+<p>MON_final, 2026-11-02. Solid teal = built and run on the radio. Dashed amber = design only (DF side, edge modules), not built in this code. The CH2 terrestrial and air/maritime decoders were removed from this copy.</p>
+<svg viewBox="0 0 680 600" role="img"><title>Monitoring system block diagram</title><desc>Antennas feed the USRP-2945. The scheduler controls the radio and publishes four monitoring channels plus detections, which the integrated modules and the operator UI consume. The DF side is design only.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="c-gray"><rect x="40" y="24" width="190" height="56" rx="8" stroke-width="0.5"/><text class="th" x="135" y="44" text-anchor="middle" dominant-baseline="central">4 antennas</text><text class="ts" x="135" y="63" text-anchor="middle" dominant-baseline="central">CH1–CH4 · A/B, RX1/RX2</text></g>
+<g class="c-gray"><rect x="270" y="24" width="370" height="56" rx="8" stroke-width="0.5"/><text class="th" x="455" y="44" text-anchor="middle" dominant-baseline="central">USRP-2945 (X310)</text><text class="ts" x="455" y="63" text-anchor="middle" dominant-baseline="central">2 TwinRX · own LO per channel</text></g>
+<line x1="230" y1="52" x2="268" y2="52" class="arr" marker-end="url(#arrow)"/>
+<rect x="40" y="116" width="600" height="110" rx="12" fill="none" stroke="var(--b)" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="th" x="56" y="136" dominant-baseline="central">Scheduler: owns the radio</text>
+<line x1="450" y1="82" x2="450" y2="114" class="arr" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<g class="c-teal"><rect x="56" y="152" width="176" height="56" rx="8" stroke-width="0.5"/><text class="th" x="144" y="171" text-anchor="middle" dominant-baseline="central">MON scan scheduler</text><text class="ts" x="144" y="190" text-anchor="middle" dominant-baseline="central">scan_plan + mon_server</text></g>
+<g class="c-amber"><rect x="252" y="152" width="176" height="56" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="340" y="171" text-anchor="middle" dominant-baseline="central">DF scheduler</text><text class="ts" x="340" y="190" text-anchor="middle" dominant-baseline="central">queue, priority, approve</text></g>
+<g class="c-amber"><rect x="448" y="152" width="176" height="56" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="536" y="171" text-anchor="middle" dominant-baseline="central">Mode switch</text><text class="ts" x="536" y="190" text-anchor="middle" dominant-baseline="central">guru_switch, not merged</text></g>
+<g class="c-teal"><rect x="42" y="262" width="130" height="56" rx="8" stroke-width="0.5"/><text class="th" x="107" y="281" text-anchor="middle" dominant-baseline="central">MON Pub-Sub</text><text class="ts" x="107" y="300" text-anchor="middle" dominant-baseline="central">5201–5204 + 5210</text></g>
+<g class="c-amber"><rect x="197" y="262" width="130" height="56" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="262" y="281" text-anchor="middle" dominant-baseline="central">Requests</text><text class="ts" x="262" y="300" text-anchor="middle" dominant-baseline="central">control Pub-Sub</text></g>
+<g class="c-amber"><rect x="352" y="262" width="130" height="56" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="417" y="281" text-anchor="middle" dominant-baseline="central">AOA</text><text class="ts" x="417" y="300" text-anchor="middle" dominant-baseline="central">az / el</text></g>
+<g class="c-amber"><rect x="507" y="262" width="130" height="56" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="572" y="281" text-anchor="middle" dominant-baseline="central">DF Pub-Sub</text><text class="ts" x="572" y="300" text-anchor="middle" dominant-baseline="central">IQ + FFT + az/el</text></g>
+<line x1="110" y1="210" x2="110" y2="260" class="arr" marker-end="url(#arrow)"/>
+<line x1="290" y1="262" x2="290" y2="210" class="arr" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<line x1="390" y1="210" x2="390" y2="260" class="arr" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<line x1="484" y1="290" x2="505" y2="290" class="arr" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<rect x="40" y="358" width="600" height="84" rx="12" fill="none" stroke="var(--b)" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="th" x="56" y="376" dominant-baseline="central">Integrated modules (edge)</text>
+<g class="c-amber"><rect x="52" y="392" width="100" height="36" rx="6" stroke-width="0.5" stroke-dasharray="4 3"/><text class="t" x="102" y="410" text-anchor="middle" dominant-baseline="central">Drone</text></g>
+<g class="c-amber"><rect x="172" y="392" width="100" height="36" rx="6" stroke-width="0.5" stroke-dasharray="4 3"/><text class="t" x="222" y="410" text-anchor="middle" dominant-baseline="central">Terrestrial</text></g>
+<g class="c-amber"><rect x="292" y="392" width="100" height="36" rx="6" stroke-width="0.5" stroke-dasharray="4 3"/><text class="t" x="342" y="410" text-anchor="middle" dominant-baseline="central">Radar</text></g>
+<g class="c-amber"><rect x="412" y="392" width="100" height="36" rx="6" stroke-width="0.5" stroke-dasharray="4 3"/><text class="t" x="462" y="410" text-anchor="middle" dominant-baseline="central">Cellular</text></g>
+<g class="c-amber"><rect x="532" y="392" width="100" height="36" rx="6" stroke-width="0.5" stroke-dasharray="4 3"/><text class="t" x="582" y="410" text-anchor="middle" dominant-baseline="central">GNSS</text></g>
+<line x1="107" y1="320" x2="107" y2="356" class="arr" marker-end="url(#arrow)"/>
+<line x1="262" y1="358" x2="262" y2="320" class="arr" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<line x1="572" y1="320" x2="572" y2="356" class="arr" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<g class="c-teal"><rect x="40" y="480" width="290" height="56" rx="8" stroke-width="0.5"/><text class="th" x="185" y="499" text-anchor="middle" dominant-baseline="central">Operator UI (5 panels)</text><text class="ts" x="185" y="518" text-anchor="middle" dominant-baseline="central">mon_ws_bridge · ws 8780</text></g>
+<g class="c-amber"><rect x="360" y="480" width="280" height="56" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="500" y="499" text-anchor="middle" dominant-baseline="central">DF controls</text><text class="ts" x="500" y="518" text-anchor="middle" dominant-baseline="central">Approve · Emergency · Back to MON</text></g>
+<path d="M42 290 L24 290 L24 508 L38 508" fill="none" class="arr" marker-end="url(#arrow)"/>
+<path d="M640 508 L658 508 L658 170 L642 170" fill="none" class="arr" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<g class="c-teal"><rect x="40" y="564" width="14" height="14" rx="3" stroke-width="0.5"/></g><text class="ts" x="62" y="571" dominant-baseline="central">built, run on the radio</text>
+<g class="c-amber"><rect x="240" y="564" width="14" height="14" rx="3" stroke-width="0.5" stroke-dasharray="3 2"/></g><text class="ts" x="262" y="571" dominant-baseline="central">design only, not built here</text>
+<g class="c-gray"><rect x="470" y="564" width="14" height="14" rx="3" stroke-width="0.5"/></g><text class="ts" x="492" y="571" dominant-baseline="central">hardware</text>
+</svg></body></html>

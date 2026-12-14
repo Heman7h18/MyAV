@@ -1,0 +1,27 @@
+# MAIN_APP channel settings - written by the Operations tab (Bandwidth / channels), read by run_all.sh when the core starts.
+# A change needs a core restart: the X310 stream rates are set when the radio opens (each channel is its own stream).
+#   chN_enabled = 1 / 0   0: the channel is not scanned from the start (core --disable N) and streams at only 1 MS/s (frees the link)
+#   chN_rate    = Hz      the channel's stream rate = its search bandwidth; 100 MHz / integer (the TwinRX DSP rate is 100 MHz;
+#                         an odd divider, e.g. 20 MHz = 100/5, gives CIC roll-off at the band edges - UHD warns)
+#   ch3_module_rate = Hz  the rate the cellular module gets (0 = the full CH3 stream)
+#   link_limit  = Hz      sum of all stream rates allowed on the link (1 GbE: 24 MS/s measured edge, see run_all.sh)
+#   chN_schedule = core / module   module: the channel follows its module's OWN schedule (core --module-driven N: any frequency the
+#                         module asks for, no core plan while it asks; back to the core plan after module_idle_s without a request)
+#   module_idle_s = s     (default 10)
+# Module needs (user 2026-12-01): drone >= 20 MHz, terrestrial 200 kHz (CH2 module rate, fixed in the core; the CH2 stream is
+# 2 MS/s for ADS-B), cellular >= 20 MHz. On 1 GbE drone 20 + cellular 20 does not fit: one of them must be lower or disabled.
+ch1_enabled=1
+ch1_schedule=module
+ch1_rate=1000000
+ch2_enabled=1
+ch2_rate=200000
+ch3_enabled=1
+ch3_rate=20000000
+ch3_module_rate=0
+ch4_enabled=0
+ch4_rate=1000000
+link_limit=24000000
+module_idle_s=10
+ch2_schedule=core
+ch3_schedule=core
+ch4_schedule=core

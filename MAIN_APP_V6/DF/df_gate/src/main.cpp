@@ -13,8 +13,21 @@
 //   The core is unchanged (it still accepts direct connections on 5801, e.g. the dashboard's own Request DF button).
 //
 // Options: --listen PORT [5811]  --df H:P [127.0.0.1:5801]  --core H:P [127.0.0.1:5310]  --allow 2[,3,...] [2 = terrestrial only]
-//          --expire S [300] (a WAITING request with no repeat for this long expires)  --control PORT [5812] (0 = off)
+//          --prio-file PATH [../config/df_priority.conf] (D2)  --expire S [300] (a WAITING request with no repeat for this long expires)  --control PORT [5812] (0 = off)
 // Control port (127.0.0.1 only, one command per line, JSON answer): list | approve ID | reject ID | end ID
+//
+// D2 (HemP 2026-12-11): priority + AUTO mode. --prio-file PATH [../config/df_priority.conf] holds "mode = auto|manual" and
+// "order = drone,radar,imsi,terrestrial" (highest first); the window's Up / Down and AUTO / MANUAL buttons (or the control
+// port) change them live and save the file at once.
+//   AUTO: no user action needed. A WAITING request is approved at once, highest priority first (equal priority: oldest
+//         first); ONE DF request at a time; a WAITING request of HIGHER priority than the running one pre-empts it: the
+//         running one goes back to WAITING (and resumes when nothing higher is left), the new one starts.
+//   The user always wins: Approve = starts now (pre-empts whatever runs) and is PINNED (AUTO never pre-empts it); Pin /
+//   Unpin a running request; Hold = AUTO leaves that waiting request alone (Release undoes it); Reject; End; "Back to MON"
+//   = end the running request and switch AUTO off. MANUAL = the old behaviour (nothing goes to DF without Approve).
+//   A repeat of a waiting or running request (same source, CF within 1 MHz) only counts on that row.
+//   Every automatic decision is logged with its reason.
+// Control port, D2: mode auto|manual | prio drone,radar,imsi,terrestrial | hold ID | release ID | pin ID | unpin ID | tomon
 #include <QApplication>
 #include <QDateTime>
 #include <QFont>
@@ -24,7 +37,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QFile>
 #include <QLabel>
+#include <QListWidget>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTcpServer>
@@ -33,6 +48,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include <algorithm>
 #include <cmath>
 #include <csignal>
 #include <cstdio>
@@ -77,12 +93,26 @@ struct Req {
     QByteArray ubuf;
     float az = NAN, el = NAN;
     bool seen_active = false;
+    bool need_fall = false;                      // approved while another request's DF was active: its "DF finished" edge is not ours
+    QDateTime approved;                          // when it was approved (need_fall gives up 15 s later)
+    bool held = false, pinned = false;           // D2: AUTO leaves a held request waiting / never pre-empts a pinned one
+    int preempted = 0;                           // D2: times AUTO sent it back to WAITING for a higher priority
 };
+
+// D2: source names in the priority file / control port (case-insensitive; "cellular" = IMSI); -1 = unknown
+int src_of(const QString& n) {
+    const QString l = n.trimmed().toLower();
+    if (l == "cellular") return 7;
+    bool num = false; const int v = l.toInt(&num); if (num) return v;
+    for (int i = 0; i < 9; ++i) if (l == QString(SRC_NAMES[i]).toLower()) return i;
+    return -1;
+}
 
 class Gate : public QWidget {
 public:
-    Gate(quint16 listen_port, QString df, QString core, std::set<int> allow, double expire_s, quint16 control_port)
-        : df_(df), core_(core), allow_(allow), expire_s_(expire_s) {
+    Gate(quint16 listen_port, QString df, QString core, std::set<int> allow, double expire_s, quint16 control_port, QString prio_file)
+        : df_(df), core_(core), allow_(allow), expire_s_(expire_s), prio_file_(prio_file) {
+        load_prio();
         setWindowTitle("DF request approval (MAIN_APP)");
         auto* lay = new QVBoxLayout(this);
         banner_ = new QLabel(this);
@@ -94,8 +124,27 @@ public:
         info_ = new QLabel(this);
         info_->setWordWrap(true);
         lay->addWidget(info_);
-        table_ = new QTableWidget(0, 9, this);
-        table_->setHorizontalHeaderLabels({"#", "state", "from", "CF (MHz)", "first", "last", "requests", "AoA answers", "last AZ / EL"});
+        {   // D2: mode + priority list (highest first), changed live, saved at once
+            auto* prow = new QHBoxLayout();
+            mode_ = new QPushButton(this);
+            mode_->setMinimumWidth(220);
+            prio_list_ = new QListWidget(this);
+            prio_list_->setFlow(QListView::LeftToRight);
+            prio_list_->setMaximumHeight(40);
+            up_ = new QPushButton("Priority up", this);
+            down_ = new QPushButton("Priority down", this);
+            prow->addWidget(mode_);
+            prow->addWidget(new QLabel("Priority (highest first):", this));
+            prow->addWidget(prio_list_, 1);
+            prow->addWidget(up_);
+            prow->addWidget(down_);
+            lay->addLayout(prow);
+            connect(mode_, &QPushButton::clicked, this, [this] { set_mode(!auto_, "the user (button)"); });
+            connect(up_, &QPushButton::clicked, this, [this] { move_prio(-1); });
+            connect(down_, &QPushButton::clicked, this, [this] { move_prio(+1); });
+        }
+        table_ = new QTableWidget(0, 10, this);
+        table_->setHorizontalHeaderLabels({"#", "state", "from", "priority", "CF (MHz)", "first", "last", "requests", "AoA answers", "last AZ / EL"});
         table_->setSelectionBehavior(QAbstractItemView::SelectRows);
         table_->setSelectionMode(QAbstractItemView::SingleSelection);
         table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -107,16 +156,24 @@ public:
         reject_ = new QPushButton("Reject", this);
         end_ = new QPushButton("End DF of this request", this);
         clear_ = new QPushButton("Clear finished rows", this);
-        for (auto* b : {approve_, reject_, end_, clear_}) row->addWidget(b);
+        hold_ = new QPushButton("Hold", this);
+        pin_ = new QPushButton("Pin", this);
+        tomon_ = new QPushButton("Back to MON (AUTO off)", this);
+        for (auto* b : {approve_, reject_, hold_, pin_, end_, tomon_, clear_}) row->addWidget(b);
         row->addStretch(1);
         lay->addLayout(row);
         status_ = new QLabel(this);
         lay->addWidget(status_);
         resize(1100, 560);
 
-        connect(approve_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) approve(*r); });
-        connect(reject_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) reject(*r); });
-        connect(end_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) end(*r, "ENDED"); });
+        // 2026-12-11 (HemP: "approve button is not working" - no row was selected): with no row selected, Approve takes the
+        // highest-priority waiting request (held ones included: the user's click is explicit)
+        connect(approve_, &QPushButton::clicked, this, [this] { Req* r = selected(); if (!r || r->state != "WAITING") r = best_waiting(true); if (r) user_approve(*r); });
+        connect(reject_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) { reject(*r); auto_step(); } });
+        connect(end_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) { end(*r, "ENDED"); auto_step(); } });
+        connect(hold_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) set_hold(*r, !r->held); });
+        connect(pin_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) set_pin(*r, !r->pinned); });
+        connect(tomon_, &QPushButton::clicked, this, [this] { to_mon("the user (button)"); });
         connect(clear_, &QPushButton::clicked, this, [this] { clear_finished(); });
         connect(table_, &QTableWidget::itemSelectionChanged, this, [this] { update_buttons(); });
 
@@ -134,15 +191,137 @@ public:
         say(QString("df_gate: modules connect to 127.0.0.1:%1; requests wait for Approve, then go to the DF scheduler %2; allowed sources: %3; "
                     "WAITING expires after %4 s; control port %5")
                 .arg(listen_port).arg(df_).arg(allowed_text()).arg(expire_s_).arg(control_port));
-        info_->setText(QString("Modules send their DF requests here (port %1). <b>Nothing switches to DF until you press Approve.</b> "
-                               "Allowed: %2; every other source is refused. End stops the DF of a running request.")
-                           .arg(listen_port).arg(allowed_text()));
+        listen_port_ = listen_port;
+        say(QString("df_gate D2: mode %1, priority %2 (file %3)").arg(auto_ ? "AUTO" : "MANUAL").arg(prio_text()).arg(prio_file_));
         connect_core();
         refresh();
     }
 
 private:
     QString allowed_text() const { QStringList l; for (int s : allow_) l << QString("%1 (%2)").arg(src_name(s)).arg(s); return l.join(", "); }
+
+    // ---------------------------------------------------------------- D2: priority + AUTO
+    QString prio_text() const { QStringList l; for (int s : prio_) l << src_name(s); return l.join(" > "); }
+    int rank(const Req& r) const {                   // 0 = highest; a source not in the list comes after every listed one
+        const auto it = std::find(prio_.begin(), prio_.end(), r.src);
+        return it == prio_.end() ? (int)prio_.size() : (int)(it - prio_.begin());
+    }
+    bool parse_order(const QString& v, std::vector<int>& out, QString& err) const {
+        out.clear();
+        for (const QString& n : v.split(',', Qt::SkipEmptyParts)) {
+            const int s = src_of(n);
+            if (s < 0 || s > 8) { err = "unknown source '" + n.trimmed() + "'"; return false; }
+            if (std::find(out.begin(), out.end(), s) != out.end()) { err = "source listed twice: " + n.trimmed(); return false; }
+            out.push_back(s);
+        }
+        if (out.empty()) { err = "empty priority list"; return false; }
+        return true;
+    }
+    void load_prio() {
+        prio_ = {4, 6, 7, 2};                        // HemP 2026-12-11: drone > radar > cellular (IMSI) > terrestrial; AUTO
+        auto_ = true;
+        QFile f(prio_file_);
+        if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) { say("priority file " + prio_file_ + " not found: defaults, file written now"); save_prio(); return; }
+        while (!f.atEnd()) {
+            QString ln = QString::fromUtf8(f.readLine());
+            if (ln.contains('#')) ln = ln.left(ln.indexOf('#'));
+            const int eq = ln.indexOf('=');
+            if (eq < 0) continue;
+            const QString k = ln.left(eq).trimmed(), v = ln.mid(eq + 1).trimmed();
+            QString err; std::vector<int> o;
+            if (k == "mode" && (v == "auto" || v == "manual")) auto_ = v == "auto";
+            else if (k == "order" && parse_order(v, o, err)) prio_ = o;
+            else say("priority file " + prio_file_ + ": line ignored: " + ln.trimmed() + (err.isEmpty() ? "" : " (" + err + ")"));
+        }
+    }
+    void save_prio() {
+        QFile f(prio_file_ + ".new");
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) { say("cannot write " + prio_file_ + ".new"); return; }
+        QStringList l; for (int s : prio_) l << QString(SRC_NAMES[s]).toLower();
+        f.write(QString("# df_gate D2 (written by df_gate; edit live in its window or on its control port 5812)\n"
+                        "# mode  = auto   : approve WAITING requests at once by priority, one DF at a time, a higher priority pre-empts\n"
+                        "#         manual : nothing goes to DF without the user's Approve\n"
+                        "# order = sources, highest priority first (drone, radar, imsi / cellular, terrestrial, ...)\n"
+                        "mode = %1\norder = %2\n").arg(auto_ ? "auto" : "manual").arg(l.join(',')).toUtf8());
+        f.close();
+        QFile::remove(prio_file_);
+        if (!QFile::rename(prio_file_ + ".new", prio_file_)) say("cannot replace " + prio_file_);
+    }
+    void set_mode(bool on, const QString& who) {
+        if (auto_ == on) return;
+        auto_ = on; save_prio();
+        say(QString("mode %1 (by %2)").arg(on ? "AUTO" : "MANUAL").arg(who));
+        refresh(); auto_step();
+    }
+    void set_order(const std::vector<int>& o, const QString& who) {
+        prio_ = o; save_prio();
+        say(QString("priority %1 (by %2)").arg(prio_text()).arg(who));
+        refresh(); auto_step();
+    }
+    void move_prio(int d) {
+        const int i = prio_list_->currentRow(), j = i + d;
+        if (i < 0 || j < 0 || j >= (int)prio_.size()) return;
+        std::vector<int> o = prio_; std::swap(o[i], o[j]);
+        set_order(o, "the user (button)");
+        prio_list_->setCurrentRow(j);
+    }
+    Req* running() { for (auto& [id, r] : reqs_) if (r.state == "DF RUNNING" || r.state == "CONNECTING") return &r; return nullptr; }
+    Req* best_waiting(bool include_held = false) {
+        Req* b = nullptr;
+        for (auto& [id, r] : reqs_)
+            if (r.state == "WAITING" && (include_held || !r.held) && (!b || rank(r) < rank(*b) || (rank(r) == rank(*b) && r.id < b->id))) b = &r;
+        return b;
+    }
+    // AUTO: one DF request at a time; start the best waiting one, or pre-empt a running one of LOWER priority (never a pinned one)
+    void auto_step() {
+        if (!auto_) return;
+        Req* b = best_waiting();
+        if (!b) return;
+        Req* run = running();
+        if (!run) {
+            say(QString("AUTO: request #%1 %2 %3 MHz approved (priority %4 of %5, nothing running)").arg(b->id).arg(src_name(b->src))
+                    .arg(b->cf / 1e6, 0, 'f', 4).arg(rank(*b) + 1).arg(prio_.size()));
+            approve(*b);
+            return;
+        }
+        if (run->pinned || rank(*b) >= rank(*run)) return;
+        say(QString("AUTO: request #%1 %2 (priority %3) pre-empts running #%4 %5 (priority %6); #%4 goes back to WAITING")
+                .arg(b->id).arg(src_name(b->src)).arg(rank(*b) + 1).arg(run->id).arg(src_name(run->src)).arg(rank(*run) + 1));
+        preempt(*run);
+        approve(*b);
+    }
+    void preempt(Req& r) {                           // end its DF (the scheduler finishes a request whose connection closes), keep it
+        if (r.up) { r.up->disconnect(this); r.up->abort(); r.up->deleteLater(); r.up = nullptr; }
+        r.ubuf.clear();
+        r.state = "WAITING"; r.seen_active = false; r.need_fall = false; r.last = QDateTime::currentDateTime(); r.preempted++;
+        refresh();
+    }
+    void user_approve(Req& r) {                      // the user always wins: starts now, pre-empts whatever runs, pinned
+        if (r.state != "WAITING") return;
+        if (Req* run = running()) {
+            say(QString("user approved #%1: running #%2 goes back to WAITING").arg(r.id).arg(run->id));
+            preempt(*run);
+            run->held = auto_;                       // AUTO must not restart it over the user's choice; Release to let it resume
+        }
+        r.pinned = true; r.held = false;
+        approve(r);
+    }
+    void set_hold(Req& r, bool on) {
+        if (r.state != "WAITING" || r.held == on) return;
+        r.held = on; say(QString("request #%1 %2 by the user").arg(r.id).arg(on ? "HELD" : "released"));
+        refresh(); auto_step();
+    }
+    void set_pin(Req& r, bool on) {
+        if ((r.state != "DF RUNNING" && r.state != "CONNECTING") || r.pinned == on) return;
+        r.pinned = on; say(QString("request #%1 %2 by the user").arg(r.id).arg(on ? "PINNED" : "unpinned"));
+        refresh(); auto_step();
+    }
+    void to_mon(const QString& who) {                // end the running DF and stop AUTO: monitoring stays until the user acts
+        auto_ = false; save_prio();
+        if (Req* run = running()) end(*run, "ENDED");
+        say(QString("back to MON, mode MANUAL (by %1)").arg(who));
+        refresh();
+    }
     void connect_core() {
         if (core_sock_.state() != QAbstractSocket::UnconnectedState) return;
         const int c = core_.lastIndexOf(':');
@@ -187,19 +366,21 @@ private:
             refresh();
             return;
         }
-        for (auto& [id, r] : reqs_)                       // the same module repeating a WAITING request: one row, counted
-            if (r.mod == mod && r.state == "WAITING" && std::fabs(r.cf - cf) < 1e3) {
-                r.count++; r.last = now; r.pkt = pkt;
+        for (auto& [id, r] : reqs_)                       // D2: a repeat (same source, CF within 1 MHz) of a waiting / running row: counted there
+            if (r.src == src && std::fabs(r.cf - cf) < 1e6 && (r.state == "WAITING" || r.state == "DF RUNNING" || r.state == "CONNECTING")) {
+                r.count++; r.last = now;
+                if (r.state == "WAITING") { r.pkt = pkt; r.mod = mod; }
                 refresh();
                 return;
             }
         Req r;
         r.id = ++next_req_; r.mod = mod; r.src = src; r.cf = cf; r.pkt = pkt; r.first = r.last = now; r.state = "WAITING";
-        say(QString("request #%1 from %2: DF on %3 MHz WAITING for the user's permission").arg(r.id).arg(src_name(src)).arg(cf / 1e6, 0, 'f', 4));
+        say(QString("request #%1 from %2 (priority %3): DF on %4 MHz WAITING%5").arg(r.id).arg(src_name(src)).arg(rank(r) + 1)
+                .arg(cf / 1e6, 0, 'f', 4).arg(auto_ ? "" : " for the user's permission"));
         reqs_[r.id] = r;
         refresh();
-        QApplication::beep();
-        QApplication::alert(this);
+        if (!auto_) { QApplication::beep(); QApplication::alert(this); }
+        auto_step();
     }
     void on_module_gone(int id) {
         auto it = mods_.find(id);
@@ -213,6 +394,7 @@ private:
             else if (r.state == "DF RUNNING") end(r, "MODULE GONE");      // as without the gate: DF ends a request whose module left
         }
         refresh();
+        auto_step();
     }
 
     void approve(Req& r) {
@@ -220,7 +402,11 @@ private:
         const int rid = r.id, c = df_.lastIndexOf(':');
         r.up = new QTcpSocket(this);
         r.state = "CONNECTING";
-        say(QString("request #%1 APPROVED by the user: %2 MHz to the DF scheduler %3").arg(rid).arg(r.cf / 1e6, 0, 'f', 4).arg(df_));
+        r.seen_active = false;
+        r.need_fall = false;                         // D2: a pre-empted request on the SAME CF: its DF end is not ours
+        for (auto& [id, o] : reqs_) if (o.id != r.id && o.preempted && o.state == "WAITING" && std::fabs(o.cf - r.cf) < 1e6 && df_active_) r.need_fall = true;
+        r.approved = QDateTime::currentDateTime();
+        say(QString("request #%1 APPROVED%2: %3 MHz to the DF scheduler %4").arg(rid).arg(r.pinned ? " by the user (pinned)" : " (AUTO)").arg(r.cf / 1e6, 0, 'f', 4).arg(df_));
         connect(r.up, &QTcpSocket::connected, this, [this, rid] {
             auto it = reqs_.find(rid);
             if (it == reqs_.end() || !it->second.up) return;
@@ -296,11 +482,19 @@ private:
             core_seen_ = true;
             const bool was = df_active_;
             df_active_ = o.value("df_active").toBool();
-            if (df_active_) for (auto& [id, r] : reqs_) if (r.state == "DF RUNNING") r.seen_active = true;
-            if (was && !df_active_)                         // DF finished its cycles and gave the radio back to monitoring
+            // D2 (HW 2026-12-11): DF can stay "active" straight from a pre-empted request into the next (the core is still paused
+            // while it leaves DF), so a request counts as seen only when the core's df_cf is ITS CF
+            const double dcf = o.contains("df_cf") ? o.value("df_cf").toDouble() : -1.0;
+            if (df_active_)
                 for (auto& [id, r] : reqs_)
+                    if (r.state == "DF RUNNING" && !r.need_fall && dcf > 0 && std::fabs(dcf - r.cf) < 1e6) r.seen_active = true;
+            if (was && !df_active_) {                       // DF finished its cycles and gave the radio back to monitoring
+                for (auto& [id, r] : reqs_) {
                     if (r.state == "DF RUNNING" && r.seen_active) end(r, "DONE");
-            if (was != df_active_) refresh();
+                    else if (r.need_fall) r.need_fall = false;      // that was the pre-empted request's end, not ours
+                }
+            }
+            if (was != df_active_) { refresh(); auto_step(); }
         }
         if (core_buf_.size() > (8 << 20)) core_buf_.clear();
     }
@@ -314,7 +508,13 @@ private:
                 say(QString("request #%1 EXPIRED (no repeat for %2 s, not approved)").arg(id).arg(expire_s_));
                 ch = true;
             }
+        for (auto& [id, r] : reqs_)
+            if (r.need_fall && r.approved.secsTo(now) > 15) {    // the old DF never showed its end: from now on the core's edges are ours
+                r.need_fall = false;
+                say(QString("request #%1: no DF end seen 15 s after the pre-emption: the next DF end is this request's").arg(id));
+            }
         if (ch) refresh(); else refresh_status();
+        auto_step();
     }
 
     void on_control(QTcpSocket* s) {
@@ -330,14 +530,32 @@ private:
                     for (auto& [id, r] : reqs_)
                         arr.append(QJsonObject{{"id", id}, {"state", r.state}, {"from", src_name(r.src)}, {"cf_hz", r.cf}, {"requests", r.count},
                                                {"answers", r.answers}, {"az", std::isnan(r.az) ? QJsonValue() : QJsonValue(r.az)},
-                                               {"el", std::isnan(r.el) ? QJsonValue() : QJsonValue(r.el)}});
-                    a = {{"ok", true}, {"df_active", df_active_}, {"requests", arr}};
+                                               {"el", std::isnan(r.el) ? QJsonValue() : QJsonValue(r.el)}, {"priority", rank(r) + 1},
+                                               {"held", r.held}, {"pinned", r.pinned}, {"preempted", r.preempted}});
+                    QJsonArray pr; for (int src : prio_) pr.append(src_name(src));
+                    a = {{"ok", true}, {"df_active", df_active_}, {"mode", auto_ ? "auto" : "manual"}, {"priority", pr}, {"requests", arr}};
                 } else if ((cmd == "approve" || cmd == "reject" || cmd == "end") && w.size() == 2 && reqs_.count(w[1].toInt())) {
                     Req& r = reqs_[w[1].toInt()];
                     const QString before = r.state;
-                    if (cmd == "approve") approve(r); else if (cmd == "reject") reject(r); else end(r, "ENDED");
+                    if (cmd == "approve") user_approve(r); else if (cmd == "reject") { reject(r); auto_step(); } else { end(r, "ENDED"); auto_step(); }
                     a = {{"ok", r.state != before}, {"id", r.id}, {"state", r.state}};
-                } else a = {{"ok", false}, {"error", "commands: list | approve ID | reject ID | end ID"}};
+                } else if ((cmd == "hold" || cmd == "release" || cmd == "pin" || cmd == "unpin") && w.size() == 2 && reqs_.count(w[1].toInt())) {
+                    Req& r = reqs_[w[1].toInt()];
+                    const bool h = r.held, pn = r.pinned;
+                    if (cmd == "hold" || cmd == "release") set_hold(r, cmd == "hold"); else set_pin(r, cmd == "pin");
+                    a = {{"ok", r.held != h || r.pinned != pn}, {"id", r.id}, {"state", r.state}, {"held", r.held}, {"pinned", r.pinned}};
+                } else if (cmd == "mode" && w.size() == 2 && (w[1] == "auto" || w[1] == "manual")) {
+                    set_mode(w[1] == "auto", "the control port");
+                    a = {{"ok", true}, {"mode", auto_ ? "auto" : "manual"}};
+                } else if (cmd == "prio" && w.size() == 2) {
+                    std::vector<int> o; QString err;
+                    if (parse_order(w[1], o, err)) { set_order(o, "the control port"); a = {{"ok", true}, {"priority", prio_text()}}; }
+                    else a = {{"ok", false}, {"error", err}};
+                } else if (cmd == "tomon") {
+                    to_mon("the control port");
+                    a = {{"ok", true}, {"mode", "manual"}};
+                } else a = {{"ok", false}, {"error", "commands: list | approve ID | reject ID | end ID | hold ID | release ID | pin ID | unpin ID | "
+                                                     "mode auto|manual | prio drone,radar,imsi,terrestrial | tomon"}};
                 s->write(QJsonDocument(a).toJson(QJsonDocument::Compact) + "\n");
             }
         });
@@ -351,9 +569,16 @@ private:
     }
     void update_buttons() {
         Req* r = selected();
-        approve_->setEnabled(r && r->state == "WAITING");
+        const bool run = r && (r->state == "DF RUNNING" || r->state == "CONNECTING");
+        bool any_waiting = false; for (auto& [id, q] : reqs_) any_waiting = any_waiting || q.state == "WAITING";
+        approve_->setEnabled((r && r->state == "WAITING") || (!r && any_waiting));
+        approve_->setText(r && r->state == "WAITING" ? "Approve: switch to DF" : "Approve best waiting: switch to DF");
         reject_->setEnabled(r && r->state == "WAITING");
-        end_->setEnabled(r && (r->state == "DF RUNNING" || r->state == "CONNECTING"));
+        end_->setEnabled(run);
+        hold_->setEnabled(r && r->state == "WAITING");
+        hold_->setText(r && r->held ? "Release" : "Hold");
+        pin_->setEnabled(run);
+        pin_->setText(r && r->pinned ? "Unpin" : "Pin");
     }
     void refresh() {
         const int keep = selected() ? selected()->id : -1;
@@ -363,7 +588,11 @@ private:
             const Req& r = it->second;
             waiting += r.state == "WAITING";
             running += r.state == "DF RUNNING";
-            const QStringList v = {QString::number(r.id), r.state, src_name(r.src), QString::number(r.cf / 1e6, 'f', 4),
+            QString st = r.state;
+            if (r.held) st += " (held)";
+            if (r.pinned) st += " (pinned)";
+            if (r.preempted) st += QString(" (pre-empted %1x)").arg(r.preempted);
+            const QStringList v = {QString::number(r.id), st, src_name(r.src), QString::number(rank(r) + 1), QString::number(r.cf / 1e6, 'f', 4),
                                    r.first.toString("HH:mm:ss"), r.last.toString("HH:mm:ss"), QString::number(r.count), QString::number(r.answers),
                                    std::isnan(r.az) ? QString("-") : QString("%1 / %2 deg").arg(r.az, 0, 'f', 1).arg(r.el, 0, 'f', 1)};
             for (int c = 0; c < v.size(); ++c) {
@@ -377,7 +606,19 @@ private:
             if (r.id == keep) table_->selectRow(row);
         }
         table_->resizeColumnsToContents();
-        if (waiting) banner_->setText(QString("<span style='color:#b35c00'>%1 DF request(s) waiting for your permission</span>").arg(waiting));
+        mode_->setText(auto_ ? "Mode: AUTO (click for MANUAL)" : "Mode: MANUAL (click for AUTO)");
+        {   const int cur = prio_list_->currentRow();
+            prio_list_->clear();
+            for (size_t i = 0; i < prio_.size(); ++i) prio_list_->addItem(QString("%1. %2").arg(i + 1).arg(src_name(prio_[i])));
+            if (cur >= 0 && cur < prio_list_->count()) prio_list_->setCurrentRow(cur); }
+        info_->setText(auto_
+            ? QString("Modules send their DF requests here (port %1). <b>AUTO</b>: requests start at once by priority, one at a time; a higher "
+                      "priority pre-empts the running one (it goes back to WAITING). Your Approve / Pin / Hold / Reject / End always win. "
+                      "Allowed: %2.").arg(listen_port_).arg(allowed_text())
+            : QString("Modules send their DF requests here (port %1). <b>MANUAL: nothing switches to DF until you press Approve.</b> "
+                      "Allowed: %2; every other source is refused. End stops the DF of a running request.").arg(listen_port_).arg(allowed_text()));
+        if (waiting && !auto_) banner_->setText(QString("<span style='color:#b35c00'>%1 DF request(s) waiting for your permission</span>").arg(waiting));
+        else if (waiting && !running) banner_->setText(QString("<span style='color:#b35c00'>%1 DF request(s) waiting (held, or AUTO starting)</span>").arg(waiting));
         else if (running) banner_->setText("<span style='color:#1d7a1d'>DF running (monitoring paused)</span>");
         else banner_->setText("No DF request waiting");
         update_buttons();
@@ -402,7 +643,12 @@ private:
     int next_mod_ = 0, next_req_ = 0;
     QLabel *banner_, *info_, *status_;
     QTableWidget* table_;
-    QPushButton *approve_, *reject_, *end_, *clear_;
+    QPushButton *approve_, *reject_, *end_, *clear_, *hold_, *pin_, *tomon_, *mode_, *up_, *down_;
+    QListWidget* prio_list_;
+    QString prio_file_;
+    std::vector<int> prio_;
+    bool auto_ = true;
+    quint16 listen_port_ = 0;
 };
 }  // namespace
 
@@ -415,6 +661,7 @@ int main(int argc, char** argv) {
     QString df = "127.0.0.1:5801", core = "127.0.0.1:5310";
     std::set<int> allow = {2};                    // user 2026-11-30: only Terrestrial
     double expire = 300;
+    QString prio_file = "../config/df_priority.conf";   // D2 (run from DF/df_gate, as run_all.sh does)
     const QStringList a = app.arguments();
     for (int i = 1; i < a.size(); ++i) {
         auto next = [&]() -> QString { if (i + 1 >= a.size()) { std::fprintf(stderr, "%s needs a value\n", qPrintable(a[i])); std::exit(2); } return a[++i]; };
@@ -423,6 +670,7 @@ int main(int argc, char** argv) {
         else if (a[i] == "--core") core = next();
         else if (a[i] == "--expire") expire = next().toDouble();
         else if (a[i] == "--control") control = (quint16)next().toInt();
+        else if (a[i] == "--prio-file") prio_file = next();
         else if (a[i] == "--allow") { allow.clear(); for (const QString& s : next().split(',', Qt::SkipEmptyParts)) allow.insert(s.toInt()); }
         else { std::fprintf(stderr, "unknown option %s (see the comment at the top of the source)\n", qPrintable(a[i])); return 2; }
     }
@@ -433,7 +681,7 @@ int main(int argc, char** argv) {
     QTimer stop_poll;
     QObject::connect(&stop_poll, &QTimer::timeout, &app, [] { if (g_stop) QApplication::quit(); });
     stop_poll.start(100);
-    Gate g(listen, df, core, allow, expire, control);
+    Gate g(listen, df, core, allow, expire, control, prio_file);
     g.show();
     return app.exec();
 }

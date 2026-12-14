@@ -1,0 +1,15 @@
+# df_gate: the DF request buffer - every module request waits for the user's Approve before DF starts (see src/main.cpp).
+#   cmake -S . -B build -DCMAKE_PREFIX_PATH=$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr && cmake --build build
+cmake_minimum_required(VERSION 3.16)
+project(DfGate CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
+add_executable(df_gate src/main.cpp)
+target_link_libraries(df_gate PRIVATE Qt6::Widgets Qt6::Network)
+target_compile_options(df_gate PRIVATE -Wall -Wextra)
+get_filename_component(QT6_LIBDIR "${Qt6_DIR}/../.." ABSOLUTE)
+set_target_properties(df_gate PROPERTIES BUILD_RPATH "${QT6_LIBDIR}")

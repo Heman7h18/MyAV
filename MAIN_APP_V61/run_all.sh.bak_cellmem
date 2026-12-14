@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+# The whole MAIN_APP on the X310: core (MON + DF scheduler + MON dashboard), modules, AoA bridge, and the main UI.
+#   ./run_all.sh start      start everything that is not running yet (in this order), then the main UI
+#   ./run_all.sh stop       stop everything, in reverse order, with SIGINT / SIGTERM only (never SIGKILL while the radio streams)
+#   ./run_all.sh status     what is running
+#   ./run_all.sh restart-core   only the core, with config/channels.conf (the Operations tab's Apply); DF calibration needed again
+#   ./run_all.sh check-config   check config/channels.conf, print the core options
+#   ./run_all.sh module NAME start|stop   one module (terrestrial | air_maritime | cellular | drone | terr_df)
+# Options (environment):
+#   AOA_BRIDGE_CFG=flowtest   the AoA bridge with config/aoa_bridge_flowtest.cfg: UNCALIBRATED angles (flow test only);
+#                             default config/aoa_bridge.cfg: no angles until a phase calibration in this session
+#   TERR_DF=1                 the terrestrial module asks DF for a direction when it DECODES a radio (terr_df_request, DMR by
+#                             default; TERR_DF_BANDS=dmr,nxdn,... or all). Each request pauses ALL monitoring for ~42 s (10 DF cycles x ~4.1 s, measured 2026-11-28).
+#   DRONE_DF=1 (default)      the drone module asks DF for a direction when it DECODES a DJI DroneID (drone_df_req: one request per drone serial,
+#                             300 s per drone, 20 s per channel, 10 s between requests; the request waits for your Approve in the gate).
+#                             DRONE_DF=0 turns it off. (Wi-Fi devices as a trigger: drone_df_req --wifi, not used here.)
+# Every program runs detached from the terminal (setsid) with its log in run_logs/, so closing a terminal (or the app it runs in)
+# cannot kill the core while it streams. Logs of the module launchers' own processes stay where they always were (/tmp/securecom_*).
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LOGS="$HERE/run_logs"
+mkdir -p "$LOGS"
+
+# 1 GbE carries ~24 MS/s. 2026-11-28 (user): CH1 drone 20 MS/s (its Wi-Fi / BLE / DroneID decoders need it), CH3 IMSI 1 MS/s
+# (GSM still decodes, LTE does not). The IMSI test set was --ch1-rate 1e6 --ch3-rate 22222222.222222 (run_all.sh.bak_ch3_20M).
+# With 10 GbE both can run 20 MS/s.
+CORE_BASE=(--gain 25 --ch2-gain 10 --bands runtime/air_gain.csv --df ../DF/config/df_scheduler.cfg)
+CHAN_CONF="${CHAN_CONF:-$HERE/config/channels.conf}"     # 2026-12-01: rates + channel on/off from the Operations tab (was fixed here:
+                                            # --ch1-rate 20e6 --ch3-rate 1e6 --ch3-module-rate 0, CH2 2 MS/s and CH4 1 MS/s by default)
+
+say() { printf '[run_all] %s\n' "$*"; }
+running() { pgrep -x "$1" >/dev/null; }          # exact process name (15 characters at most)
+bg() {                                            # bg LOG DIR CMD...   detached, own session, output to run_logs/LOG
+    local log="$1" dir="$2"; shift 2
+    # the whole subshell gets the log as its output (not only the program), and execs the program: no shell stays behind
+    # holding the caller's terminal or pipe open
+    (cd "$dir" && exec setsid nohup "$@") >"$LOGS/$log" 2>&1 < /dev/null &
+    disown
+}
+wait_for() {                                      # wait_for SECONDS DESCRIPTION CMD...
+    local t="$1" what="$2"; shift 2
+    for ((i = 0; i < t * 2; i++)); do "$@" && return 0; sleep 0.5; done
+    say "timeout: $what"
+    return 1
+}
+
+# core_args: CORE_ARGS from config/channels.conf, checked (refuses to start the core on a bad value; nothing is guessed)
+core_args() {
+    local -A c=()
+    local k v n r en sum=0 lim
+    [ -f "$CHAN_CONF" ] || { say "missing $CHAN_CONF"; return 1; }
+    while IFS='=' read -r k v; do
+        k="${k//[[:space:]]/}"; v="${v//[[:space:]]/}"
+        [[ -z "$k" || "$k" == \#* ]] && continue
+        c[$k]="$v"
+    done < "$CHAN_CONF"
+    CORE_ARGS=("${CORE_BASE[@]}")
+    lim="${c[link_limit]:-24000000}"
+    for n in 1 2 3 4; do
+        en="${c[ch${n}_enabled]:-1}"
+        r="${c[ch${n}_rate]:-}"
+        [[ "$en" == 0 || "$en" == 1 ]] || { say "channels.conf: ch${n}_enabled must be 0 or 1"; return 1; }
+        local why
+        why=$(python3 - "$r" "$n" <<'PY'
+import math, sys
+try:
+    r = float(sys.argv[1]); ch = int(sys.argv[2])
+except ValueError:
+    print("is not a number"); sys.exit()
+d = 100e6 / r if r > 0 else 0          # TwinRX DSP rate 100 MHz; UHD DDC: CIC <= 255 after up to 3 halfbands (d <= 2040)
+n = round(d)
+if r <= 0 or r > 100e6: print("is not 0 < rate <= 100 MHz")
+elif abs(d - n) > 1e-6 * d: print("is not 100 MHz / an integer")
+elif n > 2040: print("is below the radio's minimum 49.02 kHz (100 MHz / 2040)")
+elif n > 255 and n % (2 ** math.ceil(math.log2(n / 255))): print("cannot be made by the DDC (100 MHz / %d)" % n)
+elif ch == 2 and abs(math.remainder(r, 200e3)) > 1e-3: print("is not a multiple of 200 kHz (CH2: the core cuts the terrestrial 200 kHz out of it)")
+PY
+)
+        [ -z "$why" ] || { say "channels.conf: ch${n}_rate '$r' $why"; return 1; }
+        case "${c[ch${n}_schedule]:-core}" in
+            core|module) ;;
+            *) say "channels.conf: ch${n}_schedule must be core or module"; return 1 ;;
+        esac
+        CORE_ARGS+=(--ch${n}-rate "$r")
+        if [ "$en" = 0 ]; then                                          # 2026-12-01 (user: "CH4 completely off"): no radio stream at all,
+            CORE_ARGS+=(--off "$n"); continue                           # nothing on the link (DF still uses the input)
+        fi
+        [ "${c[ch${n}_schedule]:-core}" = module ] && CORE_ARGS+=(--module-driven "$n")   # the channel follows its module's own schedule
+        sum=$(python3 -c "print(int($sum + float('$r')))")
+    done
+    CORE_ARGS+=(--ch3-module-rate "${c[ch3_module_rate]:-0}")
+    python3 -c "import sys; sys.exit(0 if float('${c[module_idle_s]:-10}') > 0 else 1)" 2>/dev/null \
+        || { say "channels.conf: module_idle_s must be a number > 0"; return 1; }
+    CORE_ARGS+=(--module-idle-s "${c[module_idle_s]:-10}")
+    python3 -c "import sys; sys.exit(0 if $sum <= float('$lim') else 1)" \
+        || { say "channels.conf: the streams add up to $((sum / 1000)) kS/s, over the link limit $lim: lower a rate or disable a channel"; return 1; }
+    say "channel settings: ${CORE_ARGS[*]:${#CORE_BASE[@]}}  (link $((sum / 1000)) kS/s of $lim)"
+}
+
+start_core() {
+    if running mon_supervisor; then say "core already running"; return 0; fi
+    if [ "$(cat /sys/class/net/enp3s0/carrier 2>/dev/null)" != "1" ]; then
+        say "the X310 link (enp3s0) is down: switch the X310 on / check the cable first"
+        return 1
+    fi
+    core_args || return 1
+    say "starting the core (X310) ..."
+    [ -f "$HERE/cpp/mon_scheduler.log" ] && mv -f "$HERE/cpp/mon_scheduler.log" "$HERE/cpp/mon_scheduler.prev.log"   # keep the last run's log; the wait below reads only this run's
+    bg core.log "$HERE/cpp" build/mon_supervisor --with-dashboard -- "${CORE_ARGS[@]}"
+    sleep 3
+    wait_for 90 "core heartbeat (see cpp/mon_scheduler.log)" \
+        bash -c "grep -q '^\[hb\]' '$HERE/cpp/mon_scheduler.log' 2>/dev/null && grep -q 'DF Freq Scheduler running' '$HERE/cpp/mon_scheduler.log'" \
+        || return 1
+    say "core up: $(grep '^\[hb\]' "$HERE/cpp/mon_scheduler.log" | tail -1)"
+}
+
+stop_core() {
+    if running mon_supervisor; then pkill -INT -x mon_supervisor; say "core stops (radio streams end cleanly) ..."
+        wait_for 60 "core exit" bash -c '! pgrep -x mon_supervisor >/dev/null && ! pgrep -x mon_scheduler >/dev/null' || return 1; fi
+    return 0
+}
+
+# restart-core: only the core (new channel settings). The modules stay and reconnect to the buffers by themselves.
+# A core restart re-opens the X310: the TwinRX phases are new, so the DF phase calibration must be done again.
+restart_core() {
+    core_args || return 1                     # check the new settings BEFORE stopping a working core
+    stop_core || return 1
+    start_core
+}
+
+# module NAME start|stop: one module (the Operations tab's module switches)
+module() {
+    local name="${1:-}" act="${2:-}"
+    case "$name/$act" in
+        terrestrial/start) "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" start 2>&1 | tail -1 ;;
+        terrestrial/stop) "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" stop 2>&1 | tail -1; pkill -TERM -x terr_ui ;;
+        air_maritime/start) "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" start 2>&1 | tail -1 ;;
+        air_maritime/stop) "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" stop 2>&1 | tail -1; pkill -TERM -x air_ui ;;
+        cellular/start) if running list_monitor; then say "cellular already running"
+                        else bg cellular.log "$HERE/modules/cellular/build" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./list_monitor --config ../config/app_config.json; say "cellular started"; fi ;;
+        cellular/stop) if running list_monitor; then pkill -INT -x list_monitor; wait_for 60 "list_monitor exit" bash -c '! pgrep -x list_monitor >/dev/null'; fi
+                       pkill -TERM -x imsi_dashboard_; say "cellular stopped" ;;
+        drone/start) if running rf_monitor_gui; then say "drone already running"; else bg drone.log "$HERE/modules/drone" ./run_drone.sh; say "drone started"; fi ;;
+        drone/stop) pkill -TERM -x rf_monitor_gui; say "drone stopped" ;;
+        terr_df/start) if running terr_df_request; then say "terrestrial DF requests already running"
+                       else bg terr_df_request.log "$HERE/modules/terrestrial" backend/build/terr_df_request/terr_df_request --bands "${TERR_DF_BANDS:-dmr}" --df 127.0.0.1:5811; say "terrestrial DF requests started"; fi ;;
+        terr_df/stop) pkill -TERM -x terr_df_request; say "terrestrial DF requests stopped" ;;
+        *) say "module: terrestrial | air_maritime | cellular | drone | terr_df  start|stop"; return 2 ;;
+    esac
+}
+
+start() {
+    if [ "$(cat /sys/class/net/enp3s0/carrier 2>/dev/null)" != "1" ]; then
+        say "the X310 link (enp3s0) is down: switch the X310 on / check the cable first"
+        return 1
+    fi
+    start_core || return 1
+    # 2. modules on the core's buffers
+    say "terrestrial: $("$HERE/modules/terrestrial/tools/build/terrestrial_ctl" start 2>&1 | tail -1)"      # says so if already running
+    say "air-maritime: $("$HERE/modules/air_maritime/tools/build/air_maritime_ctl" start 2>&1 | tail -1)"
+    if running list_monitor; then say "cellular / IMSI already running"
+    else say "starting cellular / IMSI (list_monitor, opens its dashboard)"; bg cellular.log "$HERE/modules/cellular/build" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./list_monitor --config ../config/app_config.json; fi
+    # QT_PLUGIN_PATH: list_monitor opens imsi_dashboard_qt (private Qt6), which aborts at start without it ("Could not find the Qt
+    # platform plugin xcb", 2026-11-30: the dashboard that "exited silently" before)   # xcb: its dashboard must be an X11 window to be embedded
+    if running rf_monitor_gui; then say "drone already running"
+    else say "starting drone (rf_monitor_gui on CH1)"; bg drone.log "$HERE/modules/drone" ./run_drone.sh; fi
+    # 3. AoA bridge (DF angles; no angles until a phase calibration in this session)
+    if running aoa_bridge; then say "AoA bridge already running"
+    else
+        local cfg=config/aoa_bridge.cfg
+        [ "${AOA_BRIDGE_CFG:-}" = flowtest ] && cfg=config/aoa_bridge_flowtest.cfg
+        say "starting the AoA bridge ($cfg)"; bg aoa_bridge.log "$HERE/AOA/aoa_bridge" ./build/aoa_bridge --config "$cfg"
+    fi
+    # DF request gate (2026-11-30, user): every module request waits in its window for the user's Approve; only the terrestrial
+    # module may ask (user: "not for AIRMARIN, only for Terrestrial"); 2026-12-01 user: the DRONE too (its decoded DroneID) -> --allow 2,4. The module requesters below send to it (5811), never straight to the DF scheduler (5801).
+    if running df_gate; then say "DF request gate already running"
+    else say "starting the DF request gate (approve before DF)"
+        bg df_gate.log "$HERE/DF/df_gate" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./build/df_gate --allow 2,4; fi
+    if [ "${TERR_DF:-0}" = 1 ]; then
+        if running terr_df_request; then say "terrestrial DF requests already running"
+        else say "starting terrestrial DF requests (decoded ${TERR_DF_BANDS:-dmr} -> DF)"
+            bg terr_df_request.log "$HERE/modules/terrestrial" backend/build/terr_df_request/terr_df_request --bands "${TERR_DF_BANDS:-dmr}" --df 127.0.0.1:5811; fi
+    fi
+    if [ "${DRONE_DF:-1}" = 1 ]; then                                      # 2026-12-01: on by default (the user approves each request in the gate)
+        if running drone_df_req; then say "drone DF requests already running"
+        else say "starting drone DF requests (decoded DJI DroneID -> gate -> your Approve -> DF)"
+            bg drone_df_req.log "$HERE/modules/drone/df_request" ./build/drone_df_req --df 127.0.0.1:5811; fi   # the gate allows terrestrial + drone (--allow 2,4)
+    fi
+    # 4. the main UI (embeds the MON dashboard, drone, IMSI; opens the terrestrial and air-maritime consoles itself)
+    if running main_ui; then say "main UI already running"
+    else say "starting the main UI"; bg main_ui.log "$HERE/main_ui" ./run.sh; fi
+    sleep 2
+    status
+}
+
+stop() {
+    say "stopping (SIGINT / SIGTERM only) ..."
+    pkill -TERM -x main_ui; sleep 1                                     # hands the embedded UIs back first
+    pkill -TERM -x rf_monitor_gui
+    pkill -TERM -x df_desktop                                          # the AoA team UI (opened by the main UI)
+    pkill -TERM -x df_desktop_live                                     # the AoA team view on live data
+    if running list_monitor; then pkill -INT -x list_monitor; say "cellular finishes its current band ..."
+        wait_for 60 "list_monitor exit" bash -c '! pgrep -x list_monitor >/dev/null'; fi
+    pkill -TERM -x imsi_dashboard_
+    pkill -TERM -x terr_df_request                                     # terrestrial DF requests (terr_df_request)
+    pkill -TERM -x drone_df_req                                        # drone DF requests (drone_df_req)
+    pkill -TERM -x df_gate                                             # the DF request gate (its window)
+    pkill -INT -x aoa_bridge
+    "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" stop >/dev/null 2>&1
+    "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" stop >/dev/null 2>&1
+    pkill -TERM -x terr_ui; pkill -TERM -x air_ui
+    stop_core
+    status
+}
+
+status() {
+    local p
+    for p in mon_supervisor mon_scheduler mon_dashboard securecom_inges securecom_terr_ securecom_air_b securecom_air_d list_monitor \
+             imsi_dashboard_ rf_monitor_gui aoa_bridge terr_df_request drone_df_req df_gate main_ui terr_ui air_ui df_desktop df_desktop_live; do
+        printf '  %-16s %s\n' "$p" "$(running "$p" && echo "running ($(pgrep -x "$p" | tr '\n' ' '))" || echo -)"
+    done
+    grep '^\[hb\]' "$HERE/cpp/mon_scheduler.log" 2>/dev/null | tail -1 | sed 's/^/  core: /'
+}
+
+case "${1:-}" in
+    start) start ;;
+    stop) stop ;;
+    status) status ;;
+    restart-core) restart_core ;;
+    check-config) core_args ;;
+    module) shift; module "$@" ;;
+    *) echo "usage: $0 start | stop | status"; exit 2 ;;
+esac

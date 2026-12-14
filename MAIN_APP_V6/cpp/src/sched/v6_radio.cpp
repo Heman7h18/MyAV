@@ -526,8 +526,13 @@ private:
                 const double now = steady_s();
                 if (L.df_buf.size() < L.df_want && !L.df_buf.empty() && now - L.df_last > DF_GAP_S) { L.df_buf.clear(); L.df_resets++; }
                 L.df_last = now;
+                // 2026-12-11 (HW: ch3 opened 0.45 s before ch0, the host padded ch0 with 4.47 M zeros, the buffer filled with them):
+                // a capture starts at the lane's first real sample, so zeros before it are not stored; zeros after it are kept
+                // (the host's padding of a closed channel keeps the sample timing)
+                size_t s = 0;
+                if (L.df_buf.empty()) while (s < k && x[s].real() == 0.f && x[s].imag() == 0.f) ++s;
                 const size_t room = L.df_want + 65536 > L.df_buf.size() ? L.df_want + 65536 - L.df_buf.size() : 0;
-                L.df_buf.insert(L.df_buf.end(), x, x + std::min(k, room));
+                L.df_buf.insert(L.df_buf.end(), x + s, x + s + std::min(k - s, room));
                 continue;
             }
             if (!L.mon) continue;

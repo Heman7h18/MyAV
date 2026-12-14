@@ -31,10 +31,17 @@ CORE_BASE=(--v6-decim 1 --lane1-module-rate 0 --dc-alpha 0 --gain 25 --lane1-gai
 # 2026-12-01: the cellular module (LTESniffer + gr-gsm + tshark) runs in its own memory- and CPU-limited scope. At lane 3 (CH3) 20 MS/s LTESniffer's own queue grew
 # 270 MB/s, to 8 GB, and the kernel's OOM killer then stalled the whole PC (the core restarted 3 times). Now a runaway is killed inside this scope only.
 # CELL_MEM_MAX / CELL_CPU_QUOTA override the limits; CELL_MEM_MAX=infinity switches the guard's memory limit off.
-CELL_GUARD=(systemd-run --user --scope -q -p MemoryMax="${CELL_MEM_MAX:-6G}" -p MemorySwapMax=0 -p CPUQuota="${CELL_CPU_QUOTA:-400%}" taskset -c "${CELL_CPUS:-10-15,26-31}")   # off this PC's network CPUs (NIC IRQ / RPS 0-9, 16-25): its real-time threads cannot starve the receive path
+CELL_GUARD=(systemd-run --user --scope -q -p MemoryMax="${CELL_MEM_MAX:-6G}" -p MemorySwapMax=0 -p CPUQuota="${CELL_CPU_QUOTA:-400%}" taskset -c "${CELL_CPUS:-0,5-9,16,21-25}")   # option B 2026-12-11: the module CPUs, never the host 10-15 / 26-31 (was)   # off this PC's network CPUs (NIC IRQ / RPS 0-9, 16-25): its real-time threads cannot starve the receive path
 # MAIN_APP_V6 (2026-12-02): the USRP owner. Both 10 GbE links (link A enp101s0 -> 192.168.40.2, link B enp180s0 -> 192.168.30.2).
 V6_HOST="${V6_HOST:-$HOME/MyAV/v6/host/rx_channelize_v6}"
 V6_NICS=(enp101s0 enp180s0)
+# Option B (HemP 2026-12-11): fixed CPU split so the modules never compete with the USRP receive path (2026-12-11 live test:
+# modules on the NIC queue CPUs -> 32k NIC drops / min, lane deaths, host exit 6). Network: CPUs 1-4 / 17-20 (RSS + RPS set by
+# MyAV/v6/runs/df_20261211/option_b_net.sh, sudo); host rx_channelize_v6: 10-15 / 26-31; everything else run_all.sh starts
+# (core, modules, UIs; their children inherit it): 0, 5-9, 16, 21-25. V6_CPU_SPLIT=0 turns it off.
+V6_HOST_CPUS="${V6_HOST_CPUS:-10-15,26-31}"
+V6_MOD_CPUS="${V6_MOD_CPUS:-0,5-9,16,21-25}"
+if [ "${V6_CPU_SPLIT:-1}" = 1 ]; then taskset -cp "$V6_MOD_CPUS" $$ > /dev/null || echo "[run_all] WARNING: taskset $V6_MOD_CPUS failed"; fi
 LANE_CONF="${LANE_CONF:-$HERE/config/lanes.conf}"        # rates + lane on/off from the Operations tab (config/channels.conf before 2026-12-03)
 
 say() { printf '[run_all] %s\n' "$*"; }
@@ -181,7 +188,7 @@ start_v6_host() {
     # (~2 ms of samples) from the bandwidth it starts with, so start each lane at its MON bandwidth.
     # --lanes 0,2,1,3 puts lanes 0,1 (drone + terrestrial/air) on Link A (.40.2) and lanes 2,3 (radar + cellular/IMSI) on Link B (.30.2).
     : > "$LOGS/v6_host.log"                                   # this run only: the start check below counts its own proof lines
-    bg v6_host.log "$HERE" env V6_PIDFILE="$V6_PIDFILE" ./v6_host_loop.sh "$V6_HOST" --mainapp --lanes "${V6_LANES:-0,2,1,3}" --mode mon --addr 192.168.40.2 --addr2 192.168.30.2 \
+    bg v6_host.log "$HERE" taskset -c "$([ "${V6_CPU_SPLIT:-1}" = 1 ] && echo "$V6_HOST_CPUS" || echo 0-31)" env V6_PIDFILE="$V6_PIDFILE" ./v6_host_loop.sh "$V6_HOST" --mainapp --lanes "${V6_LANES:-0,2,1,3}" --mode mon --addr 192.168.40.2 --addr2 192.168.30.2 \
         --bw "$V6_BW" --thr-db "${V6_THR:-9}" ${V6_RAW:+--raw-lanes "$V6_RAW"} $([ "${V6_OVERSUB:-0}" = 1 ] && echo --oversubscribe) \
         --log "$LOGS/rx_channelize_v6_run.log"
     wait_for 120 "rx_channelize_v6 lanes started (see run_logs/v6_host.log)" \
@@ -301,7 +308,7 @@ start() {
     # module may ask (user: "not for AIRMARIN, only for Terrestrial"); 2026-12-01 user: the DRONE too (its decoded DroneID) -> --allow 2,4. The module requesters below send to it (5811), never straight to the DF scheduler (5801).
     if running df_gate; then say "DF request gate already running"
     else say "starting the DF request gate (approve before DF)"
-        bg df_gate.log "$HERE/DF/df_gate" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./build/df_gate --allow 2,4; fi
+        bg df_gate.log "$HERE/DF/df_gate" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./build/df_gate --allow 2,4,6,7; fi   # D2 2026-12-11: + radar (6), IMSI (7); priority + AUTO in DF/config/df_priority.conf
     if [ "${TERR_DF:-0}" = 1 ]; then
         if running terr_df_request; then say "terrestrial DF requests already running"
         else say "starting terrestrial DF requests (decoded ${TERR_DF_BANDS:-dmr} -> DF)"

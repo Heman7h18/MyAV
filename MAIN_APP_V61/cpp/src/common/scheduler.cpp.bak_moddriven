@@ -1,0 +1,716 @@
+#include "scheduler.hpp"
+
+#include <algorithm>
+#include <cstdarg>
+#include <cstdio>
+#include <ctime>
+#include <filesystem>
+#include <sstream>
+#include <stdexcept>
+
+namespace mon {
+
+namespace {
+// detector constants: same values and meaning as mon_server.py
+constexpr double CH2_SUSTAIN_S = 0.005;   // CH2: level held for >= 5 ms (ADS-B keeps the single peak window)
+constexpr double NB_MARGIN_DB = 10.0;     // narrowband: a spectral line >= 10 dB over the median bin = ACTIVE
+constexpr double WIN_S = 0.0005;          // power window 0.5 ms
+constexpr double ACTIVE_MARGIN_DB = 2.5;  // ACTIVE at the band's own floor + 2.5 dB
+constexpr double AIR_DC_GUARD_HZ = 250.0; // CH2 air bands: ignore only the centre bin
+constexpr double MAX_ENTRY_S = 0.25;      // one buffer entry = at most 250 ms of settled IQ
+constexpr double CHUNK_S = 0.002;         // each radio read = 2 ms of every channel of a stream
+
+double epoch_s() {
+    using namespace std::chrono;
+    return duration_cast<duration<double>>(system_clock::now().time_since_epoch()).count();
+}
+double steady_s() {
+    using namespace std::chrono;
+    return duration_cast<duration<double>>(steady_clock::now().time_since_epoch()).count();
+}
+std::string jstr(const std::string& s) {
+    std::string o = "\"";
+    for (unsigned char c : s) {
+        if (c == '"' || c == '\\') { o += '\\'; o += (char)c; }
+        else if (c < 0x20) { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); o += b; }
+        else o += (char)c;
+    }
+    return o + "\"";
+}
+std::string jnum(double v, const char* fmt = "%.10g") {
+    if (!std::isfinite(v)) return "null";
+    char b[64];
+    snprintf(b, sizeof b, fmt, v);
+    return b;
+}
+std::string jbool(bool b) { return b ? "true" : "false"; }
+}  // namespace
+
+struct MonScheduler::Chan {
+    int ch;
+    std::vector<Look> frame, bands;
+    double plan_gain;
+    double rate_in = 0;                 // stream rate of this channel's radio stream
+    double rate_out;                    // IQ rate after the host DSP (CH2: 200 kS/s)
+    bool dc_on;
+    DcBlocker dc;
+    std::unique_ptr<FirDecimator> dec;
+    std::unique_ptr<LookDetector> det;
+    std::unique_ptr<LookDetector> det_wide;   // CH2 ADS-B look: full 2 MS/s, no decimation
+    bool cur_wide = false;                    // the look in progress is a wide one (recv thread)
+    std::vector<cf32> dcbuf, decbuf;
+    // recv thread state
+    size_t skip = 0, entry_cap = 0;
+    std::vector<cf32> entry;
+    double entry_cf = 0;
+    bool look_open = false;
+    // look tag handed from the scan thread to the recv thread
+    std::mutex tag_mu;
+    bool tag_pending = false;
+    LookTag tag;
+    std::unique_ptr<ModuleServer> mods;
+    // UI controls
+    std::atomic<double> gain_override{NAN};
+    std::atomic<bool> disabled{false};   // UI: the channel is not scanned (DISABLE / ENABLE); a disabled channel is never reported as monitored
+    std::mutex pin_mu;
+    std::string pin;
+    std::mutex hold_mu;                  // a module asked the core to hold a band (buffer protocol 'H')
+    std::string hold_band, hold_owner;
+    double hold_until = 0;               // steady clock seconds
+    std::atomic<long long> hold_requests{0}, hold_refused{0};
+    // scan thread state
+    std::atomic<double> last_tick{0};
+    std::atomic<double> gain_now{NAN};
+    double cur_gain = NAN;               // gain in effect (scan thread)
+    double glo = 0, ghi = 0;
+    std::map<double, double> cf_gain, floor;
+    double lo_t = -10;
+    int lo_v = -1;
+    bool bw_warned = false;
+
+    Chan(int c, double alpha) : ch(c), dc_on(alpha > 0), dc((float)alpha) {}
+};
+
+MonScheduler::MonScheduler(Radio& radio, const SchedConfig& cfg) : radio_(radio), cfg_(cfg) {
+    for (int ch = 0; ch < NCH; ch++) force_retune_[ch] = false;
+    std::vector<std::vector<Look>> frames;
+    for (int ch = 0; ch < NCH; ch++) frames.push_back(frame_for(ch, ch == CH2 ? cfg_.ch2_gain : cfg_.gain));
+    if (!cfg_.bands_file.empty()) {
+        std::string err = load_band_overrides(cfg_.bands_file, frames);
+        if (!err.empty()) throw std::runtime_error(err);
+    }
+    for (int ch = 0; ch < NCH; ch++) {                   // --only: keep the looks whose name contains one of the texts given for this channel
+        std::vector<std::string> keep;
+        for (const auto& o : cfg_.only) {
+            if (o.first < 1 || o.first > NCH || o.second.empty()) throw std::runtime_error("--only: expects CH=text with CH 1..4");
+            if (o.first == ch + 1) keep.push_back(o.second);
+        }
+        if (keep.empty()) continue;
+        std::vector<Look> f;
+        for (const Look& l : frames[ch])
+            for (const std::string& k : keep)
+                if (l.name.find(k) != std::string::npos) { f.push_back(l); break; }
+        if (f.empty()) throw std::runtime_error("--only: no band of CH" + std::to_string(ch + 1) + " matches");
+        frames[ch] = distinct_bands(f);                  // one look per band, in plan order
+        std::string names;
+        for (const Look& l : frames[ch]) names += (names.empty() ? "" : ", ") + l.name;
+        log("[plan] CH%d limited to %zu band(s) by --only: %s", ch + 1, frames[ch].size(), names.c_str());
+    }
+    for (int ch = 0; ch < NCH; ch++) {
+        std::unique_ptr<Chan> c(new Chan(ch, cfg_.dc_alpha));
+        c->plan_gain = (ch == CH2) ? cfg_.ch2_gain : cfg_.gain;
+        c->frame = frames[ch];
+        c->bands = distinct_bands(c->frame);
+        const double rate = radio_.rate(ch);
+        c->rate_in = rate;
+        c->rate_out = rate;
+        const double out_bw = ch == CH2 ? CH2_BW_HZ : ch == CH_CELLULAR ? cfg_.cell_module_hz : 0.0;   // CH2 (every look except ADS-B) and CH3 cellular are narrowed on the host
+        if (out_bw > 0) {                 // low-pass + decimate (CH2 as the GNU Radio chain did)
+            int d = (int)std::lround(rate / out_bw);
+            if (d > 1 && std::fabs(rate / d - out_bw) > 1.0)
+                throw std::runtime_error("CH" + std::to_string(ch + 1) + " bandwidth must divide the sample rate");
+            if (d > 1) {
+                c->dec.reset(new FirDecimator(lowpass_taps(rate, 0.45 * out_bw, 0.1 * out_bw), d));
+                c->rate_out = rate / d;
+            }
+        }
+        if (ch == CH2) {
+            c->det_wide.reset(new LookDetector(rate, WIN_S, 2048, 2000.0, -1.0));     // ADS-B at the full stream rate: the peak rule, mean spectrum
+        }
+        c->det.reset(new LookDetector(c->rate_out, WIN_S, c->rate_out >= 1e6 ? 2048 : 512, 2000.0,
+                                      ch == CH2 ? 80.0 : -1.0));     // CH2: a line must hold in >= 20 % of the look
+        c->entry_cap = (size_t)(MAX_ENTRY_S * c->rate_out);
+        c->mods.reset(new ModuleServer(ch, cfg_.module_base_port + ch, c->rate_out));
+        c->mods->set_hold_handlers([this, ch](const std::string& m, double cf, uint32_t ms) { on_hold(ch, m, cf, ms); },
+                                   [this, ch](const std::string& m) { on_release(ch, m); });
+        ch_.push_back(std::move(c));
+    }
+    for (const auto& p : cfg_.pins) {
+        Look b;
+        if (p.first < 1 || p.first > NCH || !find_in(*ch_[p.first - 1], p.second, &b))
+            throw std::runtime_error("--pin: channel " + std::to_string(p.first) + " has no band '" + p.second + "'");
+        ch_[p.first - 1]->pin = p.second;
+    }
+    for (int d : cfg_.disabled) {
+        if (d < 1 || d > NCH) throw std::runtime_error("--disable: channel " + std::to_string(d) + " is not 1..4");
+        ch_[d - 1]->disabled = true;
+        log("[plan] CH%d DISABLED from the start (--disable): not scanned until ENABLE %d", d, d);
+    }
+}
+
+MonScheduler::~MonScheduler() { stop(); }
+
+void MonScheduler::log(const char* fmt, ...) const {
+    if (!cfg_.verbose) return;
+    va_list ap;
+    va_start(ap, fmt);
+    vprintf(fmt, ap);
+    va_end(ap);
+    putchar('\n');
+    fflush(stdout);
+}
+
+bool MonScheduler::sleep_look_ms(double ms, const std::atomic<bool>* abort_flag) {
+    using namespace std::chrono;
+    auto end = steady_clock::now() + duration_cast<steady_clock::duration>(duration<double, std::milli>(ms));
+    while (run_ && !paused_ && !(abort_flag && abort_flag->load())) {
+        auto now = steady_clock::now();
+        if (now >= end) return true;
+        std::this_thread::sleep_until(std::min(end, now + milliseconds(20)));
+    }
+    return false;
+}
+
+// ---------------------------------------------------------------- DF: pause / resume monitoring
+void MonScheduler::park(Chan* c) {
+    std::unique_lock<std::mutex> lk(park_mu_);
+    ++parked_;
+    park_cv_.notify_all();
+    while (paused_ && run_) {
+        park_cv_.wait_for(lk, std::chrono::milliseconds(100));
+        if (c) c->last_tick = steady_s();                   // alive: paused on purpose, not wedged
+    }
+    --parked_;
+    park_cv_.notify_all();
+}
+
+bool MonScheduler::take_force_retune(int ch) { return force_retune_[ch].exchange(false); }
+
+void MonScheduler::pause_mon() {
+    if (paused_.exchange(true)) return;
+    const int want = NCH + radio_.groups();
+    {
+        std::unique_lock<std::mutex> lk(park_mu_);
+        if (!park_cv_.wait_for(lk, std::chrono::seconds(5), [&] { return parked_ >= want || !run_; })) {
+            paused_ = false;
+            park_cv_.notify_all();
+            throw std::runtime_error("monitoring threads did not pause within 5 s");
+        }
+    }
+    {
+        std::lock_guard<std::mutex> g(radio_mu_);
+        radio_.stop();
+    }
+    log("[df] MONITORING PAUSED: the radio is given to DF");
+}
+
+void MonScheduler::resume_mon() {
+    if (!paused_) return;
+    for (int ch = 0; ch < NCH; ch++) force_retune_[ch] = true;   // DF left the LOs elsewhere: every channel retunes
+    {
+        std::lock_guard<std::mutex> g(radio_mu_);
+        radio_.start();
+    }
+    paused_ = false;
+    park_cv_.notify_all();
+    log("[df] MONITORING RESUMED");
+}
+
+bool MonScheduler::sleep_ms(double ms) {
+    using namespace std::chrono;
+    auto end = steady_clock::now() + duration_cast<steady_clock::duration>(duration<double, std::milli>(ms));
+    while (run_) {
+        auto now = steady_clock::now();
+        if (now >= end) return true;
+        std::this_thread::sleep_until(std::min(end, now + milliseconds(100)));
+    }
+    return false;
+}
+
+bool MonScheduler::start() {
+    std::filesystem::create_directories(cfg_.results_dir);
+    char ts[32];
+    time_t t = time(nullptr);
+    struct tm tmv;
+    localtime_r(&t, &tmv);
+    strftime(ts, sizeof ts, "%Y%m%d_%H%M%S", &tmv);
+    std::string fn = cfg_.results_dir + "/activity_" + ts + ".csv";
+    logf_ = fopen(fn.c_str(), "w");
+    if (logf_) { fputs("iso_time,ch,port,band,freq_mhz,power_dbfs,floor_dbfs\n", logf_); fflush(logf_); }
+    log("[server] activity log: %s", fn.c_str());
+
+    for (auto& c : ch_) {                                   // gain of every channel, then the first band
+        radio_.gain_range(c->ch, &c->glo, &c->ghi);
+        double g = std::max(c->glo, std::min(c->ghi, c->plan_gain));
+        c->cur_gain = radio_.set_gain(c->ch, g);
+        c->gain_now = c->cur_gain;
+        log("[setup] CH%d gain = %.0f dB (range %.0f..%.0f dB)", c->ch + 1, (double)c->gain_now, c->glo, c->ghi);
+        radio_.tune(c->ch, c->frame[0].cf_hz);
+    }
+    for (auto& c : ch_) {
+        if (!c->mods->start()) { log("[server] cannot listen on module port %d", c->mods->port()); return false; }
+        log("[server] CH%d module buffer on 127.0.0.1:%d (%.0f S/s, IQ + CF per look%s)", c->ch + 1, c->mods->port(), c->rate_out, c->det_wide ? "; the ADS-B look is delivered at 2 MS/s" : "");
+    }
+    feed_.reset(new FeedServer(cfg_.feed_port, [this] { return hello_lines(); },
+                               [this](const std::string& l) { handle_control(l); }));
+    if (!feed_->start()) { log("[server] cannot listen on feed port %d", cfg_.feed_port); return false; }
+    log("[server] dashboard feed on 127.0.0.1:%d", cfg_.feed_port);
+
+    t0_ = std::chrono::steady_clock::now();
+    run_ = true;
+    radio_.start();
+    for (int g = 0; g < radio_.groups(); g++) recv_.emplace_back(&MonScheduler::recv_group, this, g);
+    // a UHD error (lost link, ...) in any thread must not abort the process: log it, stop cleanly, exit non-zero so the supervisor restarts us
+    for (int ch = 0; ch < NCH; ch++)
+        scan_.emplace_back([this, ch] { try { scan_channel(ch); } catch (const std::exception& e) { fatal("a scan thread", e); } });
+    stat_ = std::thread([this] { try { stat_loop(); } catch (const std::exception& e) { fatal("the status thread", e); } });
+    return true;
+}
+
+void MonScheduler::stop() {
+    bool was = run_.exchange(false);
+    for (auto& t : scan_) if (t.joinable()) t.join();
+    scan_.clear();
+    for (auto& t : recv_) if (t.joinable()) t.join();
+    recv_.clear();
+    if (stat_.joinable()) stat_.join();
+    if (was) radio_.stop();
+    if (feed_) feed_->stop();
+    for (auto& c : ch_) c->mods->stop();
+    if (logf_) { fclose(logf_); logf_ = nullptr; }
+}
+
+double MonScheduler::oldest_tick_age(int* ch) const {
+    double now = steady_s(), worst = 0;
+    for (auto& c : ch_) {
+        double a = now - c->last_tick;
+        if (a > worst) { worst = a; if (ch) *ch = c->ch; }
+    }
+    return worst;
+}
+
+// ---------------------------------------------------------------- IQ path (one thread: all four channels)
+uint64_t MonScheduler::begin_look(Chan& c, double cf, bool retuned, bool wide) {
+    uint64_t k = ++key_;
+    std::lock_guard<std::mutex> g(c.tag_mu);
+    c.tag.key = k;
+    c.tag.cf = cf;
+    c.tag.retuned = retuned;
+    c.tag.wide = wide;
+    c.tag.close = false;
+    c.tag_pending = true;
+    return k;
+}
+
+// The look ends here, BEFORE the radio is touched: the retune (LO switch, gain step) puts a transient into the stream while tune() is still
+// blocking, and without this those samples were appended to the look that was just measured (seen on the X310: a 2 ms tail entry at -71 dBFS
+// against -80.6 dBFS, and one-chunk "activity" at the band centre in the modules' detector, which asked the core for holds on idle bands).
+void MonScheduler::end_look(Chan& c) {
+    std::lock_guard<std::mutex> g(c.tag_mu);
+    c.tag = LookTag();
+    c.tag.close = true;
+    c.tag_pending = true;
+}
+
+void MonScheduler::flush_entry(Chan& c) {
+    if (c.entry.empty()) return;
+    IqPtr p = std::make_shared<std::vector<cf32>>(std::move(c.entry));
+    c.entry.clear();
+    c.mods->publish(c.entry_cf, p);
+}
+
+void MonScheduler::sink(Chan& c, const cf32* x, size_t n) {
+    if (c.skip) {                                           // retune / switch transient: not in the detector, not in the entry
+        size_t d = std::min(c.skip, n);
+        x += d;
+        n -= d;
+        c.skip -= d;
+    }
+    if (!n) return;
+    (c.cur_wide ? c.det_wide : c.det)->feed(x, n);
+    c.entry.insert(c.entry.end(), x, x + n);
+    if (c.entry.size() >= c.entry_cap) flush_entry(c);
+}
+
+void MonScheduler::process_chunk(Chan& c, const cf32* x, size_t n) {
+    LookTag nt;
+    bool have = false;
+    {
+        std::lock_guard<std::mutex> g(c.tag_mu);
+        if (c.tag_pending) { nt = c.tag; c.tag_pending = false; have = true; }
+    }
+    if (have && nt.close) {                                 // the look ended: what comes now belongs to no look until begin_look
+        flush_entry(c);
+        c.look_open = false;
+        have = false;
+    }
+    if (have) {                                             // a new look starts exactly at this chunk boundary
+        flush_entry(c);
+        c.cur_wide = nt.wide && c.det_wide;
+        const double r = c.cur_wide ? c.rate_in : c.rate_out;                   // rate of the IQ of this look
+        (c.cur_wide ? c.det_wide : c.det)->begin(nt.key);
+        c.skip = nt.retuned ? (size_t)(SETTLE_MS / 1000.0 * r) : 0;             // no retune (locked band): no transient
+        c.entry_cap = (size_t)(MAX_ENTRY_S * r);
+        if (c.dec) c.dec->reset();
+        c.entry_cf = nt.cf;
+        c.look_open = true;
+    }
+    c.dcbuf.resize(n);
+    if (c.dc_on) c.dc.process(x, c.dcbuf.data(), n);
+    else std::copy(x, x + n, c.dcbuf.begin());
+    if (!c.look_open) return;                               // nothing was asked for yet
+    if (c.dec && !c.cur_wide) {
+        c.decbuf.clear();
+        c.dec->process(c.dcbuf.data(), n, c.decbuf);
+        sink(c, c.decbuf.data(), c.decbuf.size());
+    } else {
+        sink(c, c.dcbuf.data(), n);
+    }
+}
+
+void MonScheduler::fatal(const char* where, const std::exception& e) {
+    log("[server] fatal in %s: %s - stopping", where, e.what());
+    failed_ = true;
+    run_ = false;
+}
+
+void MonScheduler::recv_group(int g) {
+    try {
+        const std::vector<int> chs = radio_.group_channels(g);
+        const size_t n = (size_t)(CHUNK_S * radio_.rate(chs[0]) + 0.5);        // 2 ms of every channel of the stream
+        std::vector<std::vector<cf32>> b(chs.size(), std::vector<cf32>(n));
+        std::vector<cf32*> p(chs.size());
+        for (size_t i = 0; i < chs.size(); i++) p[i] = b[i].data();
+        int timeouts = 0;
+        while (run_) {
+            if (paused_) { park(nullptr); timeouts = 0; continue; }   // DF has the radio
+            bool ovf = false;
+            long got = radio_.recv(g, p.data(), n, &ovf);
+            if (ovf) {
+                overflows_++;
+                // where it happened: the stream and the look each of its channels is on (an overflow loses samples of exactly these looks)
+                std::string where;
+                for (int ch : chs) { char b[64]; std::snprintf(b, sizeof b, " CH%d@%.4fMHz", ch + 1, ch_[ch]->entry_cf / 1e6); where += b; }
+                log("[ovf] radio stream %d overflow (total %llu):%s", g, (unsigned long long)overflows_.load(), where.c_str());
+            }
+            if (got < 0) { log("[server] radio stream %d failed - stopping", g); failed_ = true; run_ = false; break; }
+            if (got == 0) {
+                if (++timeouts % 10 == 0) log("[server] no samples from radio stream %d for %d reads", g, timeouts);
+                continue;
+            }
+            timeouts = 0;
+            for (size_t i = 0; i < chs.size(); i++) process_chunk(*ch_[chs[i]], p[i], (size_t)got);
+        }
+    } catch (const std::exception& e) { fatal("the radio stream", e); }
+}
+
+// ---------------------------------------------------------------- scheduling (one thread per channel)
+void MonScheduler::apply_gain(Chan& c, const Look& lk) {
+    double ov = c.gain_override;
+    double want = std::isfinite(ov) ? ov : lk.gain_db;
+    want = std::max(c.glo, std::min(c.ghi, want));
+    if (std::fabs(want - c.cur_gain) > 0.01) {
+        std::lock_guard<std::mutex> g(radio_mu_);
+        c.cur_gain = radio_.set_gain(c.ch, want);
+        c.gain_now = c.cur_gain;
+    }
+    auto it = c.cf_gain.find(lk.cf_hz);                     // floors were measured at the old gain: forget them
+    if (it != c.cf_gain.end() && std::fabs(it->second - c.cur_gain) > 0.01) {
+        c.floor.erase(lk.cf_hz);
+        log("[gain] CH%d band %s now at %.1f dB: its floor is reset", c.ch + 1, lk.name.c_str(), c.cur_gain);
+    }
+    c.cf_gain[lk.cf_hz] = c.cur_gain;
+}
+
+void MonScheduler::measure(int ch, const Look& lk, int idx, int frame_no, bool retune) {
+    Chan& c = *ch_[ch];
+    c.last_tick = steady_s();
+    if (retune) end_look(c);                                // before the first command to the radio (gain, bandwidth, tune)
+    apply_gain(c, lk);
+    double bw;
+    {   // every control command goes through the one radio lock (see radio_mu_ in scheduler.hpp)
+        std::lock_guard<std::mutex> g(radio_mu_);
+        bw = radio_.set_bandwidth(ch, lk.bw_hz);
+    }
+    if (!c.bw_warned && std::fabs(bw - lk.bw_hz) > 1.0) {
+        c.bw_warned = true;
+        log("[bw] CH%d: %.0f Hz asked, the radio runs %.0f Hz (one shared stream rate)", ch + 1, lk.bw_hz, bw);
+    }
+    if (retune) {
+        std::lock_guard<std::mutex> g(radio_mu_);
+        radio_.tune(ch, lk.cf_hz);
+    }
+    const bool wide = c.det_wide && lk.rate_hz > c.rate_out + 1.0;      // the ADS-B look: full 2 MS/s
+    LookDetector& det = wide ? *c.det_wide : *c.det;
+    uint64_t key = begin_look(c, lk.cf_hz, retune, wide);
+    if (retune && !sleep_look_ms(SWITCH_MS, &c.disabled)) return;
+    if (!sleep_look_ms(lk.dwell_ms, &c.disabled)) return;          // stopped, or paused for DF: this look is dropped
+
+    // verdict of THIS look (the detector keys every look; its last samples may still be in flight: wait up to 40 ms)
+    LookStats st;
+    bool got = false;
+    for (int i = 0; i < 40 && run_; i++) {
+        st = det.stats();
+        if (st.key == key && st.valid) { got = true; break; }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    double pk = got ? st.peak_db : -120.0, db = pk;
+    const bool ch2 = ch == CH2, adsb = wide;                // the 2 MS/s looks (ADS-B, GNSS): the peak rule, the mean spectrum
+    if (got && ch2 && !adsb) {
+        double sv;
+        if (det.sustained(CH2_SUSTAIN_S, &sv)) db = sv;
+    }
+    bool active = false, power_on = false, nb_on = false;
+    double fl = NAN;
+    NbLine nb{};
+    bool have_nb = false;
+    if (db > -115.0) {
+        auto it = c.floor.find(lk.cf_hz);
+        if (it == c.floor.end() || db < it->second) c.floor[lk.cf_hz] = db;
+        fl = c.floor[lk.cf_hz];
+        const bool air = ch2 && is_air_band(lk.name);
+        have_nb = det.nb(&nb, air ? AIR_DC_GUARD_HZ : -1.0);
+        nb_on = have_nb && nb.db >= NB_MARGIN_DB;
+        power_on = db > fl + ACTIVE_MARGIN_DB;
+        if (ch2 && !adsb) power_on = false;                 // CH2 narrowband protocols: only a real narrow line
+        if (power_on || nb_on) {
+            active = true;
+            char extra[160] = "";
+            if (nb_on)
+                snprintf(extra, sizeof extra, "  narrowband line %.6f MHz %+.1f dB bw %.1f kHz",
+                         (lk.cf_hz + nb.off_hz) / 1e6, nb.db, nb.bw_hz / 1e3);
+            log("[ACTIVE] %.3s %-18s %.4f MHz  %6.1f dBFS  (floor %6.1f)%s", ch_name(ch), lk.name.c_str(),
+                lk.cf_hz / 1e6, db, fl, extra);
+            if (logf_) {
+                char ts[32];
+                time_t t = time(nullptr);
+                struct tm tmv;
+                localtime_r(&t, &tmv);                       // localtime() is not thread-safe: four scan threads log
+                strftime(ts, sizeof ts, "%Y-%m-%dT%H:%M:%S", &tmv);
+                std::lock_guard<std::mutex> g(logmu_);
+                fprintf(logf_, "%s,%d,%s,%s,%.4f,%.1f,%.1f\n", ts, ch, ch_port(ch), lk.name.c_str(), lk.cf_hz / 1e6, db, fl);
+                fflush(logf_);
+            }
+        }
+    }
+    if (c.lo_t < steady_s() - 2.0) {
+        std::lock_guard<std::mutex> g(radio_mu_);      // a sensor read is a control transaction too
+        c.lo_v = radio_.lo_locked(ch);
+        c.lo_t = steady_s();
+    }
+
+    std::vector<float> spec = got ? det.spectrum_db(256) : std::vector<float>();
+    std::ostringstream o;
+    o << "{\"type\":\"look\",\"ch\":" << ch + 1 << ",\"band\":" << jstr(lk.name) << ",\"cf\":" << jnum(lk.cf_hz)
+      << ",\"idx\":" << idx << ",\"frame\":" << frame_no << ",\"peak\":" << (got ? jnum(db, "%.1f") : "null")
+      << ",\"floor\":" << jnum(fl, "%.1f") << ",\"active\":" << jbool(active) << ",\"power_on\":" << jbool(power_on)
+      << ",\"nb_active\":" << jbool(nb_on) << ",\"nb_db\":" << (have_nb ? jnum(nb.db, "%.1f") : "null")
+      << ",\"nb_mhz\":" << (have_nb ? jnum((lk.cf_hz + nb.off_hz) / 1e6, "%.6f") : "null")
+      << ",\"nb_dbfs\":" << (have_nb ? jnum(nb.dbfs, "%.1f") : "null")
+      << ",\"nb_bw_khz\":" << (have_nb ? jnum(nb.bw_hz / 1e3, "%.2f") : "null")
+      << ",\"gain\":" << jnum(c.cur_gain, "%.1f") << ",\"dwell\":" << jnum(lk.dwell_ms)
+      << ",\"lo_locked\":" << (c.lo_v < 0 ? "null" : jbool(c.lo_v == 1)) << ",\"time\":" << jnum(epoch_s(), "%.3f")
+      << ",\"span_hz\":" << jnum(wide ? c.rate_in : c.rate_out) << ",\"spec\":";
+    if (spec.empty()) o << "null";
+    else {
+        o << "[";
+        for (size_t i = 0; i < spec.size(); i++) o << (i ? "," : "") << jnum(spec[i], "%.1f");
+        o << "]";
+    }
+    o << "}";
+    if (feed_) feed_->broadcast(o.str());
+}
+
+bool MonScheduler::find_in(Chan& c, const std::string& name, Look* out) {
+    for (const Look& l : c.bands)
+        if (l.name == name) { *out = l; return true; }
+    return false;
+}
+
+void MonScheduler::on_hold(int ch, const std::string& module, double cf_hz, uint32_t ms) {
+    Chan& c = *ch_[ch];
+    c.hold_requests++;
+    if (c.disabled) {
+        c.hold_refused++;
+        log("[hold] CH%d: '%s' asked for %.4f MHz / %u ms: the channel is DISABLED - refused", ch + 1, module.c_str(), cf_hz / 1e6, ms);
+        return;
+    }
+    const Look* best = nullptr;
+    for (const Look& l : c.bands)
+        if (std::fabs(l.cf_hz - cf_hz) <= 50e3 && (!best || std::fabs(l.cf_hz - cf_hz) < std::fabs(best->cf_hz - cf_hz))) best = &l;
+    if (!best || !(ms > 0)) {
+        c.hold_refused++;
+        log("[hold] CH%d: '%s' asked for %.4f MHz / %u ms: no band of this channel there - refused", ch + 1, module.c_str(), cf_hz / 1e6, ms);
+        return;
+    }
+    std::lock_guard<std::mutex> g(c.hold_mu);
+    c.hold_band = best->name;
+    c.hold_owner = module;
+    c.hold_until = steady_s() + std::min<double>(ms, 60000.0) / 1000.0;
+}
+
+void MonScheduler::on_release(int ch, const std::string& module) {
+    Chan& c = *ch_[ch];
+    std::lock_guard<std::mutex> g(c.hold_mu);
+    if (c.hold_owner == module) c.hold_until = 0;           // only the module that holds the band can release it
+}
+
+std::string MonScheduler::hold_of(Chan& c) {
+    std::lock_guard<std::mutex> g(c.hold_mu);
+    return steady_s() < c.hold_until ? c.hold_band : std::string();
+}
+
+std::string MonScheduler::pin_of(Chan& c) {
+    std::lock_guard<std::mutex> g(c.pin_mu);
+    return c.pin;
+}
+
+void MonScheduler::scan_channel(int ch) {
+    Chan& c = *ch_[ch];
+    size_t idx = 0;
+    int frame_no = 0;
+    std::string held, held_why;                             // band this channel is locked on ("" = MON plan) and why
+    while (run_) {
+        if (paused_) {                                      // DF has the radio: close the look, wait, then retune
+            end_look(c);
+            park(&c);
+            continue;
+        }
+        if (c.disabled) {                                   // switched off in the UI: close the look, no radio command, stay alive for the watchdog
+            end_look(c);
+            held.clear();
+            c.last_tick = steady_s();
+            sleep_ms(100.0);
+            continue;
+        }
+        std::string pin = pin_of(c), why = "by the UI";
+        if (pin.empty()) { pin = hold_of(c); why = "by a module"; }          // the dashboard's lock has priority over a module's hold request
+        Look b;
+        if (!pin.empty() && find_in(c, pin, &b)) {
+            bool first = held != pin;
+            if (first) {
+                std::string who;
+                if (why == "by a module") { std::lock_guard<std::mutex> g(c.hold_mu); who = " '" + c.hold_owner + "'"; }
+                log("[pin] CH%d LOCKED on '%s' (%.4f MHz) %s%s", ch + 1, b.name.c_str(), b.cf_hz / 1e6, why.c_str(), who.c_str());
+                held = pin;
+                held_why = why;
+            }
+            measure(ch, b, 0, frame_no, first || take_force_retune(ch));   // no retune on the band it already holds (except after DF)
+            continue;
+        }
+        if (!held.empty()) {
+            log("[pin] CH%d back to the MON plan", ch + 1);
+            held.clear();
+            idx = 0;
+        }
+        take_force_retune(ch);                              // the plan path always retunes
+        measure(ch, c.frame[idx], (int)idx, frame_no, true);
+        if (++idx >= c.frame.size()) { idx = 0; frame_no++; }
+    }
+}
+
+// ---------------------------------------------------------------- dashboard
+std::vector<std::string> MonScheduler::hello_lines() const {
+    std::vector<std::string> v;
+    std::ostringstream h;
+    h << "{\"type\":\"hello\",\"ver\":" << PROTO_VERSION << ",\"nch\":" << NCH << ",\"samp_rate\":" << jnum(radio_.rate(0))
+      << ",\"switch_ms\":" << jnum(SWITCH_MS) << "}";
+    v.push_back(h.str());
+    for (auto& c : ch_) {
+        std::ostringstream o;
+        o << "{\"type\":\"plan\",\"ch\":" << c->ch + 1 << ",\"name\":" << jstr(ch_name(c->ch)) << ",\"port\":"
+          << jstr(ch_port(c->ch)) << ",\"gain_min\":" << jnum(c->glo) << ",\"gain_max\":" << jnum(c->ghi) << ",\"frame_looks\":" << c->frame.size() << ",\"frame_ms\":" << jnum(frame_ms(c->frame))
+          << ",\"bands\":[";
+        for (size_t i = 0; i < c->bands.size(); i++) {
+            const Look& l = c->bands[i];
+            o << (i ? "," : "") << "{\"name\":" << jstr(l.name) << ",\"cf\":" << jnum(l.cf_hz) << ",\"dwell\":"
+              << jnum(l.dwell_ms) << ",\"bw\":" << jnum(l.bw_hz) << ",\"gain\":" << jnum(l.gain_db) << ",\"rate\":" << jnum(l.rate_hz) << "}";
+        }
+        o << "]}";
+        v.push_back(o.str());
+    }
+    return v;
+}
+
+void MonScheduler::stat_loop() {
+    while (run_) {
+        if (!sleep_ms(1000.0)) break;
+        for (auto& c : ch_) {
+            std::ostringstream o;
+            o << "{\"type\":\"modules\",\"ch\":" << c->ch + 1 << ",\"clients\":[";
+            auto cl = c->mods->clients();
+            for (size_t i = 0; i < cl.size(); i++)
+                o << (i ? "," : "") << "{\"name\":" << jstr(cl[i].name) << ",\"sent\":" << cl[i].sent << ",\"drops\":"
+                  << cl[i].drops << "}";
+            o << "]}";
+            feed_->broadcast(o.str());
+        }
+        std::ostringstream s;
+        double up = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0_).count();
+        s << "{\"type\":\"status\",\"uptime\":" << jnum(up, "%.1f") << ",\"overflows\":" << overflows_ << ",\"gain\":[";
+        for (int i = 0; i < NCH; i++) s << (i ? "," : "") << jnum(ch_[i]->gain_now, "%.1f");
+        s << "],\"disabled\":[";
+        for (int i = 0; i < NCH; i++) s << (i ? "," : "") << jbool(ch_[i]->disabled);
+        s << "],\"pin\":[";
+        for (int i = 0; i < NCH; i++) s << (i ? "," : "") << jstr(pin_of(*ch_[i]));
+        s << "],\"hold\":[";
+        for (int i = 0; i < NCH; i++) s << (i ? "," : "") << jstr(hold_of(*ch_[i]));
+        s << "],\"plan_gain\":[";
+        for (int i = 0; i < NCH; i++) s << (i ? "," : "") << jnum(ch_[i]->plan_gain, "%.1f");
+        s << "],\"df_active\":" << jbool(paused_);
+        if (paused_ && df_cf_ > 0)   // all 4 channels on this CF (shared LO, DDC 0 Hz) while DF has the radio
+            s << ",\"df_cf\":" << jnum(df_cf_, "%.1f") << ",\"df_rate\":" << jnum(df_rate_, "%.1f");
+        s << "}";
+        feed_->broadcast(s.str());
+    }
+}
+
+void MonScheduler::handle_control(const std::string& line) {
+    std::istringstream in(line);
+    std::string cmd;
+    int ch = 0;
+    in >> cmd >> ch;
+    if (!in || ch < 1 || ch > NCH) { log("[ctl] ignored: '%s'", line.c_str()); return; }
+    Chan& c = *ch_[ch - 1];
+    std::string rest;
+    std::getline(in, rest);
+    size_t a = rest.find_first_not_of(' ');
+    rest = a == std::string::npos ? "" : rest.substr(a);
+    if (cmd == "GAIN") {
+        if (rest == "AUTO") { c.gain_override = NAN; log("[ctl] CH%d gain -> plan (%.0f dB)", ch, c.plan_gain); return; }
+        char* e = nullptr;
+        double v = strtod(rest.c_str(), &e);
+        if (rest.empty() || *e) { log("[ctl] ignored: '%s'", line.c_str()); return; }
+        c.gain_override = v;
+        log("[ctl] CH%d gain override %.1f dB", ch, v);
+    } else if (cmd == "PIN") {
+        Look b;
+        if (!find_in(c, rest, &b)) { log("[ctl] CH%d: band '%s' not found", ch, rest.c_str()); return; }
+        std::lock_guard<std::mutex> g(c.pin_mu);
+        c.pin = rest;
+    } else if (cmd == "UNPIN") {
+        std::lock_guard<std::mutex> g(c.pin_mu);
+        c.pin.clear();
+    } else if (cmd == "DISABLE") {
+        if (!c.disabled.exchange(true)) log("[ctl] CH%d DISABLED: not scanned (the other channels keep scanning)", ch);
+    } else if (cmd == "ENABLE") {
+        if (c.disabled.exchange(false)) {
+            force_retune_[ch - 1] = true;
+            log("[ctl] CH%d ENABLED: scanning again", ch);
+        }
+    } else {
+        log("[ctl] ignored: '%s'", line.c_str());
+    }
+}
+
+}  // namespace mon
