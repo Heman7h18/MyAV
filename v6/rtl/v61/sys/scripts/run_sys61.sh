@@ -48,7 +48,8 @@ mk monre  1 11.3 12696 2 -9.7 13696 -testplusarg SCN=1 -testplusarg RETUNE=1 -te
 mk tmo    1 11.3 12696 same     -testplusarg SCN=2 -testplusarg NRUN=8000
 mk neg1   1 11.3 12696 same     -testplusarg SCN=0 -testplusarg NEG=1 -testplusarg NRUN=4000
 mk neg2   1 11.3 12696 same     -testplusarg SCN=0 -testplusarg NEG=2 -testplusarg NRUN=4000
-mk cap4   1 11.3 12696 same     -testplusarg SCN=3 -testplusarg NRUN=4000
+# cap4 NRUN 3000 (2026-12-14): at 4000 radio core 1 overran (ERR_OVERRUN, both channels) before its stop = the 2-packet tail
+mk cap4   1 11.3 12696 same     -testplusarg SCN=3 -testplusarg NRUN=3000
 # dfnco: the DF pair with a DDC frequency (+6.25 MHz, both lanes): the NCO path in the coherence claim. df runs at DDC
 # frequency 0, where the stock DDC's NCO phase reset (ddc.v:205) cannot show; stops paired into one radio packet (tb pstop)
 mk dfnco  1 11.3 12696 same     -testplusarg SCN=0 -testplusarg NEG=0 -testplusarg NRUN=8000 -testplusarg DDCF=08000000
@@ -72,7 +73,9 @@ else bad "dfnco effective config / stop pairing / cut comparison not shown in $c
 # ---------------------------------------------------------------- 5. negative controls
 for s in neg1 neg2; do
   c=$RES/$s/check.txt
-  if grep -q "^RESULT FAIL" $c && grep -q "^FAIL run1_radio_start" $c && grep -q "^PASS config" $c; then
+  # + 2026-12-14 (W3-matched checker, review 1 F7): the AoA checks must catch the misaligned lane too
+  if grep -q "^RESULT FAIL" $c && grep -q "^FAIL run1_radio_start" $c && grep -q "^PASS config" $c \
+     && grep -q "^FAIL run1_w3" $c && grep -q "^FAIL run1_core_out" $c && grep -q "^FAIL run1_packets" $c; then
     ok "negative control $s caught: $(grep '^FAIL' $c | cut -c1-90 | head -3 | tr '\n' ';')"
   else bad "negative control $s NOT caught: $(grep '^RESULT' $c 2>/dev/null)"; fi
 done
@@ -82,7 +85,11 @@ if grep -q "^RESULT FAIL" $c && grep -q "^FAIL run1_stop_aligned" $c && grep -q 
   ok "negative control neg3 (unpaired stops) caught by run1_stop_aligned only: $(grep '^FAIL' $c | cut -c1-150)"
 else bad "negative control neg3 NOT caught as expected: $(grep -E '^(RESULT|FAIL)' $c 2>/dev/null | cut -c1-150 | tr '\n' ';')"; fi
 # ---------------------------------------------------------------- 6. cap4 (INFO)
-note "INFO  cap4 (both channels of each radio core streaming = the 2945 case): $(grep -E 'run1_radio_start|run1_core_in' $RES/cap4/check.txt 2>/dev/null | cut -c1-330 | tr '\n' ' ')"
+# 2026-12-14: here both channels of a radio core share one crossbar port at radio_clk 200 MHz (the 2945 runs 100 MS/s):
+# the lanes get their input at ~79 % of real time in uneven bursts, so their clock-timed detectors can split by more than
+# one packet (cap4 2026-12-13: lane 2 two packets more at the end) -- shown, not gated
+# 2026-12-14: that tail = radio core 1's ERR_OVERRUN before its stop (+ the serial stops), now shown by radio_errors
+note "INFO  cap4 (both channels of each radio core streaming, radio_clk 200 MHz = 2 x the 2945 rate; input ~79 % of real time): $(grep -E 'radio_errors|run1_radio_start|run1_core_in|run1_core_out' $RES/cap4/check.txt 2>/dev/null | cut -c1-330 | tr '\n' ' ')"
 for r in $RES/*/RETRY.txt; do [ -f $r ] && note "RETRY $(basename $(dirname $r)): $(tr '\n' ' ' < $r | cut -c1-700)"; done
 note "----"
 note "PASS $pass  FAIL $fail"

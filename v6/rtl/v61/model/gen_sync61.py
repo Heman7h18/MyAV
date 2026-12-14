@@ -1046,12 +1046,124 @@ def scn_rawre(a):
 SCN.update({'raw': scn_raw, 'sw': scn_sw, 'swbp': scn_swbp, 'rawre': scn_rawre})
 
 
+# ---------------------------------------------------------------- v6.1 4-lane proofs (2026-12-13, HemP: "switching on all
+# lanes", "proof that packet synchronisation works for AoA")
+AOA0, AOA_NPK = 12_000, 89                # 4 lane regions of 89 x 364 = 32,396 samples from 12,000 (< TONE0 150,000)
+AOA_F, AOA_AZ, AOA_EL, AOA_R = 5.8e9, 137.0, 90.0, 0.0185
+
+
+def aoa_steer(az, el, f, r=AOA_R, ant0=0.0):
+    """the AoA team's model (df/geometry.hpp): a_k = exp(j 2 pi f r / c sin(el) cos(az - psi_k)), psi_k = ant0 + 90 k"""
+    k = np.arange(4)
+    return np.exp(1j * 2 * np.pi * f * r / 299792458.0 * np.sin(np.radians(el)) * np.cos(np.radians(az - ant0 - 90.0 * k)))
+
+
+def scn_aoa(a, mod=False):
+    """DF group of all 4 lanes (one release edge), each lane fed the same source as seen by antenna l of the AoA team's
+    4-element UCA (radius 18.5 mm, 5.8 GHz, az 137, horizon): x_l = A a_l s(t) + small independent noise. s = a CW at
+    0.03 cycles / input sample (mod: + a shared random-walk phase). Quiet 3,000 / source 9,000 / quiet 14,000 (the
+    channel closes: hang 8 ticks in the AoA snapshot) / source to the end. The checker (v61/aoa/aoa_proof.py) rebuilds
+    channel 0 of every lane by W3 and runs the AoA team's MUSIC on it."""
+    s, H, step = base(a)
+    lanes = (0, 1, 2, 3)
+    N, T = a.n, 10_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 0xF, 1, T, N, gap=700)
+    loadtaps(s, lanes)
+    L = AOA_NPK * S_PK
+    q1, t1, g = 3000, 9000, 14000
+    st = aoa_steer(AOA_AZ, AOA_EL, AOA_F)
+    k = np.arange(L)
+    ph = 2 * np.pi * 0.03 * k
+    if mod:
+        ph = ph + np.cumsum(np.random.default_rng(11).normal(0, 0.05, L))
+    on = ((k >= q1) & (k < q1 + t1)) | (k >= q1 + t1 + g)
+    for l in lanes:
+        rng = np.random.default_rng(100 + l)
+        x = np.where(on, 12000 * st[l] * np.exp(1j * ph), 0) + rng.normal(0, 30, L) + 1j * rng.normal(0, 30, L)
+        x = np.round(x)
+        b = AOA0 + l * L
+        for i in range(L):
+            s.stim[b + i] = pack(int(np.clip(x[i].real, -32768, 32767)), int(np.clip(x[i].imag, -32768, 32767)))
+    assert s.sidx <= AOA0, 'aoa: fresh content reached the AoA regions (%d)' % s.sidx
+    assert AOA0 + 4 * L <= TONE0
+    s.op('W', 500)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, AOA_NPK, sidx=AOA0 + l * L)
+    for l in lanes:
+        s.op('E', l)
+        lane_exp(s, l)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('kwin', list(lanes)))
+    s.expect['v61'] = dict(lanes=list(lanes), raw_only=False, min_raw=0, min_chan=2, sw=0)
+    s.expect['aoa'] = dict(f=AOA_F, az=AOA_AZ, el=AOA_EL, r=AOA_R, mod=int(mod), f0=0.03, q1=q1, t1=t1, g=g, L=L)
+    return s, H, step
+
+
+def scn_sw4(a):
+    """all 4 lanes in MON (each its own group), the same tone, mode toggled 6 times on EVERY lane while samples flow,
+    scheduled in CLOCKS (as a host writes registers): toggles 1, 3, 5 written to all 4 lanes back to back (the same
+    instant), toggles 2, 4, 6 staggered (lane l 700 l clocks later); a.swgap clocks between toggles (> one channelizer
+    packet of the slowest lane: 694 core samples x cadence / r clocks). Waiting on a lane's fed count instead (runs
+    20261213 sw4c / rerun) let a fast lane's next toggle fire in the same clock as the slow lane's, so its request
+    flipped back before any packet boundary and (correctly) no switch happened. Checks: every packet of every lane whole
+    and well-formed, raw == core feed at W3, exactly 6 switches per lane"""
+    s, H, step = base(a)
+    lanes = (0, 1, 2, 3)
+    N, T = a.n, 10_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, {l: 1 << l for l in lanes}, 1, T, N, gap=300)
+    loadtaps(s, lanes)
+    cmax = max(a.cad[l] for l in lanes)
+    assert a.swgap > 694 * cmax / v61_r(step) + 3 * 700, 'sw4: swgap %d clocks < one packet of the slowest lane' % a.swgap
+    span = 3000 * cmax + 6 * a.swgap + 3 * 3 * 700 + 6000          # clocks from the release to after the last toggle
+    npl = {l: -(-int(span / a.cad[l] / v61_r(step)) // S_PK) + 2 for l in lanes}
+    assert max(npl.values()) * S_PK <= 60_000, 'sw4: %s packets exceed the NEW0 stimulus (60,000 samples)' % npl
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, npl[l], eob_last=False, sidx=NEW0)
+    for l in lanes:
+        s.op('Z', l, 3000)                 # every lane streaming, detector warmed up
+    for k in range(6):
+        s.op('W', a.swgap)
+        if k % 2 == 0:
+            for l in lanes:
+                s.op('O', l, 1 - k % 2)
+        else:
+            for l in lanes:
+                if l:
+                    s.op('W', 700)
+                s.op('O', l, 1 - k % 2)
+    for l in lanes:
+        s.op('E', l)
+    s.op('W', 20000)
+    for l in lanes:
+        lane_exp(s, l, corein='exact', eob=0)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'] += [('kwin', [l]) for l in lanes]
+    s.expect['v61'] = dict(lanes=list(lanes), raw_only=False, min_raw=3, min_chan=3, sw=6)
+    return s, H, step
+
+
+SCN.update({'aoa4': scn_aoa, 'aoa4m': lambda a: scn_aoa(a, True), 'sw4': scn_sw4})
+
+
 def check61(d, e, rep):
-    """v6.1 output checks of lane v['lane'], every run: packets well-formed; raw = the core feed after the 128 flush
-    zeros at index W3 (exact), W3 = k x 347, W4 = dbfs code; channelizer W4 = dbfs code of the payload's whole frames;
-    W3 increasing per type within a run; switch counters"""
+    """v6.1 output checks of lane v['lane'] (or of every lane in v['lanes'], names suffixed _<lane>), every run:
+    packets well-formed; raw = the core feed after the 128 flush zeros at index W3 (exact), W3 = k x 347, W4 = dbfs
+    code; channelizer W4 = dbfs code of the payload's whole frames; W3 increasing per type within a run; switch counters"""
     v = e['v61']
-    l = v['lane']
+    if 'lanes' in v:
+        for l in v['lanes']:
+            check61_lane(d, v, l, lambda n, c, m, l=l: rep('%s_%d' % (n, l), c, m))
+    else:
+        check61_lane(d, v, v['lane'], rep)
+
+
+def check61_lane(d, v, l, rep):
     cin = {}
     for ln in open(os.path.join(d, 'log_c%d.txt' % l)):
         f = ln.split()

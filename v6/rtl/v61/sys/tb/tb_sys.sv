@@ -3,7 +3,7 @@
 // x300_core.v:689-770) -> the Ettus crossbar -> the block 8 top-level file rfnoc_ce_auto_inst_x310_v6.v INCLUDED
 // VERBATIM (4 x noc_block_ddc, 4 x noc_block_channelizer_v6, v6_sync_ctrl) -> testbench streams.
 // Only deviation from the image: the detector's simulation-only parameters (defparam below, all four lanes alike).
-// Plusargs: SCN (0 df / 1 mon / 2 tmo / 3 cap4), RETUNE (mon: 1 = retune lane 2, 0 = reference), NEG (0 none, 1 = radio
+// Plusargs: SCN (0 df / 1 mon / 2 tmo / 3 cap4 / 4 mode4 = v6.1 switching on all 4 lanes + DF refusal), RETUNE (mon: 1 = retune lane 2, 0 = reference), NEG (0 none, 1 = radio
 // channel 2 started at T + 1, 2 = radio core 1 time loaded 777 ticks off), ADC0 / ADC1 (hex files, {I, Q} per line),
 // OUT (log prefix), NRUN (core input words per lane per run), DDCF (hex DDC frequency word of the DF lanes, SCN 0 only;
 // non-zero: DF stops paired into one radio packet, task pstop; NEG 3 = the same with unpaired stops).
@@ -205,6 +205,8 @@ module tb_sys;
   integer tk_cmp = 0, tk_bad = 0;
   reg synced = 1'b0;
 
+  reg [10:0] flc = 0;                   // logs flushed every 2048 ce_clk: a killed run keeps its data
+  always @(posedge ce_clk) begin flc = flc + 1; if (flc == 0) $fflush; end
   always @(posedge ce_clk) begin
     for (i = 0; i < 4; i = i + 1) begin
       if (crl[i]) begin run[i] = run[i] + 1; $fwrite(fc[i], "G %0d\n", run[i]); end
@@ -268,7 +270,7 @@ module tb_sys;
 
   // ================================================================ host sequence
   reg [63:0] rb, T0, T, Tn;
-  integer q9, to, act [0:3], nact;
+  integer q9, to, act [0:3], nact, tgt [0:3];
   task automatic ce(input integer n); integer m; begin for (m = 0; m < n; m = m + 1) @(posedge ce_clk); end endtask
   task automatic wr(input [15:0] sid, input [7:0] a, input [31:0] d, input integer port);
     tb_config.write_reg(sid, a, d, port);
@@ -340,10 +342,23 @@ module tb_sys;
       if (t2 >= 20000000) $display("TIMEOUT quiet %0d", l);
     end
   endtask
+  // stall (2026-12-14, mode4 ran into the 5 h limit with no line after its last EV): no new sample on lane l for 8000
+  // ce_clk while waiting -> STALL line + every lane's status registers, then the run ends (no SYS END = FAIL).
+  // Counted only after the lane's first new sample in this wait (2026-12-14 tmo: before the group's timeout release a
+  // lane has no input for ~10k ce_clk by design); before it, 200000 ce_clk
   task automatic wait_fed(input integer l, input integer n);
-    integer t2;
-    begin t2 = 0; while (fed[l] < n && t2 < 40000000) begin @(posedge ce_clk); t2 = t2 + 1; end
-      if (t2 >= 40000000) $display("TIMEOUT fed %0d %0d have %0d", l, n, fed[l]); end
+    integer t2, ts, fl, q, sn;
+    begin t2 = 0; ts = 0; fl = fed[l]; sn = 0;
+      while (fed[l] < n && t2 < 40000000 && ts < (sn ? 8000 : 200000)) begin @(posedge ce_clk); t2 = t2 + 1;
+        if (fed[l] != fl) begin fl = fed[l]; ts = 0; sn = 1; end else ts = ts + 1; end
+      if (t2 >= 40000000) $display("TIMEOUT fed %0d %0d have %0d", l, n, fed[l]);
+      if (ts >= (sn ? 8000 : 200000)) begin
+        $display("EV %0d STALL fed lane %0d wants %0d have %0d (fed %0d %0d %0d %0d)", cnt, l, n, fed[l], fed[0], fed[1], fed[2], fed[3]);
+        for (q = 0; q < 4; q = q + 1) begin rd(q, 8'd160); proof(q); end
+        for (q = 0; q < 4; q = q + 1) begin $fclose(fc[q]); $fclose(fo[q]); $fclose(fr[q]); $fclose(fd[q]); $fclose(fa[q]); end
+        $finish;
+      end
+    end
   endtask
   task automatic proof(input integer l);
     begin
@@ -358,7 +373,7 @@ module tb_sys;
     end
   endtask
 
-  integer margin;
+  integer margin, gph, quiet2, n2, dq;
   reg [31:0] ddcf;                    // DDC frequency word of the DF lanes (DDCF plusarg, hex; default 0; SCN 0 only)
   // stop of every active radio channel inside ONE radio packet period (DF with a DDC frequency, 2 channels): the stock
   // DDC forces its NCO phase to 0 while the radio's EOB-flagged last packet is at its rate changer's input
@@ -389,7 +404,10 @@ module tb_sys;
     if (!$value$plusargs("RETUNE=%d", retune)) retune = 0;
     if (!$value$plusargs("NEG=%d", neg)) neg = 0;
     if (!$value$plusargs("NRUN=%d", nrun)) nrun = 6000;
-    if (!$value$plusargs("MARGIN=%d", margin)) margin = 6000;   // radio ticks from "now" to T (2 lanes used ~1,300 = ~53 per write)
+    if (!$value$plusargs("MARGIN=%d", margin)) margin = 6000;
+    if (!$value$plusargs("GPH=%d", gph)) gph = -1;          // ADC gate phase of gen_stim.py (mode4 run 2 timing)
+    if (!$value$plusargs("QUIET2=%d", quiet2)) quiet2 = 8000;
+    if (!$value$plusargs("N2=%d", n2)) n2 = -1;             // run 2 core input words per lane (default NRUN)   // radio ticks from "now" to T (2 lanes used ~1,300 = ~53 per write)
     if (!$value$plusargs("OUT=%s", f_out)) f_out = "log";
     if (!$value$plusargs("DDCF=%h", ddcf)) ddcf = 32'd0;
     if (!$value$plusargs("ADC0=%s", f_adc0)) f_adc0 = "adc0.hex";
@@ -404,7 +422,7 @@ module tb_sys;
       $sformat(nm, "%0s_a%0d.txt", f_out, q9); fa[q9] = $fopen(nm, "w");
     end
     // active lanes: the 2942 (one radio channel per radio core: lanes 0 and 2); cap4 = all four (the 2945)
-    for (q9 = 0; q9 < 4; q9 = q9 + 1) act[q9] = (scn == 3) ? 1 : ((q9 == 0 || q9 == 2) ? 1 : 0);
+    for (q9 = 0; q9 < 4; q9 = q9 + 1) act[q9] = (scn == 3 || scn == 4) ? 1 : ((q9 == 0 || q9 == 2) ? 1 : 0);
     $display("SYS CONFIG scn %0d retune %0d neg %0d nrun %0d margin %0d adc0 %0s adc1 %0s ddcf %08x", scn, retune, neg, nrun, margin, f_adc0, f_adc1, ddcf);
     while (bus_rst || ce_rst || radio_rst) @(posedge ce_clk);
     ce(1200);
@@ -443,7 +461,7 @@ module tb_sys;
     // run 1: T in the future by a margin that covers the remaining writes (measured: see the RSTART lines)
     T = vt0 + margin;
     for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9])
-      cfg_lane(q9, 32'd0, (scn == 1) ? (4'd1 << q9) : (scn == 3) ? 4'hF : 4'h5, T);
+      cfg_lane(q9, 32'd0, (scn == 1 || scn == 4) ? (4'd1 << q9) : (scn == 3) ? 4'hF : 4'h5, T);
     for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) arm(q9);
     for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) begin
       if (neg == 1 && q9 == 2) rstart(q9, T + 64'd1);
@@ -462,6 +480,18 @@ module tb_sys;
       wait_fed(0, nrun);
       wait_fed(2, nrun);
     end else begin
+      if (scn == 4) begin
+        // v6.1 mode4 (2026-12-13): every lane MON (own group); SR_MODE 160 switched on ALL 4 lanes while streaming:
+        // raw on all 4 back to back, channelizer staggered (lane l 200 l samples later), raw staggered, channelizer on all 4
+        wait_fed(0, nrun / 5);
+        for (q9 = 0; q9 < 4; q9 = q9 + 1) wr(sid_ch(q9), 8'd160, 32'd1, 0);
+        $display("EV %0d MODE all 1", cnt);
+        for (q9 = 0; q9 < 4; q9 = q9 + 1) begin wait_fed(q9, 2 * nrun / 5 + 200 * q9); wr(sid_ch(q9), 8'd160, 32'd0, 0); $display("EV %0d MODE %0d 0", cnt, q9); end
+        for (q9 = 0; q9 < 4; q9 = q9 + 1) begin wait_fed(q9, 3 * nrun / 5 + 200 * q9); wr(sid_ch(q9), 8'd160, 32'd1, 0); $display("EV %0d MODE %0d 1", cnt, q9); end
+        wait_fed(0, 4 * nrun / 5);
+        for (q9 = 0; q9 < 4; q9 = q9 + 1) wr(sid_ch(q9), 8'd160, 32'd0, 0);
+        $display("EV %0d MODE all 0", cnt);
+      end
       for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9] && !(scn == 2 && q9 == 2)) wait_fed(q9, nrun);
       if (scn == 2) ce(3000);
     end
@@ -472,16 +502,34 @@ module tb_sys;
     for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) quiet(q9);
     $display("EV %0d END1", cnt);
     for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) proof(q9);
+    if (scn == 4) for (q9 = 0; q9 < 4; q9 = q9 + 1) rd(q9, 8'd160);   // RB_MODE after run 1
     for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) begin rd_radio(q9, 8'd0); end
     // run 2 (df only): the RESYNC case, with a resampler step on every lane
-    if (scn == 0 && neg == 0) begin
+    // mode4 run 2: DF group of all 4 lanes with raw REQUESTED on every lane (written before the arm): must be refused
+    if ((scn == 0 && neg == 0) || scn == 4) begin
       ce(2000);
+      if (scn == 4) begin
+        for (q9 = 0; q9 < 4; q9 = q9 + 1) wr(sid_ch(q9), 8'd150, 32'hF, 0);   // SR_GMASK DF first, then the raw request
+        for (q9 = 0; q9 < 4; q9 = q9 + 1) wr(sid_ch(q9), 8'd160, 32'd1, 0);
+        $display("EV %0d MODE all 1 (DF: must be refused)", cnt);
+      end
+      // mode4 (2026-12-14): run 2 placed QUIET2 ADC samples before a tone onset (the ADC index = rcyc; at T it is
+      // rcyc + margin): the run is short (the 4-lane bench overruns the radio near T + 22k) and at the default timing
+      // the detector opened only ~115 frames before the stops (one packet on lanes 0 / 1)
+      if (scn == 4 && gph >= 0) begin
+        dq = ((gph + 16384 - quiet2 - (rcyc % 32768) - margin) % 32768 + 65536) % 32768;
+        repeat (dq) @(posedge radio_clk);
+        $display("EV %0d R2WAIT %0d radio ticks (gate phase %0d, quiet %0d before the onset)", cnt, dq, gph, quiet2);
+      end
       T = vt0 + margin;
-      for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) cfg_lane(q9, 32'h4000_0000, 4'h5, T);
+      for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) cfg_lane(q9, 32'h4000_0000, (scn == 4) ? 4'hF : 4'h5, T);
       for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) arm(q9);
       for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) rstart(q9, T);
       $display("EV %0d RUN2 T %0d vt0 %0d (margin left %0d)", cnt, T, vt0, T - vt0);
-      for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) wait_fed(q9, fed[q9] + nrun);
+      // targets fixed once, right after the starts (2026-12-14 mode4: fed[q9] read after the previous lane's wait asked
+      // lane 1 for its run-2 samples PLUS nrun -> ~2 x nrun on the later lanes; mode4 run 2 overran the radio there)
+      for (q9 = 0; q9 < 4; q9 = q9 + 1) tgt[q9] = fed[q9] + ((n2 > 0) ? n2 : nrun);
+      for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) wait_fed(q9, tgt[q9]);
       if (ddcf != 0) pstop;
       else for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) rstop(q9);
       for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) quiet(q9);
@@ -489,6 +537,7 @@ module tb_sys;
       for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) quiet(q9);
       $display("EV %0d END2", cnt);
       for (q9 = 0; q9 < 4; q9 = q9 + 1) if (act[q9]) proof(q9);
+      if (scn == 4) for (q9 = 0; q9 < 4; q9 = q9 + 1) rd(q9, 8'd160);   // RB_MODE after run 2
     end
     ce(3000);
     $display("SYS TK compared %0d mismatched %0d", tk_cmp, tk_bad);

@@ -30,6 +30,7 @@
 module tb_sync;
 parameter GATING = 1;
 parameter TICK_LOG2 = 10;
+parameter HANG_TICKS = 286;   // v6.1 AoA bench (2026-12-13): -generic_top HANG_TICKS=8 lets a channel close in a short run
 localparam NL = 4;
 
 reg clk = 0; always #2.333 clk = ~clk;
@@ -159,7 +160,7 @@ generate for (g = 0; g < NL; g = g + 1) begin : L
     end
 end endgenerate
 
-v6_sync_group #(.NL(NL), .GATING(GATING), .TICK_LOG2(TICK_LOG2)) u_grp (
+v6_sync_group #(.NL(NL), .GATING(GATING), .TICK_LOG2(TICK_LOG2), .HANG_TICKS(HANG_TICKS)) u_grp (
     .clk(clk), .ce_rst(ce_rst), .k_in(k_r), .tmo_in(tmo_r), .gmask(gmask), .cnt(cnt),
     .mask_err(mask_err), .member_missing(member_missing),
     .wr_soft(wsoft), .arm(arm_w), .halt(halt_w), .taps_done(tdone), .load(load), .t_start(f_tstart), .n_tick(f_ntick),
