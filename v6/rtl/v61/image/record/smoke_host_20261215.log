@@ -1,0 +1,244 @@
+  run log: /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/record/smoke_host_20261215.log
+  command line: ./rx_channelize_v6 --lanes 0,2,1,3 --mode mon --addr 192.168.40.2 --addr2 192.168.30.2 --bw 80e6,10e6,0.4e6,80e6 --thr-db 9 --freq 446.106e6 --gain 30 --secs 30 --log /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/record/smoke_host_20261215.log 
+
+=== rx_channelize_v6: 4 lane(s), mode MON ===
+  (lane plans below at the default 200 MS/s radio; after the device opens they are recomputed at its real rate)
+  lane 0: LO 446.106000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 30.0 dB  all-open wire 5.44 Gb/s  ZMQ :5600..5603
+  lane 2: LO 446.106000 MHz  bw 10.000 MS/s -> DDC N 20 (10.000000 MS/s) x r 1.000000000 (step 00000000, bw 10.000000 MS/s)  gain 30.0 dB  all-open wire 0.68 Gb/s  ZMQ :5608..5611
+  lane 1: LO 446.106000 MHz  bw 0.400 MS/s -> DDC N 500 (0.400000 MS/s) x r 1.000000000 (step 00000000, bw 0.400000 MS/s)  gain 30.0 dB  all-open wire 0.03 Gb/s  ZMQ :5604..5607
+  lane 3: LO 446.106000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 30.0 dB  all-open wire 5.44 Gb/s  ZMQ :5612..5615
+  link: 192.168.40.2 + 192.168.30.2: worst case 11.58 Gb/s = 58 % of 20 Gb/s line rate
+  WARNING lanes 0 + 1 share Radio_0's ONE crossbar port: 2 x 800 MB/s > 1,500 MB/s (block 9 finding 4); a sustained run can
+          overflow the radio -- the dead-lane watchdog then restarts the group (2945 case, untested on hardware)
+  WARNING lanes 2 + 3 share Radio_1's ONE crossbar port: 2 x 800 MB/s > 1,500 MB/s (block 9 finding 4); a sustained run can
+          overflow the radio -- the dead-lane watchdog then restarts the group (2945 case, untested on hardware)
+  host tuning: rmem_max 134217728, netdev_max_backlog 250000; 192.168.40.2 -> enp101s0 RX ring 8184 RPS CPUs 9, 192.168.30.2 -> enp180s0 RX ring 8184 RPS CPUs 8  OK
+  CPU placement: every host thread on CPUs 11-15,27-31, off the network CPUs 0-10,17-24 and their twins (enp101s0 IRQ 1-9 RPS 0-8, enp180s0 IRQ 10,17-24 RPS 17-24); --net-cpus off to disable
+  device: type=x300,addr=192.168.40.2,second_addr=192.168.30.2,recv_frame_size=1472,num_recv_frames=256,recv_buff_size=100000000
+  image: v6.1 (register map 2: packets A6 / A7, W3 index, W4 dBFS, live channelizer <-> raw switch)
+  fcap 349 -> 347 (v6.1 payload cap)
+  SR_MODE = 0 on pfbquad_0..3 (every lane on the channelizer)
+  radio sample rate = tick rate 100.000 MS/s (TwinRX-class: lane plans use DDC N from 100 MS/s)
+  UHD tick_rate 200.000 MHz -> DDC timestamp step m 2 x N per sample; first sample expected at T
+  lane 0 plan at this radio: DDC N 1 (100.000000 MS/s) x r 0.800000000 (step 40000000) -> 80.000000 MS/s
+  lane 2 plan at this radio: DDC N 10 (10.000000 MS/s) x r 1.000000000 (step 00000000) -> 10.000000 MS/s
+  lane 1 plan at this radio: DDC N 250 (0.400000 MS/s) x r 1.000000000 (step 00000000) -> 0.400000 MS/s
+  lane 3 plan at this radio: DDC N 1 (100.000000 MS/s) x r 0.800000000 (step 40000000) -> 80.000000 MS/s
+  device time 2.128280 s; Radio_1 - Radio_0 = 0.2 us (read spread 81.6 us)
+  settings write 9.3 us each (measured over 68 writes): a tap load of 8224 writes ~ 76 ms
+  lane 0: front end 'TwinRX RX0', antenna RX1
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 2: front end 'TwinRX RX0', antenna RX1
+  lane 2: 0/Radio_1:0 -> DDC_2 -> pfbquad_2  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 1: front end 'TwinRX RX1', antenna RX2
+  lane 1: 0/Radio_0:1 -> DDC_1 -> pfbquad_1  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 3: front end 'TwinRX RX1', antenna RX2
+  lane 3: 0/Radio_1:1 -> DDC_3 -> pfbquad_3  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 0: data on link A = 192.168.40.2 via enp101s0
+  lane 0: after connect RB_SYNC2 0000000000000045 (clr_bad 0, clear_tx 5, clear_rx 4, flush_tx 0, flush_rx 0)
+  lane 2: data on link B = 192.168.30.2 via enp180s0
+  lane 2: after connect RB_SYNC2 0000000000000045 (clr_bad 0, clear_tx 5, clear_rx 4, flush_tx 0, flush_rx 0)
+  lane 1: data on link A = 192.168.40.2 via enp101s0
+  lane 1: after connect RB_SYNC2 0000000000000045 (clr_bad 0, clear_tx 5, clear_rx 4, flush_tx 0, flush_rx 0)
+  lane 3: data on link B = 192.168.30.2 via enp180s0
+  lane 3: after connect RB_SYNC2 0000000000000045 (clr_bad 0, clear_tx 5, clear_rx 4, flush_tx 0, flush_rx 0)
+  queue check (predicted NIC RSS queue per lane and that queue's interrupt CPU): lane0:192.168.40.1:52336->enp101s0 q1 IRQ 86 CPU 2 lane2:192.168.30.1:45033->enp180s0 q2 IRQ 118 CPU 19 lane1:192.168.40.1:34334->enp101s0 q2 IRQ 87 CPU 3 lane3:192.168.30.1:39299->enp180s0 q0 IRQ 116 CPU 17  OK
+  WARNING lanes 2+1 on core 3 share one interrupt CPU: one CPU takes both lanes' interrupts (2026-11-24 S13: 19,426 NIC drops at 72 + 72) -- starting again with new ports (--queue-check retry)
+META E queue clash lanes 2+1 on core 3
+  run log: /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/record/smoke_host_20261215.log
+  command line: ./rx_channelize_v6 --lanes 0,2,1,3 --mode mon --addr 192.168.40.2 --addr2 192.168.30.2 --bw 80e6,10e6,0.4e6,80e6 --thr-db 9 --freq 446.106e6 --gain 30 --secs 30 --log /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/record/smoke_host_20261215.log 
+
+=== rx_channelize_v6: 4 lane(s), mode MON ===
+  (lane plans below at the default 200 MS/s radio; after the device opens they are recomputed at its real rate)
+  lane 0: LO 446.106000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 30.0 dB  all-open wire 5.44 Gb/s  ZMQ :5600..5603
+  lane 2: LO 446.106000 MHz  bw 10.000 MS/s -> DDC N 20 (10.000000 MS/s) x r 1.000000000 (step 00000000, bw 10.000000 MS/s)  gain 30.0 dB  all-open wire 0.68 Gb/s  ZMQ :5608..5611
+  lane 1: LO 446.106000 MHz  bw 0.400 MS/s -> DDC N 500 (0.400000 MS/s) x r 1.000000000 (step 00000000, bw 0.400000 MS/s)  gain 30.0 dB  all-open wire 0.03 Gb/s  ZMQ :5604..5607
+  lane 3: LO 446.106000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 30.0 dB  all-open wire 5.44 Gb/s  ZMQ :5612..5615
+  link: 192.168.40.2 + 192.168.30.2: worst case 11.58 Gb/s = 58 % of 20 Gb/s line rate
+  WARNING lanes 0 + 1 share Radio_0's ONE crossbar port: 2 x 800 MB/s > 1,500 MB/s (block 9 finding 4); a sustained run can
+          overflow the radio -- the dead-lane watchdog then restarts the group (2945 case, untested on hardware)
+  WARNING lanes 2 + 3 share Radio_1's ONE crossbar port: 2 x 800 MB/s > 1,500 MB/s (block 9 finding 4); a sustained run can
+          overflow the radio -- the dead-lane watchdog then restarts the group (2945 case, untested on hardware)
+  host tuning: rmem_max 134217728, netdev_max_backlog 250000; 192.168.40.2 -> enp101s0 RX ring 8184 RPS CPUs 9, 192.168.30.2 -> enp180s0 RX ring 8184 RPS CPUs 8  OK
+  CPU placement: every host thread on CPUs 11-15,27-31, off the network CPUs 0-10,17-24 and their twins (enp101s0 IRQ 1-9 RPS 0-8, enp180s0 IRQ 10,17-24 RPS 17-24); --net-cpus off to disable
+  device: type=x300,addr=192.168.40.2,second_addr=192.168.30.2,recv_frame_size=1472,num_recv_frames=256,recv_buff_size=100000000
+  image: v6.1 (register map 2: packets A6 / A7, W3 index, W4 dBFS, live channelizer <-> raw switch)
+  fcap 349 -> 347 (v6.1 payload cap)
+  SR_MODE = 0 on pfbquad_0..3 (every lane on the channelizer)
+  radio sample rate = tick rate 100.000 MS/s (TwinRX-class: lane plans use DDC N from 100 MS/s)
+  UHD tick_rate 200.000 MHz -> DDC timestamp step m 2 x N per sample; first sample expected at T
+  lane 0 plan at this radio: DDC N 1 (100.000000 MS/s) x r 0.800000000 (step 40000000) -> 80.000000 MS/s
+  lane 2 plan at this radio: DDC N 10 (10.000000 MS/s) x r 1.000000000 (step 00000000) -> 10.000000 MS/s
+  lane 1 plan at this radio: DDC N 250 (0.400000 MS/s) x r 1.000000000 (step 00000000) -> 0.400000 MS/s
+  lane 3 plan at this radio: DDC N 1 (100.000000 MS/s) x r 0.800000000 (step 40000000) -> 80.000000 MS/s
+  device time 2.128590 s; Radio_1 - Radio_0 = -0.4 us (read spread 94.9 us)
+  settings write 7.2 us each (measured over 68 writes): a tap load of 8224 writes ~ 60 ms
+  lane 0: front end 'TwinRX RX0', antenna RX1
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 2: front end 'TwinRX RX0', antenna RX1
+  lane 2: 0/Radio_1:0 -> DDC_2 -> pfbquad_2  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 1: front end 'TwinRX RX1', antenna RX2
+  lane 1: 0/Radio_0:1 -> DDC_1 -> pfbquad_1  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 3: front end 'TwinRX RX1', antenna RX2
+  lane 3: 0/Radio_1:1 -> DDC_3 -> pfbquad_3  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 0: data on link A = 192.168.40.2 via enp101s0
+  lane 0: after connect RB_SYNC2 0000000000000057 (clr_bad 0, clear_tx 7, clear_rx 5, flush_tx 0, flush_rx 0)
+  lane 2: data on link B = 192.168.30.2 via enp180s0
+  lane 2: after connect RB_SYNC2 0000000000000057 (clr_bad 0, clear_tx 7, clear_rx 5, flush_tx 0, flush_rx 0)
+  lane 1: data on link A = 192.168.40.2 via enp101s0
+  lane 1: after connect RB_SYNC2 0000000000000057 (clr_bad 0, clear_tx 7, clear_rx 5, flush_tx 0, flush_rx 0)
+  lane 3: data on link B = 192.168.30.2 via enp180s0
+  lane 3: after connect RB_SYNC2 0000000000000057 (clr_bad 0, clear_tx 7, clear_rx 5, flush_tx 0, flush_rx 0)
+  queue check (predicted NIC RSS queue per lane and that queue's interrupt CPU): lane0:192.168.40.1:55325->enp101s0 q0 IRQ 85 CPU 1 lane2:192.168.30.1:58479->enp180s0 q3 IRQ 119 CPU 20 lane1:192.168.40.1:42801->enp101s0 q3 IRQ 88 CPU 4 lane3:192.168.30.1:42129->enp180s0 q1 IRQ 117 CPU 18  OK
+  WARNING lanes 2+1 on core 4 share one interrupt CPU: one CPU takes both lanes' interrupts (2026-11-24 S13: 19,426 NIC drops at 72 + 72) -- starting again with new ports (--queue-check retry)
+META E queue clash lanes 2+1 on core 4
+  run log: /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/record/smoke_host_20261215.log
+  command line: ./rx_channelize_v6 --lanes 0,2,1,3 --mode mon --addr 192.168.40.2 --addr2 192.168.30.2 --bw 80e6,10e6,0.4e6,80e6 --thr-db 9 --freq 446.106e6 --gain 30 --secs 30 --log /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/record/smoke_host_20261215.log 
+
+=== rx_channelize_v6: 4 lane(s), mode MON ===
+  (lane plans below at the default 200 MS/s radio; after the device opens they are recomputed at its real rate)
+  lane 0: LO 446.106000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 30.0 dB  all-open wire 5.44 Gb/s  ZMQ :5600..5603
+  lane 2: LO 446.106000 MHz  bw 10.000 MS/s -> DDC N 20 (10.000000 MS/s) x r 1.000000000 (step 00000000, bw 10.000000 MS/s)  gain 30.0 dB  all-open wire 0.68 Gb/s  ZMQ :5608..5611
+  lane 1: LO 446.106000 MHz  bw 0.400 MS/s -> DDC N 500 (0.400000 MS/s) x r 1.000000000 (step 00000000, bw 0.400000 MS/s)  gain 30.0 dB  all-open wire 0.03 Gb/s  ZMQ :5604..5607
+  lane 3: LO 446.106000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 30.0 dB  all-open wire 5.44 Gb/s  ZMQ :5612..5615
+  link: 192.168.40.2 + 192.168.30.2: worst case 11.58 Gb/s = 58 % of 20 Gb/s line rate
+  WARNING lanes 0 + 1 share Radio_0's ONE crossbar port: 2 x 800 MB/s > 1,500 MB/s (block 9 finding 4); a sustained run can
+          overflow the radio -- the dead-lane watchdog then restarts the group (2945 case, untested on hardware)
+  WARNING lanes 2 + 3 share Radio_1's ONE crossbar port: 2 x 800 MB/s > 1,500 MB/s (block 9 finding 4); a sustained run can
+          overflow the radio -- the dead-lane watchdog then restarts the group (2945 case, untested on hardware)
+  host tuning: rmem_max 134217728, netdev_max_backlog 250000; 192.168.40.2 -> enp101s0 RX ring 8184 RPS CPUs 9, 192.168.30.2 -> enp180s0 RX ring 8184 RPS CPUs 8  OK
+  CPU placement: every host thread on CPUs 11-15,27-31, off the network CPUs 0-10,17-24 and their twins (enp101s0 IRQ 1-9 RPS 0-8, enp180s0 IRQ 10,17-24 RPS 17-24); --net-cpus off to disable
+  device: type=x300,addr=192.168.40.2,second_addr=192.168.30.2,recv_frame_size=1472,num_recv_frames=256,recv_buff_size=100000000
+  image: v6.1 (register map 2: packets A6 / A7, W3 index, W4 dBFS, live channelizer <-> raw switch)
+  fcap 349 -> 347 (v6.1 payload cap)
+  SR_MODE = 0 on pfbquad_0..3 (every lane on the channelizer)
+  radio sample rate = tick rate 100.000 MS/s (TwinRX-class: lane plans use DDC N from 100 MS/s)
+  UHD tick_rate 200.000 MHz -> DDC timestamp step m 2 x N per sample; first sample expected at T
+  lane 0 plan at this radio: DDC N 1 (100.000000 MS/s) x r 0.800000000 (step 40000000) -> 80.000000 MS/s
+  lane 2 plan at this radio: DDC N 10 (10.000000 MS/s) x r 1.000000000 (step 00000000) -> 10.000000 MS/s
+  lane 1 plan at this radio: DDC N 250 (0.400000 MS/s) x r 1.000000000 (step 00000000) -> 0.400000 MS/s
+  lane 3 plan at this radio: DDC N 1 (100.000000 MS/s) x r 0.800000000 (step 40000000) -> 80.000000 MS/s
+  device time 2.122254 s; Radio_1 - Radio_0 = 1.2 us (read spread 82.3 us)
+  settings write 9.6 us each (measured over 68 writes): a tap load of 8224 writes ~ 79 ms
+  lane 0: front end 'TwinRX RX0', antenna RX1
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 2: front end 'TwinRX RX0', antenna RX1
+  lane 2: 0/Radio_1:0 -> DDC_2 -> pfbquad_2  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 1: front end 'TwinRX RX1', antenna RX2
+  lane 1: 0/Radio_0:1 -> DDC_1 -> pfbquad_1  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 3: front end 'TwinRX RX1', antenna RX2
+  lane 3: 0/Radio_1:1 -> DDC_3 -> pfbquad_3  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 0: data on link A = 192.168.40.2 via enp101s0
+  lane 0: after connect RB_SYNC2 0000000000000069 (clr_bad 0, clear_tx 9, clear_rx 6, flush_tx 0, flush_rx 0)
+  lane 2: data on link B = 192.168.30.2 via enp180s0
+  lane 2: after connect RB_SYNC2 0000000000000069 (clr_bad 0, clear_tx 9, clear_rx 6, flush_tx 0, flush_rx 0)
+  lane 1: data on link A = 192.168.40.2 via enp101s0
+  lane 1: after connect RB_SYNC2 0000000000000069 (clr_bad 0, clear_tx 9, clear_rx 6, flush_tx 0, flush_rx 0)
+  lane 3: data on link B = 192.168.30.2 via enp180s0
+  lane 3: after connect RB_SYNC2 0000000000000069 (clr_bad 0, clear_tx 9, clear_rx 6, flush_tx 0, flush_rx 0)
+  queue check (predicted NIC RSS queue per lane and that queue's interrupt CPU): lane0:192.168.40.1:48375->enp101s0 q2 IRQ 87 CPU 3 lane2:192.168.30.1:36604->enp180s0 q0 IRQ 116 CPU 17 lane1:192.168.40.1:41578->enp101s0 q2 IRQ 87 CPU 3 lane3:192.168.30.1:41835->enp180s0 q0 IRQ 116 CPU 17
+  WARNING lanes 0+1 on IRQ CPU 3 lanes 2+3 on IRQ CPU 17 share one interrupt CPU: one CPU takes both lanes' interrupts (2026-11-24 S13: 19,426 NIC drops at 72 + 72) -- starting again with new ports (--queue-check retry)
+META E queue clash lanes 0+1 on IRQ CPU 3 lanes 2+3 on IRQ CPU 17
+  run log: /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/record/smoke_host_20261215.log
+  command line: ./rx_channelize_v6 --lanes 0,2,1,3 --mode mon --addr 192.168.40.2 --addr2 192.168.30.2 --bw 80e6,10e6,0.4e6,80e6 --thr-db 9 --freq 446.106e6 --gain 30 --secs 30 --log /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/record/smoke_host_20261215.log 
+
+=== rx_channelize_v6: 4 lane(s), mode MON ===
+  (lane plans below at the default 200 MS/s radio; after the device opens they are recomputed at its real rate)
+  lane 0: LO 446.106000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 30.0 dB  all-open wire 5.44 Gb/s  ZMQ :5600..5603
+  lane 2: LO 446.106000 MHz  bw 10.000 MS/s -> DDC N 20 (10.000000 MS/s) x r 1.000000000 (step 00000000, bw 10.000000 MS/s)  gain 30.0 dB  all-open wire 0.68 Gb/s  ZMQ :5608..5611
+  lane 1: LO 446.106000 MHz  bw 0.400 MS/s -> DDC N 500 (0.400000 MS/s) x r 1.000000000 (step 00000000, bw 0.400000 MS/s)  gain 30.0 dB  all-open wire 0.03 Gb/s  ZMQ :5604..5607
+  lane 3: LO 446.106000 MHz  bw 80.000 MS/s -> DDC N 2 (100.000000 MS/s) x r 0.800000000 (step 40000000, bw 80.000000 MS/s)  gain 30.0 dB  all-open wire 5.44 Gb/s  ZMQ :5612..5615
+  link: 192.168.40.2 + 192.168.30.2: worst case 11.58 Gb/s = 58 % of 20 Gb/s line rate
+  WARNING lanes 0 + 1 share Radio_0's ONE crossbar port: 2 x 800 MB/s > 1,500 MB/s (block 9 finding 4); a sustained run can
+          overflow the radio -- the dead-lane watchdog then restarts the group (2945 case, untested on hardware)
+  WARNING lanes 2 + 3 share Radio_1's ONE crossbar port: 2 x 800 MB/s > 1,500 MB/s (block 9 finding 4); a sustained run can
+          overflow the radio -- the dead-lane watchdog then restarts the group (2945 case, untested on hardware)
+  host tuning: rmem_max 134217728, netdev_max_backlog 250000; 192.168.40.2 -> enp101s0 RX ring 8184 RPS CPUs 9, 192.168.30.2 -> enp180s0 RX ring 8184 RPS CPUs 8  OK
+  CPU placement: every host thread on CPUs 11-15,27-31, off the network CPUs 0-10,17-24 and their twins (enp101s0 IRQ 1-9 RPS 0-8, enp180s0 IRQ 10,17-24 RPS 17-24); --net-cpus off to disable
+  device: type=x300,addr=192.168.40.2,second_addr=192.168.30.2,recv_frame_size=1472,num_recv_frames=256,recv_buff_size=100000000
+  image: v6.1 (register map 2: packets A6 / A7, W3 index, W4 dBFS, live channelizer <-> raw switch)
+  fcap 349 -> 347 (v6.1 payload cap)
+  SR_MODE = 0 on pfbquad_0..3 (every lane on the channelizer)
+  radio sample rate = tick rate 100.000 MS/s (TwinRX-class: lane plans use DDC N from 100 MS/s)
+  UHD tick_rate 200.000 MHz -> DDC timestamp step m 2 x N per sample; first sample expected at T
+  lane 0 plan at this radio: DDC N 1 (100.000000 MS/s) x r 0.800000000 (step 40000000) -> 80.000000 MS/s
+  lane 2 plan at this radio: DDC N 10 (10.000000 MS/s) x r 1.000000000 (step 00000000) -> 10.000000 MS/s
+  lane 1 plan at this radio: DDC N 250 (0.400000 MS/s) x r 1.000000000 (step 00000000) -> 0.400000 MS/s
+  lane 3 plan at this radio: DDC N 1 (100.000000 MS/s) x r 0.800000000 (step 40000000) -> 80.000000 MS/s
+  device time 2.127530 s; Radio_1 - Radio_0 = 1.0 us (read spread 79.3 us)
+  settings write 8.5 us each (measured over 68 writes): a tap load of 8224 writes ~ 70 ms
+  lane 0: front end 'TwinRX RX0', antenna RX1
+  lane 0: 0/Radio_0:0 -> DDC_0 -> pfbquad_0  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 2: front end 'TwinRX RX0', antenna RX1
+  lane 2: 0/Radio_1:0 -> DDC_2 -> pfbquad_2  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 1: front end 'TwinRX RX1', antenna RX2
+  lane 1: 0/Radio_0:1 -> DDC_1 -> pfbquad_1  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 3: front end 'TwinRX RX1', antenna RX2
+  lane 3: 0/Radio_1:1 -> DDC_3 -> pfbquad_3  LO 446.106000 MHz (asked 446.106000) gain 30.0  lock sensor yes  RB_FAULT 0
+  lane 0: data on link A = 192.168.40.2 via enp101s0
+  lane 0: after connect RB_SYNC2 000000000000007b (clr_bad 0, clear_tx 11, clear_rx 7, flush_tx 0, flush_rx 0)
+  lane 2: data on link B = 192.168.30.2 via enp180s0
+  lane 2: after connect RB_SYNC2 000000000000007b (clr_bad 0, clear_tx 11, clear_rx 7, flush_tx 0, flush_rx 0)
+  lane 1: data on link A = 192.168.40.2 via enp101s0
+  lane 1: after connect RB_SYNC2 000000000000007b (clr_bad 0, clear_tx 11, clear_rx 7, flush_tx 0, flush_rx 0)
+  lane 3: data on link B = 192.168.30.2 via enp180s0
+  lane 3: after connect RB_SYNC2 000000000000007b (clr_bad 0, clear_tx 11, clear_rx 7, flush_tx 0, flush_rx 0)
+  queue check (predicted NIC RSS queue per lane and that queue's interrupt CPU): lane0:192.168.40.1:52565->enp101s0 q3 IRQ 88 CPU 4 lane2:192.168.30.1:58753->enp180s0 q0 IRQ 116 CPU 17 lane1:192.168.40.1:54878->enp101s0 q2 IRQ 87 CPU 3 lane3:192.168.30.1:50334->enp180s0 q1 IRQ 117 CPU 18  OK
+  pinning: OFF (more than 2 lanes (the layout has cores for 2)) -- above ~60 MS/s per lane expect losses; see --tuning
+META T 0 why=start T=295158200 vita_first=295158200 t_first=158891822216 t_rel=158891822225 sync=000000000081000e sync2=000000000000007b fault=0 n=1 step=40000000 lo_half=223053000 gmask=1 bad=-
+  T 0 why=start T=295158200 vita_first=295158200 t_first=158891822216 t_rel=158891822225 sync=000000000081000e sync2=000000000000007b fault=0 n=1 step=40000000 lo_half=223053000 gmask=1 bad=-
+META G start why=start lanes=1 T=295158200 cmd_slack_ms=34.151 proof=PASS
+  G start why=start lanes=1 T=295158200 cmd_slack_ms=34.151 proof=PASS
+META T 2 why=start T=314854875 vita_first=314854875 t_first=158934036385 t_rel=158934036394 sync=000000000081000e sync2=000000000000007b fault=0 n=10 step=00000000 lo_half=223053000 gmask=4 bad=-
+  T 2 why=start T=314854875 vita_first=314854875 t_first=158934036385 t_rel=158934036394 sync=000000000081000e sync2=000000000000007b fault=0 n=10 step=00000000 lo_half=223053000 gmask=4 bad=-
+META G start why=start lanes=4 T=314854875 cmd_slack_ms=119.117 proof=PASS
+  G start why=start lanes=4 T=314854875 cmd_slack_ms=119.117 proof=PASS
+META T 1 why=start T=334460624 vita_first=334460624 t_first=158976236752 t_rel=158976236761 sync=000000000081000e sync2=000000000000007b fault=0 n=250 step=00000000 lo_half=223053000 gmask=2 bad=-
+  T 1 why=start T=334460624 vita_first=334460624 t_first=158976236752 t_rel=158976236761 sync=000000000081000e sync2=000000000000007b fault=0 n=250 step=00000000 lo_half=223053000 gmask=2 bad=-
+META G start why=start lanes=2 T=334460624 cmd_slack_ms=119.600 proof=PASS
+  G start why=start lanes=2 T=334460624 cmd_slack_ms=119.600 proof=PASS
+META T 3 why=start T=354117667 vita_first=354117667 t_first=159018163778 t_rel=159018163787 sync=000000000081000e sync2=000000000000007b fault=0 n=1 step=40000000 lo_half=223053000 gmask=8 bad=-
+  T 3 why=start T=354117667 vita_first=354117667 t_first=159018163778 t_rel=159018163787 sync=000000000081000e sync2=000000000000007b fault=0 n=1 step=40000000 lo_half=223053000 gmask=8 bad=-
+META G start why=start lanes=8 T=354117667 cmd_slack_ms=39.132 proof=PASS
+  G start why=start lanes=8 T=354117667 cmd_slack_ms=39.132 proof=PASS
+  t=  1s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t=  2s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t=  3s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t=  4s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t=  5s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t=  6s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t=  7s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t=  8s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t=  9s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 10s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 11s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 12s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 13s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 14s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 15s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 16s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 17s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 18s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 19s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 20s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 21s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 22s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 23s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 24s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 25s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 26s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 27s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 28s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+  t= 29s | lane0 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane2 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane1 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | lane3 run      0 pkt/s    0.00 MW/s  0.00 Gb/s mask 0 open%   0   0   0   0 rej 0 gap 0 ovf 0 drop 0 ring 0 | link 0.00 Gb/s = 0 % (A 0.00 Gb/s 0 %, B 0.00 Gb/s 0 %)
+
+=== SUMMARY (v6) ===
+  lane 0 (v6.1): raw packets 0 (0 samples), index going back 0, raw index gaps (raw packets discarded) 0, dBFS codes checked 0, differing from the host's code 0, FPGA raw discards 0
+  lane 0: packets 0, IQ words 0, wire 0.000 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  lane 2 (v6.1): raw packets 0 (0 samples), index going back 0, raw index gaps (raw packets discarded) 0, dBFS codes checked 0, differing from the host's code 0, FPGA raw discards 0
+  lane 2: packets 0, IQ words 0, wire 0.000 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  lane 1 (v6.1): raw packets 0 (0 samples), index going back 0, raw index gaps (raw packets discarded) 0, dBFS codes checked 0, differing from the host's code 0, FPGA raw discards 0
+  lane 1: packets 0, IQ words 0, wire 0.000 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  lane 3 (v6.1): raw packets 0 (0 samples), index going back 0, raw index gaps (raw packets discarded) 0, dBFS codes checked 0, differing from the host's code 0, FPGA raw discards 0
+  lane 3: packets 0, IQ words 0, wire 0.000 GB, rejected 0, seq gaps 0, uhd ovf 0 late 0 other 0, host_drop 0, partial words 0, LO mismatch 0, restarts 0, proof fails 0, dead 0 -> PASS
+  starts 4, failed 0, automatic 0, RB_FAULT new bits: no, connect-time clear on a busy lane: 0
+  V6 VERDICT: PASS

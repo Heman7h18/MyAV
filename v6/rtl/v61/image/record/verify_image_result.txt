@@ -1,0 +1,20 @@
+   INFO  evaluation-licence warning [Vivado 12-1790] lines in this build log: 1 (every earlier image had it)
+== image /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/final_20261214
+   x300.bin md5 c1d69fee716716f607ad1fa3a92de115   x300.bit md5 e6d8764b04125f3c5faa1b53d178533a
+  PASS  size == 15,877,916 bytes (same as the working v3 .bin)  15,877,916 (v3 15,877,916)
+  PASS  header: 32 x FF, bus-width pattern 000000BB 11220044, sync word AA995566 at byte 48  000000bb11220044ffffffffffffffffaa995566
+  PASS  device IDCODE == v3 image's  03656093 (v3 03656093)
+  PASS  .bin == configuration data of x300.bit (byte for byte after the .bit header)  .bit header 116 bytes, .bit 15,878,032
+  PASS  .bin differs from every .bin in bitstream_archive/ (it is a new image)  md5 c1d69fee716716f607ad1fa3a92de115; 8 archived images compared
+  PASS  timing summary: "All user specified timing constraints are met."  
+  PASS  design WNS >= 0, WHS >= 0, WPWS >= 0, 0 failing endpoints (setup, hold, pulse width)  WNS 0.013 (823446 endpoints)  WHS 0.003 (822906)  WPWS 0.001 (304086)  failing 0/0/0
+  PASS  radio_clk (fp_uart), bus_clk and ce_clk rows present, setup and hold slack >= 0  bus_clk: WNS 0.029 WHS 0.011  ce_clk: WNS 0.013 WHS 0.039  ioport2_clk: WNS 0.062 WHS 0.014  radio_clk: WNS 0.063 WHS 0.047
+  PASS  route status: 0 nets with routing errors, every routable net fully routed  errors 0, routable 431723, fully routed 431723
+  PASS  DRC: 0 violations of severity Error  errors []; critical warnings []; 23 rule rows
+  PASS  reports_v6 result complete and of this checkpoint  checkpoint /home/avgarde-imsi-2/MyAV/v6/rtl/v61/image/final_20261214/post_route.dcp
+  PASS  routed netlist: v6 instances by exact name and module: channelizer x4, lane x4, resampler x4, core x4, sync_lane x4, raw x4, dbfs x4, sync_ctrl x1, ddc x4, fp_uart x1  channelizer (4, 'noc_block_channelizer_v6')  lane (4, 'v6_lane')  resampler (4, 'v6_resampler')  core (4, 'v6_chan_top')  sync_lane (4, 'v6_sync_lane')  raw (4, 'v6_raw_pkt')  dbfs (4, 'v6_dbfs_code')  sync_ctrl (1, 'v6_sync_ctrl')  ddc (4, 'v6_noc_block_ddc')  fp_uart (1, 'fp_uart_x300')
+  PASS  per lane: >= 40 BRAM tiles and >= 120 DSP48 (nothing optimised away)  inst_channelizer: BRAM 67 DSP 151  inst_channelizer2: BRAM 67 DSP 151  inst_channelizer3: BRAM 67 DSP 151  inst_channelizer4: BRAM 67 DSP 151
+  FAIL  check_timing: every count <= the v5 image's (no clock / unconstrained / missing delay / loops)  16 lines; worse than v5: {('no_output_delay', 'port with no output delay but user ha a false path constraint (MEDIUM)'): (24, 23)}
+  FAIL  constraint critical warnings (12-4739 / 12-180 / 12-508 / 17-55 / 18-* / 20-1280): none beyond the v5 / antsw builds'  34 here, baseline 35; new: ["CRITICAL WARNING: [Designutils 20-1280] Could not find module 'axi64_8k_2clk_fifo'. The XDC file top/x300/build-ip/xc7k410tffg900-2/axi64_8k_2clk_fifo/axi64_8k_2clk_fifo.xdc will not be read for any cell of this module.", "CRITICAL WARNING: [Designutils 20-1280] Could not find module 'axi64_8k_2clk_fifo'. The XDC file top/x300/build-ip/xc7k410tffg900-2/axi64_8k_2clk_fifo/axi64_8k_2clk_fifo_clocks.xdc will not be read for any cell of this module."]
+  PASS  reports written after the final checkpoint (not stale)  
+  IMAGE VERDICT: FAIL -- NOT flashable

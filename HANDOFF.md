@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-12-11 (DF integration verified on the 2945: LO-share proof, D2 priority, D3 track until lost; earlier 12-08: all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-12-15 (new downstream modules swapped in: IMSI v2, GNSS v3, drone final_v1, terrestrial search-decoder in receive mode; earlier: v6.1 image built, timing MET, deltas accepted, FLASHED on the 2945 + verified v6.1 on all 4 lanes; both links 10 Gb/s; earlier 12-11: DF integration verified on the 2945: LO-share proof, D2 priority, D3 track until lost; earlier 12-08: all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,89 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-12-15 (14:40) -- NEW DOWNSTREAM MODULES SWAPPED IN (MAIN_APP_V61, running on the live stack; old ones kept as modules/<name>_prev_20261215)
+- Zips (sha256 in `~/module_drops_20261215/SHA256_zips.txt`, extracted there): Terrestrial_Search_2026-12-14, gnss-desktop-v3,
+  basic_imsi_monitoring_final_ver_2_updated, final_drone_v1. Each module has `ORIGIN.txt` (what was ported) + `build_this_pc.sh`.
+- **IMSI (cellular):** ver 2 changed only the dashboard (Configuration tab = dwell / alert threshold / channels) -> merged onto our
+  module (wheel filter + status-line notify kept), dashboard rebuilt (build_dash was pointing at MAIN_APP_V6: reconfigured), restarted.
+  list_monitor / decoders unchanged (src identical to ver 1). Config = ours (buffer input), not the zip's example.
+- **GNSS v3:** u-blox serial only (NO IQ input any more: the lane 1 sweep integration is gone by design); built with the Qt6 devroot;
+  its DF angle port moved 5558 -> **5559** (5558 = the IMSI dashboard port). DF requests out on TCP 5557: NOT connected to our gate.
+- **Drone (final_drone_v1, git 14d03db):** our lane 0 integration ported (buffer_capture, DRONE_BUFFER_INPUT, auto-start coordinated at
+  the lane 0 rate RF_MONITOR_RATE_MSPS from lanes.conf, quiet visits, embedding fixes, df_request); built with the team's options
+  (DIY / Lightbridge / cyclo ON; their FPV include only compiles with cyclo ON). Live: drives lane 0 (865.5 / 2.4 / 5 GHz visits),
+  native DroneID + Lightbridge + DIY workers up; DroneID record format unchanged -> drone_df_req works. Python DJI decoder still lacks
+  bitarray (old open item). data/ = the team's.
+- **Terrestrial (receive mode, HemP "just replace the decoder"):** new decoder / bridge / console + patched gr-dsd (built here; IT++ headers
+  from libitpp-dev deb, HemP OK) ; our lane 1 buffer input + holds ported into the new ingest; terr_df_request kept. The 50 MS/s Search
+  (securecom_hw.py) is NOT used. **Its default HW port is 5590 = our host control port: launcher points it at 5594/5595.** Live: 8 bands
+  routed, 0 bad. Lost: the old decoder's carrier lock (DF requests use the band centre).
+- **NEXT:** HemP re-embeds the 4 UIs in the main UI (click each entry) and checks them; GNSS DF -> gate bridge (if wanted); Search on a
+  50 MS/s lane = separate job; commit MAIN_APP_V61 (modules/ is git-ignored except cellular).
+
+## 2026-12-15 (09:56) -- v6.1 IMAGE ON THE 2945 (31082D8): flashed + power-cycled, v6.1 confirmed on all 4 lanes
+- HemP accepted the 2 XG deltas ("Ya accept both, archive it as flashable"): `v6/rtl/v61/image/record/XG_TARGET_DELTAS.txt`;
+  `v6/rtl/v61/image/scripts/archive_accepted_v61.sh` -> **`bitstream_archive/usrp_x310_4x4_v61_xg_20261214.bin`** (md5 c1d69fee, + .md5, read-only).
+- `v6/rtl/v61/image/scripts/flash_v61.sh` (links, device free, probe, md5, 10 s abort window, uhd_image_loader; `probe` = waits
+  for the power cycle). Before: stock HG (fde2a94, no pfbquad; link B 1 GbE at 192.168.10.2). Flash 09:40-09:44 exit 0 over link A;
+  power cycle by HemP 09:52; after: `fpga: XG`, 36.0, git 9647d3c-dirty (= v6's hash: the probe cannot tell v6 from v6.1),
+  DDC_0..3 + pfbquad_0..3. **New read-only `v61/host/tools/v61_image_id`: RB_VERSION 5636000400000002 on lanes 0..3 = v6.1.**
+  Logs `v6/rtl/v61/image/record/flash_*.log`, `probe_{before,after}_flash_*.txt`, `image_id_after_flash_20261215.txt`.
+- **Link B fixed 10:00:** after the flash it stayed at 1000 Mb/s (192.168.30.2 silent; the USRP-end copper transceiver in SFP+ 0
+  advertised only 1000baseT, autoneg off; PC-side `nmcli` / `ip link down` did not help). HemP replugged the SFP+ module in USRP
+  SFP+ 0 -> 10000 Mb/s, 192.168.30.2 answers (0 % loss, 0.8 ms), `v61_image_id` through both links = v6.1 on lanes 0..3.
+  Lesson: after an HG -> XG flash replug the SFP+ 0 module (or power-cycle with it fitted).
+  rx_dropped on enp101s0 = 1,838,595 is cumulative since boot (baseline for the next run, not measured per run).
+- **First v6.1 hardware smoke tests (host alone, `v61/host/rx_channelize_v6`, lanes 0,2,1,3, BW 80 / 10 / 0.4 / 80 MS/s, both links):**
+  (1) 30 s, thr 9, gain 30: **V6 VERDICT PASS**, 4 start proofs PASS (starts 4, failed 0), but 0 packets (gate closed, no signal).
+  (2) 25 s, thr 1, gain 45 (noise opens channels): **V6 VERDICT PASS**; lane 0 2,370,842 packets (40 MW/s), lane 3 7,277,210
+  packets (up to 120 MW/s, link B 4.1 Gb/s): 0 seq gaps / ovf / drops / rejected, **index going back 0, dBFS codes checked
+  2,370,842 + 20,188,807, differing from the host's code 0**. Lanes 1 and 2 never opened (no packets). NOT exercised: raw
+  switch (A7), DF alignment over the air, the core / modules on v6.1. Logs `v6/rtl/v61/image/record/smoke_host_*20261215.log`.
+  Queue-collision retries: 4-5 starts per host start (2 lanes per NIC, RSS hash) = known, adds ~2-3 min to a start.
+- **Launcher for v6.1:** `bash ~/MAIN_APP_V61/df_demo.sh start | stop | status | watch | image` (= the v6 df_demo.sh with the
+  v6.1 image check via `v61_image_id` and a v6.1 flash instead of v6; `run_all.sh` there already uses the v61 host; backup
+  `df_demo.sh.bak_pre_v61_20261215`; MAIN_APP_V61 changes NOT committed). `start` asks for sudo once (option B net layout, reset by
+  the link B replug). Stack run 10:18-11:15 (all lanes channelizer, 80 / 0.4 / 10 / 80): 18,536 starts, VERDICT FAIL = lane 3
+  2,222 seq gaps (1.35 TB moved) + lane 1 one gate_closed death; W4 dBFS checked 3.3 G codes, 0 differing; not analysed.
+- **MON = every lane BYPASS, DF = every lane CHANNELIZER, fast switch (HemP 11:0x; HW-verified 11:25, host alone):**
+  host `v61/host` (md5 334e3c43, backups `*.bak_pre_monraw_20261215`): `--mon-raw-lanes L,..` starts lanes raw in MON (v6.1
+  SR_MODE); `mode df` keeps each lane's MON path + saves MON LO / BW / gain; `mode mon` restores all in ONE restart, replies
+  `OK mode mon restored 0:20000000r ... ms=..`; `mode df` replies `lo_share=1 ms=..`; meta `E switch ...`. Core (MAIN_APP_V61,
+  rebuilt, backups `*.bak_pre_monraw_20261215`): `--v6-mon-raw-lanes` (rate = raw rate, kind 1 from the start), DF drops non-capture
+  samples (no rate flip / re-announce per DF visit), skips the 1 s lo_share wait and the per-lane bw + 1.1 s bw_check when the host
+  restored. run_all: `laneL_raw=1` = this live MON bypass (old DDC bypass only with `V61_RAW_DDC=1`); lanes.conf = 20 MHz /
+  200 kHz / 10 MHz / 20 MHz all raw=1; DF bw_hz 5e6 = lane BW 20 MHz, 5 MHz per channel (unchanged). FPGA UI Bypass = live
+  `mode L raw|chan` + lanes.conf, no restart. df_demo no longer forces raw=0.
+  **HW switch test (`v61/host/tools/switch_test.py`, 5 cycles, LO 446.106 MHz, DF BW 20 MHz): MON->DF 177 ms (max 178),
+  DF->MON 283 ms (max 285), every lane's path right after each switch (MON 4 x raw, DF 4 x chan), 10 lo_proof PASS, 40 start
+  proofs PASS, 0 gaps / ovf / drops**; raw MON rates on the wire 20 / 0.2 / 10 / 20 MS/s. Host offline gate 92/1 (the known disk
+  bench case C). Host verdict line missing for that run (my double Ctrl-C, exit 130). Stack restarted 11:30 with it: core shows
+  4 x MON RAW. **NOT yet seen:** a DF request through the core / gate on this setup (needs a DMR walkie or drone), module behaviour
+  at the raw rates over a long run, the core's fast DF-exit path live.
+- **12:15 fixes after HemP's report ("bypass -> channelizer works, not vice versa; BW must change live"):** (1) FPGA UI DF bar stayed
+  visible after a DF episode (12:02, a real walkie DF through the gate: DF tune 155 ms, back to MON 285 ms) and that blocked every
+  Bypass click -> bar follows the mode again. (2) **Live lane BW:** core control `BW <lane> <Hz>` (radio.hpp set_lane_bw, V6Radio:
+  one host bw ~0.1 s, rate re-announced to the lane's modules, DF refused) + FPGA UI BW Set sends it with the core up (no Hold, no
+  pending/Apply) and updates lanes.conf; run_all allows any live-bypass BW 50 kHz..80 MHz. (3) texts (bypass = lane band after the
+  resampler, not "no pfbquad"/DDC), DF bar BW 20 MHz. Core restarted alone (supervisor), FPGA UI restarted (backups
+  `*.bak_pre_livebw_20261215`). **Offscreen button test vs the live stack: 17/17 PASS** (DF bar, Channelizer/Bypass both ways,
+  BW 8/10 MHz raw + channelizer live, lanes.conf follow, gain, THR, Probe, DF/Stop refused with core, MON, Hold + LO + release).
+  **Seen, open:** DF captures had lane 1 missing (FPGA detector closed lane 1 ch0 in every DF capture: weak antenna / DF gain 30 dB?)
+  -> AoA got 3 lanes; host exit 6 (CONTROL PATH LOST, link A, lane 1) at 11:34, loop restarted it, core restarted (code 3).
+
+## 2026-12-15 -- v6.1 IMAGE BUILT, TIMING MET, SAVED
+- Sources MyAV 1bd3585 (dBFS gate timing fix; gate bench 43/0, system bench 10/0). X310_RFNOC_XG, build 12-14 21:09 -> 00:20.
+  **WNS +0.013 / WHS +0.003 / WPWS +0.001 ns, 0 failing** (bus_clk 0.029, ce_clk 0.013, radio_clk 0.058); no closure needed;
+  431,723 nets routed, DRC 0 errors; all v6.1 instances present (4 x lane / resampler / core / sync / raw / dbfs), 67 BRAM + 151 DSP per lane.
+- Saved: `bitstream_archive/v61_build_outputs_20261214/` (write-protected; `image/usrp_x310_4x4_v61_xg_20261214_UNVERIFIED.bin.DO_NOT_FLASH`
+  md5 **c1d69fee716716f607ad1fa3a92de115**, routed + synth checkpoints, all reports, README, ALL_MD5) + tar copy
+  `~/MyAV_image_backups/v61_xg_20261214_timing_met.tar` (md5 067e2905, extract-tested; same disk -> USB).
+- verify_image_v6.py FAILED only the two XG-target deltas, both identical to v6's accepted ones (check_timing -verbose:
+  extra port = SFPP0_TxDisable; axi64_8k_2clk_fifo = 1 GbE MAC only): `XG_TARGET_DELTAS_v61.txt` there.
+- **NEXT (HemP):** accept the two deltas for v6.1 -> archive as `usrp_x310_4x4_v61_xg_20261214.bin` -> flash decision
+  (ONE flash, ONE power cycle) -> host v6.1 on hardware.
 
 ## 2026-12-11 -- DF INTEGRATION VERIFIED ON HARDWARE (2945, all 4 lanes channelizer in MON + DF). Notes `v6/runs/df_20261211/NOTES.md`
 - USRP was on a stock HG image -> re-flashed v6 b3fc398a. PC link B card (enp180s0) had dropped off PCIe (root port b2:02.0 absent:

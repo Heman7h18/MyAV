@@ -24,6 +24,10 @@
 // band after the resampler, published on channel 0), payload cap 347; SR_MODE 160 = 0 on every lane at start (it survives
 // a host restart); control "mode <lane> chan|raw" switches one lane live (MON only: raw is refused in DF by the host AND
 // the FPGA); "mode df" first puts every lane back on the channelizer. The --raw-lanes bypass (DDC -> host) still works.
+// 2026-12-15 (HemP: "MON = every lane bypass, DF = every lane channelizer, switching fast"): --mon-raw-lanes L,.. starts those
+// lanes raw in MON (v6.1 live path, SR_MODE 1); "mode df" keeps each lane's MON path and saves its MON LO / BW / gain, "mode mon"
+// restores all of them in the same restart (reply "OK mode mon restored <lane>:<bw> ... ms=.."), so the client needs no per-lane
+// bw / freq afterwards; "mode df" answers "OK mode df lo_share=1 ms=.." when the LO sharing is in place.
 #include <uhd/device3.hpp>
 #include <uhd/rfnoc/block_ctrl_base.hpp>
 #include <uhd/rfnoc/radio_ctrl.hpp>
@@ -118,6 +122,7 @@ struct Opt {
     // the pfbquad is not connected; every DDC sample is published on the lane's channel 0 port (continuous, no gate); channels
     // 1..3 send nothing. The lane's rate = its DDC rate (radio rate / N, N from --bw). Not in the DF group (own LO and rate).
     std::vector<int> raw_lanes;
+    std::vector<int> mon_raw_lanes;                      // 2026-12-15: v6.1 live raw path in MON (channelizer in DF)
 };
 
 // ------------------------------------------------------------------------------------------------ logging
@@ -204,6 +209,8 @@ struct Lane {
     // v6.1 live switch (control "mode <lane> chan|raw"): what the host asks for (written as SR_MODE at every start in MON,
     // 0 in DF) and RB_MODE read once per second (main thread)
     std::atomic<bool> want_raw{false}; std::atomic<uint64_t> rb_mode{0};
+    // 2026-12-15: the lane's MON settings, saved by "mode df" (from MON) and restored by "mode mon" in the same restart
+    double mon_freq = 0, mon_bw = 0, mon_gain = 0; bool mon_saved = false;
     Lane() { for (auto& s : subs) s = 0; for (auto& s : subx) s = 0; }
 };
 
@@ -943,12 +950,20 @@ static int parse_opts(int argc, char** argv, Opt& o) {
             o.raw_lanes.clear(); std::vector<double> t; if (!parse_dlist(v, t)) return bad("--raw-lanes: list of 0..3");
             for (double x : t) { if (x != std::floor(x) || x < 0 || x > 3) return bad("--raw-lanes: each lane is 0..3"); o.raw_lanes.push_back(int(x)); }
         }
+        else if (a == "--mon-raw-lanes") {
+            o.mon_raw_lanes.clear(); std::vector<double> t; if (!parse_dlist(v, t)) return bad("--mon-raw-lanes: list of 0..3");
+            for (double x : t) { if (x != std::floor(x) || x < 0 || x > 3) return bad("--mon-raw-lanes: each lane is 0..3"); o.mon_raw_lanes.push_back(int(x)); }
+        }
         else if (a == "--uart-clk-hz") { if (!num(v, d) || d < 1e6 || d > 500e6) return bad("--uart-clk-hz 1e6..500e6"); o.uart_clk = d; o.uart_opt = true; }
         else if (a == "--uart-baud") { if (!num(v, d) || d != std::floor(d) || d < 300 || d > 1000000) return bad("--uart-baud 300..1000000"); o.baud = int(d); o.uart_opt = true; }
         else return bad("unknown option " + a);
     }
     if (o.uart_opt && !o.mainapp) return bad("--uart-clk-hz / --uart-baud: unknown option without --mainapp");
     for (int l : o.raw_lanes) if (std::find(o.lanes.begin(), o.lanes.end(), l) == o.lanes.end()) return bad("--raw-lanes: lane " + std::to_string(l) + " is not in --lanes");
+    for (int l : o.mon_raw_lanes) {
+        if (std::find(o.lanes.begin(), o.lanes.end(), l) == o.lanes.end()) return bad("--mon-raw-lanes: lane " + std::to_string(l) + " is not in --lanes");
+        if (std::find(o.raw_lanes.begin(), o.raw_lanes.end(), l) != o.raw_lanes.end()) return bad("--mon-raw-lanes: lane " + std::to_string(l) + " is also in --raw-lanes (DDC -> host bypass): one or the other");
+    }
     auto ipv4 = [](const std::string& s) { unsigned a, b, c, d; char x; return std::sscanf(s.c_str(), "%u.%u.%u.%u%c", &a, &b, &c, &d, &x) == 4 && a < 256 && b < 256 && c < 256 && d < 256; };
     if (!ipv4(o.addr)) return bad("--addr must be an IPv4 address");
     if (!o.addr2.empty() && (!ipv4(o.addr2) || o.addr2 == o.addr)) return bad("--addr2 must be another IPv4 address (the USRP's second 10 GbE port)");
@@ -1205,6 +1220,10 @@ static int run_main(int argc, char** argv) {
         C.L.emplace_back(new Lane); Lane& L = *C.L.back();
         L.l = l; L.rport = LANE[l].rport; L.q = C.all_q[size_t(l)];
         L.raw = std::find(o.raw_lanes.begin(), o.raw_lanes.end(), l) != o.raw_lanes.end();
+        if (std::find(o.mon_raw_lanes.begin(), o.mon_raw_lanes.end(), l) != o.mon_raw_lanes.end()) {
+            if (g_pfmt == v6::FMT_V61) { L.want_raw = true; say("  lane %d: MON path RAW (v6.1 live bypass, whole lane band); DF: channelizer\n", l); }
+            else say("  WARNING --mon-raw-lanes %d ignored: needs the v6.1 image (this one is v6.0); the lane stays on the channelizer\n", l);
+        }
         L.ddc = C.dev->get_block_ctrl<uhd::rfnoc::ddc_block_ctrl>(uhd::rfnoc::block_id_t("0/DDC_" + std::to_string(l)));
         L.radio = l < 2 ? C.r0 : C.r1;
         if (!L.ddc) { say("  *** DDC_%d missing -- not the v6 image\n", l); close_all(); return 3; }
@@ -1532,14 +1551,18 @@ static int run_main(int argc, char** argv) {
                                 r = b; }
                         }
                         if (r.empty()) {
+                            const double t_mode = host_s();
                             C.clear_auto = true;
                             { std::lock_guard<std::mutex> g(C.grp); for (auto& Lp : C.L) { Lp->need_restart = false; halt_lane(C, *Lp); Lp->need_restart = false; } }
+                            if (m == "df" && g_mode == MON)              // 2026-12-15: MON -> DF saves every lane's MON settings (a DF
+                                for (auto& Lp : C.L) {                   // retune, DF -> DF, keeps the saved ones)
+                                    Lp->mon_freq = Lp->freq_req; Lp->mon_bw = Lp->plan.bw; Lp->mon_gain = Lp->gain; Lp->mon_saved = true; }
                             g_mode = m == "df" ? DF : MON; o.mode = g_mode;
-                            if (m == "df" && g_pfmt == v6::FMT_V61) {   // v6.1: DF = channelizer only; every lane back (the
-                                std::string back;                        // start writes SR_MODE 0 in DF too)
-                                for (auto& Lp : C.L) if (Lp->want_raw.exchange(false)) { wr(*Lp, SR_MODE, 0); back += " " + std::to_string(Lp->l); }
-                                if (!back.empty()) { say("  mode df: lane(s)%s back from raw to the channelizer\n", back.c_str());
-                                                     C.meta.push("E mode df: lane(s)" + back + " back from raw to the channelizer (mode mon keeps them there)"); }
+                            if (m == "df" && g_pfmt == v6::FMT_V61) {   // v6.1: DF = channelizer only. 2026-12-15: want_raw (the MON path)
+                                std::string back;                        // is KEPT: the start writes SR_MODE 0 in DF and want_raw again in MON
+                                for (auto& Lp : C.L) if (Lp->want_raw) { wr(*Lp, SR_MODE, 0); back += " " + std::to_string(Lp->l); }
+                                if (!back.empty()) { say("  mode df: lane(s)%s raw -> channelizer for DF (raw again at mode mon)\n", back.c_str());
+                                                     C.meta.push("E mode df: lane(s)" + back + " raw -> channelizer for DF (raw again at mode mon)"); }
                             }
                             say("  mode -> %s%s\n", m == "df" ? "DF" : "MON", m == "df" ? (" (every lane: LO " + std::to_string(lo / 1e6) + " MHz, BW " + std::to_string(bw / 1e6) + " MS/s)").c_str() : "");
                             C.meta.push(std::string("E mode ") + m);
@@ -1548,14 +1571,29 @@ static int run_main(int argc, char** argv) {
                                 catch (const std::exception& e) { r += e.what(); note_exc("DF LO sharing", e.what()); }
                             }
                             else if (m == "df") for (auto& Lp : C.L) { if (Lp->raw) continue; const std::string e = configure_lane(C, *Lp, lo, bw, Lp->gain); if (!e.empty()) r += e; }
-                            if (m == "mon" && o.mainapp && C.share_ok) {  // --mainapp: back to one LO per lane, each re-tuned
-                                try { std::lock_guard<std::mutex> g(C.grp); lo_internal_all(C);
-                                      for (auto& Lp : C.L) { const std::string e = configure_lane(C, *Lp, Lp->freq_req, Lp->plan.bw, Lp->gain); if (!e.empty()) r += e; } }
-                                catch (const std::exception& e) { r += e.what(); note_exc("LO sharing off", e.what()); }
+                            // MON: every lane back to its own LO (--mainapp) and to the MON LO / BW / gain saved at "mode df" (2026-12-15:
+                            // in this one restart, so the client needs no per-lane bw / freq afterwards); the start writes SR_MODE =
+                            // want_raw (v6.1: the lane's MON path, raw or channelizer)
+                            std::string restored;
+                            if (m == "mon") {
+                                auto restore = [&] { for (auto& Lp : C.L) {
+                                    const bool sv = Lp->mon_saved;
+                                    const std::string e = configure_lane(C, *Lp, sv ? Lp->mon_freq : Lp->freq_req, sv ? Lp->mon_bw : Lp->plan.bw, sv ? Lp->mon_gain : Lp->gain);
+                                    if (!e.empty()) r += e;
+                                    Lp->mon_saved = false;
+                                    char b[64]; std::snprintf(b, sizeof b, " %d:%.0f%s", Lp->l, Lp->plan.bw_actual, (g_pfmt == v6::FMT_V61 && Lp->want_raw) ? "r" : "");
+                                    restored += b; } };
+                                try { std::lock_guard<std::mutex> g(C.grp); if (o.mainapp && C.share_ok) lo_internal_all(C); restore(); }
+                                catch (const std::exception& e) { r += e.what(); note_exc(o.mainapp && C.share_ok ? "LO sharing off" : "MON restore", e.what()); }
                             }
                             if (r.empty()) for (auto& G : groups()) r += start_group(C, G, "mode");
+                            char tb[48]; std::snprintf(tb, sizeof tb, " ms=%.0f", (host_s() - t_mode) * 1e3);
+                            if (r.empty() && m == "mon") rep = "OK mode mon restored" + restored + tb;
+                            else if (r.empty()) rep = std::string("OK mode df") + ((o.mainapp && C.lo_shared) ? " lo_share=1" : "") + tb;
+                            say("  mode %s: %s\n", m.c_str(), r.empty() ? (rep.c_str() + 3) : r.c_str());
+                            if (r.empty()) C.meta.push("E switch " + rep.substr(3));   // UIs show the switch time (2026-12-15)
                         }
-                        rep = r.empty() ? "OK mode " + m : "ERR " + r;
+                        if (rep.empty()) rep = r.empty() ? "OK mode " + m : "ERR " + r;
                     }
                 }
                 else if (cmd == "info") {                     // FPGA UI (2026-12-07): image identity + how this host runs (read-only)
