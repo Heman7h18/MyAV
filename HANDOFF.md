@@ -67,6 +67,16 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   scheduler_address tcp://127.0.0.1:5700 + source_id 7. (4) GNSS bridge: ONE request per crossing of levelDb >= 40 per band, re-armed
   only after end / below 40 (`--level-db`, run_all GNSS_DF_LEVEL_DB); offline test 4 requests for 4 crossings + IMSI 2/2. NOT yet seen
   live: a real IMSI alert or GNSS crossing reaching the gate.
+- **19:40 drone on lane 0 at 50 MS/s (HemP: keep 50; MAIN_APP_V61 core, committed):** measured 10 min with a passive 2nd client on :5301
+  (`run_logs/drone_measure_20261215/`, listen.py + poll.py + analyse.py): host -> core clean (0 gap / ovf / drop in 5,836 s) but only 60 % of real
+  time reached the drone, 20 of 806 visits too short (sub-GHz 17 of 201, 5.8 GHz 3) = the drone's orange; queue never hit its 1 s cap, so NOT a buffer
+  size problem. Cause: the reading thread (`recv_group`) spent ~80 % in process_chunk, mostly allocating + zeroing a fresh 100 MB entry every 250 ms.
+  Fixes: 20 ms reads on lanes >= 5 MS/s; lane queue = IqRing (block memcpy, ASan test vs deque 298 M samples); entry buffers pooled (EntryPool, <= 8 per
+  lane, ~1.4 GB worst case). Result: 84 % of real time (the retune dead time is the rest), 0 of 825 visits too short, queue < 250 ms. Side effect:
+  the drone's credit drops rose (28 / 1.7 h -> ~3 % of entries); module_server now sets ENTRY_RADIO_GAP on the next entry after a drop (live: 4 drops ->
+  4 gap flags). Lane 0 band list (plan.cpp, air_gain.csv, golden test) = sub-GHz 865.5 + the 10 windows 2418.5 / 2442.5 / 2465.5 / 5172 / 5208 / 5242 /
+  5743 / 5775 / 5806 / 5832 (plan dwell 256 ms; module dwells 512 / 160). Backups `*.bak_pre_{chunk20,ring,diag,pool,gapflag,bands11}_20261215`.
+  NOT done: DF check with lane 0 at 50 MS/s in MON; MON dashboard looked at with the new band table; stack + USRP stopped 19:4x, test continues 12-16.
 - **NEXT:** HemP re-embeds the 4 UIs in the main UI (click each entry) and checks them; Search on a
   50 MS/s lane = separate job; commit MAIN_APP_V61 (modules/ is git-ignored except cellular).
 
