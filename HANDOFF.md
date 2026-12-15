@@ -84,6 +84,15 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   hold -> lock -10.7 kHz -> voice -> 5 DF requests at 446.1078 MHz (= the carrier). Patch + ORIGIN refreshed (MAIN_APP_V61 module_integration,
   dry-run on a fresh zip OK). NOT tested: NXDN / P25 / D-STAR / TETRA / NXDN48 / X2 / ProVoice (no IQ recordings here); live walkie (12-16).
   Seen in the 15:33-19:38 live ingest log: 8 holds on 8 different bands right after start (log since overwritten): watch it live.
+- **20:40 terrestrial SEARCH on lane 1 at 50 MSps (HemP: Search default, Receive switchable; air-maritime OFF for now; DMR only; hold 30/5 s
+  kept; one DF request per call):** MAIN_APP_V61 d42030b. `securecom_hw.py` + CoreLaneDevice (team's INTEGRATION_USRP2945.md 6.2 way B: looks /
+  lock = HOLDs on lane 1, LO moves, 50 MHz fixed; ring sc16 from the core entries); `run_all.sh` TERR_MODE=search (default) starts it + parks the
+  Receive ingest + scan_start; `config/lanes.conf` lane1 = 50 MSps raw, module (backup .bak_pre_search_20261215, NOT committed: live file).
+  terr_df_request: one request per call (Receive) / per lock (Search). Offline PASS: lock sweep 10 offsets, end-to-end Receive (fake core),
+  per-call rule (3 requests), device unit test, whole Search chain to a locked slot, Search DF requests. NOT proven: slot protocol id of DMR
+  (our only DMR IQ is BFP-distorted: the FSK test fails -> "Analog FM", then that walkie is never relocked unless pinned) -> **12-16 live with the
+  walkie FIRST**; lane 1 gain per look = nearest plan band (155 MHz look 30 dB = AIS, UHF looks 10 dB): measure the floor / levels (6.4 of the
+  guide); the team's IQ recordings (~/Downloads/tutorials/ on the other PC) would allow testing every protocol offline.
 - **NEXT:** HemP re-embeds the 4 UIs in the main UI (click each entry) and checks them; Search on a
   50 MS/s lane = separate job; commit MAIN_APP_V61 (modules/ is git-ignored except cellular).
 
