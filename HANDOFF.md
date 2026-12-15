@@ -57,6 +57,16 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   private gate + fake DF: 2 bearings delivered); live: gate restarted `--allow 1,2,4,6,7`, order drone > gnss > radar > imsi >
   terrestrial, bridge connected to the gate, waiting for GNSS (needs a u-blox receiver). Gate log 14:44:33 "mode AUTO (by the user
   (button))" 1 s after its window appeared (it was MANUAL) -- not by Claude. NOT yet seen: a real GNSS jamming -> DF -> bearing.
+- **16:20 fixes (HemP):** (1) lane 3 stuck at STARTING = AppArmor profile `tshark` refused list_monitor's stop signal (peer label
+  claude-desktop when the stack is started from Claude's shell) -> waited forever on GSM ARFCN 54 (3 times today). run_all now runs
+  the cellular module + its stop under `aa-exec -p unconfined`; verified past GSM 54, 0 denials. (2) DF gate buttons: the row shifted
+  ~95 px with the Approve text (clicks hit the neighbour) and Reject / Hold / Pin / End needed a selected row (selection never reached
+  the gate in the main UI): fixed widths + every button acts on the selected row or the best waiting / the running request and names
+  it ("Reject #3"); VNC click test 7/7 with no selection, D2 test 21/21; built in `DF/df_gate/build_v61` (build_pc pointed at V6!).
+  (3) IMSI DF requests never sent (no scheduler_address; JSON, not DFPK): new `DF/imsi_df_req` (:5700 -> gate src 7), config
+  scheduler_address tcp://127.0.0.1:5700 + source_id 7. (4) GNSS bridge: ONE request per crossing of levelDb >= 40 per band, re-armed
+  only after end / below 40 (`--level-db`, run_all GNSS_DF_LEVEL_DB); offline test 4 requests for 4 crossings + IMSI 2/2. NOT yet seen
+  live: a real IMSI alert or GNSS crossing reaching the gate.
 - **NEXT:** HemP re-embeds the 4 UIs in the main UI (click each entry) and checks them; Search on a
   50 MS/s lane = separate job; commit MAIN_APP_V61 (modules/ is git-ignored except cellular).
 
