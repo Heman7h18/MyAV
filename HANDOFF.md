@@ -51,7 +51,13 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   from libitpp-dev deb, HemP OK) ; our lane 1 buffer input + holds ported into the new ingest; terr_df_request kept. The 50 MS/s Search
   (securecom_hw.py) is NOT used. **Its default HW port is 5590 = our host control port: launcher points it at 5594/5595.** Live: 8 bands
   routed, 0 bad. Lost: the old decoder's carrier lock (DF requests use the band centre).
-- **NEXT:** HemP re-embeds the 4 UIs in the main UI (click each entry) and checks them; GNSS DF -> gate bridge (if wanted); Search on a
+- **14:45 (HemP "5, 2a, 1"):** committed locally (MAIN_APP_V61 6616f0d + 495bebf, MyAV 0bfd913; not pushed; module changes as
+  patches in `MAIN_APP_V61/module_integration/20261215/`). Drone: legacy Python DJI decoder off (`RFMON_LEGACY_DJI=0`, native runs).
+  **GNSS -> DF:** `DF/gnss_df_req` (GNSS 5557 -> gate src 1 -> DF; P4 bearings -> GNSS 5559), offline loop test PASS (fake GNSS +
+  private gate + fake DF: 2 bearings delivered); live: gate restarted `--allow 1,2,4,6,7`, order drone > gnss > radar > imsi >
+  terrestrial, bridge connected to the gate, waiting for GNSS (needs a u-blox receiver). Gate log 14:44:33 "mode AUTO (by the user
+  (button))" 1 s after its window appeared (it was MANUAL) -- not by Claude. NOT yet seen: a real GNSS jamming -> DF -> bearing.
+- **NEXT:** HemP re-embeds the 4 UIs in the main UI (click each entry) and checks them; Search on a
   50 MS/s lane = separate job; commit MAIN_APP_V61 (modules/ is git-ignored except cellular).
 
 ## 2026-12-15 (09:56) -- v6.1 IMAGE ON THE 2945 (31082D8): flashed + power-cycled, v6.1 confirmed on all 4 lanes
