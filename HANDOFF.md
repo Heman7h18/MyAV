@@ -77,6 +77,13 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   4 gap flags). Lane 0 band list (plan.cpp, air_gain.csv, golden test) = sub-GHz 865.5 + the 10 windows 2418.5 / 2442.5 / 2465.5 / 5172 / 5208 / 5242 /
   5743 / 5775 / 5806 / 5832 (plan dwell 256 ms; module dwells 512 / 160). Backups `*.bak_pre_{chunk20,ring,diag,pool,gapflag,bands11}_20261215`.
   NOT done: DF check with lane 0 at 50 MS/s in MON; MON dashboard looked at with the new band table; stack + USRP stopped 19:4x, test continues 12-16.
+- **19:55 terrestrial carrier lock (HemP: autopilot, "decode everything, work with the scheduler"):** the new decoder only decodes carriers
+  within ~1 kHz of its 12.5 kHz grid (real DMR IQ `recorded_ch4` 25 -> 200 kS/s: -11.3 / -4.4 / +1 / +3 / +7 kHz = 0 s voice) and DF aimed at the
+  band centre found no source (14:55, 15:56; the DF scheduler checks a 12.5 kHz channel at the CF). `carrier_lock.hpp` ported unchanged in front of
+  every DSD + the TETRA chain: all 10 offsets 16.7-17.0 s voice, noise 0 s; offline end to end with a fake core (scratchpad `terr/fakecore.py`):
+  hold -> lock -10.7 kHz -> voice -> 5 DF requests at 446.1078 MHz (= the carrier). Patch + ORIGIN refreshed (MAIN_APP_V61 module_integration,
+  dry-run on a fresh zip OK). NOT tested: NXDN / P25 / D-STAR / TETRA / NXDN48 / X2 / ProVoice (no IQ recordings here); live walkie (12-16).
+  Seen in the 15:33-19:38 live ingest log: 8 holds on 8 different bands right after start (log since overwritten): watch it live.
 - **NEXT:** HemP re-embeds the 4 UIs in the main UI (click each entry) and checks them; Search on a
   50 MS/s lane = separate job; commit MAIN_APP_V61 (modules/ is git-ignored except cellular).
 
