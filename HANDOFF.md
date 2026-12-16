@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-12-15 (new downstream modules swapped in: IMSI v2, GNSS v3, drone final_v1, terrestrial search-decoder in receive mode; earlier: v6.1 image built, timing MET, deltas accepted, FLASHED on the 2945 + verified v6.1 on all 4 lanes; both links 10 Gb/s; earlier 12-11: DF integration verified on the 2945: LO-share proof, D2 priority, D3 track until lost; earlier 12-08: all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-12-16 evening (terrestrial Dec-16 radio-ID module on lane 1 + air-maritime cycle + Receive via core; earlier 12-16: terrestrial Search: live walkie identified DMR + DF request; earlier 12-15: new downstream modules swapped in: IMSI v2, GNSS v3, drone final_v1, terrestrial search-decoder in receive mode; earlier: v6.1 image built, timing MET, deltas accepted, FLASHED on the 2945 + verified v6.1 on all 4 lanes; both links 10 Gb/s; earlier 12-11: DF integration verified on the 2945: LO-share proof, D2 priority, D3 track until lost; earlier 12-08: all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,41 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-12-16 (evening) -- TERRESTRIAL Dec-16 RADIO-ID MODULE + LANE 1 CYCLE (terrestrial <-> air-maritime) + RECEIVE via the core (HW, live)
+- New zip `Terrestrial_Search_RadioID_2026-12-16.zip` (sha256 32b7ff32...bcc1bb; `~/module_drops_20261216/`): radio ID / talkgroup (DMR per timeslot,
+  NXDN, P25, D-STAR, TETRA), call log + `list_calls`, Radios / Talkgroups tabs. securecom_hw.py + ingest unchanged vs 12-14 -> our CoreLaneDevice
+  carried over. Old module kept as `modules/terrestrial_prev_20261216`; decoder main.cpp 3-way merged (carrier lock kept, 0 conflicts); built;
+  `dmr_lc_test` ALL PASS (zip's test_call_log / test_ids_window not run: need the app stopped).
+- **B210 gone for the operator:** service reports "USRP-2945 core lane 1" (10 GbE) while the core's lane 1 port listens (no USB check); 8 window
+  texts -> USRP-2945.
+- **Lane 1 cycle (HemP):** 10 full Search passes (6 looks, 50 MHz) -> air-maritime visit: live `BW 1` through the core (raw lane), hold AIS 162 MHz
+  @ 200 kHz 1 s, ADS-B 1090 MHz @ 2 MHz 1 s, back to 50 MHz; never while a radio is locked (look loop runs only unlocked; scheduler paused during a
+  visit). Env `TERR_AIR_EVERY_PASSES` (run_all, default 10). **HW: visits 2.85 / 3.14 s total, AIS 1.09 / 1.14 s IQ, ADS-B 1.09 / 1.07 s, each BW
+  switch ~0.15 s; air module "IQ seen 2/2 bands", 22 messages routed.** Air-maritime is started again in Search mode.
+- **Receive / Connect USRP work:** CoreLaneDevice set_rate = lane BW via the core, set_freq = hold, recv = entries; ingest now on the hw PUB (zmq
+  :5595, as the zip's design; module_ctl passes SECURECOM_INPUT=zmq). HW: scan_stop -> hw_start -> hw_tune_band dmr: 200 kS/s, ingest routed 671
+  messages to dmr, 0 upstream loss -> scan_start back at 50 MHz.
+- **Why detection is slow (measured, NOT fixed):** pass 3.4 s = 6 looks at ~570 ms (1.74 looks/s; B210 ~13/s). Per look: host retune 78-94 ms
+  (halt 10, start + proof 57), then the core delivers one WHOLE 250 ms entry (`MAX_ENTRY_S = 0.25`, scheduler.cpp:16; ~12.2 M samples) where a look
+  needs 1.6 M (32 ms); ~240 ms rest not yet split (hold hand-off, 100 MB copy to Python, analysis). A key is seen on average after half a pass.
+  Proposed fix (core, HemP's go): short entries (~40 ms) on a module-driven 50 MS/s lane -> est. ~150 ms per look, pass < 1 s.
+- Committed MAIN_APP_V61 fa54e85 (run_all + `module_integration/20261216/` patches, dry-run on a fresh zip 0 failed hunks); lanes.conf, DF priority,
+  main_ui.json, cellular config still uncommitted (earlier work). Backups `*.bak_pre_{corepresent,aircycle,zmqin}_20261216`.
+- **NEXT:** HemP: key the walkie -> radio ID / talkgroup in the new tabs; click "Terrestrial (lane 1)" in the main UI (window closed by the restart);
+  decide the short-entry core fix; a real AIS / ADS-B decode not yet seen.
+
+## 2026-12-16 (15:08) -- TERRESTRIAL SEARCH: live walkie identified as DMR + one DF request (HW, lane 1 at 50 MS/s)
+- Search mode (default, `TERR_MODE=search`): securecom_hw.py on our `CoreLaneDevice` (lane 1 50 MS/s raw, LO steps, BW fixed 50 MHz).
+- 12-16 changes (UNCOMMITTED): run_all.sh `TERR_WIDE_CONFIRM_S` 3 / `TERR_LOCK_HANG_S` 6 (our ~3 s sweep was dropping locks after ~1 s),
+  `scan_stop` before `scan_start` + `recv_multipart` (bridge replies are multi-frame); securecom_hw.py: confirm time from env, and a
+  reader thread in CoreLaneDevice (reads + credits each core entry at once, queue of 6). Backups `*.bak_pre_{locktimes,confirmenv,reader}_20261216`.
+- **HW 15:07:** walkie 446.10625 MHz locked 20.8 s, slot protocol DMR, "voice ... held while it talks", released 5.1 s after the key-up;
+  `terr_df_request`: SEARCH DMR identified (lock 12) -> DF request 446.1066 MHz (one per lock). Earlier key (reader thread not yet in):
+  4.6 s lock, only 3 DSD syncs, called Analog FM. Another radio at 397.89 MHz also identified DMR + DF request.
+- **Open:** "overflows 17" in the 20.8 s lock (core lane 1 queue drops 0 -> the local queue of 6 or the slow Python conversion; not
+  pinned); per-look gain on lane 1 (fixed 50 dB); sweep ~3 s (smaller core entries); `scratchpad` bus recorder stopped at 12:15.
+- **NEXT:** commit (HemP's go) incl. the module patch refresh in `module_integration/`; pin the overflow source.
 
 ## 2026-12-15 (14:40) -- NEW DOWNSTREAM MODULES SWAPPED IN (MAIN_APP_V61, running on the live stack; old ones kept as modules/<name>_prev_20261215)
 - Zips (sha256 in `~/module_drops_20261215/SHA256_zips.txt`, extracted there): Terrestrial_Search_2026-12-14, gnss-desktop-v3,
