@@ -58,6 +58,12 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   hold -> look 11 ms, host retune 69 ms (halt + LO + timed restart + proof), retune -> first 40 ms entry 90 ms (new-LO samples dropped before the
   core's post-retune flush, ~26 ms), core -> Python ~50 ms. Lane 1 core "[ovf]" at each air-visit BW switch = the switch's dropped samples (harmless).
   To reach B210: streaming LO retune for MON raw lanes in the host (no halt/restart), keep post-restart samples (v6.1 index), cheaper hand-over to Python.
+- **No drops on lane 1 (HemP: "clear audio, no packet drops in the core"), MAIN_APP_V61 7ee524e:** root cause of the in-lock "overflows" = the core's
+  module server held ONE pending entry per module whatever the credits, and the service kept 1 credit -> every entry published while the last was on
+  the wire was dropped (GAP -> decoder discontinuity). Core: per-module queue as deep as the module's credits (cap 64; 1-credit modules unchanged;
+  offline test `cpp/tests/module_queue` ALL PASS, control on the old code FAILS). Service: 16 credits, allocation-free sc16 conversion (15.7 vs 26 ms
+  per 40 ms entry, bit-identical). HW: read-only lane 1 test client 90 s / 52 reconnects 0 gaps (old 23 in 40 s); 2 live locks overflows 0; core
+  lane 1 module drops 0. NOT yet: a walkie lock listened to (clear audio) on this build.
 - Committed MAIN_APP_V61 fa54e85 (run_all + `module_integration/20261216/` patches, dry-run on a fresh zip 0 failed hunks); lanes.conf, DF priority,
   main_ui.json, cellular config still uncommitted (earlier work). Backups `*.bak_pre_{corepresent,aircycle,zmqin}_20261216`.
 - **NEXT:** HemP: key the walkie -> radio ID / talkgroup in the new tabs; click "Terrestrial (lane 1)" in the main UI (window closed by the restart);
