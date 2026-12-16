@@ -52,6 +52,12 @@ splitter; `v5/tools/hackrf_tx.py`), not the B210.
   (halt 10, start + proof 57), then the core delivers one WHOLE 250 ms entry (`MAX_ENTRY_S = 0.25`, scheduler.cpp:16; ~12.2 M samples) where a look
   needs 1.6 M (32 ms); ~240 ms rest not yet split (hold hand-off, 100 MB copy to Python, analysis). A key is seen on average after half a pass.
   Proposed fix (core, HemP's go): short entries (~40 ms) on a module-driven 50 MS/s lane -> est. ~150 ms per look, pass < 1 s.
+- **B210 timing work (HemP "follow b210 timing"), MAIN_APP_V61 f243e77:** core `--entry-ms` (lanes.conf `lane1_entry_ms=40`, live file not committed),
+  host `--margin-ms 10` (was 30), service reader fixes (own queue per connection = no reconnect cascade, blocking socket, 32 MB SO_RCVBUF, queue ~1.5 s).
+  **HW: pass 3.4 s -> ~1.4 s, look ~570 -> ~230 ms** (B210: 0.44 s, ~73 ms). Measured per look now (core `[looktm]` + service `look timing` lines):
+  hold -> look 11 ms, host retune 69 ms (halt + LO + timed restart + proof), retune -> first 40 ms entry 90 ms (new-LO samples dropped before the
+  core's post-retune flush, ~26 ms), core -> Python ~50 ms. Lane 1 core "[ovf]" at each air-visit BW switch = the switch's dropped samples (harmless).
+  To reach B210: streaming LO retune for MON raw lanes in the host (no halt/restart), keep post-restart samples (v6.1 index), cheaper hand-over to Python.
 - Committed MAIN_APP_V61 fa54e85 (run_all + `module_integration/20261216/` patches, dry-run on a fresh zip 0 failed hunks); lanes.conf, DF priority,
   main_ui.json, cellular config still uncommitted (earlier work). Backups `*.bak_pre_{corepresent,aircycle,zmqin}_20261216`.
 - **NEXT:** HemP: key the walkie -> radio ID / talkgroup in the new tabs; click "Terrestrial (lane 1)" in the main UI (window closed by the restart);
