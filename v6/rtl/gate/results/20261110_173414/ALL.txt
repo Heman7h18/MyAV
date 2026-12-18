@@ -1,0 +1,44 @@
+v6 block 4 gate 20261110_173414
+md5 v6_chan_activity_det.v da53296215f9b89d27cd40a475f0a51c
+md5 v6_chan_pkt_gate.v 76c02dbec5f9028eee56edaace60f1a9
+md5 v6_chan_top.v 36b4c8966be76f3bc925768a9c9bce0d
+md5 tb_v6_gate.v a25189dc48d28cda1ea135f5e0009e72
+md5 tb_det16.v 4dbe0bae20e8930c05c99e1a1daa4bfd
+md5 tb_det4.v a65bd2b2ce1768225399166419d8576b
+md5 tb_core_gated.v 2ff416e88b0177cfd4bc0a023bacb080
+md5 gate_model.py 706314ce6b3aafc3e7613741c3c1d8b3
+md5 gen_det4_stim.py ac107d7646b674a965792298be20dc43
+md5 chk_det4.py c641e2cebfa256defc134e1b6de65d4b
+md5 gen_core4_stim.py 790f0c0d90539860b66dfbc9948b1713
+md5 chk_core4_mask.py 9d01498f864d5bec18b02bd6fe7ed119
+md5 chan_activity_det.v ba4d70ada6aa9636286ceb96ccbc27bf
+md5 chan_pkt_gate.v 895c3b3302407e80f67f1da73e1824fa
+PASS  compile: gate unit, DET16 (v5 + v6), DET4, whole core + 10 mutants build; no warning in a v6 file (XSIM 43-4099 'no timescale' excepted)
+PASS  unit u_cad2: bit-exact vs model (packets 3716 vs model 3716); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit u_cad3: bit-exact vs model (packets 3716 vs model 3716); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit u_cad4: bit-exact vs model (packets 3716 vs model 3716); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit u_burst: bit-exact vs model (packets 3716 vs model 3716); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit u_rand: bit-exact vs model (packets 3716 vs model 3716); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit u_cad4bp1: bit-exact vs model (packets 3716 vs model 3716); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit u_cad4bp3: bit-exact vs model (packets 3716 vs model 3716); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit u_cad8bp2: bit-exact vs model (packets 3716 vs model 3716); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit u_cad1A: bit-exact vs model (packets 35 vs model 35); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit u_cad2A: bit-exact vs model (packets 35 vs model 35); flags 02 (order errors seen, no cap, no discard); s_ready 1, AXI output stable, frame_count == ch0 count
+PASS  unit: input record log and output identical across all rhythms / back-pressure patterns (63741 output words at 24,000 frames; 11705 at 6,000)
+PASS  unit overload (fcap 1, 4 channels, 1 record/clk = 1.75 words/record): backlog_hold raised (11747 clocks), whole packets discarded + flags[3], every delivered packet = a model packet, never a fragment, s_ready stays 1 (1203 discarded)
+PASS  mutant wrap16 caught: FAIL bitexact packets 11628 vs model 3716; first difference: packet 0 word 4 (got -, model 002c0155; lengths 4 / 294)
+PASS  mutant fcap22 caught: FAIL bitexact packets 4535 vs model 3716; first difference: packet 0 word 25 (got -, model 008003e0; lengths 25 / 294)
+PASS  mutant slotrev caught: FAIL bitexact packets 3716 vs model 3716; first difference: packet 0 word 2 (got ffffff00, model 00ffffff; lengths 294 / 294)
+PASS  mutant locommit caught: FAIL bitexact packets 3716 vs model 3716; first difference: packet 3 word 1 (got 0d5ad9ec, model 0d4bbfe7; lengths 351 / 351)
+PASS  mutant masklive caught: FAIL bitexact packets 2526 vs model 3716; first difference: packet 1 word 87 (got 06052ea6, model 06042e9f; lengths 352 / 352)
+PASS  mutant fmax348 caught: FAIL bitexact packets 3719 vs model 3716; first difference: packet 1 word 351 (got -, model 0a244e97; lengths 351 / 352)
+PASS  DET16 H: v6 detector at M = 16 == v5 detector on every clock (2112000 clocks, 32871 mask updates, 6 mask changes, 0 mismatches); v5 checker on the v6 output: PASS
+PASS  DET16 L: v6 detector at M = 16 == v5 detector on every clock (2880000 clocks, 44871 mask updates, 4 mask changes, 0 mismatches); v5 checker on the v6 output: PASS
+PASS  DET16 Q: v6 detector at M = 16 == v5 detector on every clock (1440000 clocks, 22371 mask updates, 1 mask changes, 0 mismatches); v5 checker on the v6 output: PASS
+PASS  DET16 negative control (frame_done one channel early): caught, 65848 mismatching clocks
+PASS  DET4 H4: 11 checks PASS (2 release times within +/-50 ms of the model)
+PASS  DET4 L4: 9 checks PASS (2 release times within +/-50 ms of the model)
+PASS  DET4 Q4: 5 checks PASS (0 release times within +/-50 ms of the model)
+PASS  DET4 P4: 15 checks PASS (4 release times within +/-50 ms of the model)
+PASS  DET4 negative control (image guard compares a channel with itself): caught by B2 (ch3 image opens)
+PASS  DET4 negative control (pass 2 skips ch3): caught by P3

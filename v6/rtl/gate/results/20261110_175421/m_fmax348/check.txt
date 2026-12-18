@@ -1,0 +1,7 @@
+PASS nonempty model packets 4721, words 70506
+PASS no_fragment_at_end words after the last tlast: 0
+PASS hard_reset_cuts packets cut by a hard reset: 0 (hard resets 1)
+PASS headers_marker every output packet starts A5, W0[15:0] = 0, and has a payload
+FAIL bitexact packets 4724 vs model 4721; first difference: packet 1 word 351 (got -, model 0a244e97; lengths 351 / 352)
+MODEL packets 4721 words 70506 payload lengths [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, '...']
+RESULT FAIL

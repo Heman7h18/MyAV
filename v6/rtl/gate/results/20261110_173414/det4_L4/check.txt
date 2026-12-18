@@ -1,0 +1,10 @@
+  PASS  log covers the run  last tick 2799
+  PASS  B1 ch1 +90 dB bursts on within 5 ticks of 200  first 200
+  PASS  D1 ch1 held through every burst gap (to the last burst end + hang)  gaps []
+  PASS  F  no other channel EVER on (leakage / image at every burst onset, -31..-35 dBc leakage + -20 dB image)  stray []
+  PASS  release ch1 within +/-50 ms of model  off 1671, model 1671.4, error -0.4 ticks
+  PASS  T1 thr = 24 dB (1800-2100): ch2 +20 dB NOT on  
+  PASS  T2 thr back to 9 dB: ch2 on within 5 ticks  first 2100
+  PASS  T3 thr = 0 written (1500-1800): clamped to 6 dB, no noise channel on  
+  PASS  release ch2 within +/-50 ms of model  off 2688, model 2687.9, error +0.1 ticks
+  VERDICT: PASS
