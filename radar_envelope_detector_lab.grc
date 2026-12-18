@@ -1,0 +1,737 @@
+options:
+  parameters:
+    alias: ''
+    author: Antigravity
+    catch_exceptions: 'True'
+    comment: Interactive Radar Pulse & Envelope/Peak Detector Lab
+    copyright: ''
+    description: Switch between Single Tone, Narrowband, Wideband, LFM, NLFM, and
+      Barker-13 pulses; tune freq, BW, amp, phase, and envelope/peak detector logic.
+    gen_linking: dynamic
+    generate_options: qt_gui
+    generator_class_name: PythonQtGuiGenerator
+    generator_module: gnuradio.grc.workflows.python_qt_gui
+    hier_block_src_path: '.:'
+    id: radar_envelope_detector_lab
+    max_nouts: '0'
+    output_language: python
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    thread_safe_setters: ''
+    title: Radar Pulse Envelope & Peak Detector Lab
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: amp
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 1,4,1,2
+    label: Amplitude
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0.05'
+    step: '0.05'
+    stop: '1.5'
+    value: '0.8'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [600, 148]
+    rotation: 0
+    state: enabled
+- name: bw_hz
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 1,2,1,2
+    label: Bandwidth (Hz)
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '10000'
+    step: '5000'
+    stop: '500000'
+    value: '200000'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [448, 148]
+    rotation: 0
+    state: enabled
+- name: center_freq
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 1,0,1,2
+    label: Center Freq (Hz)
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-400000'
+    step: '5000'
+    stop: '400000'
+    value: '100000'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [296, 148]
+    rotation: 0
+    state: enabled
+- name: cfar_mult
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 3,2,1,2
+    label: CFAR Multiplier (x Noise)
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '1.5'
+    step: '0.25'
+    stop: '8.0'
+    value: '3.0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920, 148]
+    rotation: 0
+    state: enabled
+- name: decay
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 3,4,1,2
+    label: Peak-Hold Decay
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0.900'
+    step: '0.002'
+    stop: '0.999'
+    value: '0.985'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [760, 268]
+    rotation: 0
+    state: enabled
+- name: det_mode
+  id: variable_qtgui_chooser
+  parameters:
+    comment: ''
+    gui_hint: 0,4,1,2
+    label: Peak Detector Logic
+    label0: ''
+    label1: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    labels: '["0: Fixed Threshold", "1: Adaptive CFAR", "2: Schmitt Hysteresis", "3:
+      Peak-Hold + Decay"]'
+    num_opts: '0'
+    option0: '0'
+    option1: '1'
+    option2: '2'
+    option3: '3'
+    option4: '4'
+    options: '[0, 1, 2, 3]'
+    orient: Qt.QVBoxLayout
+    type: int
+    value: '3'
+    widget: combo_box
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [632, 12]
+    rotation: 0
+    state: enabled
+- name: env_mode
+  id: variable_qtgui_chooser
+  parameters:
+    comment: ''
+    gui_hint: 0,2,1,2
+    label: Envelope Mode
+    label0: ''
+    label1: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    labels: '["0: |x| (Magnitude)", "1: |x|^2 (Power)", "2: Moving Avg(|x|)", "3:
+      Log Power (dB scaled)"]'
+    num_opts: '0'
+    option0: '0'
+    option1: '1'
+    option2: '2'
+    option3: '3'
+    option4: '4'
+    options: '[0, 1, 2, 3]'
+    orient: Qt.QVBoxLayout
+    type: int
+    value: '0'
+    widget: combo_box
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [464, 12]
+    rotation: 0
+    state: enabled
+- name: noise_amp
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 2,4,1,2
+    label: Noise Amplitude
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0.0'
+    step: '0.01'
+    stop: '0.5'
+    value: '0.05'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [600, 268]
+    rotation: 0
+    state: enabled
+- name: phase_deg
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 2,0,1,2
+    label: Phase (deg)
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '-180'
+    step: '5'
+    stop: '180'
+    value: '0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [296, 268]
+    rotation: 0
+    state: enabled
+- name: pulse_width_ms
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 2,2,1,2
+    label: Pulse Width (ms)
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0.05'
+    step: '0.05'
+    stop: '1.5'
+    value: '0.25'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [448, 268]
+    rotation: 0
+    state: enabled
+- name: samp_rate
+  id: variable
+  parameters:
+    comment: ''
+    value: '1000000'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [184, 12]
+    rotation: 0
+    state: enabled
+- name: sig_type
+  id: variable_qtgui_chooser
+  parameters:
+    comment: ''
+    gui_hint: 0,0,1,2
+    label: Signal Type
+    label0: '0: Single Tone (CW)'
+    label1: '1: Narrowband Pulse'
+    label2: '2: Wideband Pulse'
+    label3: '3: LFM Chirp Pulse'
+    label4: '4: NLFM Chirp Pulse'
+    labels: '["0: Single Tone (CW)", "1: Narrowband Pulse", "2: Wideband Pulse", "3:
+      LFM Chirp", "4: NLFM Chirp", "5: Barker-13"]'
+    num_opts: '0'
+    option0: '0'
+    option1: '1'
+    option2: '2'
+    option3: '3'
+    option4: '4'
+    options: '[0, 1, 2, 3, 4, 5]'
+    orient: Qt.QVBoxLayout
+    type: int
+    value: '3'
+    widget: combo_box
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [296, 12]
+    rotation: 0
+    state: enabled
+- name: smooth_len
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 4,0,1,2
+    label: Envelope Smoothing (samples)
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: int
+    start: '1'
+    step: '1'
+    stop: '64'
+    value: '8'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920, 268]
+    rotation: 0
+    state: enabled
+- name: thresh_fixed
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: 3,0,1,2
+    label: Fixed / Hysteresis High Thresh
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0.05'
+    step: '0.02'
+    stop: '1.5'
+    value: '0.35'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [760, 148]
+    rotation: 0
+    state: enabled
+- name: blocks_complex_to_real_0
+  id: blocks_complex_to_real
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [584, 408.0]
+    rotation: 0
+    state: enabled
+- name: blocks_throttle_0
+  id: blocks_throttle
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    ignoretag: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    samples_per_second: samp_rate
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [440, 496.0]
+    rotation: 0
+    state: enabled
+- name: epy_block_det
+  id: epy_block
+  parameters:
+    _source_code: "import numpy as np\nfrom gnuradio import gr\n\nclass blk(gr.sync_block):\n\
+      \    \"\"\"Envelope + Peak Detector Lab:\n    env_mode: 0=|x|, 1=|x|^2, 2=MovingAvg(|x|),\
+      \ 3=LogPower(dB scaled 0..1.5)\n    det_mode: 0=Fixed, 1=Adaptive CFAR, 2=Schmitt\
+      \ Hysteresis, 3=Peak-Hold + Decay\n    Outputs: out0=envelope, out1=threshold_or_peak_hold,\
+      \ out2=pulse_gate(0/1)\n    \"\"\"\n    def __init__(self, env_mode=0, det_mode=3,\
+      \ smooth_len=8,\n                 thresh_fixed=0.35, cfar_mult=3.0, decay=0.985):\n\
+      \        gr.sync_block.__init__(self, name='Envelope & Peak Detector',\n   \
+      \                            in_sig=[np.complex64],\n                      \
+      \         out_sig=[np.float32, np.float32, np.float32])\n        self.env_mode\
+      \ = int(env_mode)\n        self.det_mode = int(det_mode)\n        self.smooth_len\
+      \ = int(smooth_len)\n        self.thresh_fixed = float(thresh_fixed)\n     \
+      \   self.cfar_mult = float(cfar_mult)\n        self.decay = float(decay)\n \
+      \       self.peak_state = 0.0\n        self.gate_state = 0.0\n        self.cfar_avg\
+      \ = 0.05\n        self.smooth_buf = np.zeros(64, dtype=np.float64)\n\n    def\
+      \ work(self, input_items, output_items):\n        x = input_items[0]\n     \
+      \   env_out, ref_out, gate_out = output_items[0], output_items[1], output_items[2]\n\
+      \        n = len(x)\n        mag = np.abs(x).astype(np.float64)\n\n        if\
+      \ self.env_mode == 0:\n            env = mag\n        elif self.env_mode ==\
+      \ 1:\n            env = mag * mag\n        elif self.env_mode == 2:\n      \
+      \      k = max(1, min(64, self.smooth_len))\n            # Causal moving average\
+      \ across chunk boundary\n            full = np.concatenate([self.smooth_buf[-(k-1):]\
+      \ if k > 1 else np.empty(0), mag])\n            cs = np.cumsum(np.insert(full,\
+      \ 0, 0.0))\n            env = (cs[k:] - cs[:-k]) / float(k)\n            if\
+      \ k > 1:\n                self.smooth_buf = full[-(k-1):].copy()\n        else:\n\
+      \            # Log power mapped cleanly to ~0..1.5 display range (-60..0 dB\
+      \ -> 0..1.5)\n            db = 10.0 * np.log10(mag * mag + 1e-12)\n        \
+      \    env = np.clip((db + 60.0) / 40.0, 0.0, 1.5)\n\n        ref = np.empty(n,\
+      \ dtype=np.float64)\n        gate = np.empty(n, dtype=np.float64)\n\n      \
+      \  if self.det_mode == 0:\n            # Fixed threshold\n            th = self.thresh_fixed\n\
+      \            ref.fill(th)\n            gate[:] = (env > th).astype(np.float64)\n\
+      \        elif self.det_mode == 1:\n            # Adaptive CFAR-like (slow background\
+      \ IIR + multiplier)\n            alpha = 0.002\n            avg = self.cfar_avg\n\
+      \            mult = self.cfar_mult\n            for i in range(n):\n       \
+      \         th = avg * mult\n                ref[i] = th\n                is_hit\
+      \ = env[i] > th\n                gate[i] = 1.0 if is_hit else 0.0\n        \
+      \        # Don't let strong pulse pull background up as fast\n             \
+      \   if not is_hit:\n                    avg = (1.0 - alpha) * avg + alpha *\
+      \ env[i]\n                else:\n                    avg = (1.0 - 0.1 * alpha)\
+      \ * avg + (0.1 * alpha) * env[i]\n            self.cfar_avg = avg\n        elif\
+      \ self.det_mode == 2:\n            # Schmitt Hysteresis (High = thresh_fixed,\
+      \ Low = 0.5 * thresh_fixed)\n            hi = self.thresh_fixed\n          \
+      \  lo = 0.5 * hi\n            g = self.gate_state\n            for i in range(n):\n\
+      \                if g > 0.5:\n                    if env[i] < lo:\n        \
+      \                g = 0.0\n                else:\n                    if env[i]\
+      \ > hi:\n                        g = 1.0\n                ref[i] = lo if g >\
+      \ 0.5 else hi\n                gate[i] = g\n            self.gate_state = g\n\
+      \        else:\n            # Peak-Hold + Exponential Decay (diode envelope\
+      \ follower)\n            p = self.peak_state\n            d = self.decay\n \
+      \           th = self.thresh_fixed\n            for i in range(n):\n       \
+      \         p = env[i] if env[i] > p else p * d\n                ref[i] = p\n\
+      \                gate[i] = 1.0 if p > th else 0.0\n            self.peak_state\
+      \ = p\n\n        env_out[:] = env.astype(np.float32)\n        ref_out[:] = ref.astype(np.float32)\n\
+      \        gate_out[:] = gate.astype(np.float32)\n        return n\n"
+    affinity: ''
+    alias: ''
+    cfar_mult: cfar_mult
+    comment: Envelope (|x|, |x|^2, MovingAvg, Log) + Peak Detector (Fixed, CFAR, Hysteresis,
+      Peak-Hold+Decay)
+    decay: decay
+    det_mode: det_mode
+    env_mode: env_mode
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    smooth_len: smooth_len
+    thresh_fixed: thresh_fixed
+  states:
+    _io_cache: '(''Envelope & Peak Detector'', ''blk'', [(''env_mode'', ''0''), (''det_mode'',
+      ''3''), (''smooth_len'', ''8''), (''thresh_fixed'', ''0.35''), (''cfar_mult'',
+      ''3.0''), (''decay'', ''0.985'')], [(''0'', ''complex'', 1)], [(''0'', ''float'',
+      1), (''1'', ''float'', 1), (''2'', ''float'', 1)], ''Envelope + Peak Detector
+      Lab:\nenv_mode: 0=|x|, 1=|x|^2, 2=MovingAvg(|x|), 3=LogPower(dB scaled 0..1.5)\ndet_mode:
+      0=Fixed, 1=Adaptive CFAR, 2=Schmitt Hysteresis, 3=Peak-Hold + Decay\nOutputs:
+      out0=envelope, out1=threshold_or_peak_hold, out2=pulse_gate(0/1)\n'', [''cfar_mult'',
+      ''decay'', ''det_mode'', ''env_mode'', ''smooth_len'', ''thresh_fixed''])'
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [744, 464.0]
+    rotation: 0
+    state: enabled
+- name: epy_block_sig
+  id: epy_block
+  parameters:
+    _source_code: "import numpy as np\nfrom gnuradio import gr\n\nBARKER_13 = np.array([1,\
+      \ 1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1], dtype=np.float64)\n\nclass blk(gr.sync_block):\n\
+      \    \"\"\"Radar Signal Generator: 0=SingleTone, 1=NarrowbandPulse, 2=WidebandPulse,\
+      \ 3=LFM, 4=NLFM, 5=Barker13.\"\"\"\n    def __init__(self, samp_rate=1e6, sig_type=3,\
+      \ center_freq=1e5, bw_hz=2e5,\n                 amp=0.8, phase_deg=0.0, pulse_width_ms=0.25,\
+      \ noise_amp=0.05):\n        gr.sync_block.__init__(self, name='Radar Signal\
+      \ Generator', in_sig=None, out_sig=[np.complex64])\n        self.samp_rate =\
+      \ float(samp_rate)\n        self.sig_type = int(sig_type)\n        self.center_freq\
+      \ = float(center_freq)\n        self.bw_hz = float(bw_hz)\n        self.amp\
+      \ = float(amp)\n        self.phase_deg = float(phase_deg)\n        self.pulse_width_ms\
+      \ = float(pulse_width_ms)\n        self.noise_amp = float(noise_amp)\n     \
+      \   self.idx = 0\n        self.pri_samps = max(100, int(round(0.002 * self.samp_rate)))\
+      \  # 2 ms PRI\n\n    def work(self, input_items, output_items):\n        out\
+      \ = output_items[0]\n        n = len(out)\n        fs = self.samp_rate\n   \
+      \     pri = self.pri_samps\n        pw = max(10, min(pri - 10, int(round(self.pulse_width_ms\
+      \ * 1e-3 * fs))))\n        k = (self.idx + np.arange(n, dtype=np.int64)) % pri\n\
+      \        t = k / fs\n        tau = pw / fs\n        in_pulse = (k < pw)\n  \
+      \      phase0 = np.deg2rad(self.phase_deg)\n\n        if self.sig_type == 0:\n\
+      \            # 0: Single Tone CW (always on)\n            inst_phase = 2.0 *\
+      \ np.pi * self.center_freq * (self.idx + np.arange(n, dtype=np.float64)) / fs\
+      \ + phase0\n            sig = self.amp * np.exp(1j * inst_phase)\n        elif\
+      \ self.sig_type == 1:\n            # 1: Narrowband CW Pulse\n            inst_phase\
+      \ = 2.0 * np.pi * self.center_freq * t + phase0\n            sig = np.where(in_pulse,\
+      \ self.amp * np.exp(1j * inst_phase), 0.0 + 0.0j)\n        elif self.sig_type\
+      \ == 2:\n            # 2: Wideband Pulse (bandlimited complex noise shaped by\
+      \ bw_hz)\n            raw = (np.random.randn(n) + 1j * np.random.randn(n)) /\
+      \ np.sqrt(2.0)\n            # Simple spectral shaping around center_freq via\
+      \ multi-tone / chirp-spread carrier\n            # Use deterministic-envelope\
+      \ wideband noise-like FM inside bw_hz\n            rand_f = (np.random.rand(n)\
+      \ - 0.5) * self.bw_hz\n            inst_phase = 2.0 * np.pi * np.cumsum(self.center_freq\
+      \ + rand_f) / fs + phase0\n            sig = np.where(in_pulse, self.amp * np.exp(1j\
+      \ * inst_phase), 0.0 + 0.0j)\n        elif self.sig_type == 3:\n           \
+      \ # 3: LFM Chirp Pulse (sweep -BW/2 to +BW/2 around center_freq)\n         \
+      \   u = np.clip(t / tau, 0.0, 1.0) - 0.5\n            f_inst = self.center_freq\
+      \ + self.bw_hz * u\n            phi = 2.0 * np.pi * (self.center_freq * t +\
+      \ 0.5 * (self.bw_hz / tau) * (t - 0.5 * tau) ** 2) + phase0\n            sig\
+      \ = np.where(in_pulse, self.amp * np.exp(1j * phi), 0.0 + 0.0j)\n        elif\
+      \ self.sig_type == 4:\n            # 4: NLFM Chirp Pulse (tangent / S-curve\
+      \ sweep for lower sidelobes)\n            u = np.clip(t / tau, 0.0, 1.0) - 0.5\n\
+      \            # Smooth S-curve phase integral via cubic + linear blend\n    \
+      \        phi_nl = 2.0 * np.pi * (self.center_freq * t + self.bw_hz * tau * (0.25\
+      \ * u**2 + 1.5 * u**4)) + phase0\n            sig = np.where(in_pulse, self.amp\
+      \ * np.exp(1j * phi_nl), 0.0 + 0.0j)\n        else:\n            # 5: Barker-13\
+      \ Phase-Coded Pulse\n            chip_idx = np.clip((k * 13) // pw, 0, 12)\n\
+      \            code = BARKER_13[chip_idx]\n            inst_phase = 2.0 * np.pi\
+      \ * self.center_freq * t + phase0\n            sig = np.where(in_pulse, self.amp\
+      \ * code * np.exp(1j * inst_phase), 0.0 + 0.0j)\n\n        if self.noise_amp\
+      \ > 0.0:\n            noise = self.noise_amp * (np.random.randn(n) + 1j * np.random.randn(n))\
+      \ / np.sqrt(2.0)\n            sig = sig + noise\n\n        out[:] = sig.astype(np.complex64)\n\
+      \        self.idx = (self.idx + n) % (pri * 1000)\n        return n\n"
+    affinity: ''
+    alias: ''
+    amp: amp
+    bw_hz: bw_hz
+    center_freq: center_freq
+    comment: Generates selectable radar waveforms (Tone, NB, WB, LFM, NLFM, Barker-13)
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    noise_amp: noise_amp
+    phase_deg: phase_deg
+    pulse_width_ms: pulse_width_ms
+    samp_rate: samp_rate
+    sig_type: sig_type
+  states:
+    _io_cache: '(''Radar Signal Generator'', ''blk'', [(''samp_rate'', ''1000000.0''),
+      (''sig_type'', ''3''), (''center_freq'', ''100000.0''), (''bw_hz'', ''200000.0''),
+      (''amp'', ''0.8''), (''phase_deg'', ''0.0''), (''pulse_width_ms'', ''0.25''),
+      (''noise_amp'', ''0.05'')], [], [(''0'', ''complex'', 1)], ''Radar Signal Generator:
+      0=SingleTone, 1=NarrowbandPulse, 2=WidebandPulse, 3=LFM, 4=NLFM, 5=Barker13.'',
+      [''amp'', ''bw_hz'', ''center_freq'', ''noise_amp'', ''phase_deg'', ''pulse_width_ms'',
+      ''samp_rate'', ''sig_type''])'
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [80, 428.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_freq_sink_x_0
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: samp_rate
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: ''
+    ctrlpanel: 'False'
+    fc: '0'
+    fftsize: '2048'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 8,0,3,6
+    label: Relative Gain
+    label1: Radar Signal Spectrum
+    label10: None
+    label2: None
+    label3: None
+    label4: None
+    label5: None
+    label6: None
+    label7: None
+    label8: None
+    label9: None
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"Signal Spectrum (Check BW & Center Freq)"'
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.05'
+    width1: '2'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-100'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [592, 632.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_time_sink_x_0
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '0.6'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: ''
+    ctrlpanel: 'True'
+    entags: 'True'
+    grid: 'True'
+    gui_hint: 5,0,3,6
+    label1: Real(IQ)
+    label10: Signal 10
+    label2: Envelope
+    label3: Thresh / Peak-Hold
+    label4: Pulse Gate (0/1)
+    label5: Signal 5
+    label6: Signal 6
+    label7: Signal 7
+    label8: Signal 8
+    label9: Signal 9
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '"Envelope & Peak Detector Time View"'
+    nconnections: '4'
+    size: '4096'
+    srate: samp_rate
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '2'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '1'
+    tr_delay: '0.0002'
+    tr_level: '0.2'
+    tr_mode: qtgui.TRIG_MODE_AUTO
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: float
+    update_time: '0.05'
+    width1: '1'
+    width10: '1'
+    width2: '2'
+    width3: '2'
+    width4: '2'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: Amplitude
+    ymax: '1.6'
+    ymin: '-1.5'
+    yunit: '""'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1168, 496.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [blocks_complex_to_real_0, '0', qtgui_time_sink_x_0, '0']
+- [blocks_throttle_0, '0', blocks_complex_to_real_0, '0']
+- [blocks_throttle_0, '0', epy_block_det, '0']
+- [blocks_throttle_0, '0', qtgui_freq_sink_x_0, '0']
+- [epy_block_det, '0', qtgui_time_sink_x_0, '1']
+- [epy_block_det, '1', qtgui_time_sink_x_0, '2']
+- [epy_block_det, '2', qtgui_time_sink_x_0, '3']
+- [epy_block_sig, '0', blocks_throttle_0, '0']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0
