@@ -1,0 +1,29 @@
+PASS finish cycles 41215 
+PASS corein_0 lane 0 (exact) run 2: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass)
+PASS runs_0 runs 2 (expected 2)
+PASS vita_0 vita_first 50000001 (model 50000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_0 stale 0 / notime 0 (model 0 / 0, saturating at 65535)
+PASS guards_0 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0, X in the detector state 0 / in a core input or output beat 0
+PASS release_0 release pulses 2 (exp 2), t_rel 31129 (testbench 31129; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS tgo_0 t_go 31130 (expected 31130 = max(t_rel + 1, settled 31121))
+PASS lvlmax_0 hold FIFO max level 629 (testbench 629)
+PASS open_0 gate_open 0 (expected 0: RUN, no EOB)
+PASS load_0 no load: tw_cnt 0 tw_err 0
+PASS crst_0 core reset pulses 3 (power-up 1 + accepted arms 2 + wrapper soft resets 0 + hard resets 0 = 3)
+PASS flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0 g_order 0 g_disc 0
+PASS corein_2 lane 2 (exact) run 2: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass)
+PASS runs_2 runs 2 (expected 2)
+PASS vita_2 vita_first 50000001 (model 50000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_2 stale 0 / notime 0 (model 0 / 0, saturating at 65535)
+PASS guards_2 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0, X in the detector state 0 / in a core input or output beat 0
+PASS release_2 release pulses 2 (exp 2), t_rel 30096 (testbench 30096; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS tgo_2 t_go 30097 (expected 30097 = max(t_rel + 1, settled 29049))
+PASS lvlmax_2 hold FIFO max level 1149 (testbench 1149)
+PASS open_2 gate_open 0 (expected 0: RUN, no EOB)
+PASS load_2 no load: tw_cnt 0 tw_err 0
+PASS crst_2 core reset pulses 3 (power-up 1 + accepted arms 2 + wrapper soft resets 0 + hard resets 0 = 3)
+PASS flags_2 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 1 up_stall 0 frame_err 0 g_order 0 g_disc 0
+PASS ready_0 lane 0 first ready at 31121 = max(first write 30119 + 1, settled 31121)
+PASS kwin_0 group [0]: AND high at [31122] (= last first-ready 31121 + 1), released at [31129] (= + K - 1, K 8)
+PASS fill_2 lane 2: released at 30096 with the hold FIFO at 1025 (half full 1024 + the 3-clock trigger path; TMO 1048575 not reached)
+RESULT PASS
