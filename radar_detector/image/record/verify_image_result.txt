@@ -1,0 +1,20 @@
+   INFO  evaluation-licence warning [Vivado 12-1790] lines in this build log: 1 (every earlier image had it)
+== image /home/avgarde-imsi-2/MyAV/v6/rtl/v61_1lane/image/final_20261218
+   x300.bin md5 2965c8bf7d18eba453202628029b4936   x300.bit md5 5eca0f5620a80db249b2b8a11b95f932
+  PASS  size == 15,877,916 bytes (same as the working v3 .bin)  15,877,916 (v3 15,877,916)
+  PASS  header: 32 x FF, bus-width pattern 000000BB 11220044, sync word AA995566 at byte 48  000000bb11220044ffffffffffffffffaa995566
+  PASS  device IDCODE == v3 image's  03656093 (v3 03656093)
+  PASS  .bin == configuration data of x300.bit (byte for byte after the .bit header)  .bit header 116 bytes, .bit 15,878,032
+  PASS  .bin differs from every .bin in bitstream_archive/ (it is a new image)  md5 2965c8bf7d18eba453202628029b4936; 9 archived images compared
+  PASS  timing summary: "All user specified timing constraints are met."  
+  PASS  design WNS >= 0, WHS >= 0, WPWS >= 0, 0 failing endpoints (setup, hold, pulse width)  WNS 0.016 (434763 endpoints)  WHS 0.003 (434266)  WPWS 0.001 (161032)  failing 0/0/0
+  PASS  radio_clk (fp_uart), bus_clk and ce_clk rows present, setup and hold slack >= 0  bus_clk: WNS 0.308 WHS 0.051  ce_clk: WNS 0.236 WHS 0.051  ioport2_clk: WNS 0.203 WHS 0.053  radio_clk: WNS 0.183 WHS 0.052
+  PASS  route status: 0 nets with routing errors, every routable net fully routed  errors 0, routable 225828, fully routed 225828
+  PASS  DRC: 0 violations of severity Error  errors []; critical warnings []; 22 rule rows
+  PASS  reports_v6 result complete and of this checkpoint  checkpoint /home/avgarde-imsi-2/MyAV/v6/rtl/v61_1lane/image/final_20261218/post_route.dcp
+  PASS  routed netlist: v6 instances by exact name and module: channelizer x1, lane x1, resampler x1, core x1, sync_lane x1, raw x1, dbfs x1, sync_ctrl x1, ddc x1, fp_uart x1  channelizer (1, 'noc_block_channelizer_v6')  lane (1, 'v6_lane')  resampler (1, 'v6_resampler')  core (1, 'v6_chan_top')  sync_lane (1, 'v6_sync_lane')  raw (1, 'v6_raw_pkt')  dbfs (1, 'v6_dbfs_code')  sync_ctrl (1, 'v6_sync_ctrl')  ddc (1, 'v6_noc_block_ddc')  fp_uart (1, 'fp_uart_x300')
+  PASS  per lane: >= 40 BRAM tiles and >= 120 DSP48 (nothing optimised away)  inst_channelizer: BRAM 67 DSP 151
+  PASS  check_timing: every count <= the v5 image's (no clock / unconstrained / missing delay / loops)  16 lines; worse than v5: {}
+  PASS  constraint critical warnings (12-4739 / 12-180 / 12-508 / 17-55 / 18-* / 20-1280): none beyond the v5 / antsw builds'  35 here, baseline 35; new: []
+  PASS  reports written after the final checkpoint (not stale)  
+  IMAGE VERDICT: PASS -- flashable by the CONSTRAINTS rules (flash the .bin, not the .bit)
