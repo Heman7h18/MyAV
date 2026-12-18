@@ -1,0 +1,1484 @@
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/cmake/LocalDeps.cmake terrestrial/backend/cmake/LocalDeps.cmake
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/cmake/LocalDeps.cmake	2026-12-07 12:51:55.000000000 +0530
++++ terrestrial/backend/cmake/LocalDeps.cmake	2026-12-15 14:08:52.449167372 +0530
+@@ -17,3 +17,17 @@
+ target_include_directories(backend_deps SYSTEM INTERFACE "${DEVROOT}/usr/include")
+ target_link_libraries(backend_deps INTERFACE "${SYSLIB}/libzmq.so.5" pthread)
+ target_compile_options(backend_deps INTERFACE -Wall -Wextra -fPIC)
++
++# MAIN_APP_V61 (2026-12-15): this PC has no system GNU Radio. GR_PREFIX = the conda env with GNU Radio 3.10.1 (sdr_env, the same libraries
++# MAIN_APP_V61/runtime/lib carries); DSD_LIB / DSD_INCDIR = the patched gr-dsd built into ../third_party/gr-dsd. Empty GR_PREFIX = the
++# original system layout (/usr, /usr/local).
++set(GR_PREFIX "" CACHE PATH "prefix of a GNU Radio 3.10 install (lib/, include/); empty = system")
++if(GR_PREFIX)
++  set(GR_LIBDIR "${GR_PREFIX}/lib")
++  set(GR_INCDIR "${GR_PREFIX}/include")
++else()
++  set(GR_LIBDIR "${SYSLIB}")
++  set(GR_INCDIR "/usr/include")
++endif()
++set(DSD_LIB "/usr/local/lib/x86_64-linux-gnu/libgnuradio-dsd.so" CACHE FILEPATH "libgnuradio-dsd to link")
++set(DSD_INCDIR "/usr/local/include" CACHE PATH "gr-dsd public headers")
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/CMakeLists.txt terrestrial/backend/CMakeLists.txt
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/CMakeLists.txt	2026-12-07 12:51:55.000000000 +0530
++++ terrestrial/backend/CMakeLists.txt	2026-12-15 14:09:59.351455916 +0530
+@@ -9,4 +9,5 @@
+ add_subdirectory(ingest)
+ add_subdirectory(terr_bridge)
+ add_subdirectory(terr_decoder)
++add_subdirectory(terr_df_request)   # MAIN_APP: decoded voice -> DF request (the DF gate, 5811)
+ add_subdirectory(tests)
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/hw/securecom_hw.py terrestrial/backend/hw/securecom_hw.py
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/hw/securecom_hw.py	2026-12-12 15:27:29.000000000 +0530
++++ terrestrial/backend/hw/securecom_hw.py	2026-12-15 20:25:35.708513306 +0530
+@@ -32,6 +32,8 @@
+ import math
+ import os
+ import signal
++import socket
++import struct
+ import subprocess
+ import sys
+ import threading
+@@ -56,6 +58,7 @@
+ DEVICE_ARGS = os.environ.get('SECURECOM_HW_DEVICE_ARGS', '')                     # scanner: master_clock_rate=50e6,... (scanner_env.sh)
+ SCAN_LOCK_RATE = (50e3, 5e6)            # scan_lock window (D10: 5 MHz), its own limits - the receive mode keeps LIMITS (P10)
+ SCAN_GAIN_DB = 50.0                     # look gain the M1-M8 measurements were made at (2026-12-07)
++CORE_DEVICE = os.environ.get('SECURECOM_HW_DEVICE', '') == 'core'   # MAIN_APP_V61: CoreLaneDevice (lane 1 of the core)
+ SCAN_SETTLE_S = 0.002                   # wait after a retune before the burst (M1: DC settles in ~0.75 ms)
+ SCAN_RECAL_HZ = 100e6                   # UHD recalibrates (AD9361 RF DC, ~100 ms) on a retune further than this (M1)
+ SCAN_CAL_LOOK = 3                       # the UHF block (UHF 1-5) is calibrated at UHF 3, its middle (_look_tunes)
+@@ -591,6 +594,201 @@
+         pass
+ 
+ 
++class CoreLaneDevice:
++    """MAIN_APP_V61 (2026-12-15, HemP: "keep lane 1 at 50 MSps, the decoder is built like that"): Search on lane 1 of the MAIN_APP core
++    instead of a B210 (docs/INTEGRATION_USRP2945.md 6.2, way B: the main project owns the 2945, this class is the adapter).
++
++    The core streams lane 1 raw at 50 MSps (config/lanes.conf lane1_rate=50000000, lane1_raw=1, lane1_schedule=module) on its module
++    port (SECURECOM_CORE_BUFFER_ADDR, default 127.0.0.1:5302; protocol: cpp/src/common/protocol.hpp). This class is a module client:
++      tune_look(f) / wide_start(f)  -> a HOLD on f (renewed every second): the core retunes the lane LO to f, the bandwidth stays 50 MHz
++      burst()                       -> the first 1.6 M samples of entries tagged with f (the core already skipped its retune transient)
++      wide_recv()                   -> the entries tagged with f, converted to sc16 straight into the ring
++    The core owns the lane gain (its plan / air_gain.csv), so set_gain only records what the service asked for (its clip protection
++    then cannot act; the dBFS levels of the service were measured on the B210 and must be re-measured, INTEGRATION_USRP2945.md 6.4).
++    Entries are contiguous unless the core flags a gap (timed headers, ENTRY_RADIO_GAP): a burst restarts its fill at a gap, the lock
++    loop sees 'overflow' once. Receive mode (set_rate / start / recv) is not offered: MAIN_APP runs Receive mode through its own ingest."""
++    simulated = False
++    HOLD_MS = 3000
++    GAP = 2                                      # ENTRY_RADIO_GAP (protocol.hpp)
++
++    def __init__(self):
++        a = os.environ.get('SECURECOM_CORE_BUFFER_ADDR', '127.0.0.1:5302')
++        self.host, self.port = a.rsplit(':', 1)[0], int(a.rsplit(':', 1)[1])
++        self.sock = None
++        self.rate, self.lane = None, None
++        self.cf, self.gain = None, SCAN_GAIN_DB
++        self.pend = np.zeros(0, np.complex64)    # samples of the current entry not handed out yet
++        self.t_hold = 0.0
++        self.gaps = 0
++        self._connect()
++
++    # ---- the core connection
++    def _connect(self):
++        self._drop()
++        s = socket.create_connection((self.host, self.port), timeout=5)
++        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
++        s.sendall(b'MODT' + b'terrestrial_search'.ljust(28, b'\0'))
++        magic, ver, lane, rate = struct.unpack('<4sIId', self._rx(s, 20))
++        if magic != b'MONS':
++            s.close()
++            raise RuntimeError(f'the core at {self.host}:{self.port} did not answer the module hello ({magic!r})')
++        self.sock, self.rate, self.lane = s, float(rate), int(lane)
++        if abs(self.rate - se.LOOK_RATE_SPS) > 1.0:
++            print(f'[hw] core lane {lane} delivers {self.rate / 1e6:g} MSps, Search needs {se.LOOK_RATE_SPS / 1e6:g} '
++                  f'(config/lanes.conf: lane1_rate=50000000, lane1_raw=1)', flush=True)
++        print(f'[hw] connected to the MAIN_APP core module port {self.host}:{self.port}: lane {lane}, {self.rate / 1e6:g} MSps', flush=True)
++        s.sendall(b'R')                          # one entry credit always outstanding
++        if self.cf is not None:
++            self._hold(self.cf)
++
++    def _drop(self):
++        if self.sock is not None:
++            try:
++                self.sock.close()
++            except OSError:
++                pass
++        self.sock = None
++        self.pend = np.zeros(0, np.complex64)
++
++    @staticmethod
++    def _rx(s, n, out=None):
++        b = bytearray(n) if out is None else out
++        mv, got = memoryview(b), 0
++        while got < n:
++            k = s.recv_into(mv[got:], n - got)
++            if not k:
++                raise ConnectionError('the core closed the module connection')
++            got += k
++        return b
++
++    def _hold(self, cf):
++        self.sock.sendall(b'H' + struct.pack('<dI', float(cf), self.HOLD_MS))
++        self.t_hold = time.time()
++
++    def _entry(self, timeout):
++        """The next entry -> (cf_hz, flags, complex64 samples) or None on timeout (the hold is renewed while waiting)."""
++        if self.sock is None:
++            self._connect()
++        end = time.time() + timeout
++        while True:
++            if self.cf is not None and time.time() - self.t_hold >= 1.0:
++                self._hold(self.cf)
++            left = end - time.time()
++            if left <= 0:
++                return None
++            self.sock.settimeout(min(left, 0.25))
++            try:
++                h = self._rx(self.sock, 28)
++            except socket.timeout:
++                continue
++            self.sock.settimeout(10.0)
++            magic, cf, n, _t0, flags = struct.unpack('<4sdIqI', h)
++            if magic != b'MONT' or n == 0 or n > 64_000_000:
++                raise ConnectionError(f'bad entry header from the core ({magic!r}, n {n})')
++            x = np.empty(n, np.complex64)
++            self._rx(self.sock, n * 8, x.view(np.uint8))
++            self.sock.sendall(b'R')
++            return cf, flags, x
++
++    def _mine(self, cf):
++        return self.cf is not None and abs(cf - self.cf) <= 50e3       # the core's hold match (protocol.hpp kHoldMatchHz)
++
++    def mboard(self):
++        return f'MAIN_APP core lane {self.lane} (X310 TwinRX, {(self.rate or 0) / 1e6:g} MSps)'
++
++    def serial(self):
++        return None
++
++    # ---- scan mode
++    def scan_setup(self, gain):
++        self.gain = float(gain)
++        return {'master_clock_hz': 200e6, 'rate_sps': self.rate, 'bandwidth_hz': self.rate, 'gain_db': self.gain,
++                'note': 'MAIN_APP core lane: gain set by the core'}
++
++    def scan_end(self):
++        pass
++
++    def tune_look(self, f):
++        self.cf = float(f)
++        self.pend = np.zeros(0, np.complex64)
++        try:
++            self._hold(self.cf)
++        except (OSError, AttributeError):
++            self._connect()
++
++    def set_gain(self, g):
++        self.gain = float(g)
++        return self.gain
++
++    def burst(self, buf, settle_s):
++        """buf[0, :] (complex64) from the entries of the look the hold asked for; restarts at a core gap."""
++        n, got = buf.shape[1], 0
++        end = time.time() + 2.0 + settle_s
++        try:
++            while got < n:
++                e = self._entry(max(0.05, end - time.time()))
++                if e is None:
++                    return f'timeout after {got}'
++                cf, flags, x = e
++                if not self._mine(cf):
++                    continue                        # an entry of the previous look still in flight
++                if got and flags & self.GAP:
++                    got = 0                         # not contiguous: start again
++                k = min(n - got, len(x))
++                buf[0, got:got + k] = x[:k]
++                got += k
++            return 'ok'
++        except (OSError, ConnectionError) as e:
++            self._drop()
++            return f'error: {e}'
++
++    # ---- whole-look lock
++    def wide_start(self, centre_hz, gain):
++        self.tune_look(centre_hz)
++        self.gain = float(gain)
++        return {'rate_sps': self.rate, 'cf_hz': self.cf, 'gain_db': self.gain, 'antenna': f'core lane {self.lane}'}
++
++    def wide_recv(self, buf):
++        """buf: (1, n) uint32 ring view (int16 I + int16 Q per element). -> (n, 'ok' | 'overflow' | 'timeout' | 'error: ...').
++        A core gap is reported once as 'overflow' (the service counts it); the entry's samples follow on the next call."""
++        try:
++            while len(self.pend) == 0:
++                e = self._entry(0.5)
++                if e is None:
++                    return 0, 'timeout'
++                cf, flags, x = e
++                if not self._mine(cf):
++                    continue
++                self.pend = x
++                if flags & self.GAP:
++                    self.gaps += 1
++                    return 0, 'overflow'
++            k = min(buf.shape[1], len(self.pend))
++            v = self.pend[:k].view(np.float32) * 32767.0
++            np.clip(v, -32768.0, 32767.0, out=v)
++            buf[0, :k] = v.astype(np.int16).view(np.uint32)
++            self.pend = self.pend[k:]
++            return k, 'ok'
++        except (OSError, ConnectionError) as e:
++            self._drop()
++            return 0, f'error: {e}'
++
++    def stop(self):
++        try:
++            if self.sock is not None:
++                self.sock.sendall(b'U')             # release: the core's lane plan resumes after module_idle_s
++        except OSError:
++            pass
++        self.cf = None
++
++    def sensors(self):
++        return {'core_gaps': self.gaps}
++
++    def close(self):
++        self.stop()
++        self._drop()
++
++
+ # ------------------------------------------------------------------------------------------------ service
+ class Service:
+     def __init__(self, autostart):
+@@ -661,6 +859,8 @@
+             return
+         if self.sim:
+             self.dev = SimDevice()
++        elif CORE_DEVICE:
++            self.dev = CoreLaneDevice()              # MAIN_APP_V61: lane 1 of the core (no UHD in this process)
+         else:
+             if not self.uhd_ok:
+                 raise RuntimeError('the Python UHD module is not installed (sudo apt install python3-uhd)')
+@@ -928,6 +1128,8 @@
+         RF DC calibration (~100 ms) on a retune more than SCAN_RECAL_HZ from its last calibration (M1). In order VHF -> UHF 1 ->
+         ... -> UHF 5 that was 3 a pass (VHF -> UHF 1, UHF 3 -> UHF 4 at 120 MHz, UHF 5 -> VHF: 0.54 s a pass); now the UHF block is
+         calibrated at its middle (UHF 3) on the way in, so UHF 1-5 (+-80 MHz) need no other: 2 a pass, in order. -> [freq, ...]"""
++        if CORE_DEVICE:                                  # the TwinRX needs no AD9361 calibration retune (INTEGRATION_USRP2945.md 6.3)
++            return [cf]
+         if self.cal_hz is not None and abs(cf - self.cal_hz) <= SCAN_RECAL_HZ:
+             return [cf]
+         mid = next(l['cf_hz'] for l in order if l['look'] == SCAN_CAL_LOOK)
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/ingest/buffer_input.hpp terrestrial/backend/ingest/buffer_input.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/ingest/buffer_input.hpp	1970-01-01 05:30:00.000000000 +0530
++++ terrestrial/backend/ingest/buffer_input.hpp	2026-12-03 10:17:35.900825892 +0530
+@@ -0,0 +1,154 @@
++// Input of the Ingest from the MON core's module buffer (a local TCP server, one per FPGA lane; lane 1 = 127.0.0.1:5302) instead of the
++// ZeroMQ RTOS stream. Wire protocol = MON_final/cpp/PROTOCOL.md section 1 (copied here on purpose: this module shares no source with the core):
++//   module -> core : ModuleHello (32 B: "MODH" + name)        core -> module : StreamHello (20 B: "MONS", version, lane, IQ rate)
++//   module -> core : 'R' (ready to receive ONE entry)         core -> module : EntryHeader (16 B: "MONB", CF double, n u32) + n * complex64
++// A module may also ask the core to HOLD a band ('H' + CF double + ms uint32, 'U' = release) so its decoders get a continuous stream.
++// The core never waits for a module: an entry that arrives while no 'R' is outstanding is dropped for this module and counted there.
++// We keep CREDITS entries of credit outstanding, so a look of another module's band (discarded at once) never starves this module.
++#pragma once
++#include <arpa/inet.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
++#include <poll.h>
++#include <sys/socket.h>
++#include <unistd.h>
++#include <zmq.h>
++
++#include <cerrno>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <string>
++
++namespace bufin {
++
++#pragma pack(push, 1)
++struct ModuleHello { char magic[4]; char name[28]; };
++struct StreamHello { char magic[4]; uint32_t version; uint32_t lane; double samp_rate; };  // lane: FPGA lane 0..3 (protocol 2; "ch" 1..4 before)
++struct EntryHeader { char magic[4]; double cf_hz; uint32_t n; };
++#pragma pack(pop)
++static_assert(sizeof(ModuleHello) == 32 && sizeof(StreamHello) == 20 && sizeof(EntryHeader) == 16, "wire sizes");
++
++constexpr int CREDITS = 4;
++constexpr uint32_t MAX_SAMPLES = 4u * 1000 * 1000;    // sanity limit on one entry (the core cuts entries at 250 ms)
++
++class Client {
++public:
++    Client(std::string host, int port, std::string name) : host_(std::move(host)), port_(port), name_(std::move(name)) {}
++    ~Client() { close_(); }
++
++    bool connected() const { return fd_ >= 0; }
++    double samp_rate() const { return rate_; }
++    unsigned lane() const { return lane_; }
++    long long entries() const { return entries_; }
++    long long reconnects() const { return reconnects_; }
++
++    // Try to connect and exchange the hellos (at most once per second). Returns connected().
++    bool ensure_connected() {
++        if (fd_ >= 0) return true;
++        double now = mono_();
++        if (now - last_try_ < 1.0) return false;
++        last_try_ = now;
++        int fd = ::socket(AF_INET, SOCK_STREAM, 0);
++        if (fd < 0) return false;
++        sockaddr_in a;
++        std::memset(&a, 0, sizeof a);
++        a.sin_family = AF_INET;
++        a.sin_port = htons((uint16_t)port_);
++        if (inet_pton(AF_INET, host_.c_str(), &a.sin_addr) != 1 || ::connect(fd, (sockaddr*)&a, sizeof a) < 0) { ::close(fd); return false; }
++        int one = 1;
++        setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
++        timeval tv{2, 0};                                    // a stalled core must not freeze the status messages
++        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
++        ModuleHello mh;
++        std::memset(&mh, 0, sizeof mh);
++        std::memcpy(mh.magic, "MODH", 4);
++        std::strncpy(mh.name, name_.c_str(), sizeof mh.name - 1);
++        StreamHello sh;
++        if (!send_all_(fd, &mh, sizeof mh) || !recv_all_(fd, &sh, sizeof sh) || std::memcmp(sh.magic, "MONS", 4) != 0) { ::close(fd); return false; }
++        fd_ = fd;
++        rate_ = sh.samp_rate;
++        lane_ = sh.lane;
++        if (ever_) ++reconnects_;
++        ever_ = true;
++        for (int i = 0; i < CREDITS; i++)
++            if (!send_all_(fd_, "R", 1)) { close_(); return false; }
++        std::printf("[ingest] connected to the module buffer %s:%d as '%s': lane %u, %.0f S/s\n", host_.c_str(), port_, name_.c_str(), lane_, rate_);
++        std::fflush(stdout);
++        return true;
++    }
++
++    // Module -> core requests on the same connection (the `SRC, CF` line of the block diagram): hold the band at cf_hz for ms, or release.
++    bool send_hold(double cf_hz, uint32_t ms) {
++        if (fd_ < 0) return false;
++        char m[1 + 12];
++        m[0] = 'H';
++        std::memcpy(m + 1, &cf_hz, 8);
++        std::memcpy(m + 9, &ms, 4);
++        return send_all_(fd_, m, sizeof m) || (lost_() && false);
++    }
++    bool send_release() { return fd_ >= 0 && (send_all_(fd_, "U", 1) || (lost_() && false)); }
++
++    // Wait up to wait_ms for one entry. 1 = got one (cf, n, payload filled: a zmq message holding n complex64 samples, ready to be
++    // forwarded without a copy), 0 = nothing yet, -1 = the connection is gone (it will be re-opened by ensure_connected()).
++    int read_entry(int wait_ms, double* cf, zmq_msg_t* payload, size_t* n) {
++        if (fd_ < 0) return -1;
++        pollfd p{fd_, POLLIN, 0};
++        int r = ::poll(&p, 1, wait_ms);
++        if (r == 0) return 0;
++        if (r < 0) return errno == EINTR ? 0 : lost_();
++        EntryHeader h;
++        if (!recv_all_(fd_, &h, sizeof h) || std::memcmp(h.magic, "MONB", 4) != 0 || h.n == 0 || h.n > MAX_SAMPLES) return lost_();
++        zmq_msg_init_size(payload, (size_t)h.n * 8);
++        if (!recv_all_(fd_, zmq_msg_data(payload), (size_t)h.n * 8)) { zmq_msg_close(payload); return lost_(); }
++        if (!send_all_(fd_, "R", 1)) { zmq_msg_close(payload); return lost_(); }       // ready for the next one
++        *cf = h.cf_hz;
++        *n = h.n;
++        ++entries_;
++        return 1;
++    }
++
++private:
++    static double mono_() {
++        timespec t;
++        clock_gettime(CLOCK_MONOTONIC, &t);
++        return (double)t.tv_sec + 1e-9 * (double)t.tv_nsec;
++    }
++    int lost_() {
++        std::printf("[ingest] module buffer connection lost: reconnecting\n");
++        std::fflush(stdout);
++        close_();
++        return -1;
++    }
++    void close_() { if (fd_ >= 0) { ::close(fd_); fd_ = -1; } }
++    static bool send_all_(int fd, const void* d, size_t n) {
++        const char* c = (const char*)d;
++        while (n) {
++            ssize_t k = ::send(fd, c, n, MSG_NOSIGNAL);
++            if (k < 0) { if (errno == EINTR) continue; return false; }
++            if (k == 0) return false;
++            c += k; n -= (size_t)k;
++        }
++        return true;
++    }
++    static bool recv_all_(int fd, void* d, size_t n) {
++        char* c = (char*)d;
++        while (n) {
++            ssize_t k = ::recv(fd, c, n, 0);
++            if (k < 0) { if (errno == EINTR) continue; return false; }
++            if (k == 0) return false;
++            c += k; n -= (size_t)k;
++        }
++        return true;
++    }
++    std::string host_;
++    int port_;
++    std::string name_;
++    int fd_ = -1;
++    double rate_ = 0, last_try_ = -10;
++    unsigned lane_ = 0;
++    long long entries_ = 0, reconnects_ = 0;
++    bool ever_ = false;
++};
++
++}  // namespace bufin
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/ingest/main.cpp terrestrial/backend/ingest/main.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/ingest/main.cpp	2026-12-08 12:48:42.000000000 +0530
++++ terrestrial/backend/ingest/main.cpp	2026-12-15 14:09:16.162455158 +0530
+@@ -1,4 +1,9 @@
+-// IQ ingest for the edge board (C++ port of ingest/ingest.py): ONE ZeroMQ subscriber for every module.
++// IQ ingest for the edge board (C++ port of ingest/ingest.py): the ONE input of this module.
++//
++// MAIN_APP_V61 (2026-12-15, the MAIN_APP buffer input ported onto Terrestrial_Search_2026-12-14): SECURECOM_INPUT "buffer" (default) = a
++// client of the MON core's module buffer (SECURECOM_BUFFER_ADDR, default 127.0.0.1:5302 = lane 1; IQ + centre frequency of one look per entry,
++// ready-to-receive handshake, see buffer_input.hpp), or "zmq" = the ZeroMQ RTOS / hardware-service stream below. Either way every message
++// is handled by the same code: the buffer entry is turned into {centre_hz, rate_sps, seq, t} + payload, exactly what the RTOS stream carried.
+ //
+ //   RTOS (PUB, tcp://...:5580) --> [this process] --> local PUB (tcp://127.0.0.1:5570), topic "iq/<band>/"
+ //
+@@ -19,9 +24,12 @@
+ #include <nlohmann/json.hpp>
+ 
+ #include "../common/bandconfig.hpp"
++#include "buffer_input.hpp"
+ 
+ #include <chrono>
+ #include <cmath>
++#include <deque>
++#include <thread>
+ #include <csignal>
+ #include <cstdio>
+ #include <cstdlib>
+@@ -113,6 +121,11 @@
+         return false;
+     }
+ 
++    double centre_of(const std::string& band) const {      // MAIN_APP: the centre of a band, for a hold request
++        for (auto& r : routes_) if (r.band == band) return r.centre_hz;
++        return 0;
++    }
++
+     // topic match first, else nearest centre frequency within tolerance
+     std::optional<Route> pick(const std::string& topic, const json& hdr) const {
+         auto it = by_topic_.find(topic);
+@@ -145,8 +158,12 @@
+     long long in = 0, unknown = 0, ignored = 0, bad = 0, rate_mismatch = 0, src_lost = 0, out_dropped = 0, scan_meta = 0;
+     std::map<std::string, long long> routed, seq;                 // seq = per-band counter of the messages published
+     mutable long long status_seq = 0;                             // the standard header `seq` of the ingest/status topic itself
++    std::string input = "buffer";                                 // MAIN_APP: the input in use and its counters
++    bool input_connected = false;
++    long long entries = 0, reconnects = 0, hold_requests = 0;
+     json to_json(double t) const {
+-        return json{{"t", t}, {"in", in}, {"routed", routed}, {"unknown", unknown}, {"ignored", ignored}, {"bad", bad},
++        return json{{"input", input}, {"input_connected", input_connected}, {"hold_requests", hold_requests}, {"entries", entries}, {"reconnects", reconnects},
++                    {"t", t}, {"in", in}, {"routed", routed}, {"unknown", unknown}, {"ignored", ignored}, {"bad", bad},
+                     {"rate_mismatch", rate_mismatch}, {"src_lost", src_lost}, {"out_dropped", out_dropped}, {"scan_meta", scan_meta},
+                     {"band_seq", seq}, {"seq", ++status_seq}};
+     }
+@@ -186,14 +203,50 @@
+     std::string in_addr = env("SECURECOM_RTOS_ADDR", "tcp://127.0.0.1:5580");
+     std::string out_addr = env("SECURECOM_IQ_PUB_ADDR", "tcp://127.0.0.1:5570");
+     std::string routes = argc > 1 ? argv[1] : env("SECURECOM_INGEST_ROUTES", "ingest/routes.json");
++    const bool use_buffer = env("SECURECOM_INPUT", "buffer") != "zmq";
++    std::string baddr = env("SECURECOM_BUFFER_ADDR", "127.0.0.1:5302");
++    size_t colon = baddr.rfind(':');
++    bufin::Client buffer(colon == std::string::npos ? baddr : baddr.substr(0, colon),
++                         colon == std::string::npos ? 5302 : std::atoi(baddr.c_str() + colon + 1), env("SECURECOM_MODULE_NAME", "terrestrial"));
++    // Hold requests: a band that the bridge reports ACTIVE is held by the MON core (a decoder needs a continuous stream, the scheduler gives one
++    // look per frame). The Ingest renews the request every second while the band stays active, releases it 3 s after the activity stops, and never
++    // holds longer than SECURECOM_HOLD_MAX_S (30 s) in a row (then SECURECOM_HOLD_COOLDOWN_S, 5 s, of normal scanning), so a permanently busy band
++    // cannot freeze the scan of the other bands. SECURECOM_HOLD=0 switches it off.
++    const bool hold_on = use_buffer && env("SECURECOM_HOLD", "1") != "0";
++    const double hold_max_s = std::atof(env("SECURECOM_HOLD_MAX_S", "30").c_str()), hold_cool_s = std::atof(env("SECURECOM_HOLD_COOLDOWN_S", "5").c_str());
++    std::map<std::string, double> last_active;
++    // A hold needs SUSTAINED activity: at least SECURECOM_HOLD_MIN_ACTIVE active spectrum frames of a band within SECURECOM_HOLD_WINDOW_S,
++    // the first and last at least SECURECOM_HOLD_MIN_SPAN_S apart. One active frame is a transient or an interferer burst (measured on the
++    // X310: a single 2.5 ms chunk at the band centre asked for a hold on an idle P25 band). Once a band is held, any active frame keeps it held.
++    // 2026-11-27: was 5 frames within 0.5 s, which the core's buffer can never give: an entry is 250 ms of IQ arriving at once, and the bridge
++    // makes ONE spectrum frame per 0.09 s of wall clock, so at most 2-3 frames per 0.5 s reach here -> on 2026-11-26 the terrestrial module
++    // asked for 0 holds in 5 h on the X310, and every protocol except DMR (10 s dwell) got only its 1 s look per cycle.
++    // Now 2 active frames within 1 s, at least 0.2 s apart = activity in two different 250 ms entries.
++    const size_t hold_min_active = (size_t)std::atoi(env("SECURECOM_HOLD_MIN_ACTIVE", "2").c_str());
++    const double hold_window_s = std::atof(env("SECURECOM_HOLD_WINDOW_S", "1.0").c_str());
++    const double hold_min_span_s = std::atof(env("SECURECOM_HOLD_MIN_SPAN_S", "0.2").c_str());
++    std::map<std::string, std::deque<double>> act_hist;
++    std::string held_band;
++    double held_since = 0, last_req = 0, cooldown_until = 0;
++    long long hold_reqs = 0;
++    long long bseq = 0;                                       // buffer mode: ONE counter over all entries, like the RTOS sender's seq
+ 
+     void* ctx = zmq_ctx_new();
+     void* sub = zmq_socket(ctx, ZMQ_SUB);
+     int hwm = 20000, linger = 0;
+     zmq_setsockopt(sub, ZMQ_RCVHWM, &hwm, sizeof hwm);
++    if (use_buffer) hwm = 64;                                 // entries are up to 250 ms of IQ (4 MB at 2 MS/s): keep the memory bounded
+     zmq_setsockopt(sub, ZMQ_LINGER, &linger, sizeof linger);
+     zmq_setsockopt(sub, ZMQ_SUBSCRIBE, "", 0);
+-    if (zmq_connect(sub, in_addr.c_str()) != 0) { std::fprintf(stderr, "connect %s: %s\n", in_addr.c_str(), zmq_strerror(zmq_errno())); return 1; }
++    if (!use_buffer && zmq_connect(sub, in_addr.c_str()) != 0) { std::fprintf(stderr, "connect %s: %s\n", in_addr.c_str(), zmq_strerror(zmq_errno())); return 1; }
++    void* act = nullptr;
++    if (hold_on) {
++        act = zmq_socket(ctx, ZMQ_SUB);
++        int lg2 = 0;
++        zmq_setsockopt(act, ZMQ_LINGER, &lg2, sizeof lg2);
++        zmq_connect(act, env("SECURECOM_BRIDGE_PUB", "tcp://127.0.0.1:5560").c_str());
++        zmq_setsockopt(act, ZMQ_SUBSCRIBE, "terr/iq/", 8);
++    }
+     void* pub = zmq_socket(ctx, ZMQ_PUB);
+     zmq_setsockopt(pub, ZMQ_SNDHWM, &hwm, sizeof hwm);
+     zmq_setsockopt(pub, ZMQ_LINGER, &linger, sizeof linger);
+@@ -203,8 +256,8 @@
+     Stats st;
+     std::optional<long long> last_src;
+     auto t_stat = Clock::now(), t_print = t_stat, t_reload = t_stat;
+-    std::printf("[ingest] SUB %s -> PUB %s (topics iq/<band>/ -- trailing slash, so iq/nxdn does not also match iq/nxdn48)\n",
+-                in_addr.c_str(), out_addr.c_str());
++    std::printf("[ingest] %s %s -> PUB %s (topics iq/<band>/ -- trailing slash, so iq/nxdn does not also match iq/nxdn48)\n",
++                use_buffer ? "module buffer" : "SUB", use_buffer ? baddr.c_str() : in_addr.c_str(), out_addr.c_str());
+     std::fflush(stdout);
+ 
+     zmq_pollitem_t item{sub, 0, ZMQ_POLLIN, 0};
+@@ -213,7 +266,12 @@
+         auto since = [&](Clock::time_point t) { return std::chrono::duration<double>(now - t).count(); };
+         if (since(t_reload) > 2.0) { table.reload(); t_reload = now; }
+         if (since(t_stat) > 2.0) {
+-            std::string h = st.to_json(now_s()).dump();
++            st.input = use_buffer ? "buffer" : "zmq";
++            st.input_connected = use_buffer ? buffer.connected() : true;
++            st.entries = buffer.entries();
++            st.reconnects = buffer.reconnects();
++            st.hold_requests = hold_reqs;
++            std::string h = st.to_json(now_s()).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+             send_frame(pub, "ingest/status", 13, ZMQ_SNDMORE);
+             send_frame(pub, h.data(), h.size(), ZMQ_SNDMORE);
+             send_frame(pub, "", 0, 0);
+@@ -221,16 +279,59 @@
+         }
+         if (since(t_print) > 10.0) {
+             std::printf("[ingest] in=%lld routed=%s unknown=%lld ignored=%lld bad=%lld rate_mismatch=%lld src_lost=%lld out_dropped=%lld\n",
+-                        st.in, json(st.routed).dump().c_str(), st.unknown, st.ignored, st.bad, st.rate_mismatch, st.src_lost, st.out_dropped);
++                        st.in, json(st.routed).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace).c_str(), st.unknown, st.ignored, st.bad, st.rate_mismatch, st.src_lost, st.out_dropped);
+             std::fflush(stdout);
+             t_print = now;
+         }
+-        if (zmq_poll(&item, 1, 200) <= 0) continue;
+-
++        if (act) {                                            // the bridge's band activity -> hold requests
++            zmq_pollitem_t ai{act, 0, ZMQ_POLLIN, 0};
++            while (zmq_poll(&ai, 1, 0) > 0) {
++                Incoming am;
++                if (!recv_message(act, am)) break;
++                json ah = json::parse(am.header, nullptr, false);
++                if (!ah.is_discarded() && ah.is_object() && ah.value("active", false) && ah.contains("band") && ah["band"].is_string()) {
++                    const std::string bk = ah["band"].get<std::string>();
++                    const double tn = now_s();
++                    auto& h = act_hist[bk];
++                    h.push_back(tn);
++                    while (!h.empty() && tn - h.front() > hold_window_s) h.pop_front();
++                    if ((h.size() >= hold_min_active && h.back() - h.front() >= hold_min_span_s) || bk == held_band) last_active[bk] = tn;
++                }
++            }
++            double t = now_s();
++            if (held_band.empty() && buffer.connected() && t >= cooldown_until) {
++                double best = 0;
++                for (auto& kv : last_active) if (t - kv.second < 2.0 && kv.second > best && table.centre_of(kv.first) > 0) { best = kv.second; held_band = kv.first; }
++                if (!held_band.empty()) { held_since = t; last_req = 0; std::printf("[ingest] asking the core to hold '%s'\n", held_band.c_str()); std::fflush(stdout); }
++            }
++            if (!held_band.empty()) {
++                bool still = t - last_active[held_band] < 3.0, too_long = t - held_since > hold_max_s;
++                if (!still || too_long) {
++                    buffer.send_release();
++                    std::printf("[ingest] released '%s' (%s)\n", held_band.c_str(), too_long ? "maximum hold reached" : "activity stopped");
++                    std::fflush(stdout);
++                    if (too_long) cooldown_until = t + hold_cool_s;
++                    held_band.clear();
++                } else if (t - last_req >= 1.0 && buffer.connected()) {
++                    if (buffer.send_hold(table.centre_of(held_band), 3000)) { last_req = t; ++hold_reqs; }
++                }
++            }
++        }
+         Incoming m;
+-        if (!recv_message(sub, m)) continue;
++        if (use_buffer) {
++            if (!buffer.ensure_connected()) { std::this_thread::sleep_for(std::chrono::milliseconds(100)); continue; }
++            double cf = 0;
++            size_t n = 0;
++            if (buffer.read_entry(200, &cf, &m.payload, &n) <= 0) continue;
++            m.payload_valid = true;
++            m.nframes = 3;
++            m.header = json{{"centre_hz", cf}, {"rate_sps", buffer.samp_rate()}, {"seq", ++bseq}, {"t", now_s()}}.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
++        } else {
++            if (zmq_poll(&item, 1, 200) <= 0) continue;
++            if (!recv_message(sub, m)) continue;
++        }
+         ++st.in;
+-        if (m.topic.compare(0, 5, "scan/") == 0) { ++st.scan_meta; continue; }
++        if (m.topic.compare(0, 5, "scan/") == 0) { ++st.scan_meta; continue; }     // the hardware service's own scan topics (zmq input only)
+         if (m.nframes != 3 || !m.payload_valid || zmq_msg_size(&m.payload) == 0 || zmq_msg_size(&m.payload) % 8) { ++st.bad; continue; }
+         json hdr = json::parse(m.header, nullptr, false);
+         if (hdr.is_discarded() || !hdr.is_object()) { ++st.bad; continue; }
+@@ -250,6 +351,9 @@
+             if (last_src && s > *last_src + 1) st.src_lost += s - *last_src - 1;
+             last_src = s;
+         }
++        // buffer mode: the core delivers each band at its own rate (lane 1: 200 kS/s, the ADS-B look 2 MS/s) and does not repeat it in the entry header,
++        // so the rate of an entry is the one of its route; the stream rate told at connect is only the default
++        if (use_buffer && r->rate_sps) hdr["rate_sps"] = *r->rate_sps;
+         if (r->rate_sps && hdr.contains("rate_sps") && !hdr["rate_sps"].is_null() && hdr["rate_sps"].is_number() &&
+             hdr["rate_sps"].get<double>() != *r->rate_sps)
+             ++st.rate_mismatch;
+@@ -266,12 +370,13 @@
+         if (band == "scan")                                     // what the scan decoder slots need about the locked source
+             for (const char* k : {"hit_hz", "trim_hz", "kind", "lock_id"})
+                 if (hdr.contains(k)) out[k] = hdr[k];
+-        std::string topic = "iq/" + band + "/", h = out.dump();
++        std::string topic = "iq/" + band + "/", h = out.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+         if (!send_frame(pub, topic.data(), topic.size(), ZMQ_SNDMORE | ZMQ_DONTWAIT)) { ++st.out_dropped; continue; }
+         send_frame(pub, h.data(), h.size(), ZMQ_SNDMORE);
+         zmq_msg_send(&m.payload, pub, 0);              // moves the payload buffer: no copy of the IQ samples
+         ++st.routed[band];
+     }
++    if (act) { buffer.send_release(); zmq_close(act); }
+     zmq_close(sub);
+     zmq_close(pub);
+     zmq_ctx_term(ctx);
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_bridge/CMakeLists.txt terrestrial/backend/terr_bridge/CMakeLists.txt
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_bridge/CMakeLists.txt	2026-12-07 12:51:55.000000000 +0530
++++ terrestrial/backend/terr_bridge/CMakeLists.txt	2026-12-15 14:08:52.456167303 +0530
+@@ -1,3 +1,3 @@
+ add_executable(securecom_terr_bridge main.cpp)
+-target_include_directories(securecom_terr_bridge SYSTEM PRIVATE /usr/include)
+-target_link_libraries(securecom_terr_bridge PRIVATE backend_deps "${SYSLIB}/libgnuradio-pmt.so.3.10.1.1")
++target_include_directories(securecom_terr_bridge SYSTEM PRIVATE ${GR_INCDIR})   # MAIN_APP_V61 2026-12-15: was /usr/include (LocalDeps.cmake)
++target_link_libraries(securecom_terr_bridge PRIVATE backend_deps "${GR_LIBDIR}/libgnuradio-pmt.so.3.10.1.1")
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_decoder/carrier_lock.hpp terrestrial/backend/terr_decoder/carrier_lock.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_decoder/carrier_lock.hpp	1970-01-01 05:30:00.000000000 +0530
++++ terrestrial/backend/terr_decoder/carrier_lock.hpp	2026-11-27 14:49:05.000000000 +0530
+@@ -0,0 +1,166 @@
++// Carrier lock: finds the active radio channel inside a band's 200 kS/s view and shifts its carrier to the band centre (2026-11-27).
++//
++// Why: the decode chains only work when the transmitter sits almost exactly on the band's configured centre. Measured offline with the
++// real DMR recording through this decoder: 0 Hz -> voice, +1 kHz -> none, -3 kHz -> none, -11.3 kHz -> none. On the X310 (2026-11-26) a DMR
++// handheld came in at 446.1072 MHz, 11.3 kHz below the DMR band's 446.118528 MHz: detected, never decoded. A 200 kS/s look holds ~16
++// radio channels, and handheld crystals plus the receiver's own error are already ~1 kHz.
++//
++// How: every 0.1 s, the power spectrum of the block (4 x 4096-point FFTs, 48.8 Hz bins) normalised to its noise floor (median bin).
++// A signal is present when, smoothed over the protocol's occupied bandwidth, it stands SNR_DB above the floor AND is wide (a CW spur or
++// the receiver's DC spike is a few bins wide and is ignored). The normalised spectra of the blocks with a signal are averaged (running
++// mean for the first blocks, then an exponential average) and the carrier is the power-weighted centre of the occupied band around the
++// peak: C4FM/GFSK/DQPSK spectra are symmetric about the carrier. A signal clearly elsewhere (two blocks in a row more than 3/4 of the
++// occupied bandwidth away) starts a new average: a new channel. Without a signal the last shift is kept.
++// The shift is a phase-continuous rotator, so the chain behind it sees an unbroken stream.
++#pragma once
++#include <gnuradio/fft/fft.h>
++#include <gnuradio/io_signature.h>
++#include <gnuradio/sync_block.h>
++
++#include <algorithm>
++#include <atomic>
++#include <chrono>
++#include <cmath>
++#include <complex>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++namespace sc {
++
++class carrier_lock_cc : public gr::sync_block {
++public:
++    using sptr = std::shared_ptr<carrier_lock_cc>;
++    // name: for the log; occupied_bw_hz: the protocol's signal width; target_hz: where the carrier is put (0 = band centre)
++    static sptr make(const std::string& name, double samp_rate, double occupied_bw_hz, double target_hz = 0.0, double max_offset_hz = 90e3,
++                     double snr_db = 10.0) {
++        return gnuradio::make_block_sptr<carrier_lock_cc>(name, samp_rate, occupied_bw_hz, target_hz, max_offset_hz, snr_db);
++    }
++    carrier_lock_cc(const std::string& name, double samp_rate, double occupied_bw_hz, double target_hz, double max_offset_hz, double snr_db)
++        : gr::sync_block("carrier_lock_cc", gr::io_signature::make(1, 1, sizeof(gr_complex)), gr::io_signature::make(1, 1, sizeof(gr_complex))),
++          name_(name), fs_(samp_rate), target_(target_hz), snr_(std::pow(10.0, snr_db / 10.0)), fft_(NFFT) {
++        bin_hz_ = fs_ / NFFT;
++        win_ = std::max(3, (int)std::lround(occupied_bw_hz / bin_hz_));
++        if (!(win_ & 1)) ++win_;
++        lo_bin_ = std::max(0, (int)std::ceil(NFFT / 2 - max_offset_hz / bin_hz_));
++        hi_bin_ = std::min(NFFT - 1, (int)std::floor(NFFT / 2 + max_offset_hz / bin_hz_));
++        for (int i = 0; i < NFFT; ++i) hann_[i] = (float)(0.5 - 0.5 * std::cos(2 * M_PI * i / (NFFT - 1)));
++        acc_.assign(NFFT, 0.0);
++        avg_.assign(NFFT, 0.0);
++    }
++
++    double carrier_hz() const { return carrier_.load(); }           // last estimate (band-centre relative), NaN before the first signal
++
++    int work(int n, gr_vector_const_void_star& in_items, gr_vector_void_star& out_items) override {
++        const gr_complex* in = (const gr_complex*)in_items[0];
++        gr_complex* out = (gr_complex*)out_items[0];
++        for (int i = 0; i < n; ++i) {
++            // spectrum of the INPUT (before the shift), so the estimate never depends on its own correction
++            fbuf_[fpos_++] = in[i];
++            if (fpos_ == NFFT) { add_fft(); fpos_ = 0; }
++            out[i] = in[i] * rot_;
++            rot_ *= step_;
++            if (++norm_ >= 1024) { rot_ /= std::abs(rot_); norm_ = 0; }
++        }
++        return n;
++    }
++
++private:
++    static constexpr int NFFT = 4096, FFTS_PER_BLOCK = 4;
++
++    void add_fft() {
++        gr_complex* b = fft_.get_inbuf();
++        for (int i = 0; i < NFFT; ++i) b[i] = fbuf_[i] * hann_[i];
++        fft_.execute();
++        const gr_complex* o = fft_.get_outbuf();
++        for (int i = 0; i < NFFT; ++i) acc_[(i + NFFT / 2) % NFFT] += std::norm(o[i]);      // fftshift: bin NFFT/2 = 0 Hz
++        nsamp_ += NFFT;
++        if (++nacc_ == FFTS_PER_BLOCK) { block(); std::fill(acc_.begin(), acc_.end(), 0.0); nacc_ = 0; }
++    }
++
++    // smoothed (moving sum over win_) argmax inside the usable range; returns the bin and the smoothed mean
++    std::pair<int, double> peak(const std::vector<double>& p) const {
++        const int h = win_ / 2;
++        double s = 0;
++        int best = -1;
++        double best_s = -1;
++        for (int i = lo_bin_; i <= hi_bin_; ++i) {
++            s += p[i];
++            if (i - lo_bin_ >= win_) s -= p[i - win_];
++            if (i - lo_bin_ >= win_ - 1 && s > best_s) { best_s = s; best = i - h; }
++        }
++        return {best, best_s / win_};
++    }
++
++    void block() {
++        std::vector<double> v(acc_.begin() + lo_bin_, acc_.begin() + hi_bin_ + 1);
++        std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end());
++        const double floor = std::max(v[v.size() / 2], 1e-30);
++        std::vector<double> p(NFFT);
++        for (int i = 0; i < NFFT; ++i) p[i] = acc_[i] / floor;
++        auto [c, m] = peak(p);
++        bool present = c >= 0 && m > snr_;
++        if (present) {                                                      // wide enough: a spur / DC spike is a few bins
++            int wide = 0;
++            for (int i = std::max(0, c - win_ / 2); i <= std::min(NFFT - 1, c + win_ / 2); ++i) wide += p[i] > 4.0;
++            present = wide >= std::max(3, win_ / 4);
++        }
++        if (!present) return;
++        const double raw_hz = (c - NFFT / 2) * bin_hz_;
++        if (navg_ > 0 && std::fabs(raw_hz - lock_peak_hz_) > 0.75 * win_ * bin_hz_) {
++            if (++far_ >= 2) { navg_ = 0; far_ = 0; }                       // a new channel: start a fresh average
++            else return;                                                    // one odd block: ignore it
++        } else far_ = 0;
++        ++navg_;
++        const double a = std::max(1.0 / navg_, alpha_min_);
++        for (int i = 0; i < NFFT; ++i) avg_[i] = navg_ == 1 ? p[i] : (1 - a) * avg_[i] + a * p[i];
++        auto [ca, ma] = peak(avg_);
++        (void)ma;
++        if (ca < 0) return;
++        double sw = 0, sf = 0;
++        for (int i = std::max(0, ca - win_ / 2); i <= std::min(NFFT - 1, ca + win_ / 2); ++i) {
++            double q = std::max(avg_[i] - 1.0, 0.0);
++            sw += q;
++            sf += q * (i - NFFT / 2) * bin_hz_;
++        }
++        if (sw <= 0) return;
++        const double est = sf / sw;
++        lock_peak_hz_ = (ca - NFFT / 2) * bin_hz_;                          // always: the "new channel" test above compares with it
++        if (navg_ < first_blocks_) return;                                  // too few blocks for a first estimate: keep the stream as it is
++        const double prev = carrier_.load();
++        carrier_.store(est);
++        if (debug_) { std::printf("[lock %s dbg] t=%.1f s raw %+.0f est %+.0f Hz navg %d\n", name_.c_str(), nsamp_ / fs_, raw_hz, est, navg_); std::fflush(stdout); }
++        const double shift = target_ - est;                                 // move the carrier from est to target
++        step_ = std::polar(1.0f, (float)(2 * M_PI * shift / fs_));
++        // logged at a new carrier (> 1 kHz away) and again every 10 s while a signal is there: a program that starts later (the
++        // DF requester, terr_df_request) learns the carrier without waiting for a change
++        const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
++        if (std::isnan(prev) || std::fabs(est - logged_) > 1000.0 || wall - logged_at_ >= 10.0) {
++            logged_at_ = wall;
++            std::printf("[lock %s] carrier at %+.1f kHz from the band centre -> shifted to %+.1f kHz\n", name_.c_str(), est / 1e3, target_ / 1e3);
++            std::fflush(stdout);
++            logged_ = est;
++        }
++    }
++
++    std::string name_;
++    double fs_, target_, snr_, bin_hz_;
++    int win_, lo_bin_, hi_bin_;
++    gr::fft::fft_complex_fwd fft_;
++    gr_complex fbuf_[NFFT];
++    float hann_[NFFT];
++    int fpos_ = 0, nacc_ = 0, navg_ = 0, far_ = 0, norm_ = 0;
++    std::vector<double> acc_, avg_;
++    double lock_peak_hz_ = 0, logged_ = NAN, logged_at_ = -1e9;
++    std::atomic<double> carrier_{NAN};
++    const bool debug_ = std::getenv("SECURECOM_TERR_LOCK_DEBUG") && std::string(std::getenv("SECURECOM_TERR_LOCK_DEBUG")) == "1";
++    double nsamp_ = 0;
++    // averaging: running mean of the first blocks, then an exponential average with this weight per 0.1 s block (0.03 = ~3 s): the
++    // carrier of a radio does not move, while the spectrum of single voice / data bursts does (measured on the DMR recording: block
++    // estimates swing by +-1.8 kHz during voice)
++    const double alpha_min_ = std::getenv("SECURECOM_TERR_LOCK_ALPHA") ? std::atof(std::getenv("SECURECOM_TERR_LOCK_ALPHA")) : 0.03;
++    const int first_blocks_ = std::getenv("SECURECOM_TERR_LOCK_FIRST") ? std::atoi(std::getenv("SECURECOM_TERR_LOCK_FIRST")) : 3;
++    gr_complex rot_{1.0f, 0.0f}, step_{1.0f, 0.0f};
++};
++
++}  // namespace sc
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_decoder/CMakeLists.txt terrestrial/backend/terr_decoder/CMakeLists.txt
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_decoder/CMakeLists.txt	2026-12-08 12:56:52.000000000 +0530
++++ terrestrial/backend/terr_decoder/CMakeLists.txt	2026-12-15 14:10:59.463024385 +0530
+@@ -1,5 +1,6 @@
+ add_executable(securecom_terr_decoder main.cpp)
+-target_include_directories(securecom_terr_decoder SYSTEM PRIVATE /usr/include /usr/local/include)
++# MAIN_APP_V61 (2026-12-15): include / library dirs from LocalDeps.cmake (GR_PREFIX, DSD_LIB) instead of fixed /usr, /usr/local paths
++target_include_directories(securecom_terr_decoder SYSTEM PRIVATE ${GR_INCDIR} ${DSD_INCDIR})
+ target_include_directories(securecom_terr_decoder PRIVATE ../common)
+ # scanner slot (scan_slots.hpp) reads DSD's protocol / IDs through gr-dsd's own source headers (gr-dsd itself unchanged)
+ set(DSD_SRC_DIR "$ENV{HOME}/securecom_build/gr-dsd" CACHE PATH "gr-dsd source tree the installed libgnuradio-dsd was built from")
+@@ -7,7 +8,16 @@
+ set(GRLIBS runtime blocks digital filter analog fft pmt zeromq)
+ set(GRLINK "")
+ foreach(l IN LISTS GRLIBS)
+-  list(APPEND GRLINK "${SYSLIB}/libgnuradio-${l}.so")
++  list(APPEND GRLINK "${GR_LIBDIR}/libgnuradio-${l}.so")
+ endforeach()
+-target_link_libraries(securecom_terr_decoder PRIVATE backend_deps ${GRLINK} /usr/local/lib/x86_64-linux-gnu/libgnuradio-dsd.so boost_system boost_thread
+-                      "${SYSLIB}/libfmt.so.8" "${SYSLIB}/libvolk.so.2.5" z dl "-Wl,-rpath,/usr/local/lib/x86_64-linux-gnu")
++get_filename_component(DSD_LIBDIR "${DSD_LIB}" DIRECTORY)
++set(EXTRA "")
++set(ITPP_LIB "" CACHE FILEPATH "libitpp the gr-dsd library needs (MAIN_APP_V61: runtime/lib/libitpp.so.8)")
++if(ITPP_LIB)
++  list(APPEND EXTRA "${ITPP_LIB}")
++endif()
++if(EXISTS "${GR_LIBDIR}/libfmt.so.8")
++  list(APPEND EXTRA "${GR_LIBDIR}/libfmt.so.8")
++endif()
++target_link_libraries(securecom_terr_decoder PRIVATE backend_deps ${GRLINK} "${DSD_LIB}" "${GR_LIBDIR}/libboost_system.so" "${GR_LIBDIR}/libboost_thread.so"
++                      ${EXTRA} "${GR_LIBDIR}/libvolk.so.2.5" z dl "-Wl,-rpath,${DSD_LIBDIR}:${GR_LIBDIR}")
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_decoder/main.cpp terrestrial/backend/terr_decoder/main.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_decoder/main.cpp	2026-12-10 15:43:16.000000000 +0530
++++ terrestrial/backend/terr_decoder/main.cpp	2026-12-15 19:49:18.961607152 +0530
+@@ -18,6 +18,8 @@
+ //                  -> 50 us de-emphasis -> 15 kHz low-pass (mono) -> 48 kSps.
+ //   No audio sinks: the edge board plays nothing.
+ #include <dsd/dsd_block_ff.h>
++#include "carrier_lock.hpp"
++#include <map>
+ #include <gnuradio/analog/quadrature_demod_cf.h>
+ #include <gnuradio/analog/feedforward_agc_cc.h>
+ #include "radio_squelch.h"
+@@ -559,6 +561,30 @@
+     zmq_ctx_term(ctx);
+ }
+ 
++// MAIN_APP_V61 (2026-12-15, HemP "port the carrier lock"): the carrier lock of the previous module (carrier_lock.hpp, unchanged, 2026-11-27)
++// in front of every DSD chain and the TETRA chain. Measured on this decoder with the real DMR recording (10 Sep walkie, 25 -> 200 kS/s,
++// +30 dB noise): without it only carriers within ~1 kHz of the 12.5 kHz grid decode (0 / -1 / -12.1 / -62.5 / +25 kHz: ~17 s voice;
++// -11.3 / -4.4 / +1 / +3 / +7 kHz: 0 s), because the band's channels are summed onto the centre. It also prints the "[lock dmr] carrier at
++// ... kHz" lines terr_df_request reads to aim DF at the carrier (the DF scheduler checks a 12.5 kHz channel at the requested CF: at the
++// band centre a walkie 12 kHz off was "no source" on 2026-12-15). SECURECOM_TERR_LOCK=0 switches it off.
++// Occupied bandwidth of each protocol's signal: DMR / X2-TDMA 4FSK in 12.5 kHz channels, NXDN96 and P25 C4FM 12.5 kHz, NXDN48 6.25 kHz,
++// D-STAR GMSK 6.25 kHz, ProVoice (EDACS) and TETRA 25 kHz channels. Bands not listed (VHF / UHF variants, FM) use the family's width.
++static double occupied_bw_hz(const std::string& key) {
++    static const std::map<std::string, double> bw = {{"dmr", 9000},  {"nxdn", 8000},     {"p25", 8000},     {"nxdn48", 4000},
++                                                     {"dstar", 6000}, {"x2tdma", 9000}, {"provoice", 12000}, {"tetra", 22000}};
++    auto it = bw.find(key);
++    if (it != bw.end()) return it->second;
++    for (const auto& kv : bw) if (key.rfind(kv.first + "_", 0) == 0) return kv.second;   // dmr_vhf, nxdn48_vhf, ...
++    return 9000;
++}
++static gr::basic_block_sptr carrier_lock(gr::top_block_sptr tb, const std::string& key, gr::basic_block_sptr src, double samp_rate, int maxbuf) {
++    if (env("SECURECOM_TERR_LOCK", "1") == "0") return src;
++    auto lk = sc::carrier_lock_cc::make(key, samp_rate, occupied_bw_hz(key), std::atof(env("SECURECOM_TERR_LOCK_TARGET_HZ", "0").c_str()));
++    lk->set_max_output_buffer(maxbuf);
++    tb->connect(src, 0, lk, 0);
++    return lk;
++}
++
+ // ---------------------------------------------------------------- TETRA chain: complex IQ (carrier at 0 Hz + offset) -> tetra-kit.
+ // Returns the decoder (its "call_log" message port, report counter) and sets `mix` to the 8 kSps audio (4 timeslots summed).
+ static tetra_decoder::sptr build_tetra_chain(gr::top_block_sptr tb, gr::basic_block_sptr src, double samp_rate, double freq_offset_hz, int maxbuf,
+@@ -629,7 +655,7 @@
+                 tb->connect(fsrc, 0, th, 0);
+                 head = th;
+             }
+-            auto last = build_dsd_chain(tb, b, bc, bd, head, maxbuf);
++            auto last = build_dsd_chain(tb, b, bc, bd, carrier_lock(tb, b.key, head, samp_rate, maxbuf), maxbuf);
+             auto fsink = gr::blocks::file_sink::make(sizeof(float), env("SECURECOM_TERR_TEST_OUT", "/tmp/terr_test_out.f32").c_str());
+             tb->connect(last, 0, fsink, 0);
+             tb->run();
+@@ -647,7 +673,7 @@
+         auto src = sc::iq_zmq_source::make(iq, std::string("iq/") + b.key, (int)bc.rate_sps, 500);
+         src->set_max_output_buffer(maxbuf);
+         ChainCtl ctl;
+-        auto last = build_dsd_chain(tb, b, bc, bd, src, maxbuf, &ctl);
++        auto last = build_dsd_chain(tb, b, bc, bd, carrier_lock(tb, b.key, src, bc.rate_sps, maxbuf), maxbuf, &ctl);
+         ++n_dsd;
+         std::string addr = "tcp://127.0.0.1:" + std::to_string(b.tap_port + port_shift);
+         auto pub = gr::zeromq::pub_sink::make(sizeof(float), 1, addr.data(), 100, false, -1);
+@@ -688,7 +714,7 @@
+         auto src = sc::iq_zmq_source::make(iq, "iq/tetra", (int)samp_rate, 500);
+         src->set_max_output_buffer(maxbuf);
+         gr::basic_block_sptr mix;
+-        auto tetra = build_tetra_chain(tb, src, samp_rate, freq_offset_hz, maxbuf, mix);
++        auto tetra = build_tetra_chain(tb, carrier_lock(tb, "tetra", src, samp_rate, maxbuf), samp_rate, freq_offset_hz, maxbuf, mix);
+         std::string a_aud = "tcp://127.0.0.1:" + std::to_string(9104 + port_shift), a_ev = "tcp://127.0.0.1:" + std::to_string(9105 + port_shift);
+         auto pub = gr::zeromq::pub_sink::make(sizeof(float), 1, a_aud.data(), 100, false, -1);
+         auto evpub = gr::zeromq::pub_msg_sink::make(a_ev.data(), 100, true);
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_df_request/CMakeLists.txt terrestrial/backend/terr_df_request/CMakeLists.txt
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_df_request/CMakeLists.txt	1970-01-01 05:30:00.000000000 +0530
++++ terrestrial/backend/terr_df_request/CMakeLists.txt	2026-11-27 14:44:30.000000000 +0530
+@@ -0,0 +1,3 @@
++add_executable(terr_df_request main.cpp)
++target_include_directories(terr_df_request SYSTEM PRIVATE /usr/include)
++target_link_libraries(terr_df_request PRIVATE backend_deps)
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_df_request/main.cpp terrestrial/backend/terr_df_request/main.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/backend/terr_df_request/main.cpp	1970-01-01 05:30:00.000000000 +0530
++++ terrestrial/backend/terr_df_request/main.cpp	2026-12-15 20:37:15.968543848 +0530
+@@ -0,0 +1,350 @@
++// terr_df_request: the terrestrial module asks the DF scheduler for a direction when it DECODES a radio (MAIN_APP 2026-11-27).
++//
++// User: "I keep the DMR radio on; monitoring detects it; the terrestrial module sends the request; then DF / AoA run".
++// A request is sent only for a signal that is decodable and useful: DSD decoded voice on the band (the bridge's terr/audio/<band>
++// "active" = DSD output is not silence; DSD emits exact silence unless it decoded voice) - not for raw power.
++//
++//   bridge PUB 5560 (terr/audio/<band>, terr/log)  --decoded voice-->  ModuleRequest(CF, src 2 = terrestrial)  --> DF scheduler 5801
++//   CF = the band's centre + the carrier offset the decoder's carrier lock found ("[lock dmr] carrier at -11.7 kHz ..."), whole Hz.
++//   The DF scheduler (inside the core) pauses monitoring, puts all 4 lanes on that CF with one shared LO, runs the AoA cycles
++//   (aoa_bridge) and answers with P4 = AZ / EL, printed here. While DF has the radio (core status df_active) nothing is sent.
++//
++// Module only: the core and the other terrestrial programs are unchanged. Options (defaults in brackets):
++//   --bands dmr[,nxdn,...|all] [dmr]   --voice N [3] decoded-voice frames within --window S [2]   --call-end S [20]
++// 2026-12-15 (HemP: "one request per call"): ONE DF request per call. A call starts with the first decoded voice (N frames within the
++// window) and ends after --call-end s without decoded voice (20 s: the core rotates lane 1 through its other bands and a hold is released
++// after 30 s, so normal gaps inside a call reach ~15 s); while DF has the radio the call timer stands still (the DF pause never ends a
++// call). A carrier lock that moves > 1 kHz = another radio / channel = a new call (requested at once). --cooldown is accepted and ignored.
++// 2026-12-15 Search mode (TERR_MODE=search): the bridge's terr/scan/decode "sync" events name the protocol a decoder slot identified on a
++// locked radio; one lock = one call = ONE DF request, at the slot's frequency (freq_hz, else the scanner's hit_hz), for the protocols of
++// --bands (DMR -> dmr, P25 Phase 1 -> p25, NXDN96 -> nxdn, NXDN48 -> nxdn48, D-STAR -> dstar, X2-TDMA -> x2tdma, ProVoice -> provoice,
++// TETRA -> tetra). Both modes are always listened to: whichever runs produces events.
++//   --gap S [10] between any two requests   --bridge tcp://H:P [tcp://127.0.0.1:5560]   --bridge-rep tcp://H:P [tcp://127.0.0.1:5561]
++//   --core H:P [127.0.0.1:5310]   --df H:P [127.0.0.1:5801]   --once (stop after the first answered request)   --dry-run
++#include <arpa/inet.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
++#include <poll.h>
++#include <sys/socket.h>
++#include <unistd.h>
++#include <zmq.h>
++
++#include <nlohmann/json.hpp>
++
++#include <chrono>
++#include <cmath>
++#include <cstdarg>
++#include <csignal>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <ctime>
++#include <deque>
++#include <map>
++#include <regex>
++#include <set>
++#include <string>
++#include <vector>
++
++using json = nlohmann::json;
++
++static volatile std::sig_atomic_t g_stop = 0;
++static void on_signal(int) { g_stop = 1; }
++static double now_s() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
++
++static void say(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
++static void say(const char* fmt, ...) {
++    char ts[16];
++    std::time_t t = std::time(nullptr);
++    std::strftime(ts, sizeof ts, "%H:%M:%S", std::localtime(&t));
++    std::printf("%s ", ts);
++    va_list ap;
++    va_start(ap, fmt);
++    std::vprintf(fmt, ap);
++    va_end(ap);
++    std::printf("\n");
++    std::fflush(stdout);
++}
++
++static int tcp_connect(const std::string& hp) {
++    const size_t c = hp.rfind(':');
++    sockaddr_in a{};
++    a.sin_family = AF_INET;
++    a.sin_port = htons((uint16_t)std::atoi(hp.c_str() + c + 1));
++    if (inet_pton(AF_INET, hp.substr(0, c).c_str(), &a.sin_addr) != 1) return -1;
++    int fd = socket(AF_INET, SOCK_STREAM, 0);
++    if (fd < 0) return -1;
++    if (connect(fd, (sockaddr*)&a, sizeof a) != 0) { close(fd); return -1; }
++    int one = 1;
++    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
++    return fd;
++}
++
++// ---- DF packets (DF/python/df_packets.py, structure v0, little endian): header "<4sHHIIQII" (32 bytes)
++constexpr uint16_t TYPE_MODULE_REQUEST = 0x01, TYPE_P4 = 0x14;
++static std::string module_request(double cf_hz, uint8_t src, uint32_t req_seq) {
++    std::string pl(13, '\0');                                  // "<dBf": cf, src, velocity (NaN = unknown)
++    const float vel = std::nanf("");
++    std::memcpy(&pl[0], &cf_hz, 8);
++    pl[8] = (char)src;
++    std::memcpy(&pl[9], &vel, 4);
++    std::string h(32, '\0');
++    std::memcpy(&h[0], "DFPK", 4);
++    const uint16_t ver = 0, type = TYPE_MODULE_REQUEST;
++    const uint32_t req_id = 0, seq = req_seq, plen = (uint32_t)pl.size(), res = 0;
++    const uint64_t tns = 0;
++    std::memcpy(&h[4], &ver, 2);
++    std::memcpy(&h[6], &type, 2);
++    std::memcpy(&h[8], &req_id, 4);
++    std::memcpy(&h[12], &seq, 4);
++    std::memcpy(&h[16], &tns, 8);
++    std::memcpy(&h[24], &plen, 4);
++    std::memcpy(&h[28], &res, 4);
++    return h + pl;
++}
++
++struct BandInfo { double centre_hz = 0; double lock_hz = 0; bool has_lock = false; std::deque<double> voice; double last_req = -1e9;
++                  bool in_call = false; double last_voice = -1e9, call_cf = 0; };
++
++int main(int argc, char** argv) {
++    std::signal(SIGINT, on_signal);
++    std::signal(SIGTERM, on_signal);
++    std::signal(SIGPIPE, SIG_IGN);
++    std::string bridge = "tcp://127.0.0.1:5560", bridge_rep = "tcp://127.0.0.1:5561", core = "127.0.0.1:5310", df = "127.0.0.1:5801", bands_arg = "dmr";
++    int need_voice = 3;
++    double window = 2.0, cooldown = 20.0, gap = 10.0, call_end = 20.0;
++    bool once = false, dry = false;
++    for (int i = 1; i < argc; ++i) {
++        std::string a = argv[i];
++        auto next = [&]() -> std::string { if (i + 1 >= argc) { std::fprintf(stderr, "%s needs a value\n", a.c_str()); std::exit(2); } return argv[++i]; };
++        if (a == "--bands") bands_arg = next();
++        else if (a == "--voice") need_voice = std::atoi(next().c_str());
++        else if (a == "--window") window = std::atof(next().c_str());
++        else if (a == "--cooldown") cooldown = std::atof(next().c_str());
++        else if (a == "--gap") gap = std::atof(next().c_str());
++        else if (a == "--call-end") call_end = std::atof(next().c_str());
++        else if (a == "--bridge") bridge = next();
++        else if (a == "--bridge-rep") bridge_rep = next();
++        else if (a == "--core") core = next();
++        else if (a == "--df") df = next();
++        else if (a == "--once") once = true;
++        else if (a == "--dry-run") dry = true;
++        else { std::fprintf(stderr, "unknown option %s (see the comment at the top of the source)\n", a.c_str()); return 2; }
++    }
++
++    void* ctx = zmq_ctx_new();
++    // the band centres: from the bridge (get_state), so this program never carries its own copy of the band table
++    std::map<std::string, BandInfo> bands;
++    {
++        void* req = zmq_socket(ctx, ZMQ_REQ);
++        int to = 3000, lg = 0;
++        zmq_setsockopt(req, ZMQ_RCVTIMEO, &to, sizeof to);
++        zmq_setsockopt(req, ZMQ_LINGER, &lg, sizeof lg);
++        zmq_connect(req, bridge_rep.c_str());
++        const std::string q = R"({"cmd":"get_state"})";
++        zmq_send(req, q.data(), q.size(), 0);
++        char buf[1 << 16];
++        int n = zmq_recv(req, buf, sizeof buf - 1, 0);
++        zmq_close(req);
++        if (n <= 0) { say("the terrestrial bridge does not answer on %s: is the terrestrial module running?", bridge_rep.c_str()); return 1; }
++        json st = json::parse(std::string(buf, (size_t)std::min(n, (int)sizeof buf - 1)), nullptr, false);
++        if (st.is_discarded()) { say("bad get_state answer"); return 1; }
++        const json& arr = st.contains("bands") ? st["bands"] : (st.contains("result") ? st["result"]["bands"] : json());
++        for (const auto& b : arr)
++            if (b.contains("key") && b.contains("freq_mhz")) bands[b["key"].get<std::string>()].centre_hz = b["freq_mhz"].get<double>() * 1e6;
++    }
++    std::set<std::string> want;
++    if (bands_arg == "all") for (auto& [k, v] : bands) want.insert(k);
++    else {
++        size_t p = 0;
++        while (p <= bands_arg.size()) {
++            size_t c = bands_arg.find(',', p);
++            std::string k = bands_arg.substr(p, c == std::string::npos ? std::string::npos : c - p);
++            if (!k.empty()) {
++                if (!bands.count(k)) { say("unknown band '%s'", k.c_str()); return 2; }
++                want.insert(k);
++            }
++            if (c == std::string::npos) break;
++            p = c + 1;
++        }
++    }
++    std::string wl;
++    for (auto& k : want) wl += (wl.empty() ? "" : ",") + k + std::string(" ") + std::to_string(bands[k].centre_hz / 1e6).substr(0, 10);
++    say("terrestrial -> DF requests: decoded voice on [%s] (%d frames within %.1f s) -> ModuleRequest to %s; ONE request per call (a call ends after %.0f s "
++        "without decoded voice, or when the carrier moves > 1 kHz), gap %.0f s%s", wl.c_str(), need_voice, window, df.c_str(), call_end, gap, dry ? "  DRY RUN" : "");
++    (void)cooldown;
++
++    void* sub = zmq_socket(ctx, ZMQ_SUB);
++    int lg = 0;
++    zmq_setsockopt(sub, ZMQ_LINGER, &lg, sizeof lg);
++    zmq_setsockopt(sub, ZMQ_SUBSCRIBE, "terr/audio/", 11);
++    zmq_setsockopt(sub, ZMQ_SUBSCRIBE, "terr/log", 8);
++    zmq_setsockopt(sub, ZMQ_SUBSCRIBE, "terr/scan/decode", 16);
++    zmq_connect(sub, bridge.c_str());
++
++    const std::regex lock_re(R"(\[lock (\w+)\] carrier at ([+-]?[0-9.]+) kHz)");
++    int core_fd = -1, df_fd = -1;
++    std::string core_buf, df_buf;
++    bool df_active = false;
++    std::set<long long> search_done;                       // Search: locks that already have their DF request
++    double last_any = -1e9, last_try = 0;
++    uint32_t seq = 0;
++    int answered = 0;
++    while (!g_stop) {
++        const double t = now_s();
++        if (t - last_try > 2.0) {                             // (re)connect the core feed and the DF scheduler
++            last_try = t;
++            if (core_fd < 0 && (core_fd = tcp_connect(core)) >= 0) say("connected to the core's feed %s", core.c_str());
++            if (!dry && df_fd < 0 && (df_fd = tcp_connect(df)) >= 0) say("connected to the DF scheduler %s", df.c_str());
++        }
++        zmq_pollitem_t it[3] = {{sub, 0, ZMQ_POLLIN, 0}, {nullptr, core_fd, ZMQ_POLLIN, 0}, {nullptr, df_fd, ZMQ_POLLIN, 0}};
++        const int nit = 1 + (core_fd >= 0) + (df_fd >= 0);
++        if (core_fd < 0) it[1] = it[2];
++        if (zmq_poll(it, nit, 200) < 0) continue;
++        {   // calls: frozen while DF has the radio, ended after call_end s without decoded voice
++            const double tc = now_s();
++            for (auto& [bk, bi] : bands) {
++                if (!bi.in_call) continue;
++                if (df_active) { bi.last_voice = tc; continue; }
++                if (tc - bi.last_voice > call_end) {
++                    bi.in_call = false;
++                    if (want.count(bk)) say("%s call ended (no decoded voice for %.0f s): the next call gets a new DF request", bk.c_str(), call_end);
++                }
++            }
++        }
++        for (int k = 1; k < nit; ++k) {
++            if (!(it[k].revents & ZMQ_POLLIN)) continue;
++            const int fd = it[k].fd;
++            char b[65536];
++            ssize_t n = read(fd, b, sizeof b);
++            const bool is_core = fd == core_fd;
++            if (n <= 0) {
++                say("%s closed", is_core ? "the core's feed" : "the DF scheduler connection");
++                close(fd);
++                if (is_core) { core_fd = -1; core_buf.clear(); }
++                else { df_fd = -1; df_buf.clear(); }
++                continue;
++            }
++            if (is_core) {
++                core_buf.append(b, (size_t)n);
++                size_t nl;
++                while ((nl = core_buf.find('\n')) != std::string::npos) {
++                    json o = json::parse(core_buf.substr(0, nl), nullptr, false);
++                    core_buf.erase(0, nl + 1);
++                    if (o.is_discarded() || o.value("type", "") != "status") continue;
++                    const bool was = df_active;
++                    df_active = o.value("df_active", false);
++                    if (was != df_active) {
++                        if (df_active) say("DF has the radio: monitoring paused, all 4 lanes on %.3f MHz", o.value("df_cf", 0.0) / 1e6);
++                        else say("DF done: monitoring resumed");
++                    }
++                }
++                if (core_buf.size() > (8u << 20)) core_buf.clear();
++            } else {
++                df_buf.append(b, (size_t)n);
++                while (df_buf.size() >= 32) {                // DF packets back: P4 = the AZ / EL answer of our request
++                    uint16_t type;
++                    uint32_t plen;
++                    std::memcpy(&type, &df_buf[6], 2);
++                    std::memcpy(&plen, &df_buf[24], 4);
++                    if (df_buf.compare(0, 4, "DFPK") != 0) { say("bad packet from the DF scheduler: resynchronising"); df_buf.clear(); break; }
++                    if (df_buf.size() < 32 + (size_t)plen) break;
++                    if (type == TYPE_P4 && plen >= 37) {
++                        double cf;
++                        float az, el;
++                        uint8_t src;
++                        uint16_t sno;
++                        std::memcpy(&cf, &df_buf[32], 8);
++                        src = (uint8_t)df_buf[40];
++                        std::memcpy(&sno, &df_buf[41], 2);
++                        std::memcpy(&az, &df_buf[32 + 29], 4);
++                        std::memcpy(&el, &df_buf[32 + 33], 4);
++                        ++answered;
++                        say("   AoA answer %.4f MHz (src %u, source S%u): AZ %s  EL %s", cf / 1e6, src, sno,
++                            std::isnan(az) ? "null" : std::to_string(az).substr(0, 6).c_str(),
++                            std::isnan(el) ? "null" : std::to_string(el).substr(0, 6).c_str());
++                    }
++                    df_buf.erase(0, 32 + plen);
++                }
++            }
++        }
++        if (once && answered > 0 && !df_active) { say("--once: answered, done"); break; }
++        if (!(it[0].revents & ZMQ_POLLIN)) continue;
++        while (true) {                                        // everything waiting on the bridge
++            std::vector<std::string> fr;
++            for (;;) {
++                zmq_msg_t m;
++                zmq_msg_init(&m);
++                if (zmq_msg_recv(&m, sub, ZMQ_DONTWAIT) < 0) { zmq_msg_close(&m); break; }
++                fr.emplace_back((const char*)zmq_msg_data(&m), zmq_msg_size(&m));
++                const int more = zmq_msg_more(&m);
++                zmq_msg_close(&m);
++                if (!more) break;
++            }
++            if (fr.size() < 2) break;
++            json h = json::parse(fr[1], nullptr, false);
++            if (h.is_discarded()) continue;
++            const double tn = now_s();
++            if (fr[0] == "terr/log") {
++                std::smatch m;
++                const std::string text = h.value("text", "");
++                if (std::regex_search(text, m, lock_re) && bands.count(m[1].str())) {
++                    BandInfo& bi = bands[m[1].str()];
++                    bi.lock_hz = std::stod(m[2].str()) * 1e3;
++                    bi.has_lock = true;
++                    if (want.count(m[1].str())) say("carrier lock %s: %+.1f kHz from the band centre -> %.4f MHz", m[1].str().c_str(), bi.lock_hz / 1e3,
++                                                    (bi.centre_hz + bi.lock_hz) / 1e6);
++                }
++                continue;
++            }
++            if (fr[0] == "terr/scan/decode") {                 // Search: a slot identified a protocol on a locked radio
++                if (h.value("type", "") != "sync") continue;
++                static const std::map<std::string, std::string> key_of = {{"DMR", "dmr"}, {"P25 Phase 1", "p25"}, {"NXDN96", "nxdn"},
++                    {"NXDN48", "nxdn48"}, {"D-STAR", "dstar"}, {"X2-TDMA", "x2tdma"}, {"ProVoice", "provoice"}, {"TETRA", "tetra"}};
++                const std::string proto = h.value("protocol", "");
++                const auto kq = key_of.find(proto);
++                const long long lid = h.contains("lock_id") && h["lock_id"].is_number_integer() ? h["lock_id"].get<long long>() : -1;
++                if (kq == key_of.end() || !want.count(kq->second) || lid < 0 || search_done.count(lid)) continue;
++                const double f = h.contains("freq_hz") && h["freq_hz"].is_number() ? h["freq_hz"].get<double>()
++                                 : (h.contains("hit_hz") && h["hit_hz"].is_number() ? h["hit_hz"].get<double>() : 0.0);
++                if (!(f > 0) || df_active || tn - last_any < gap) continue;     // DF busy / too soon: the next sync of this lock retries
++                search_done.insert(lid);
++                last_any = tn;
++                const double cf = std::round(f);
++                say("SEARCH %s identified (lock %lld) -> DF request %.4f MHz (one per lock = per call)", proto.c_str(), lid, cf / 1e6);
++                if (dry) continue;
++                if (df_fd < 0) { say("   not sent: not connected to the DF scheduler (%s)", df.c_str()); continue; }
++                const std::string pk = module_request(cf, 2 /* terrestrial */, ++seq);
++                if (write(df_fd, pk.data(), pk.size()) != (ssize_t)pk.size()) { say("   send failed"); close(df_fd); df_fd = -1; }
++                continue;
++            }
++            const std::string band = fr[0].substr(11);        // terr/audio/<band>
++            if (!want.count(band) || !h.value("active", false)) continue;
++            BandInfo& bi = bands[band];
++            bi.voice.push_back(tn);
++            while (!bi.voice.empty() && tn - bi.voice.front() > window) bi.voice.pop_front();
++            const double cf = std::round(bi.centre_hz + (bi.has_lock ? bi.lock_hz : 0.0));
++            if (bi.in_call && std::fabs(cf - bi.call_cf) > 1000.0) {          // the carrier moved: another radio / channel = a new call
++                say("%s: carrier moved %.4f -> %.4f MHz: a new call", band.c_str(), bi.call_cf / 1e6, cf / 1e6);
++                bi.in_call = false;
++            }
++            if (bi.in_call) { bi.last_voice = tn; continue; }                 // the call already has its request
++            if ((int)bi.voice.size() < need_voice || df_active) continue;
++            if (tn - last_any < gap) continue;
++            bi.in_call = true; bi.call_cf = cf; bi.last_voice = tn;
++            say("DECODED %s voice (%zu frames in %.1f s) -> DF request %.4f MHz (band %.6f %+.1f kHz carrier lock)%s", band.c_str(), bi.voice.size(), window,
++                cf / 1e6, bi.centre_hz / 1e6, (bi.has_lock ? bi.lock_hz : 0.0) / 1e3, bi.has_lock ? "" : " (no lock line seen yet: band centre)");
++            bi.last_req = last_any = tn;
++            bi.voice.clear();
++            if (dry) continue;
++            if (df_fd < 0) { say("   not sent: not connected to the DF scheduler (%s)", df.c_str()); continue; }
++            const std::string pk = module_request(cf, 2 /* terrestrial */, ++seq);
++            if (write(df_fd, pk.data(), pk.size()) != (ssize_t)pk.size()) { say("   send failed"); close(df_fd); df_fd = -1; }
++        }
++    }
++    if (core_fd >= 0) close(core_fd);
++    if (df_fd >= 0) close(df_fd);
++    zmq_close(sub);
++    zmq_ctx_term(ctx);
++    return 0;
++}
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/build_this_pc.sh terrestrial/build_this_pc.sh
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/build_this_pc.sh	1970-01-01 05:30:00.000000000 +0530
++++ terrestrial/build_this_pc.sh	2026-12-15 14:13:10.665601334 +0530
+@@ -0,0 +1,29 @@
++#!/usr/bin/env bash
++# Build the terrestrial module (Terrestrial_Search_2026-12-14, receive mode) on THIS PC, MAIN_APP_V61 2026-12-15.
++# GNU Radio 3.10.1 from the conda env sdr_env (= MAIN_APP_V61/runtime/lib at run time), zmq / nlohmann / Qt5 headers from the transfer devroot,
++# the patched gr-dsd in third_party/gr-dsd (rebuilt here when missing: needs runtime/root = the libitpp-dev deb), IT++ from runtime/lib.
++#   ./build_this_pc.sh     -> backend/build (ingest, bridge, decoder, terr_df_request), ui/build (terr_ui, simple_terrestrial_radios), tools/build/terrestrial_ctl
++set -eu
++HERE="$(cd "$(dirname "$0")" && pwd)"
++E="${SDR_ENV:-$HOME/miniforge3/envs/sdr_env}"
++RT="$(cd "$HERE/../../runtime" && pwd)"
++DV="${DEVROOT:-$HOME/Downloads/MAIN_APP_TRANSFER_20261202/dependencies/cpp_ui_devroot/prefix}"
++if [ ! -f "$HERE/third_party/gr-dsd/lib/libgnuradio-dsd.so" ]; then
++  rm -rf "$HERE/third_party/gr-dsd-src/build"
++  cmake -S "$HERE/third_party/gr-dsd-src" -B "$HERE/third_party/gr-dsd-src/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$E" \
++    -DCMAKE_INSTALL_PREFIX="$HERE/third_party/gr-dsd" -DENABLE_PYTHON=OFF -DENABLE_DOXYGEN=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
++    -DITPP_INCLUDE_DIR="$RT/root/usr/include" -DITPP_LIBRARY="$RT/lib/libitpp.so.8" -DCMAKE_PROJECT_INCLUDE="$RT/src/pre_python.cmake"
++  nice make -C "$HERE/third_party/gr-dsd-src/build" -j"$(nproc)" install
++fi
++for d in backend ui tools; do
++  if [ -f "$HERE/$d/build/CMakeCache.txt" ] && ! grep -q "CMAKE_HOME_DIRECTORY:INTERNAL=$HERE/$d\$" "$HERE/$d/build/CMakeCache.txt"; then rm -rf "$HERE/$d/build"; fi
++done
++cmake -S "$HERE/backend" -B "$HERE/backend/build" -DCMAKE_BUILD_TYPE=Release -DDEVROOT="$DV" -DGR_PREFIX="$E" \
++  -DDSD_LIB="$HERE/third_party/gr-dsd/lib/libgnuradio-dsd.so" -DDSD_INCDIR="$HERE/third_party/gr-dsd/include" -DDSD_SRC_DIR="$HERE/third_party/gr-dsd-src" \
++  -DITPP_LIB="$RT/lib/libitpp.so.8" -Wno-dev > /dev/null
++nice cmake --build "$HERE/backend/build" -j"$(nproc)"
++cmake -S "$HERE/ui" -B "$HERE/ui/build" -DCMAKE_BUILD_TYPE=Release -DDEVROOT="$DV" -Wno-dev > /dev/null
++nice cmake --build "$HERE/ui/build" -j"$(nproc)"
++cmake -S "$HERE/tools" -B "$HERE/tools/build" -DDEVROOT="$DV" -Wno-dev > /dev/null
++nice cmake --build "$HERE/tools/build" -j"$(nproc)"
++echo "built in $HERE (backend/build, ui/build, tools/build)"
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/config/routes.json terrestrial/config/routes.json
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/config/routes.json	2026-12-07 12:51:55.000000000 +0530
++++ terrestrial/config/routes.json	2026-12-03 10:18:50.215573884 +0530
+@@ -1,5 +1,5 @@
+ {
+-  "_comment": "Terrestrial module: routes by the centre frequency in each message header (nearest within tol_hz); rate_sps is only checked. 'ignore' lists the frequencies of the OTHER module, which are dropped silently. Re-read every 2 s while the Ingest runs.",
++  "_comment": "Terrestrial module: routes by the centre frequency in each message header (nearest within tol_hz); rate_sps is only checked. The centres are the lane 1 frequencies of the MON monitoring plan (dmr 446.1, nxdn 451.0, p25 450.0, tetra 420.0, dstar 145.0); the decoders expect the carrier within a few kHz of the look's centre. nxdn48 / x2tdma / provoice have no look in the plan yet (idle). 'ignore' lists the frequencies of the OTHER module. Re-read every 2 s.",
+   "by_topic": {},
+   "routes": [
+     {
+@@ -69,6 +69,21 @@
+       "centre_hz": 1090000000,
+       "tol_hz": 500000,
+       "band": "adsb"
++    },
++    {
++      "centre_hz": 1575420000,
++      "tol_hz": 100000,
++      "band": "gnss_l1"
++    },
++    {
++      "centre_hz": 1227600000,
++      "tol_hz": 100000,
++      "band": "gnss_l2"
++    },
++    {
++      "centre_hz": 1176450000,
++      "tol_hz": 100000,
++      "band": "gnss_l5"
+     }
+   ]
+-}
+\ No newline at end of file
++}
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/ORIGIN.txt terrestrial/ORIGIN.txt
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/ORIGIN.txt	1970-01-01 05:30:00.000000000 +0530
++++ terrestrial/ORIGIN.txt	2026-12-15 20:38:15.550290588 +0530
+@@ -0,0 +1,39 @@
++source: Terrestrial_Search_2026-12-14.zip (sha256 f34255a06ef22c8fcf55debb5d429aa9373895942a55d6853dfb34e73a19b274), terrestrial/ + third_party_sources/gr-dsd
++(-> third_party/gr-dsd-src, patched with third_party/patches/gr-dsd-per-instance-filters.patch, built + installed in third_party/gr-dsd) +
++DOCUMENT/ (-> docs/handover_DOCUMENT_20261214). Copied 2026-12-15 without backend/build, ui/build (built on another PC).
++MAIN_APP_V61 changes ("just replace the decoder", HemP 2026-12-15 = RECEIVE mode; the 50 MS/s Search / securecom_hw.py is not used):
++ * backend/ingest/main.cpp: the MAIN_APP core-buffer input (buffer_input.hpp, lane 1 buffer 5302) + hold requests, ported from the previous
++   module; the new scan routing kept (only reachable with SECURECOM_INPUT=zmq). Original = main.cpp.orig_20261214.
++ * backend/terr_df_request (from the previous module) added to backend/CMakeLists.txt. NOTE: the new decoder has no carrier_lock.hpp, so
++   its "carrier lock" log line is gone and a DF request uses the band centre.
++ * backend/cmake/LocalDeps.cmake, terr_decoder/ + terr_bridge/CMakeLists.txt: GR_PREFIX (sdr_env GNU Radio 3.10.1), DSD_LIB / DSD_INCDIR /
++   ITPP_LIB cache variables instead of fixed /usr paths (*.orig_20261214 = originals). IT++ headers: runtime/root (libitpp-dev deb).
++ * config/routes.json = the previous module's (lane 1 plan centres + the GNSS ignore entries); original = routes.json.orig_20261214.
++ * tools/CMakeLists.txt + tools/ctl_config.hpp (terrestrial_ctl, modules/tools/ctl/module_ctl.cpp) from the previous module; the bridge
++   env now puts third_party/gr-dsd/lib first on LD_LIBRARY_PATH and points SECURECOM_HW_CMD_ADDR / SECURECOM_RTOS_ADDR at :5594 / :5595
++   (default :5590 = the USRP host's control port!).
++ * build: ./build_this_pc.sh
++ * 2026-12-15 19:50 (HemP "port the carrier lock"): backend/terr_decoder/carrier_lock.hpp copied unchanged from the previous module and put in
++   front of every DSD chain, the TETRA chain and the offline test mode (main.cpp: occupied_bw_hz + carrier_lock helper; main.cpp.bak_pre_lock_20261215
++   = before). Why: this decoder sums the band's 12.5 kHz channels onto the centre, so without it only carriers within ~1 kHz of that grid decode
++   (real DMR recording, 25 -> 200 kS/s: 0 / -1 / -12.1 / -62.5 / +25 kHz ~17 s voice, -11.3 / -4.4 / +1 / +3 / +7 kHz 0 s; with it all 10
++   offsets 16.7-17.0 s, noise only 0 s), and its "[lock <band>] carrier at ... kHz" lines are what terr_df_request aims DF at: the DF scheduler
++   checks a 12.5 kHz channel at the requested CF (band centre = "scan found no source" on 2026-12-15 14:55 / 15:56; with the lock on 11:56 = 2
++   sources + bearings). Offline end to end (fake core on :5302 / :5310 / :5811, walkie at -11.3 kHz): holds, lock -10.7 kHz, voice, 5 DF
++   requests at 446.1078 MHz (= the carrier). SECURECOM_TERR_LOCK=0 switches it off. Only DMR has an IQ recording here: other protocols untested.
++Previous module: ../terrestrial_prev_20261215.
++ * 2026-12-15 20:05 (HemP "one request per call"): terr_df_request sends ONE DF request per call (call ends after --call-end 20 s without decoded
++   voice, frozen while DF has the radio; a carrier move > 1 kHz = a new call). Offline (fake core, 139 s: walkie A, 8 s gap, A, 8 s gap, walkie B
++   +3 kHz, 30 s gap, B): exactly 3 requests (A; B on the carrier move; B after the call ended). main.cpp.bak_pre_percall_20261215 = before.
++ * 2026-12-15 20:40 SEARCH on lane 1 (HemP: "keep lane 1 at 50 MSps ... reverse engineer the decoder"; air-maritime off for now; Search
++   default, Receive switchable): backend/hw/securecom_hw.py + class CoreLaneDevice (INTEGRATION_USRP2945.md 6.2 way B; selected by
++   SECURECOM_HW_DEVICE=core; the UhdDevice / SimDevice code untouched, additions only; .bak_pre_corelane_20261215): a module client of the core's
++   lane 1 port (SECURECOM_CORE_BUFFER_ADDR, 127.0.0.1:5302): looks / lock = HOLDs (the lane LO moves, 50 MHz bandwidth fixed), bursts and the
++   ring (sc16) from the entries, core gaps -> 'overflow'; _look_tunes = [cf] (no AD9361 calibration retune). The core owns the gain (set_gain
++   only records it: the service's clip protection cannot act). run_all.sh TERR_MODE=search starts it (run_hw.sh, ports 5594 / 5595 = the
++   bridge's), parks the Receive ingest (SECURECOM_BUFFER_ADDR=127.0.0.1:5399) and sends scan_start; lanes.conf lane1 = 50 MSps raw, module.
++   terr_df_request: one DF request per Search lock (terr/scan/decode "sync" of a --bands protocol, at freq_hz). Offline (fake 50 MSps lane):
++   device unit test OK (DMR seen at +12.109 MHz in the 434 MHz look / lock, 0 outside); whole chain: looks -> hit 446.1084 MHz (exact) -> lock
++   UHF 3 -> slot 1 fed; the slot called our test DMR "Analog FM" (FSK test: the recording passed the Sep channelizer, BFP-distorted:
++   kurtosis 6-21 vs real DMR 1.65-2.55) -> slot identification NOT proven offline (needs a clean IQ recording or the live walkie).
++   Search DF requests: fake bridge test PASS (2 DMR locks -> 2 requests, FM / P25 / repeat -> none). Test tools: module_integration/20261215/terrestrial_tests.
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/tools/CMakeLists.txt terrestrial/tools/CMakeLists.txt
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/tools/CMakeLists.txt	1970-01-01 05:30:00.000000000 +0530
++++ terrestrial/tools/CMakeLists.txt	2026-11-03 13:28:06.000000000 +0530
+@@ -0,0 +1,10 @@
++# terrestrial_ctl: the launcher of this module (C++; replaces the shell script). Build:  cmake -S tools -B tools/build && cmake --build tools/build
++project(terrestrial_ctl CXX)
++cmake_minimum_required(VERSION 3.16)
++set(CMAKE_CXX_STANDARD 17)
++set(DEVROOT "$ENV{HOME}/Downloads/tutorials/cpp_ui_devroot/prefix" CACHE PATH "unpacked -dev packages (or / for a normal install)")
++add_executable(terrestrial_ctl ../../tools/ctl/module_ctl.cpp)
++target_include_directories(terrestrial_ctl SYSTEM PRIVATE "${DEVROOT}/usr/include")
++target_compile_definitions(terrestrial_ctl PRIVATE CTL_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/ctl_config.hpp" CTL_MODULE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
++target_compile_options(terrestrial_ctl PRIVATE -Wall -Wextra)
++target_link_libraries(terrestrial_ctl PRIVATE /lib/x86_64-linux-gnu/libzmq.so.5 pthread)
+diff -ruN '--exclude=build' '--exclude=build_cfg.log' '--exclude=build.log' '--exclude=*.orig_20261214' '--exclude=*.bak_*' '--exclude=gr-dsd' '--exclude=gr-dsd-src' '--exclude=handover_DOCUMENT_20261214' '--exclude=*.log' '--exclude=recordings' '--exclude=__pycache__' '--exclude=gr-dsd-*.log' /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/tools/ctl_config.hpp terrestrial/tools/ctl_config.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/terrestrial/Terrestrial_Search_2026-12-14/terrestrial/tools/ctl_config.hpp	1970-01-01 05:30:00.000000000 +0530
++++ terrestrial/tools/ctl_config.hpp	2026-12-15 14:12:19.329104495 +0530
+@@ -0,0 +1,67 @@
++// Per-module table of the shared launcher (tools/ctl/module_ctl.cpp): TERRESTRIAL module.
++#pragma once
++#include <cstdlib>
++#include <string>
++#include <utility>
++#include <vector>
++
++#include <nlohmann/json.hpp>
++
++namespace ctl {
++constexpr const char* ID = "terrestrial";
++constexpr const char* BRIDGE = "terr_bridge";                 // name of the bridge process / pid / log files
++constexpr const char* DECODER = "terr_decoder";
++constexpr const char* BRIDGE_BIN = "terr_bridge/securecom_terr_bridge";
++constexpr const char* DECODER_BIN = "terr_decoder/securecom_terr_decoder";
++constexpr const char* UI_BIN = "terr_ui/terr_ui";
++constexpr const char* DEFAULT_IQ_ADDR = "tcp://127.0.0.1:5570";
++constexpr int PUB_PORT = 5560, REP_PORT = 5561, REPLAY_PORT = 5402;
++constexpr const char* TOPIC_PREFIX = "terr/";
++constexpr const char* STREAM_LABEL = "terrestrial";
++constexpr bool NEEDS_TETRA_UDP = true;
++
++inline void setup_env(const std::string& here) {              // TETRA runtime: the prebuilt tetra-kit libraries shipped in third_party
++    if (!std::getenv("TETRA_RUNTIME")) setenv("TETRA_RUNTIME", (here + "/third_party/tetra_runtime").c_str(), 1);
++}
++inline std::vector<std::pair<std::string, std::string>> bridge_env(const std::string& here, const std::string& run, bool test, const std::string& rec_env) {
++    std::string rec = test ? run + "/recordings" : (rec_env.empty() ? here + "/recordings" : rec_env);
++    std::string cmd = "mkdir -p '" + rec + "'";
++    if (std::system(cmd.c_str()) != 0) {}
++    // MAIN_APP_V61 (2026-12-15, Terrestrial_Search_2026-12-14 in receive mode): the patched gr-dsd of this module comes FIRST (runtime/env.sh puts
++    // MAIN_APP's older gr-dsd on LD_LIBRARY_PATH, which beats the decoder's RUNPATH); the decoder is started by the bridge and inherits it.
++    // The bridge's hardware-service address (the Search scanner, securecom_hw.py, not used here) defaults to :5590 = rx_channelize_v6's control
++    // port: point it, and the scanner's PUB :5580, at ports nobody uses, so nothing of this module ever talks to the USRP host.
++    const char* ld = std::getenv("LD_LIBRARY_PATH");
++    const std::string ldp = here + "/third_party/gr-dsd/lib" + (ld && *ld ? std::string(":") + ld : std::string());
++    return {{"SECURECOM_RECORDINGS_DIR", rec},
++            {"LD_LIBRARY_PATH", ldp},
++            {"SECURECOM_HW_CMD_ADDR", std::getenv("SECURECOM_HW_CMD_ADDR") ? std::getenv("SECURECOM_HW_CMD_ADDR") : "tcp://127.0.0.1:5594"},
++            {"SECURECOM_RTOS_ADDR", std::getenv("SECURECOM_RTOS_ADDR") ? std::getenv("SECURECOM_RTOS_ADDR") : "tcp://127.0.0.1:5595"},
++            {"SECURECOM_TERR_DECODER_BIN", here + "/backend/build/terr_decoder/securecom_terr_decoder"},
++            {"SECURECOM_DECODER_DIR", here},
++            {"TETRA_RUNTIME", std::getenv("TETRA_RUNTIME")}};
++}
++inline std::string state_details(const nlohmann::json& g) {
++    const auto& s = g["status"];
++    long ok = 0, n = 0;
++    const nlohmann::json ic = s.value("iq_connected", nlohmann::json::object());     // a named object: items() must not iterate a temporary
++    for (auto& kv : ic.items()) { n++; if (kv.value().is_boolean() && kv.value().get<bool>()) ok++; }
++    return std::string("decoder ") + (s.value("decoder_running", false) ? "RUNNING" : "stopped") + ", IQ seen (60 s) " + std::to_string(ok) + "/" + std::to_string(n) +
++           " bands, " + std::to_string(g.value("recordings_total", 0)) + " recordings";
++}
++inline std::vector<std::string> ui_args(const std::string&) { return {}; }
++// the stand-in core buffer: REAL recordings of this module's bands at the lane 1 plan frequencies (200 kS/s each, all bands at once; X2-TDMA and ProVoice have no sample)
++inline std::vector<std::string> replay_args() {
++    const char* h = std::getenv("HOME");
++    std::string home = h ? h : "";
++    std::string base = std::getenv("SECURECOM_SAMPLES_BASE") ? std::getenv("SECURECOM_SAMPLES_BASE") : home + "/Downloads/tutorials/";
++    std::string src = std::getenv("SECURECOM_SAMPLES") ? std::getenv("SECURECOM_SAMPLES") : base + "delhi_testing/all_protocols_wav_samples/";
++    return {"--band", src + "DMR/SDRSharp_20160101_231914Z_72125hz_IQ.wav,446118528",
++            "--band", src + "NXDN/NXDN96 IQ.wav,451093750",
++            "--band", base + "sigidwiki_p25_voice/P25-C4FM-VC_IF.wav,450093750",
++            "--band", src + "TETRA/TETRA IQ.wav,420000000,swap",
++            "--band", src + "NXDN/NXDN48 IQ.wav,451006250",
++            "--band", base + "web_protocol_samples/dstar/DStar_Sound_fm_iq_48k.wav,439412500",     // D-STAR: real off-air signal (an IQ WAV at 48 kS/s)
++            "--band", "none,452000000", "--band", "none,453000000"};      // X2-TDMA, ProVoice: no sample: noise floor only
++}
++}  // namespace ctl

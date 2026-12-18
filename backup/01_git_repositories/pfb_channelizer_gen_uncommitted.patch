@@ -1,0 +1,567 @@
+diff --git a/phy_tools/adv_plt.py b/phy_tools/adv_plt.py
+index dba84cc..e892b77 100644
+--- a/phy_tools/adv_plt.py
++++ b/phy_tools/adv_plt.py
+@@ -85,7 +85,7 @@ class TimePlotter(object):
+         self.plot_time()
+ 
+     def plot_time(self):
+-        x_vals = np.arange(0, len(self.sig), dtype=np.int)
++        x_vals = np.arange(0, len(self.sig), dtype=int)
+         data_dict = {'Sample':x_vals, 'Real':np.real(self.sig), 'Imag':np.imag(self.sig)}
+         self.time_df = pd.DataFrame(data_dict, columns = ['Sample', 'Real', 'Imag'])
+ 
+@@ -250,7 +250,7 @@ class SpecPlotter(object):
+         psd_df = pd.DataFrame(data_dict)
+         self.step_size = 2. / fft_size
+         discrete_freq = omega_init[0, :]
+-        spectral_slice = np.arange(0, np.shape(omega_init)[0], dtype=np.int)
++        spectral_slice = np.arange(0, np.shape(omega_init)[0], dtype=int)
+         df = pd.DataFrame(resp_init, index=spectral_slice, columns=discrete_freq)
+ 
+         df.columns.name = 'Discrete Freq'
+diff --git a/phy_tools/channelizer.py b/phy_tools/channelizer.py
+index 4894c48..6f810cc 100644
+--- a/phy_tools/channelizer.py
++++ b/phy_tools/channelizer.py
+@@ -50,7 +50,7 @@ except CalledProcessError:
+     today = date.today()
+     __version__ = today.strftime("%Y.%m.%d")
+ 
+-plt.style.use('seaborn')
++plt.style.use('seaborn-v0_8')
+ plt.ion()
+ 
+ dpi = 100
+@@ -286,7 +286,7 @@ class Channelizer(object):
+         taps *= taps_gain
+         # M = self.M  #len(taps) // self.taps_per_phase
+ 
+-        taps_fi = (taps * (2 ** self.qvec_coef[1])).astype(np.int)
++        taps_fi = (taps * (2 ** self.qvec_coef[1])).astype(int)
+         poly_fil = np.reshape(taps_fi, (self.M, -1), order='F')
+         max_input = 2**(self.qvec[0] - 1) - 1
+ 
+diff --git a/phy_tools/demod_utils.py b/phy_tools/demod_utils.py
+index c581f7a..ebcbc77 100644
+--- a/phy_tools/demod_utils.py
++++ b/phy_tools/demod_utils.py
+@@ -1374,7 +1374,7 @@ def max_eye(comp_vec, num_offset, trig_sig, num_samps=64):
+         comp_vec : np.complex -- 1d Array
+             Complex vector to be processed
+ 
+-        num_offset : np.int -- 1d Array
++        num_offset : int -- 1d Array
+             Number of sample offset to try, also indicates the
+             downsampling rate.
+ 
+@@ -1382,7 +1382,7 @@ def max_eye(comp_vec, num_offset, trig_sig, num_samps=64):
+             Boolean array that indicates the sample number to start the
+             'voting' process.
+ 
+-        num_samps : np.int
++        num_samps : int
+             Number of samples to accumulate absolute value metrics.
+ 
+         =======
+@@ -1529,7 +1529,7 @@ class PolyTimingRec(object):
+         self.taps_per_path = taps_per_path
+         self.samp_ratio = samps_baud_out / samps_baud_in
+         self.mf = mf
+-        self.q_nom = np.float(P) * samps_baud_in / samps_baud_out
++        self.q_nom = float(P) * samps_baud_in / samps_baud_out
+ 
+         self.gen_filters()
+ 
+@@ -1817,7 +1817,7 @@ class PolyTimingRec(object):
+                 * loop_bw_ratio : float
+                     Synch loop bandwidth ratio.
+         """
+-        q_nom = np.float(P) * samps_baud_in / samps_baud_out
++        q_nom = float(P) * samps_baud_in / samps_baud_out
+         taps_per_phase = len(poly_fil) // P
+         q_start = q_start % P
+         # tLock
+@@ -1843,7 +1843,7 @@ class PolyTimingRec(object):
+             while q_new >= float(P):
+                 if ii > num_samps - 1:
+                     break
+-                q_new -= np.float(P)
++                q_new -= float(P)
+                 taps_i[1:] = taps_i[:-1]
+                 taps_q[1:] = taps_q[:-1]
+                 taps_i[0] = np.real(in_vec[ii])
+@@ -1851,7 +1851,7 @@ class PolyTimingRec(object):
+                 ii += 1
+             while (q_new < 0):
+                 # print("stuffing")
+-                q_new += np.float(P)
++                q_new += float(P)
+                 taps_i[1:] = taps_i[:-1]
+                 taps_q[1:] = taps_q[:-1]
+                 taps_i[0] = np.real(in_vec[ii])
+@@ -1944,7 +1944,7 @@ class PolyTimingRec(object):
+                     Synch loop bandwidth ratio.
+         """
+ 
+-        q_nom = np.float(self.P) * self.samps_baud_in / self.samps_baud_out
++        q_nom = float(self.P) * self.samps_baud_in / self.samps_baud_out
+         q_start = q_start % self.P
+ 
+         # scaling by self.P * self.samps_baud_in since kpd is given in units of a fraction of the symbol period, T.
+diff --git a/phy_tools/fil_utils.py b/phy_tools/fil_utils.py
+index 64f8f7a..941b08a 100644
+--- a/phy_tools/fil_utils.py
++++ b/phy_tools/fil_utils.py
+@@ -370,7 +370,7 @@ def ret_fil_freq_resp(taps, freq_vector=None, whole=True, freq_pts=5000, rot_fre
+ 
+     omega = omega / np.pi
+     idx0 = (h == 0.)
+-    h[idx0] = np.finfo(np.float).tiny
++    h[idx0] = np.finfo(float).tiny
+ 
+     h_log = 20. * np.log10(np.abs(h))
+ 
+@@ -796,7 +796,7 @@ class DCBlock(object):
+         [omega, h_val] = signal.freqz(self.b, self.a, worN=worN, whole=1)
+ 
+         idx0 = (h_val == 0.)
+-        h_val[idx0] = np.finfo(np.float).tiny
++        h_val[idx0] = np.finfo(float).tiny
+         self.omega = omega / np.pi
+ 
+         self.h_log = 20. * np.log10(np.abs(h_val))
+@@ -927,7 +927,7 @@ class CICDecFil(object):
+     def ret_bmax(self, R=None, M=None):
+         R = self.r_max if R is None else R
+         M = self.m_max if M is None else M
+-        return (np.ceil(self.N * np.log2(R * M) + self.input_width - 1).astype(np.int))
++        return (np.ceil(self.N * np.log2(R * M) + self.input_width - 1).astype(int))
+ 
+     def ret_btrunc(self, b_max):
+         return (b_max + 1) - self.output_width
+@@ -935,7 +935,7 @@ class CICDecFil(object):
+     def ret_m_gain(self, R=None, M=None):
+         R = self.r_max if R is None else R
+         M = self.m_max if M is None else M
+-        temp = np.float(R) * M
++        temp = float(R) * M
+         gain = temp**self.N
+         return np.max(gain)
+ 
+@@ -979,7 +979,7 @@ class CICDecFil(object):
+                     and then with comb stages -- no change in bit width through
+                     decimator.
+         """
+-        temp = np.arange(self.r_min, self.r_max + 1).astype(np.float) * self.M
++        temp = np.arange(self.r_min, self.r_max + 1).astype(float) * self.M
+         gain = temp**self.N
+         self.m_gain = np.max(gain)
+ 
+@@ -1004,7 +1004,7 @@ class CICDecFil(object):
+         limits = (lim1, lim2)
+         limits = sorted(limits, reverse=True)
+ 
+-        self.max_width = np.int(num_bits)
++        self.max_width = int(num_bits)
+ 
+         self.h_vec = np.zeros((2 * self.N, limits[0]))
+         # Register growth equation -- Reference Hogenauer's Paper under
+@@ -1012,7 +1012,7 @@ class CICDecFil(object):
+         for j in np.arange(1, self.N + 1):
+             kmax = (self.r_max * self.m_max - 1) * self.N + j - 1
+             for k in range(kmax + 1):
+-                temp_len = np.int(np.floor(k / (self.r_max * self.m_max)) + 1)
++                temp_len = int(np.floor(k / (self.r_max * self.m_max)) + 1)
+                 # pdb.set_trace()
+                 temp = np.zeros((temp_len,))
+                 for l in range(temp_len):
+@@ -1055,10 +1055,10 @@ class CICDecFil(object):
+         # From Hogenauer, b_max is the msb (counting from 0) of the filter
+         # before truncation.
+         # self.b_max = np.ceil(self.N*np.log2(self.r_max*self.m_max) +
+-        #                         self.input_width-1).astype(np.int)
++        #                         self.input_width-1).astype(int)
+         self.Bk = Bk
+         self.bk_floor = np.floor(Bk)
+-        self.bit_widths = (num_bits - self.bk_floor).astype(np.int)
++        self.bit_widths = (num_bits - self.bk_floor).astype(int)
+         self.msb = msb
+ 
+         return 0
+@@ -1220,9 +1220,9 @@ class CICDecFil(object):
+ 
+         num = sp.sin(.5 * np.pi * M * f)
+         den = sp.sin(.5 * np.pi * f / self.r_max)
+-        idx0 = (np.abs(den) < np.finfo(np.float).tiny)
++        idx0 = (np.abs(den) < np.finfo(float).tiny)
+         # np.argmin(np.abs(den))
+-        den[idx0] = np.finfo(np.float).tiny
++        den[idx0] = np.finfo(float).tiny
+         resp = (num / den)**(2. * N)
+         resp[idx0] = np.max(resp)
+ 
+@@ -1279,7 +1279,7 @@ def remez_ord(pbr, sba, trans_bw):
+     #
+     #    K = c1 * sba + c2 + c3 * trans_bw**2
+     #
+-    #    N = np.int(np.ceil(trans_bw**-1 * K))
++    #    N = int(np.ceil(trans_bw**-1 * K))
+ 
+     N = int(np.ceil(np.abs(sba) / (22. * trans_bw)))
+ 
+@@ -1451,7 +1451,7 @@ class LPFilter(object):
+             Helper function returns properly designed Half-band filter.
+         """
+         new_b = self.b
+-        vec = np.arange(1, len(new_b) + 1, dtype=np.float)
++        vec = np.arange(1, len(new_b) + 1, dtype=float)
+         if self.hilbert:
+             vec = np.exp(1j * np.pi * vec)
+         else:
+diff --git a/phy_tools/fp_utils.py b/phy_tools/fp_utils.py
+index f7424be..c622171 100644
+--- a/phy_tools/fp_utils.py
++++ b/phy_tools/fp_utils.py
+@@ -81,7 +81,7 @@ def lappend_udec(int_val, bit_val, num_bits):
+         unsigned integer int_val
+     """
+     temp = np.floor(int_val / 2) + ((1 << (num_bits - 1)) * bit_val)
+-    return temp.astype(np.int)
++    return temp.astype(int)
+ 
+ 
+ def collapse_byte(values):
+@@ -159,8 +159,8 @@ class Fi(object):
+         self._max_float = comp_max_value(self.qvec, self.signed)
+         self._step = comp_slope_value(self.qvec)
+ 
+-        self._min_int = np.int(self._min_float * 2. ** qvec[1])
+-        self._max_int = np.int(self._max_float * 2. ** qvec[1])
++        self._min_int = int(self._min_float * 2. ** qvec[1])
++        self._max_int = int(self._max_float * 2. ** qvec[1])
+ 
+         if f_ints:
+             self.vec = vec
+@@ -177,7 +177,7 @@ class Fi(object):
+             Function performs fixed point conversion of input based on overflow, qvec, and signed parameters
+         """
+         temp = np.around(np.array(vec) * 2.**self.qvec[1], decimals=0)
+-        temp = np.atleast_1d(temp).astype(np.int)
++        temp = np.atleast_1d(temp).astype(int)
+         max_int = self._max_int
+         min_int = self._min_int
+ 
+@@ -214,8 +214,8 @@ class Fi(object):
+         vec = self.vec.flatten()
+         num_chars = self.qvec[0]
+         if self.comp:
+-            real_vals = [dec_to_bin(np.real(value).astype(np.int), num_chars) for value in vec]
+-            imag_vals = [dec_to_bin(np.imag(value).astype(np.int), num_chars) for value in vec]
++            real_vals = [dec_to_bin(np.real(value).astype(int), num_chars) for value in vec]
++            imag_vals = [dec_to_bin(np.imag(value).astype(int), num_chars) for value in vec]
+             ret_val = [real_val + (",j" + imag_val) for (real_val, imag_val) in zip(real_vals, imag_vals)]
+         else:
+             ret_val =  [dec_to_bin(value, num_chars) for value in vec]
+@@ -237,12 +237,12 @@ class Fi(object):
+             neg_idx = (imag_vals < 0)
+             imag_vals[neg_idx] = (imag_vals[neg_idx] + mod_fac) % mod_fac
+ 
+-            return (real_vals.astype(np.int) + 1j * imag_vals.astype(np.int))
++            return (real_vals.astype(int) + 1j * imag_vals.astype(int))
+         else:
+             real_vals = np.real(values)
+             neg_idx = (real_vals < 0)
+             real_vals[neg_idx] =  (real_vals[neg_idx] + mod_fac) % mod_fac
+-            return real_vals.astype(np.int)
++            return real_vals.astype(int)
+ 
+     @property
+     def hex(self):
+@@ -253,8 +253,8 @@ class Fi(object):
+         num_chars = int(np.ceil(self.qvec[0] / 4.))
+         vec = self.vec.flatten()
+         if self.comp:
+-            real_vals = dec_to_hex(np.real(vec).astype(np.int), num_chars)
+-            imag_vals = dec_to_hex(np.imag(vec).astype(np.int), num_chars)
++            real_vals = dec_to_hex(np.real(vec).astype(int), num_chars)
++            imag_vals = dec_to_hex(np.imag(vec).astype(int), num_chars)
+             ret_val =  [real_val + (",j" + imag_val) for (real_val, imag_val) in zip(real_vals, imag_vals)]
+         else:
+             ret_val = dec_to_hex(vec, num_chars)
+@@ -336,7 +336,7 @@ class Fi(object):
+         """
+         range_obj = self.range
+         vec =  np.arange(range_obj.min, range_obj.max, range_obj.step)
+-        self.vec = (vec * (2 ** self.qvec[1])).astype(np.int)
++        self.vec = (vec * (2 ** self.qvec[1])).astype(int)
+ 
+     def __repr__(self):
+         c_str = StringIO()
+@@ -548,12 +548,12 @@ def str_to_dec(str_val, base=2, signed_val=True):
+     if signed_val is False:
+         if complex_vals:
+             for [sub_idx, value] in np.ndenumerate(val_int):
+-                ret_vals[sub_idx] = np.int(value[0:num_chars], base)
++                ret_vals[sub_idx] = int(value[0:num_chars], base)
+                 if complex_vals:
+-                    ret_vals[sub_idx] += 1j * np.int(value[imag_lidx:imag_ridx], base)
++                    ret_vals[sub_idx] += 1j * int(value[imag_lidx:imag_ridx], base)
+         else:
+             for [sub_idx, value] in np.ndenumerate(val_int):
+-                ret_vals[sub_idx] = np.int(value, base)
++                ret_vals[sub_idx] = int(value, base)
+     else:
+         offset = str.find(val_int[sub_idx], 'b') + 1
+         corr_fac = 2 ** (num_chars - offset)
+@@ -561,11 +561,11 @@ def str_to_dec(str_val, base=2, signed_val=True):
+         if complex_vals:
+             offsetI = imag_lidx + 2
+         for (sub_idx, value) in np.ndenumerate(val_int):
+-            ret_vals[sub_idx] = np.int(value[0:num_chars], base)
++            ret_vals[sub_idx] = int(value[0:num_chars], base)
+             if (value[offset] == '1'):
+                 ret_vals[sub_idx] -= corr_fac
+             if complex_vals:
+-                temp = np.int(value[imag_lidx:imag_ridx], base)
++                temp = int(value[imag_lidx:imag_ridx], base)
+                 if (value[offsetI] == '1'):
+                     temp -= corr_fac
+                 ret_vals[sub_idx] += 1j * temp
+@@ -651,7 +651,7 @@ def ret_num_bitsU(value):
+     if value < 1.:
+         return 0
+     val_new = np.floor(value)
+-    return np.ceil(np.log2(np.abs(val_new + .5))).astype(np.int)
++    return np.ceil(np.log2(np.abs(val_new + .5))).astype(int)
+ 
+ def ret_num_bitsS(value):
+     """
+diff --git a/phy_tools/gen_utils.py b/phy_tools/gen_utils.py
+index 2588776..ac87877 100644
+--- a/phy_tools/gen_utils.py
++++ b/phy_tools/gen_utils.py
+@@ -64,7 +64,7 @@ class RingList(list):
+             return list.__getslice__(self, lidxTemp, ridxTemp)
+ 
+ class RingBuffer(object):
+-    def __init__(self, size, padding=None, dtype=np.float):
++    def __init__(self, size, padding=None, dtype=float):
+         self.size = size
+         self.padding = size if padding is None else padding
+         self.buffer = np.zeros(self.size + self.padding, dtype=dtype)
+@@ -650,8 +650,8 @@ def gen_const_pts_list(bit_map, sym_map, EbNo_table=None, sig_gain=1):
+     # generate log-likelihood tables -- only supports square
+     # constellations.
+     for ii in range(bits_per_sym):
+-        one_list = np.zeros(sym_map.shape, dtype=np.int)
+-        zero_list = np.zeros(sym_map.shape, dtype=np.int)
++        one_list = np.zeros(sym_map.shape, dtype=int)
++        zero_list = np.zeros(sym_map.shape, dtype=int)
+         for (sub_idx, sym) in np.ndenumerate(bit_map):
+             if (sym[ii] == '1'):
+                 one_list[sub_idx] = 1
+@@ -745,8 +745,8 @@ def comp_llr_values(syms_w_noise, bit_map, sym_map, EbNo_db = 3, sig_gain=1, pol
+             P_1 = np.sum(-(const_pts_list1[ii] - pos)**2 / exp_noise_const)
+             P_0 = np.sum(-(const_pts_list0[ii] - pos)**2 / exp_noise_const)
+ 
+-            P_0 = np.finfo(np.float).tiny if P_0 == 0 else P_0
+-            P_1 = np.finfo(np.float).tiny if P_1 == 0 else P_1
++            P_0 = np.finfo(float).tiny if P_0 == 0 else P_0
++            P_1 = np.finfo(float).tiny if P_1 == 0 else P_1
+             llr_value = P_1 - P_0 if polarity == 1 else P_0 - P_1
+             llr_list.append(llr_value)
+ 
+@@ -797,7 +797,7 @@ def comp_llr_table(qvec, bit_map, sym_map, EbNo_sel = 3):
+             P_0 += -((const_pt - pos)**2) / exp_noise_const
+ 
+         idx = (P_0 == 0)
+-        P_0[idx] = np.finfo(np.float).tiny
++        P_0[idx] = np.finfo(float).tiny
+         idx = (P_1 == 0)
+ 
+         llr_list.append(P_1 - P_0)
+@@ -1079,7 +1079,7 @@ def fer_calc(ber, frame_size, num_errors=1):
+     for m in range(num_errors, frame_size):
+         nchoosek = comb(frame_size, m)
+         if (nchoosek == np.inf):
+-            nchoosek = np.finfo(np.float).max
++            nchoosek = np.finfo(float).max
+         term1 = ber**float(m)
+         term2 = (1 - ber)**(frame_size - m)
+         fer += nchoosek * term1 * term2
+@@ -1368,7 +1368,7 @@ def add_noise_pwr(snr, in_vec, seed_i=None, seed_q=None):
+     return (sig_wnoise, complex_noise)
+ 
+ 
+-def gen_rand_data(seed=42, num_bits=1000, dtype=np.int):
++def gen_rand_data(seed=42, num_bits=1000, dtype=int):
+     """
+         Generates a random stream of 1's and 0's
+ 
+@@ -1391,8 +1391,8 @@ def gen_rand_data(seed=42, num_bits=1000, dtype=np.int):
+     """
+     np.random.seed(seed)
+     ret_val = np.round(np.random.rand(num_bits,))
+-    if dtype == np.int:
+-        return ret_val.astype(np.int)
++    if dtype == int:
++        return ret_val.astype(int)
+     else:
+         return ret_val
+ 
+@@ -1964,7 +1964,7 @@ def gen_split_tables(addr_vec, table_fi, slice_bits=None):
+     table_width = table_fi.qvec[0]
+     input_width = int(np.log2(table_fi.len))
+     if slice_bits is None:
+-        slice_bits = np.ceil(input_width / 2).astype(np.int)
++        slice_bits = np.ceil(input_width / 2).astype(int)
+ 
+     l_bits = qvec[0] - slice_bits
+     l_qvec = (l_bits, qvec[1])
+@@ -2195,7 +2195,7 @@ def make_log_tables(qvec=(16, 13), table_bits=20):
+     """
+ 
+     # slice bits always taken as half of qvec -- able to have 1 combined table for upper, diff, and small tables.
+-    slice_bits = np.ceil(qvec[0] / 2).astype(np.int)
++    slice_bits = np.ceil(qvec[0] / 2).astype(int)
+ 
+     eps_val = np.finfo(np.double).eps
+     diff_val = qvec[0] - slice_bits
+@@ -2290,7 +2290,7 @@ def make_exp_tables(qvec_in=(16, 13), table_bits=16, max_shift=None):
+ 
+     """
+     # slice bits always taken as half of qvec -- able to have 1 combined table for upper, diff, and small tables.
+-    slice_bits = np.ceil(qvec_in[0] / 2).astype(np.int)
++    slice_bits = np.ceil(qvec_in[0] / 2).astype(int)
+ 
+     upper_val_qvec = (qvec_in[0] - slice_bits, qvec_in[1] - slice_bits)
+     l_bits = qvec_in[0] - slice_bits
+@@ -2309,7 +2309,7 @@ def make_exp_tables(qvec_in=(16, 13), table_bits=16, max_shift=None):
+     # take mean here -- should be close to a constant ratio not necessary
+     # to make table out of it.
+     ratio_value = np.mean(exp_vals_ratio)
+-    shift_table = (np.ceil(np.log2(exp_vals))).astype(np.int)
++    shift_table = (np.ceil(np.log2(exp_vals))).astype(int)
+ 
+     # force minimum shift to be 0
+     idx = (shift_table < 0)
+@@ -2342,7 +2342,7 @@ def make_exp_tables(qvec_in=(16, 13), table_bits=16, max_shift=None):
+     addr_vec = vals_obj.udec
+ 
+     small_exp_vals = np.exp(l_vals)
+-    small_shift = (np.ceil(np.log2(small_exp_vals))).astype(np.int)
++    small_shift = (np.ceil(np.log2(small_exp_vals))).astype(int)
+     idx = (small_shift < 0)
+     small_shift[idx] = 0
+ 
+diff --git a/phy_tools/plt_utils.py b/phy_tools/plt_utils.py
+index 72fe22b..24aa990 100644
+--- a/phy_tools/plt_utils.py
++++ b/phy_tools/plt_utils.py
+@@ -753,7 +753,7 @@ def waterfall_spec(in_vec, fft_size=1024, num_avgs=4, one_side=False, normalize=
+ 
+     new_len = input_size - np.remainder(input_size, chunk_size)
+     new_vec = in_vec[0:new_len]
+-    num_chunks = np.floor(len(new_vec) / chunk_size).astype(np.int)
++    num_chunks = np.floor(len(new_vec) / chunk_size).astype(int)
+     fft_size_orig = fft_size
+     if (num_chunks < 1):
+         num_chunks = 1
+diff --git a/phy_tools/qam_waveform.py b/phy_tools/qam_waveform.py
+index 5681b98..943c784 100644
+--- a/phy_tools/qam_waveform.py
++++ b/phy_tools/qam_waveform.py
+@@ -321,7 +321,7 @@ class QAM_Mod(object):
+             Resampling, using a nearest neighbor implementation with
+             upfirdn
+         """
+-        int_step = np.int(np.round(fil_step))
++        int_step = int(np.round(fil_step))
+         symbols = signal.upfirdn(self.up_rate * self.resamp_fil.b, symbols, self.up_rate, int_step)
+         # compute offset to update frame starts.
+         return symbols, int_step
+@@ -344,8 +344,8 @@ class QAM_Mod(object):
+         gaps = (frame_space_std * np.random.standard_normal((num_frames+1,)) + frame_space_mean)
+ 
+         idx0 = (gaps < 0)
+-        sig_bw = np.float(sig_bw)
+-        fil_step = np.int(.5 * self.spb * self.up_rate * sig_bw)
++        sig_bw = float(sig_bw)
++        fil_step = int(.5 * self.spb * self.up_rate * sig_bw)
+ 
+         if snr is None:
+             snr = self.snr
+diff --git a/phy_tools/verilog_gen.py b/phy_tools/verilog_gen.py
+index 430ef3a..8d46bdd 100644
+--- a/phy_tools/verilog_gen.py
++++ b/phy_tools/verilog_gen.py
+@@ -3085,7 +3085,7 @@ def gen_pipe_mux(path, input_width, output_width, mux_bits=2, one_hot=False, one
+     assert (io_ratio.is_integer()), ("Input to Output ratio must be an integer value")
+ 
+     one_hot_width = int(np.ceil(io_ratio))
+-    num_sels = np.ceil(np.log2(io_ratio)).astype(np.int)
++    num_sels = np.ceil(np.log2(io_ratio)).astype(int)
+ 
+     # if one_hot:
+     #     table = np.arange(one_hot_width)
+@@ -3099,7 +3099,7 @@ def gen_pipe_mux(path, input_width, output_width, mux_bits=2, one_hot=False, one
+     sels_msb = num_sels - 1
+ 
+     mux_div_factor = 2**mux_bits
+-    num_mux_stages = np.ceil(num_sels / mux_bits).astype(np.int)
++    num_mux_stages = np.ceil(num_sels / mux_bits).astype(int)
+ 
+     sel_bits = num_sels
+     sel_incr = mux_bits
+@@ -3113,7 +3113,7 @@ def gen_pipe_mux(path, input_width, output_width, mux_bits=2, one_hot=False, one
+     sel_bits_rem = num_sels
+     sel_rhs = 0
+     for ii in range(num_mux_stages):
+-        io_ratio = np.ceil(io_ratio / mux_div_factor).astype(np.int)
++        io_ratio = np.ceil(io_ratio / mux_div_factor).astype(int)
+         num_mux_per_stage.append(io_ratio)
+         sel_lhs = sel_rhs + sel_incr - 1
+         if sel_lhs > sel_bits - 1:
+@@ -3126,7 +3126,7 @@ def gen_pipe_mux(path, input_width, output_width, mux_bits=2, one_hot=False, one
+              rhs = ii * curr_width // io_ratio
+              temp_ratio.append((lhs, rhs))
+         rhs_tuples.append(temp_ratio)
+-        curr_width = np.ceil(curr_width / mux_div_factor).astype(np.int)
++        curr_width = np.ceil(curr_width / mux_div_factor).astype(int)
+         mux_widths.append(output_width)
+ 
+     sel_strs = []
+diff --git a/phy_tools/vhdl_gen.py b/phy_tools/vhdl_gen.py
+index 366d8e4..7075f40 100644
+--- a/phy_tools/vhdl_gen.py
++++ b/phy_tools/vhdl_gen.py
+@@ -2116,16 +2116,16 @@ def gen_pipe_mux(input_width, output_width, file_path=None, mux_bits=2, one_hot=
+ 
+     file_name2 = os.path.join(file_path, file_name)
+ 
+-    io_ratio = np.float(input_width / output_width)
++    io_ratio = float(input_width / output_width)
+ 
+     assert (io_ratio.is_integer()), ("Input to Output ratio must be an integer value")
+ 
+     one_hot_width = int(np.ceil(input_width / float(output_width)))
+-    num_sels = np.ceil(np.log2(input_width / output_width)).astype(np.int)
++    num_sels = np.ceil(np.log2(input_width / output_width)).astype(int)
+     sels_msb = num_sels - 1
+ 
+     mux_div_factor = 2**mux_bits
+-    num_mux_stages = np.ceil(np.float(num_sels) / mux_bits).astype(np.int)
++    num_mux_stages = np.ceil(float(num_sels) / mux_bits).astype(int)
+ 
+     # TODO : calculate total delay.
+     tot_delay = num_mux_stages + 1  # +1 for input delay.
+@@ -2133,7 +2133,7 @@ def gen_pipe_mux(input_width, output_width, file_path=None, mux_bits=2, one_hot=
+     num_mux_per_stage = []
+     in_width = io_ratio
+     for ii in range(num_mux_stages):
+-        in_width = np.ceil(np.float(in_width) / mux_div_factor).astype(np.int)
++        in_width = np.ceil(float(in_width) / mux_div_factor).astype(int)
+         num_mux_per_stage.append(in_width)
+ 
+     sel_strs = []

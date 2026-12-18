@@ -4,6 +4,7 @@
 //   [--v6-ctl tcp://127.0.0.1:5590] [--v6-meta tcp://127.0.0.1:5591] [--v6-iq-base 5600]
 //   [--v6-decim 2]           lane BW = 2 x decim x the lane rate; channel 0 is decimated by this to the lane rate
 //   [--v6-raw-lanes 3]       lanes rx_channelize_v6 runs with --raw-lanes (same list): no decimation, lane BW = rate, not in DF
+//   [--v6-mon-raw-lanes 0123] v6.1: lanes rx_channelize_v6 runs with --mon-raw-lanes: raw in MON (lane BW = rate), channelizer in DF
 //   [--v6-ant-mon 1,2,3,4]   antenna switch selection while monitoring (antennas 1..7, all, none; default: never sent)
 //   [--v6-ant-df 5,6,7]      antenna switch selection while DF has the radio (default: never sent)
 // --addr is accepted and ignored (the USRP address is rx_channelize_v6's --addr / --addr2).
@@ -25,6 +26,9 @@ int main(int argc, char** argv) {
         else if (arg("--v6-decim")) o.decim = std::atoi(argv[++i]);
         else if (arg("--v6-raw-lanes")) {
             for (const char* p = argv[++i]; *p; p++) if (*p >= '0' && *p <= '3') o.raw_mask |= 1u << (*p - '0');
+        }
+        else if (arg("--v6-mon-raw-lanes")) {
+            for (const char* p = argv[++i]; *p; p++) if (*p >= '0' && *p <= '3') o.mon_raw_mask |= 1u << (*p - '0');
         }
         else if (arg("--v6-ant-mon")) o.ant_mon = argv[++i];
         else if (arg("--v6-ant-df")) o.ant_df = argv[++i];

@@ -1,0 +1,3305 @@
+options:
+  parameters:
+    author: HemP
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    comment: "OPERATOR WINDOW for the v5 image. Start the host FIRST (terminal 1, no env needed):\n  ./v5/host/rx_channelize_v5\
+      \ --ant 0,2\nthen (terminal 2) conda activate sdr_env; python3 v5/grc/chan16_v5_operator.py\nData\
+      \ :5555/:5556, A-B pairs :5559, metadata :5561, control :5560. Start/bw/LO/antenna changes are COHERENT\n\
+      restarts (both chains start on one device tick); threshold and gain are live."
+    copyright: ''
+    description: Operator window for rx_channelize_v5
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: qt_gui
+    hier_block_src_path: '.:'
+    id: chan16_v5_operator
+    max_nouts: '0'
+    output_language: python
+    placement: (0,0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: run
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: v5 operator -- 16-channel PFB x 2 chains, coherent start, antenna switch
+    window_size: 1800,1050
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate:
+    - 8
+    - 8
+    rotation: 0
+    state: enabled
+blocks:
+- name: data_a
+  id: parameter
+  parameters:
+    label: data stream of chain A (first --ant)
+    type: str
+    value: tcp://127.0.0.1:5555
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 20.0
+- name: data_b
+  id: parameter
+  parameters:
+    label: data stream of chain B (second --ant)
+    type: str
+    value: tcp://127.0.0.1:5556
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 110.0
+- name: pairs
+  id: parameter
+  parameters:
+    label: host A-B pair stream (frame-aligned)
+    type: str
+    value: tcp://127.0.0.1:5559
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 200.0
+- name: meta
+  id: parameter
+  parameters:
+    label: host metadata
+    type: str
+    value: tcp://127.0.0.1:5561
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 290.0
+- name: ctl
+  id: parameter
+  parameters:
+    label: host control
+    type: str
+    value: tcp://127.0.0.1:5560
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 380.0
+- name: rx_a
+  id: parameter
+  parameters:
+    label: RX chain of A (the host's first --ant)
+    type: intx
+    value: '0'
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 470.0
+- name: rx_b
+  id: parameter
+  parameters:
+    label: RX chain of B (the host's second --ant)
+    type: intx
+    value: '2'
+    short_id: ''
+    hide: none
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 560.0
+- name: st
+  id: variable_function_probe
+  parameters:
+    block_id: v5link
+    function_name: status
+    function_args: ''
+    poll_rate: '4'
+    value: '''waiting for the host...'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 20.0
+- name: lbl_st
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 0,0,1,8
+    label: Host
+    type: string
+    value: st
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 20.0
+- name: rs
+  id: variable_function_probe
+  parameters:
+    block_id: v5link
+    function_name: restart
+    function_args: ''
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 110.0
+- name: lbl_rs
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 1,0,1,8
+    label: Restart
+    type: string
+    value: rs
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 110.0
+- name: sw
+  id: variable_function_probe
+  parameters:
+    block_id: v5link
+    function_name: switch
+    function_args: ''
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 200.0
+- name: lbl_sw
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 2,0,1,8
+    label: Switch
+    type: string
+    value: sw
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 200.0
+- name: al
+  id: variable_function_probe
+  parameters:
+    block_id: v5link
+    function_name: alerts
+    function_args: ''
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 290.0
+- name: lbl_al
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 3,0,1,8
+    label: Alerts
+    type: string
+    value: al
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 290.0
+- name: ev
+  id: variable_function_probe
+  parameters:
+    block_id: v5link
+    function_name: last_msg
+    function_args: ''
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 380.0
+- name: lbl_ev
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 4,0,1,8
+    label: Last
+    type: string
+    value: ev
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 380.0
+- name: freq_mhz
+  id: variable_qtgui_entry
+  parameters:
+    label: LO MHz (Enter)
+    type: real
+    value: '446.10625'
+    gui_hint: 5,0,1,2
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 20.0
+- name: bw
+  id: variable_qtgui_chooser
+  parameters:
+    comment: live DDC rate change via host control (H2); the GUI axes follow
+    gui_hint: 5,2,1,2
+    label: Bandwidth
+    label0: ''
+    label1: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    labels: '[''100k (6.25k ch)'', ''200k (12.5k ch)'', ''400k (25k ch)'', ''1M (62.5k ch)'', ''2M (125k
+      ch)'', ''5M (312.5k ch)'']'
+    num_opts: '0'
+    option0: '0'
+    option1: '1'
+    option2: '2'
+    option3: '3'
+    option4: '4'
+    options: '[100e3, 200e3, 400e3, 1e6, 2e6, 5e6]'
+    orient: Qt.QHBoxLayout
+    type: real
+    value: 200e3
+    widget: combo_box
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 110.0
+- name: gain
+  id: variable_qtgui_range
+  parameters:
+    comment: "NBFM demod gain: fs/(2\u03C0\xD7\u0394f) = 48k/(2\u03C0\xD72.5k) \u2248 3.06"
+    gui_hint: 5,4,1,2
+    label: RX gain dB
+    min_len: '150'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: '0.5'
+    stop: '31.5'
+    value: '30'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 200.0
+- name: thr
+  id: variable_qtgui_range
+  parameters:
+    comment: "NBFM demod gain: fs/(2\u03C0\xD7\u0394f) = 48k/(2\u03C0\xD72.5k) \u2248 3.06"
+    gui_hint: 5,6,1,2
+    label: Threshold dB
+    min_len: '150'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '6.0'
+    step: '0.5'
+    stop: '24.0'
+    value: '9.0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 290.0
+- name: sel
+  id: variable_qtgui_range
+  parameters:
+    comment: "NBFM demod gain: fs/(2\u03C0\xD7\u0394f) = 48k/(2\u03C0\xD72.5k) \u2248 3.06"
+    gui_hint: 6,0,1,2
+    label: Channel
+    min_len: '150'
+    orient: QtCore.Qt.Horizontal
+    rangeType: int
+    start: '0'
+    step: '1'
+    stop: '15'
+    value: '0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 380.0
+- name: btn_start
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 6,2,1,2
+    label: START (coherent)
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 20.0
+- name: btn_stop
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 6,4,1,2
+    label: STOP
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 110.0
+- name: btn_resync
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 6,6,1,2
+    label: RESYNC (coherent restart)
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 200.0
+- name: a1
+  id: variable_qtgui_check_box
+  parameters:
+    label: Ant 1 (Y0)
+    type: int
+    value: '0'
+    'true': '1'
+    'false': '0'
+    gui_hint: 7,0,1,1
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 20.0
+- name: a2
+  id: variable_qtgui_check_box
+  parameters:
+    label: Ant 2 (Y1)
+    type: int
+    value: '0'
+    'true': '1'
+    'false': '0'
+    gui_hint: 7,1,1,1
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 110.0
+- name: a3
+  id: variable_qtgui_check_box
+  parameters:
+    label: Ant 3 (Y2)
+    type: int
+    value: '0'
+    'true': '1'
+    'false': '0'
+    gui_hint: 7,2,1,1
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 200.0
+- name: a4
+  id: variable_qtgui_check_box
+  parameters:
+    label: Ant 4 (Y3)
+    type: int
+    value: '0'
+    'true': '1'
+    'false': '0'
+    gui_hint: 7,3,1,1
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 290.0
+- name: a5
+  id: variable_qtgui_check_box
+  parameters:
+    label: Ant 5 (Y4)
+    type: int
+    value: '0'
+    'true': '1'
+    'false': '0'
+    gui_hint: 7,4,1,1
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1160.0
+    - 20.0
+- name: a6
+  id: variable_qtgui_check_box
+  parameters:
+    label: Ant 6 (Y5)
+    type: int
+    value: '0'
+    'true': '1'
+    'false': '0'
+    gui_hint: 7,5,1,1
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1160.0
+    - 110.0
+- name: a7
+  id: variable_qtgui_check_box
+  parameters:
+    label: Ant 7 (Y6)
+    type: int
+    value: '0'
+    'true': '1'
+    'false': '0'
+    gui_hint: 7,6,1,1
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1160.0
+    - 200.0
+- name: a8
+  id: variable_qtgui_check_box
+  parameters:
+    label: Ant 8 (Y7)
+    type: int
+    value: '0'
+    'true': '1'
+    'false': '0'
+    gui_hint: 7,7,1,1
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1160.0
+    - 290.0
+- name: sw_mask
+  id: variable
+  parameters:
+    value: a1 * 1 + a2 * 2 + a3 * 4 + a4 * 8 + a5 * 16 + a6 * 32 + a7 * 64 + a8 * 128
+    comment: 'SN74LV8153 byte: Y0 = antenna 1 ... Y7 = antenna 8, any combination'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 380.0
+- name: spacing
+  id: variable
+  parameters:
+    value: bw / 16.0
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1280.0
+    - 20.0
+- name: ch_rate
+  id: variable
+  parameters:
+    value: 2.0 * bw / 16.0
+    comment: 'M/2-oversampled: per-channel rate = 2 x spacing'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1280.0
+    - 90.0
+- name: lo
+  id: variable
+  parameters:
+    value: freq_mhz * 1e6
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1280.0
+    - 160.0
+- name: fc_sel
+  id: variable
+  parameters:
+    value: lo + (sel if sel < 8 else sel - 16) * spacing
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1280.0
+    - 230.0
+- name: keep_n
+  id: variable
+  parameters:
+    value: max(1, int(bw / 8.0 / 10.0))
+    comment: frames/s = bw/8 -> 10 power vectors/s
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1280.0
+    - 300.0
+- name: avg_n
+  id: variable
+  parameters:
+    value: max(8, int(ch_rate * 0.01))
+    comment: 10 ms average for the A-vs-B view
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1280.0
+    - 370.0
+- name: x_win
+  id: variable
+  parameters:
+    value: '2048'
+    comment: pairs per lag scan (82 ms at 200 kS/s)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1280.0
+    - 440.0
+- name: tabs
+  id: qtgui_tab_widget
+  parameters:
+    num_tabs: '3'
+    label0: Activity (power + raster)
+    label1: Channel (spectrum, waterfall, I/Q)
+    label2: A vs B (phase, coherence)
+    gui_hint: 8,0,10,8
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1480.0
+    - 20.0
+- name: zmq_a
+  id: zeromq_sub_source
+  parameters:
+    address: data_a
+    affinity: ''
+    alias: ''
+    comment: 'Chain A: the host''s rebuilt 16-channel stream'
+    hwm: '64'
+    key: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 1000.0
+- name: s2v_a
+  id: blocks_stream_to_vector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: one frame = channels 0..15 (the host publishes whole frames only)
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_items: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1000.0
+- name: msq_a
+  id: blocks_complex_to_mag_squared
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1000.0
+- name: iir_a
+  id: single_pole_iir_filter_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha: '0.002'
+    comment: about 500 frames = 20 ms at 200 kS/s
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1000.0
+- name: keep_a
+  id: blocks_keep_one_in_n
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: keep_n
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 1000.0
+- name: floor_a
+  id: blocks_add_const_vxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: silent (zero-filled) channels read -130 dBFS instead of -inf
+    const: '[1e-13] * 16'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 1000.0
+- name: db_a
+  id: blocks_nlog10_ff
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    k: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: '10'
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 1000.0
+- name: pow_a
+  id: qtgui_vector_sink_f
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '1.0'
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: ''
+    grid: 'True'
+    gui_hint: 'tabs@0: 0,0,1,1'
+    label1: '''Chain A'''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''Chain A: power per channel (silent = -130 dBFS)'''
+    nconnections: '1'
+    ref_level: '0'
+    showports: 'False'
+    update_time: '0.10'
+    vlen: '16'
+    width1: '2'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    x_axis_label: '''channel'''
+    x_start: '0'
+    x_step: '1'
+    x_units: ''''''
+    y_axis_label: '''power'''
+    y_units: '''dBFS'''
+    ymax: '0'
+    ymin: '-130'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 1000.0
+- name: v2s_a
+  id: blocks_vector_to_stream
+  parameters:
+    type: float
+    num_items: '16'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 1100.0
+- name: raster_a
+  id: qtgui_time_raster_sink_x
+  parameters:
+    type: float
+    name: '''Chain A: channel activity, newest at the bottom (10 s)'''
+    samp_rate: '160'
+    nrows: '100'
+    ncols: '16'
+    zmin: '-130'
+    zmax: '0'
+    x_label: '''channel'''
+    x_start_value: '0'
+    x_end_value: '16'
+    y_label: '''time [s]'''
+    y_start_value: '0'
+    y_end_value: '10'
+    grid: 'False'
+    update_time: '0.10'
+    nconnections: '1'
+    gui_hint: 'tabs@0: 1,0,1,1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1640.0
+    - 1100.0
+- name: deint_a
+  id: blocks_deinterleave
+  parameters:
+    affinity: ''
+    alias: ''
+    blocksize: '1'
+    comment: output k = channel k
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_streams: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1200.0
+- name: chsel_a
+  id: blocks_selector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: drains all 16, forwards one
+    enabled: 'True'
+    input_index: sel
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_inputs: '16'
+    num_outputs: '1'
+    output_index: '0'
+    showports: 'False'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1200.0
+- name: spec_a
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: ch_rate
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to about -380 dB'
+    ctrlpanel: 'False'
+    fc: fc_sel
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 'tabs@1: 0,0,1,1'
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''Chain A: selected channel spectrum'''
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1200.0
+- name: wf_a
+  id: qtgui_waterfall_sink_x
+  parameters:
+    type: complex
+    name: '''Chain A: selected channel waterfall'''
+    fftsize: '512'
+    fc: fc_sel
+    bw: ch_rate
+    int_min: '-130'
+    int_max: '-20'
+    update_time: '0.05'
+    nconnections: '1'
+    gui_hint: 'tabs@1: 1,0,1,1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1300.0
+- name: iq_a
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'True'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: a dropout over hours shows here as a gap or a step
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 'tabs@1: 2,0,1,1'
+    label1: inst0 (ant0)
+    label10: ''
+    label2: inst1 (ant2)
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '''Chain A: selected channel I/Q'''
+    nconnections: '1'
+    size: '1024'
+    srate: ch_rate
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: complex
+    update_time: '0.10'
+    width1: '2'
+    width10: '1'
+    width2: '2'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: channel power (dB)
+    ymax: '1'
+    ymin: '-1'
+    yunit: '""'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 1300.0
+- name: probe_a
+  id: epy_block
+  parameters:
+    _source_code: "\"\"\"Per-chain probe -- embedded block of chan16_v5_operator.grc (source of truth:\
+      \ this file). Local only, 2026-10-15.\n\nOne instance per chain, each fed ONLY by its own chain's\
+      \ per-channel power vector (16 floats, dBFS, 10 per second),\nso one chain's display can never hold\
+      \ up the other's (a block with an input from each chain would: GNU Radio runs\na block only when\
+      \ every input has data, and a waiting block fills its upstream buffers until they stop).\nProbe\
+      \ line(): the loudest channel and whether the GUI receives every power vector it should (it counts\
+      \ vectors\nagainst bw/8/keep_n per second; < 90 % means the GUI computer is too slow and drops data\
+      \ at the ZMQ subscription).\n\"\"\"\nimport time\nimport numpy as np\nfrom gnuradio import gr\n\n\
+      \nclass blk(gr.sync_block):\n    \"\"\"Per-chain probe: loudest channel, GUI receive rate\"\"\"\n\
+      \n    def __init__(self, name=\"rx0\", bw=200e3, keep_n=2500):\n        gr.sync_block.__init__(self,\
+      \ name=\"chain probe\", in_sig=[(np.float32, 16)], out_sig=None)\n        self._name, self.bw, self.keep_n\
+      \ = str(name), float(bw), int(keep_n)\n        self._loud, self._t, self._win = None, 0.0, []\n\n\
+      \    def work(self, input_items, output_items):\n        x = input_items[0]; n = len(x)\n      \
+      \  if n:\n            v = x[-1]; c = int(np.argmax(v)); now = time.time()\n            self._loud\
+      \ = (c, float(v[c])) if v[c] > -120.0 else None\n            self._t = now\n            self._win.append((now,\
+      \ n))\n            while self._win and now - self._win[0][0] > 4.0:\n                self._win.pop(0)\n\
+      \        return n\n\n    def fraction(self):\n        exp = (float(self.bw) / 8.0) / max(1, int(self.keep_n))\n\
+      \        w = list(self._win)\n        if len(w) < 2 or w[-1][0] - w[0][0] < 3.0 or exp <= 0:\n \
+      \           return None\n        return sum(k for _, k in w[1:]) / (w[-1][0] - w[0][0]) / exp\n\n\
+      \    def line(self):\n        now = time.time()\n        if self._t == 0.0 or now - self._t > 2.0:\n\
+      \            return \"%s: no data from the host on this chain's stream\" % self._name\n        loud\
+      \ = \"nothing above -120 dBFS\" if self._loud is None else \"loudest ch%d at %.1f dBFS\" % self._loud\n\
+      \        f = self.fraction()\n        rate = \"\" if f is None else (\"; GUI gets %.0f%% of the\
+      \ stream%s\" % (100 * min(f, 9.99), \"\" if f >= 0.9 else \" - TOO SLOW, display drops data\"))\n\
+      \        return \"%s: %s%s\" % (self._name, loud, rate)\n"
+    affinity: ''
+    alias: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    comment: 'chain probe: loudest channel + GUI receive rate (source v5/grc/v5_chain_probe_epy.py)'
+    name: '''rx%d'' % rx_a'
+    bw: bw
+    keep_n: keep_n
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1640.0
+    - 1200.0
+- name: pl_a
+  id: variable_function_probe
+  parameters:
+    block_id: probe_a
+    function_name: line
+    function_args: ''
+    poll_rate: '2'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1840.0
+    - 1200.0
+- name: lbl_pl_a
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 'tabs@0: 2,0,1,1'
+    label: Chain A
+    type: string
+    value: pl_a
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1840.0
+    - 1290.0
+- name: zmq_b
+  id: zeromq_sub_source
+  parameters:
+    address: data_b
+    affinity: ''
+    alias: ''
+    comment: 'Chain B: the host''s rebuilt 16-channel stream'
+    hwm: '64'
+    key: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 1500.0
+- name: s2v_b
+  id: blocks_stream_to_vector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: one frame = channels 0..15 (the host publishes whole frames only)
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_items: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1500.0
+- name: msq_b
+  id: blocks_complex_to_mag_squared
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1500.0
+- name: iir_b
+  id: single_pole_iir_filter_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha: '0.002'
+    comment: about 500 frames = 20 ms at 200 kS/s
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1500.0
+- name: keep_b
+  id: blocks_keep_one_in_n
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: keep_n
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 1500.0
+- name: floor_b
+  id: blocks_add_const_vxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: silent (zero-filled) channels read -130 dBFS instead of -inf
+    const: '[1e-13] * 16'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 1500.0
+- name: db_b
+  id: blocks_nlog10_ff
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    k: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: '10'
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 1500.0
+- name: pow_b
+  id: qtgui_vector_sink_f
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '1.0'
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: ''
+    grid: 'True'
+    gui_hint: 'tabs@0: 0,1,1,1'
+    label1: '''Chain B'''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''Chain B: power per channel (silent = -130 dBFS)'''
+    nconnections: '1'
+    ref_level: '0'
+    showports: 'False'
+    update_time: '0.10'
+    vlen: '16'
+    width1: '2'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    x_axis_label: '''channel'''
+    x_start: '0'
+    x_step: '1'
+    x_units: ''''''
+    y_axis_label: '''power'''
+    y_units: '''dBFS'''
+    ymax: '0'
+    ymin: '-130'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 1500.0
+- name: v2s_b
+  id: blocks_vector_to_stream
+  parameters:
+    type: float
+    num_items: '16'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 1600.0
+- name: raster_b
+  id: qtgui_time_raster_sink_x
+  parameters:
+    type: float
+    name: '''Chain B: channel activity, newest at the bottom (10 s)'''
+    samp_rate: '160'
+    nrows: '100'
+    ncols: '16'
+    zmin: '-130'
+    zmax: '0'
+    x_label: '''channel'''
+    x_start_value: '0'
+    x_end_value: '16'
+    y_label: '''time [s]'''
+    y_start_value: '0'
+    y_end_value: '10'
+    grid: 'False'
+    update_time: '0.10'
+    nconnections: '1'
+    gui_hint: 'tabs@0: 1,1,1,1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1640.0
+    - 1600.0
+- name: deint_b
+  id: blocks_deinterleave
+  parameters:
+    affinity: ''
+    alias: ''
+    blocksize: '1'
+    comment: output k = channel k
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_streams: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 1700.0
+- name: chsel_b
+  id: blocks_selector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: drains all 16, forwards one
+    enabled: 'True'
+    input_index: sel
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_inputs: '16'
+    num_outputs: '1'
+    output_index: '0'
+    showports: 'False'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1700.0
+- name: spec_b
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: ch_rate
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to about -380 dB'
+    ctrlpanel: 'False'
+    fc: fc_sel
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 'tabs@1: 0,1,1,1'
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''Chain B: selected channel spectrum'''
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1700.0
+- name: wf_b
+  id: qtgui_waterfall_sink_x
+  parameters:
+    type: complex
+    name: '''Chain B: selected channel waterfall'''
+    fftsize: '512'
+    fc: fc_sel
+    bw: ch_rate
+    int_min: '-130'
+    int_max: '-20'
+    update_time: '0.05'
+    nconnections: '1'
+    gui_hint: 'tabs@1: 1,1,1,1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1800.0
+- name: iq_b
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'True'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: a dropout over hours shows here as a gap or a step
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 'tabs@1: 2,1,1,1'
+    label1: inst0 (ant0)
+    label10: ''
+    label2: inst1 (ant2)
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '''Chain B: selected channel I/Q'''
+    nconnections: '1'
+    size: '1024'
+    srate: ch_rate
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: complex
+    update_time: '0.10'
+    width1: '2'
+    width10: '1'
+    width2: '2'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: channel power (dB)
+    ymax: '1'
+    ymin: '-1'
+    yunit: '""'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 1800.0
+- name: probe_b
+  id: epy_block
+  parameters:
+    _source_code: "\"\"\"Per-chain probe -- embedded block of chan16_v5_operator.grc (source of truth:\
+      \ this file). Local only, 2026-10-15.\n\nOne instance per chain, each fed ONLY by its own chain's\
+      \ per-channel power vector (16 floats, dBFS, 10 per second),\nso one chain's display can never hold\
+      \ up the other's (a block with an input from each chain would: GNU Radio runs\na block only when\
+      \ every input has data, and a waiting block fills its upstream buffers until they stop).\nProbe\
+      \ line(): the loudest channel and whether the GUI receives every power vector it should (it counts\
+      \ vectors\nagainst bw/8/keep_n per second; < 90 % means the GUI computer is too slow and drops data\
+      \ at the ZMQ subscription).\n\"\"\"\nimport time\nimport numpy as np\nfrom gnuradio import gr\n\n\
+      \nclass blk(gr.sync_block):\n    \"\"\"Per-chain probe: loudest channel, GUI receive rate\"\"\"\n\
+      \n    def __init__(self, name=\"rx0\", bw=200e3, keep_n=2500):\n        gr.sync_block.__init__(self,\
+      \ name=\"chain probe\", in_sig=[(np.float32, 16)], out_sig=None)\n        self._name, self.bw, self.keep_n\
+      \ = str(name), float(bw), int(keep_n)\n        self._loud, self._t, self._win = None, 0.0, []\n\n\
+      \    def work(self, input_items, output_items):\n        x = input_items[0]; n = len(x)\n      \
+      \  if n:\n            v = x[-1]; c = int(np.argmax(v)); now = time.time()\n            self._loud\
+      \ = (c, float(v[c])) if v[c] > -120.0 else None\n            self._t = now\n            self._win.append((now,\
+      \ n))\n            while self._win and now - self._win[0][0] > 4.0:\n                self._win.pop(0)\n\
+      \        return n\n\n    def fraction(self):\n        exp = (float(self.bw) / 8.0) / max(1, int(self.keep_n))\n\
+      \        w = list(self._win)\n        if len(w) < 2 or w[-1][0] - w[0][0] < 3.0 or exp <= 0:\n \
+      \           return None\n        return sum(k for _, k in w[1:]) / (w[-1][0] - w[0][0]) / exp\n\n\
+      \    def line(self):\n        now = time.time()\n        if self._t == 0.0 or now - self._t > 2.0:\n\
+      \            return \"%s: no data from the host on this chain's stream\" % self._name\n        loud\
+      \ = \"nothing above -120 dBFS\" if self._loud is None else \"loudest ch%d at %.1f dBFS\" % self._loud\n\
+      \        f = self.fraction()\n        rate = \"\" if f is None else (\"; GUI gets %.0f%% of the\
+      \ stream%s\" % (100 * min(f, 9.99), \"\" if f >= 0.9 else \" - TOO SLOW, display drops data\"))\n\
+      \        return \"%s: %s%s\" % (self._name, loud, rate)\n"
+    affinity: ''
+    alias: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    comment: 'chain probe: loudest channel + GUI receive rate (source v5/grc/v5_chain_probe_epy.py)'
+    name: '''rx%d'' % rx_b'
+    bw: bw
+    keep_n: keep_n
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1640.0
+    - 1700.0
+- name: pl_b
+  id: variable_function_probe
+  parameters:
+    block_id: probe_b
+    function_name: line
+    function_args: ''
+    poll_rate: '2'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1840.0
+    - 1700.0
+- name: lbl_pl_b
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 'tabs@0: 2,1,1,1'
+    label: Chain B
+    type: string
+    value: pl_b
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1840.0
+    - 1790.0
+- name: zmq_x
+  id: zeromq_sub_source
+  parameters:
+    address: pairs
+    affinity: ''
+    alias: ''
+    comment: A-B pairs [A0,B0,A1,B1,...] of the selected channel (host command xch)
+    hwm: '64'
+    key: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 20.0
+    - 2100.0
+- name: deint_x
+  id: blocks_deinterleave
+  parameters:
+    affinity: ''
+    alias: ''
+    blocksize: '1'
+    comment: output 0 = chain A, output 1 = chain B (same frame)
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_streams: '2'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 240.0
+    - 2100.0
+- name: xcorr
+  id: epy_block
+  parameters:
+    _source_code: "\"\"\"A-B lag scan -- embedded block of chan16_v5_operator.grc (source of truth: this\
+      \ file). Local only, 2026-10-15.\n\nInput: the host's A-B pair stream, already split into A (input\
+      \ 0) and B (input 1). Every pair is the SAME output\nframe of chain A and chain B (paired by frame\
+      \ index inside rx_channelize_v5), so a correctly coherent start shows\nits best match at lag 0.\n\
+      Every N pairs (one window) it outputs one vector of 2*L+1 values: the normalised cross-correlation\
+      \ magnitude in dB\nfor lags -L..+L frames,\n    r(l) = | sum_n a[n] * conj(b[n-l]) | / sqrt( sum|a|^2\
+      \ * sum|b|^2 )      (0 dB = identical up to one phase)\nA peak at lag +k means chain B's frame m\
+      \ carries what chain A carries at frame m+k (B is k frames early);\nlag 0 = both chains started\
+      \ on the same sample (the coherent-start claim). One frame = 8 DDC samples.\nFrames where a chain\
+      \ sent nothing (gate closed: exact zeros) carry no information; the line reports how many\npairs\
+      \ had both chains open. Probe summary(): one text line for a label.\n\"\"\"\nimport numpy as np\n\
+      from gnuradio import gr\n\n\nclass blk(gr.decim_block):\n    \"\"\"A-B lag scan: peak lag, coherence\
+      \ and phase at lag 0\"\"\"\n\n    def __init__(self, window=2048, max_lag=16):\n        self._n,\
+      \ self._l = int(window), int(max_lag)\n        gr.decim_block.__init__(self, name=\"A-B lag scan\"\
+      , in_sig=[np.complex64, np.complex64],\n                                out_sig=[(np.float32, 2\
+      \ * self._l + 1)], decim=self._n)\n        self._summary = \"no A-B pairs yet (host with pair stream,\
+      \ both chains running)\"\n        self._last = None\n\n    def _scan(self, a, b):\n        L, N\
+      \ = self._l, len(a)\n        valid = float(np.count_nonzero((a != 0) & (b != 0))) / N\n        ea,\
+      \ eb = float(np.vdot(a, a).real), float(np.vdot(b, b).real)\n        out = np.full(2 * L + 1, -60.0,\
+      \ dtype=np.float32)\n        if ea <= 0 or eb <= 0:\n            return out, None, valid\n     \
+      \   norm = np.sqrt(ea * eb)\n        c0 = 0j\n        for i, l in enumerate(range(-L, L + 1)):\n\
+      \            if l >= 0:\n                c = np.sum(a[l:] * np.conj(b[:N - l]))\n            else:\n\
+      \                c = np.sum(a[:N + l] * np.conj(b[-l:]))\n            if l == 0:\n             \
+      \   c0 = c\n            out[i] = 20.0 * np.log10(abs(c) / norm + 1e-6)\n        return out, c0 /\
+      \ norm, valid\n\n    def work(self, input_items, output_items):\n        n = len(output_items[0])\n\
+      \        for k in range(n):\n            a = input_items[0][k * self._n:(k + 1) * self._n]\n   \
+      \         b = input_items[1][k * self._n:(k + 1) * self._n]\n            v, c0, valid = self._scan(a,\
+      \ b)\n            output_items[0][k][:] = v\n            if c0 is None:\n                self._summary\
+      \ = \"no signal on both chains in this channel (gate closed or silent)\"\n                continue\n\
+      \            i = int(np.argmax(v)); peak = i - self._l\n            second = np.max(np.delete(v,\
+      \ i))\n            self._summary = (\"best lag %+d (%s) | lag 0: coh %.1f dB, phase %+.1f deg |\
+      \ next %.1f dB | both open %.0f%%\"\n                             % (peak, \"SAME SAMPLE\" if peak\
+      \ == 0 else \"OFFSET\",\n                                20 * np.log10(abs(c0) + 1e-6), np.degrees(np.angle(c0)),\
+      \ second, 100 * valid))\n            self._last = (peak, float(v[self._l]), float(np.degrees(np.angle(c0))),\
+      \ valid)\n        return n\n\n    def summary(self):\n        return self._summary\n\n    def last(self):\n\
+      \        \"\"\"(peak lag, coherence at lag 0 dB, phase at lag 0 deg, fraction of pairs with both\
+      \ chains open) or None\"\"\"\n        return self._last\n"
+    affinity: ''
+    alias: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    comment: 'lag scan: normalised |cross-correlation| for lags -16..+16 frames (source v5/grc/v5_xcorr_epy.py)'
+    window: x_win
+    max_lag: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 440.0
+    - 1980.0
+- name: lag_view
+  id: qtgui_vector_sink_f
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '1.0'
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: ''
+    grid: 'True'
+    gui_hint: 'tabs@2: 1,0,1,2'
+    label1: '''A vs B'''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''Lag scan: where A and B match best (peak at 0 = same sample = coherent start)'''
+    nconnections: '1'
+    ref_level: '0'
+    showports: 'False'
+    update_time: '0.10'
+    vlen: '33'
+    width1: '2'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    x_axis_label: '''lag [frames] (+k: chain B is k frames early)'''
+    x_start: '-16'
+    x_step: '1'
+    x_units: ''''''
+    y_axis_label: '''match'''
+    y_units: '''dB'''
+    ymax: '3'
+    ymin: '-40'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 1980.0
+- name: xs
+  id: variable_function_probe
+  parameters:
+    block_id: xcorr
+    function_name: summary
+    function_args: ''
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 1880.0
+- name: lbl_xs
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 'tabs@2: 0,0,1,2'
+    label: Lag scan
+    type: string
+    value: xs
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 1970.0
+- name: xab
+  id: blocks_multiply_conjugate_cc
+  parameters:
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 2100.0
+- name: avg_ab
+  id: blocks_moving_average_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: 100 ms average
+    length: avg_n
+    max_iter: '4000'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    scale: 1.0 / avg_n
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 2100.0
+- name: dec_ab
+  id: blocks_keep_one_in_n
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: avg_n
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 2100.0
+- name: arg_ab
+  id: blocks_complex_to_arg
+  parameters:
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 2100.0
+- name: deg_ab
+  id: blocks_multiply_const_vxx
+  parameters:
+    type: float
+    const: '57.29578'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 2100.0
+- name: mag_ab
+  id: blocks_complex_to_mag
+  parameters:
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 2200.0
+- name: fl_ab
+  id: blocks_add_const_vxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: silent (zero-filled) channels read -130 dBFS instead of -inf
+    const: 1e-12
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1340.0
+    - 2200.0
+- name: db_ab
+  id: blocks_nlog10_ff
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    k: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: '20'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1440.0
+    - 2200.0
+- name: p_a
+  id: blocks_complex_to_mag_squared
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 2300.0
+- name: avgp_a
+  id: blocks_moving_average_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: 100 ms average
+    length: avg_n
+    max_iter: '4000'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    scale: 1.0 / avg_n
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 2300.0
+- name: decp_a
+  id: blocks_keep_one_in_n
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: avg_n
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 2300.0
+- name: flp_a
+  id: blocks_add_const_vxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: silent (zero-filled) channels read -130 dBFS instead of -inf
+    const: 1e-24
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1140.0
+    - 2300.0
+- name: dbp_a
+  id: blocks_nlog10_ff
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    k: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: '-10'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 2300.0
+- name: p_b
+  id: blocks_complex_to_mag_squared
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 640.0
+    - 2400.0
+- name: avgp_b
+  id: blocks_moving_average_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: 100 ms average
+    length: avg_n
+    max_iter: '4000'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    scale: 1.0 / avg_n
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 840.0
+    - 2400.0
+- name: decp_b
+  id: blocks_keep_one_in_n
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: avg_n
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1040.0
+    - 2400.0
+- name: flp_b
+  id: blocks_add_const_vxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: silent (zero-filled) channels read -130 dBFS instead of -inf
+    const: 1e-24
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1140.0
+    - 2400.0
+- name: dbp_b
+  id: blocks_nlog10_ff
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    k: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: '-10'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1240.0
+    - 2400.0
+- name: coh
+  id: blocks_add_xx
+  parameters:
+    type: float
+    num_inputs: '3'
+    vlen: '1'
+    comment: coherence [dB] = 20 log|<A B*>| - 10 log<|A|2> - 10 log<|B|2>  (0 dB = fully coherent)
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1640.0
+    - 2300.0
+- name: phase_view
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: a dropout over hours shows here as a gap or a step
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 'tabs@2: 2,0,1,1'
+    label1: '''A - B'''
+    label10: ''
+    label2: inst1 (ant2)
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '''Phase A - B, selected channel, 10 ms average [deg] (stable line = fixed phase relation)'''
+    nconnections: '1'
+    size: '500'
+    srate: ch_rate / avg_n
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: float
+    update_time: '0.10'
+    width1: '2'
+    width10: '1'
+    width2: '2'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: '''phase'''
+    ymax: '180'
+    ymin: '-180'
+    yunit: '''deg'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1840.0
+    - 2100.0
+- name: coh_view
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: a dropout over hours shows here as a gap or a step
+    ctrlpanel: 'False'
+    entags: 'False'
+    grid: 'True'
+    gui_hint: 'tabs@2: 2,1,1,1'
+    label1: '''A vs B'''
+    label10: ''
+    label2: inst1 (ant2)
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '''Coherence A-B, selected channel, 10 ms average [dB] (0 = fully coherent)'''
+    nconnections: '1'
+    size: '500'
+    srate: ch_rate / avg_n
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: float
+    update_time: '0.10'
+    width1: '2'
+    width10: '1'
+    width2: '2'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: '''coherence'''
+    ymax: '3'
+    ymin: '-40'
+    yunit: '''dB'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1840.0
+    - 2300.0
+- name: v5link
+  id: epy_block
+  parameters:
+    _source_code: "\"\"\"v5 host link -- the GRC embedded block of chan16_v5_operator.grc. Source of truth:\
+      \ this file;\nbuild_chan16_v5_operator.py embeds it. Local only (HemP / Avgarde Systems), 2026-10-14.\n\
+      \nOne block for the whole coherent group (rx_channelize_v5): every control of the operator window\
+      \ goes\nthrough it to the host's control socket (ZMQ REQ :5560), and every status line comes from\
+      \ the host's\nmetadata socket (ZMQ SUB :5561: \"S\" per chain per second, \"G\" group per second,\
+      \ \"R\" per restart,\n\"C\" per chain per restart, \"E\" events; per-packet \"P\" lines are not\
+      \ subscribed). The host is the\nauthority; the GUI shows what the HOST reports and flags every disagreement\
+      \ with the GUI controls.\nControls: threshold, gain, bandwidth, LO frequency, the 8 antenna-switch\
+      \ check boxes (one byte), and\nStart / Stop / Resync. A setting dragged quickly is coalesced (only\
+      \ the newest value goes); a repeat\npress of a button within 1 s is ignored; ZMQ_IMMEDIATE + a deadline\
+      \ (until=) mean nothing is queued\nto a host that is not there and nothing runs late. Threads end\
+      \ by themselves (short polls) and close\ntheir own sockets before the context is terminated. Input\
+      \ (2026-10-15): chain A's half of the host's A-B pair\nstream only (ONE input: a block with an input\
+      \ from each chain stalls both chains' displays whenever one chain's\nstream pauses -- that was the\
+      \ 10-14 GUI's display lag). The input counts pairs for the pair-stream rate check.\nThe channel\
+      \ slider also sets the pair stream's channel (command xch). Probes (each\nline capped: a Qt toolbar\
+      \ hides a label wider than itself): status(), restart(), switch(), alerts(),\nlast_msg().\n\"\"\"\
+      \nimport os, queue, threading, time\nimport numpy as np\nfrom gnuradio import gr\n\ntry:\n    import\
+      \ zmq\nexcept ImportError:                      # GRC must still be able to inspect the block\n\
+      \    zmq = None\n\nMAXLEN, MAXPX = 140, 1100\n\n\ndef _px(c):\n    if c in \"WM\": return 17\n \
+      \   if c.isupper() or c in \"mw%@\": return 13\n    if c.isalnum(): return 9\n    return 5\n\n\n\
+      def cap(t, n=MAXLEN, px=MAXPX):\n    w, out = 0, []\n    for i, c in enumerate(t):\n        w +=\
+      \ _px(c)\n        if i >= n or w > px:\n            return \"\".join(out[:-3]) + \"...\"\n     \
+      \   out.append(c)\n    return t\n\n\ndef mask_text(m):\n    return \"\".join(\"%X\" % c if (m >>\
+      \ c) & 1 else \".\" for c in range(16))\n\n\ndef ant_list(m):\n    m = int(m) & 0xFF\n    return\
+      \ \"none\" if m == 0 else \",\".join(str(a) for a in range(1, 9) if m & (1 << (a - 1)))\n\n\nclass\
+      \ blk(gr.sync_block):\n    \"\"\"v5 host link: operator controls -> host control; host metadata\
+      \ -> status lines.\"\"\"\n\n    def __init__(self, meta_addr=\"tcp://127.0.0.1:5561\", ctl_addr=\"\
+      tcp://127.0.0.1:5560\", rx_a=0, rx_b=2,\n                 thr=9.0, gain=30.0, bw=200e3, freq_mhz=446.10625,\
+      \ sw_mask=0, xch=0,\n                 btn_start=0, btn_stop=0, btn_resync=0, timeout_s=20.0, armed=1):\n\
+      \        gr.sync_block.__init__(self, name=\"v5 host link\", in_sig=[np.complex64], out_sig=None)\n\
+      \        self._meta, self._ctl, self._tmo = str(meta_addr), str(ctl_addr), float(timeout_s)\n  \
+      \      self._rx = (int(rx_a), int(rx_b))\n        # armed=0: values are stored but nothing is sent\
+      \ (GRC builds an instance to inspect it)\n        self._armed = bool(int(armed))\n        self._val\
+      \ = {\"thr\": float(thr), \"gain\": float(gain), \"bw\": float(bw), \"freq_mhz\": float(freq_mhz),\n\
+      \                     \"sw_mask\": int(sw_mask) & 0xFF, \"xch\": int(xch), \"btn_start\": btn_start,\
+      \ \"btn_stop\": btn_stop,\n                     \"btn_resync\": btn_resync}\n        self._lock\
+      \ = threading.Lock()\n        self._S, self._G, self._R, self._C = {}, {}, \"\", {}\n        self._t_G\
+      \ = 0.0\n        self._last, self._last_err, self._busy = \"no command sent yet\", \"\", \"\"\n\
+      \        self._event, self._err_event, self._t_err = \"\", \"\", 0.0\n        self._ver, self._press\
+      \ = {}, {}\n        self._link_epoch = 0\n        self._t_work = 0.0\n        self._rate_win = []\
+      \                        # (time, pairs) of recent work() calls: pair-stream rate\n        self._run\
+      \ = False\n        self._threads, self._ctx = [], None\n        self._q = queue.Queue()\n      \
+      \  self._sent_sw = None                       # last switch byte the host confirmed\n\n    # ------------------------------------------------------------------\
+      \ GRC callbacks (Qt thread)\n    def _setter(key):\n        def get(self):\n            return self._val[key]\n\
+      \n        def put(self, v):\n            old = self._val[key]\n            if key == \"sw_mask\"\
+      :\n                v = int(v) & 0xFF\n            self._val[key] = v\n            if key == \"thr\"\
+      \ and v != old: self._post(\"thr\", \"thr all %.2f\" % float(v))\n            elif key == \"gain\"\
+      \ and v != old: self._post(\"gain\", \"gain all %.1f\" % float(v))\n            elif key == \"bw\"\
+      \ and v != old: self._post(\"bw\", \"bw %.0f\" % float(v))\n            elif key == \"freq_mhz\"\
+      \ and v != old: self._post(\"freq\", \"freq %.0f\" % (float(v) * 1e6))\n            elif key ==\
+      \ \"sw_mask\" and v != old: self._post(\"ant\", \"ant \" + ant_list(v))\n            elif key ==\
+      \ \"xch\" and int(v) != int(old): self._post(\"xch\", \"xch %d\" % int(v))\n            elif key.startswith(\"\
+      btn_\") and v and not old:     # buttons act on the press\n                now = time.time()\n \
+      \               if now - self._press.get(key, 0.0) < 1.0:\n                    return\n        \
+      \        self._press[key] = now\n                self._post(None, key[4:])                     \
+      \  # start | stop | resync\n        return property(get, put)\n\n    thr = _setter(\"thr\"); gain\
+      \ = _setter(\"gain\"); bw = _setter(\"bw\"); freq_mhz = _setter(\"freq_mhz\")\n    sw_mask = _setter(\"\
+      sw_mask\"); xch = _setter(\"xch\")\n    btn_start = _setter(\"btn_start\"); btn_stop = _setter(\"\
+      btn_stop\"); btn_resync = _setter(\"btn_resync\")\n    del _setter\n\n    def _post(self, key, cmd):\n\
+      \        if not self._armed:\n            return\n        with self._lock:\n            v = None\n\
+      \            if key is not None:\n                v = self._ver.get(key, 0) + 1; self._ver[key]\
+      \ = v\n            ep = self._link_epoch\n        self._q.put((key, v, ep, cmd))\n\n    # ------------------------------------------------------------------\
+      \ probes\n    def _fresh(self, d, age=3.0):\n        return d and time.time() - d.get(\"_t\", 0)\
+      \ <= age\n\n    def status(self):\n        with self._lock:\n            S = {a: dict(v) for a,\
+      \ v in self._S.items()}; G = dict(self._G)\n        if not self._fresh(G):\n            return cap(\"\
+      no host status (start ./rx_channelize_v5 first; it needs the v5 image)\" if not G else\n       \
+      \                \"host silent for %.0f s (stopped or exited)\" % (time.time() - G.get(\"_t\", 0)))\n\
+      \        parts = [\"RUN\" if G.get(\"running\") == \"1\" else \"STOPPED\"]\n        any_s = None\n\
+      \        for rx in self._rx:\n            s = S.get(rx)\n            if not self._fresh(s):\n  \
+      \              parts.append(\"rx%d: no status\" % rx); continue\n            any_s = s\n       \
+      \     try: m = int(s.get(\"mask\", \"0\"), 16)\n            except ValueError: m = 0\n         \
+      \   st = \"FAULT\" if s.get(\"fault\") == \"1\" else (\"run\" if s.get(\"running\") == \"1\" else\
+      \ \"stop\")\n            try: rk = \"%.0fk\" % (float(s.get(\"rec_s\", \"0\")) / 1e3)\n        \
+      \    except ValueError: rk = \"?\"\n            parts.append(\"rx%d %s %s/s %s\" % (rx, st, rk,\
+      \ mask_text(m)))\n        if any_s:\n            try:\n                parts.append(\"LO %.4f MHz\
+      \ bw %.0fk gain %s thr %s\" % (float(any_s.get(\"lo\", 0)) / 1e6,\n                            \
+      \ float(any_s.get(\"rate\", 0)) / 1e3, any_s.get(\"gain\", \"?\"), any_s.get(\"thr_db\", \"?\")))\n\
+      \            except ValueError:\n                pass\n        return cap(\" | \".join(parts))\n\
+      \n    def restart(self):\n        with self._lock:\n            R, G = self._R, dict(self._G)\n\
+      \        if not R:\n            return \"no restart reported yet\"\n        d = dict(kv.split(\"\
+      =\", 1) for kv in R.split()[1:] if \"=\" in kv)\n        if d.get(\"ok\") != \"1\":\n          \
+      \  return cap(\"LAST RESTART FAILED (%s): %s\" % (d.get(\"why\", \"?\"), R.split(\" err=\", 1)[-1]))\n\
+      \        txt = \"last restart %s: command->T %s ms, slack %s ms\" % (d.get(\"why\"), d.get(\"cmd_to_T_ms\"\
+      ), d.get(\"slack_ms\"))\n        if d.get(\"lock\") == \"1\": txt += \", LO lock %s ms\" % d.get(\"\
+      lock_ms\")\n        if float(d.get(\"T0\", \"-1\")) >= 0: txt += \", switch %s ms\" % d.get(\"sw_ms\"\
+      )\n        if \"fc_offset_frames\" in d: txt += \", chain offset %s frames\" % d[\"fc_offset_frames\"\
+      ]\n        if d.get(\"tries\", \"1\") != \"1\": txt += \", tries %s\" % d[\"tries\"]\n        if\
+      \ G.get(\"restarts\"): txt += \"  (restarts %s, auto %s)\" % (G.get(\"restarts\"), G.get(\"autos\"\
+      ))\n        return cap(txt)\n\n    def switch(self):\n        with self._lock:\n            G =\
+      \ dict(self._G)\n        want = self._val[\"sw_mask\"]\n        host = G.get(\"sw_byte\") if self._fresh(G)\
+      \ else None\n        boxes = \"boxes %s (byte %02x)\" % (ant_list(want), want)\n        if host\
+      \ is None:\n            return cap(\"antenna switch: host state unknown; \" + boxes)\n        if\
+      \ host == \"--\":\n            return cap(\"antenna switch: nothing sent yet since the host started;\
+      \ \" + boxes)\n        try: hb = int(host, 16)\n        except ValueError: hb = -1\n        if hb\
+      \ != want:\n            return cap(\"MISMATCH: host has antennas %s (byte %s), %s -- wait, or toggle\
+      \ a box\" % (G.get(\"sw\"), host, boxes))\n        return cap(\"antenna switch: antennas %s -> %s\
+      \ high (byte %s), DB-15 pin 3\"\n                   % (G.get(\"sw\"), \",\".join(\"Y%d\" % (a -\
+      \ 1) for a in range(1, 9) if hb & (1 << (a - 1))) or \"none\", host))\n\n    def alerts(self):\n\
+      \        with self._lock:\n            S = {a: dict(v) for a, v in self._S.items()}; G = dict(self._G)\n\
+      \            err, terr = self._err_event, self._t_err\n        now = time.time(); out = []\n   \
+      \     if err and now - terr < 30: out.append(\"EVENT: \" + err)\n        for rx in self._rx:\n \
+      \           s = S.get(rx)\n            if not self._fresh(s): continue\n            for k, lab in\
+      \ ((\"fault\", \"THREAD FAULT\"), (\"rd_err\", \"REGISTER READ FAILED\"), (\"hard_err\", \"HARD\
+      \ ERRORS\"), (\"rb_ovf\", \"RB141 OVERFLOW\")):\n                if s.get(k) == \"1\": out.append(\"\
+      rx%d %s\" % (rx, lab))\n            for k in (\"late\", \"resync\", \"uhd_ovf\", \"uhd_late\", \"\
+      uhd_err\", \"ambiguous\", \"zsend_err\"):\n                if s.get(k, \"0\") not in (\"0\", \"\"\
+      , \"?\"): out.append(\"rx%d %s %s\" % (rx, k, s[k]))\n            def num(k):\n                try:\
+      \ return float(s[k])\n                except (KeyError, ValueError): return None\n            hb,\
+      \ hl, ht, hg = num(\"rate\"), num(\"lo\"), num(\"thr_db\"), num(\"gain\")\n            if hb is\
+      \ not None and abs(hb - float(self._val[\"bw\"])) >= 1.0: out.append(\"rx%d bw host %.0f != GUI\
+      \ %.0f\" % (rx, hb, float(self._val[\"bw\"])))\n            if hl is not None and abs(hl - float(self._val[\"\
+      freq_mhz\"]) * 1e6) > 5e3:\n                out.append(\"rx%d LO host %.6f MHz != GUI %.6f\" % (rx,\
+      \ hl / 1e6, float(self._val[\"freq_mhz\"])))\n            if ht is not None and abs(ht - float(self._val[\"\
+      thr\"])) >= 0.005: out.append(\"rx%d thr host %.2f != GUI %.2f\" % (rx, ht, float(self._val[\"thr\"\
+      ])))\n            if hg is not None and abs(hg - float(self._val[\"gain\"])) >= 0.6: out.append(\"\
+      rx%d gain host %.1f != GUI %.1f\" % (rx, hg, float(self._val[\"gain\"])))\n        if self._fresh(G)\
+      \ and \"xch\" in G and G.get(\"xch\") != str(int(self._val[\"xch\"])):\n            out.append(\"\
+      A-B pair channel host ch%s != GUI ch%d (move the channel slider once)\" % (G.get(\"xch\"), int(self._val[\"\
+      xch\"])))\n        frac = self._rx_fraction()\n        if frac is not None and frac < 0.9 and G.get(\"\
+      running\") == \"1\":\n            out.append(\"GUI GETS %.0f%% OF THE A-B PAIR STREAM (display drops\
+      \ data: CPU?)\" % (100 * frac))\n        if self._fresh(G) and G.get(\"running\") == \"1\" and (self._t_work\
+      \ == 0.0 or now - self._t_work > 3.0):\n            out.append(\"NO A-B PAIR STREAM (host older\
+      \ than 2026-10-15, or only one chain)\")\n        if not out:\n            return cap(\"OK -- no\
+      \ errors, GUI controls match the host\")\n        return cap(\"; \".join(out))\n\n    def last_msg(self):\n\
+      \        with self._lock:\n            busy, last, lerr, ev = self._busy, self._last, self._last_err,\
+      \ self._event\n            qn = self._q.qsize()\n        if busy:\n            return cap(\"sending:\
+      \ %s ...%s\" % (busy, (\"  (%d queued)\" % qn) if qn else \"\"))\n        if lerr and lerr != last:\n\
+      \            return cap(\"last failure: \" + lerr)\n        return cap(\"last: \" + last + ((\"\
+      \   | event: \" + ev) if ev else \"\"))\n\n    def _rx_fraction(self):\n        exp = float(self._val[\"\
+      bw\"]) / 8.0         # pairs per second = frames per second of one chain\n        with self._lock:\n\
+      \            w = list(self._rate_win)\n        if len(w) < 2 or w[-1][0] - w[0][0] < 3.0 or exp\
+      \ <= 0:\n            return None\n        return sum(n for _, n in w[1:]) / (w[-1][0] - w[0][0])\
+      \ / exp\n\n    # ------------------------------------------------------------------ stream input\n\
+      \    def work(self, input_items, output_items):\n        n = len(input_items[0])\n        if n:\n\
+      \            now = time.time()\n            with self._lock:\n                self._t_work = now\n\
+      \                self._rate_win.append((now, n))\n                while self._rate_win and now -\
+      \ self._rate_win[0][0] > 4.0:\n                    self._rate_win.pop(0)\n        return n\n\n \
+      \   # ------------------------------------------------------------------ life cycle\n    def start(self):\n\
+      \        if zmq is None:\n            self._last = \"pyzmq missing: no host link\"\n           \
+      \ return True\n        self._q = queue.Queue()\n        self._run = True\n        self._ctx = zmq.Context()\n\
+      \        self._threads = [threading.Thread(target=self._reader, daemon=True),\n                \
+      \         threading.Thread(target=self._worker, daemon=True)]\n        for t in self._threads:\n\
+      \            t.start()\n        self._post(None, \"ping\")\n        self._post(\"xch\", \"xch %d\"\
+      \ % int(self._val[\"xch\"]))   # the host starts at ch0; say which channel this GUI shows\n    \
+      \    return True\n\n    def stop(self):\n        self._run = False\n        for t in self._threads:\n\
+      \            t.join(timeout=2.0)\n        if self._ctx is not None and not any(t.is_alive() for\
+      \ t in self._threads):\n            self._ctx.term()\n        self._ctx = None\n        return True\n\
+      \n    def _reader(self):\n        s = self._ctx.socket(zmq.SUB)\n        s.setsockopt(zmq.LINGER,\
+      \ 0)\n        for p in (\"S \", \"G \", \"R \", \"C \", \"E \"):\n            s.setsockopt(zmq.SUBSCRIBE,\
+      \ p.encode())\n        s.connect(self._meta)\n        poll = zmq.Poller(); poll.register(s, zmq.POLLIN)\n\
+      \        dbg, t_dbg = os.environ.get(\"V5_DEBUG\") == \"1\", time.time()\n        while self._run:\n\
+      \            if dbg and time.time() - t_dbg >= 1.0:\n                t_dbg = time.time()\n     \
+      \           print(\"V5DBG status=%s | restart=%s | switch=%s | alerts=%s\" % (self.status(), self.restart(),\
+      \ self.switch(), self.alerts()), flush=True)\n            if not poll.poll(200):\n             \
+      \   continue\n            line = s.recv(zmq.NOBLOCK).decode(\"ascii\", \"replace\").strip()\n  \
+      \          f = line.split()\n            if len(f) < 2:\n                continue\n            kv\
+      \ = lambda fs: dict(x.split(\"=\", 1) for x in fs if \"=\" in x)\n            with self._lock:\n\
+      \                if f[0] == \"S\":\n                    try: a = int(f[1])\n                   \
+      \ except ValueError: continue\n                    d = kv(f[2:]); d[\"_t\"] = time.time(); self._S[a]\
+      \ = d\n                elif f[0] == \"G\":\n                    d = kv(f[1:]); d[\"_t\"] = time.time();\
+      \ self._G = d\n                elif f[0] == \"R\":\n                    self._R = line\n       \
+      \             if \" ok=0\" in line:\n                        self._err_event, self._t_err = \"restart\
+      \ failed: \" + line.split(\" err=\", 1)[-1], time.time()\n                elif f[0] == \"C\":\n\
+      \                    try: self._C[int(f[1])] = kv(f[2:])\n                    except ValueError:\
+      \ pass\n                elif f[0] == \"E\":\n                    ev = line.split(None, 2)[2] if\
+      \ len(f) > 2 else \"\"\n                    self._event = ev\n                    if \"FAULT\" in\
+      \ ev or \"ERR\" in ev:\n                        self._err_event, self._t_err = ev, time.time()\n\
+      \        s.close()\n\n    def _worker(self):\n        def make():\n            r = self._ctx.socket(zmq.REQ)\n\
+      \            r.setsockopt(zmq.LINGER, 0)\n            r.setsockopt(zmq.IMMEDIATE, 1)\n         \
+      \   r.setsockopt(zmq.SNDTIMEO, 1000)\n            r.connect(self._ctl)\n            return r\n \
+      \       def fail(cmd, why):\n            with self._lock:\n                self._link_epoch += 1\n\
+      \                self._busy = \"\"\n                self._last = self._last_err = \"%s -> ERR %s\"\
+      \ % (cmd, why)\n        r = make()\n        poll = zmq.Poller(); poll.register(r, zmq.POLLIN)\n\
+      \        while self._run:\n            try:\n                key, ver, ep, cmd = self._q.get(timeout=0.2)\n\
+      \            except queue.Empty:\n                continue\n            with self._lock:\n     \
+      \           if key is not None and self._ver.get(key) != ver:\n                    continue\n  \
+      \              if ep < self._link_epoch:\n                    self._last = \"dropped '%s' (queued\
+      \ while the host was not answering)\" % cmd\n                    continue\n                self._busy\
+      \ = cmd\n            try:\n                r.send_string(\"%s until=%d\" % (cmd, int((time.time()\
+      \ + self._tmo) * 1000)))\n            except zmq.Again:\n                fail(cmd, \"host control\
+      \ %s not reachable\" % self._ctl)\n                poll.unregister(r); r.close(); r = make(); poll.register(r,\
+      \ zmq.POLLIN)\n                continue\n            t0, rep = time.time(), None\n            while\
+      \ self._run and time.time() - t0 < self._tmo:\n                if poll.poll(100):\n            \
+      \        rep = r.recv_string(); break\n            if rep is None:\n                if self._run:\n\
+      \                    fail(cmd, \"no reply in %.0f s (the host may still carry it out)\" % self._tmo)\n\
+      \                poll.unregister(r); r.close()\n                if not self._run:\n            \
+      \        return\n                r = make(); poll.register(r, zmq.POLLIN)\n                continue\n\
+      \            with self._lock:\n                self._busy = \"\"\n                self._last = \"\
+      %s -> %s\" % (cmd, rep)\n                if rep.startswith(\"OK\"):\n                    self._last_err\
+      \ = \"\"\n                    if cmd.startswith(\"start\") or cmd.startswith(\"resync\"):\n    \
+      \                    self._err_event = \"\"\n                else:\n                    self._last_err\
+      \ = \"%s -> %s\" % (cmd, rep)\n        r.close()\n"
+    affinity: ''
+    alias: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    comment: 'host link: controls -> host control :5560, metadata :5561 -> status lines (source v5/grc/v5_link_epy.py)'
+    meta_addr: meta
+    ctl_addr: ctl
+    rx_a: rx_a
+    rx_b: rx_b
+    thr: thr
+    gain: gain
+    bw: bw
+    freq_mhz: freq_mhz
+    sw_mask: sw_mask
+    xch: sel
+    btn_start: btn_start
+    btn_stop: btn_stop
+    btn_resync: btn_resync
+    timeout_s: '20.0'
+    armed: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    rotation: 0
+    state: enabled
+    coordinate:
+    - 1640.0
+    - 1800.0
+connections:
+- - zmq_a
+  - '0'
+  - s2v_a
+  - '0'
+- - s2v_a
+  - '0'
+  - msq_a
+  - '0'
+- - msq_a
+  - '0'
+  - iir_a
+  - '0'
+- - iir_a
+  - '0'
+  - keep_a
+  - '0'
+- - keep_a
+  - '0'
+  - floor_a
+  - '0'
+- - floor_a
+  - '0'
+  - db_a
+  - '0'
+- - db_a
+  - '0'
+  - pow_a
+  - '0'
+- - db_a
+  - '0'
+  - v2s_a
+  - '0'
+- - v2s_a
+  - '0'
+  - raster_a
+  - '0'
+- - zmq_a
+  - '0'
+  - deint_a
+  - '0'
+- - chsel_a
+  - '0'
+  - spec_a
+  - '0'
+- - chsel_a
+  - '0'
+  - wf_a
+  - '0'
+- - chsel_a
+  - '0'
+  - iq_a
+  - '0'
+- - deint_a
+  - '0'
+  - chsel_a
+  - '0'
+- - deint_a
+  - '1'
+  - chsel_a
+  - '1'
+- - deint_a
+  - '2'
+  - chsel_a
+  - '2'
+- - deint_a
+  - '3'
+  - chsel_a
+  - '3'
+- - deint_a
+  - '4'
+  - chsel_a
+  - '4'
+- - deint_a
+  - '5'
+  - chsel_a
+  - '5'
+- - deint_a
+  - '6'
+  - chsel_a
+  - '6'
+- - deint_a
+  - '7'
+  - chsel_a
+  - '7'
+- - deint_a
+  - '8'
+  - chsel_a
+  - '8'
+- - deint_a
+  - '9'
+  - chsel_a
+  - '9'
+- - deint_a
+  - '10'
+  - chsel_a
+  - '10'
+- - deint_a
+  - '11'
+  - chsel_a
+  - '11'
+- - deint_a
+  - '12'
+  - chsel_a
+  - '12'
+- - deint_a
+  - '13'
+  - chsel_a
+  - '13'
+- - deint_a
+  - '14'
+  - chsel_a
+  - '14'
+- - deint_a
+  - '15'
+  - chsel_a
+  - '15'
+- - db_a
+  - '0'
+  - probe_a
+  - '0'
+- - zmq_b
+  - '0'
+  - s2v_b
+  - '0'
+- - s2v_b
+  - '0'
+  - msq_b
+  - '0'
+- - msq_b
+  - '0'
+  - iir_b
+  - '0'
+- - iir_b
+  - '0'
+  - keep_b
+  - '0'
+- - keep_b
+  - '0'
+  - floor_b
+  - '0'
+- - floor_b
+  - '0'
+  - db_b
+  - '0'
+- - db_b
+  - '0'
+  - pow_b
+  - '0'
+- - db_b
+  - '0'
+  - v2s_b
+  - '0'
+- - v2s_b
+  - '0'
+  - raster_b
+  - '0'
+- - zmq_b
+  - '0'
+  - deint_b
+  - '0'
+- - chsel_b
+  - '0'
+  - spec_b
+  - '0'
+- - chsel_b
+  - '0'
+  - wf_b
+  - '0'
+- - chsel_b
+  - '0'
+  - iq_b
+  - '0'
+- - deint_b
+  - '0'
+  - chsel_b
+  - '0'
+- - deint_b
+  - '1'
+  - chsel_b
+  - '1'
+- - deint_b
+  - '2'
+  - chsel_b
+  - '2'
+- - deint_b
+  - '3'
+  - chsel_b
+  - '3'
+- - deint_b
+  - '4'
+  - chsel_b
+  - '4'
+- - deint_b
+  - '5'
+  - chsel_b
+  - '5'
+- - deint_b
+  - '6'
+  - chsel_b
+  - '6'
+- - deint_b
+  - '7'
+  - chsel_b
+  - '7'
+- - deint_b
+  - '8'
+  - chsel_b
+  - '8'
+- - deint_b
+  - '9'
+  - chsel_b
+  - '9'
+- - deint_b
+  - '10'
+  - chsel_b
+  - '10'
+- - deint_b
+  - '11'
+  - chsel_b
+  - '11'
+- - deint_b
+  - '12'
+  - chsel_b
+  - '12'
+- - deint_b
+  - '13'
+  - chsel_b
+  - '13'
+- - deint_b
+  - '14'
+  - chsel_b
+  - '14'
+- - deint_b
+  - '15'
+  - chsel_b
+  - '15'
+- - db_b
+  - '0'
+  - probe_b
+  - '0'
+- - deint_x
+  - '0'
+  - p_a
+  - '0'
+- - p_a
+  - '0'
+  - avgp_a
+  - '0'
+- - avgp_a
+  - '0'
+  - decp_a
+  - '0'
+- - decp_a
+  - '0'
+  - flp_a
+  - '0'
+- - flp_a
+  - '0'
+  - dbp_a
+  - '0'
+- - deint_x
+  - '1'
+  - p_b
+  - '0'
+- - p_b
+  - '0'
+  - avgp_b
+  - '0'
+- - avgp_b
+  - '0'
+  - decp_b
+  - '0'
+- - decp_b
+  - '0'
+  - flp_b
+  - '0'
+- - flp_b
+  - '0'
+  - dbp_b
+  - '0'
+- - zmq_x
+  - '0'
+  - deint_x
+  - '0'
+- - deint_x
+  - '0'
+  - xcorr
+  - '0'
+- - deint_x
+  - '1'
+  - xcorr
+  - '1'
+- - xcorr
+  - '0'
+  - lag_view
+  - '0'
+- - deint_x
+  - '0'
+  - xab
+  - '0'
+- - deint_x
+  - '1'
+  - xab
+  - '1'
+- - xab
+  - '0'
+  - avg_ab
+  - '0'
+- - avg_ab
+  - '0'
+  - dec_ab
+  - '0'
+- - dec_ab
+  - '0'
+  - arg_ab
+  - '0'
+- - arg_ab
+  - '0'
+  - deg_ab
+  - '0'
+- - deg_ab
+  - '0'
+  - phase_view
+  - '0'
+- - dec_ab
+  - '0'
+  - mag_ab
+  - '0'
+- - mag_ab
+  - '0'
+  - fl_ab
+  - '0'
+- - fl_ab
+  - '0'
+  - db_ab
+  - '0'
+- - db_ab
+  - '0'
+  - coh
+  - '0'
+- - dbp_a
+  - '0'
+  - coh
+  - '1'
+- - dbp_b
+  - '0'
+  - coh
+  - '2'
+- - coh
+  - '0'
+  - coh_view
+  - '0'
+- - deint_x
+  - '0'
+  - v5link
+  - '0'
+metadata:
+  file_format: 1

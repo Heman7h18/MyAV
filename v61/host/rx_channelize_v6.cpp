@@ -183,6 +183,7 @@ struct Lane {
     std::atomic<bool> running{false}, need_restart{false};
     std::atomic<bool> recover{false};           // next start first clears the DDC -> pfbquad edge (dead-lane recovery)
     std::atomic<uint32_t> run_id{0};            // start number, carried in the record flags [31:8]
+    std::mutex tb_mu; v6::TimeBase tb;          // 2026-12-17: radio time base of run tb.run (indexed stream v2), set at the timed start
     std::string dead_why; uint64_t fc_prev = 0; int fc_still = 0; int dead = 0;
     std::atomic<uint32_t> lo_half_now{0};       // for the work thread's W1 check
     void* zs[4] = { nullptr, nullptr, nullptr, nullptr };
@@ -323,6 +324,7 @@ static void work_loop(Lane& L, std::atomic<bool>& run, v6::ZFmt fmt, int fcap) {
     v6::LaneOut out(L.l, fcap, fmt, v6::msg_samples_for(L.plan.bw), [&](int c, const void* p, size_t len) {
         if (zmq_send(L.zs[c], p, len, ZMQ_DONTWAIT) < 0) ++L.zdrop; }, g_pfmt);
     out.set_ix_publish([&](int c, const void* p, size_t len) { if (zmq_send(L.zx[c], p, len, ZMQ_DONTWAIT) < 0) ++L.zdrop; });
+    out.set_time_base([&](uint32_t run, v6::TimeBase& tb) { std::lock_guard<std::mutex> g(L.tb_mu); tb = L.tb; return tb.run == run; });
     int mapping = 0;                             // 1: word = (I << 16) | Q from complex<int16>{I, Q}; 2: swapped (v5 detect)
     uint64_t t_sub = 0;
     std::vector<uint32_t> w(v6::PKT_MAX_WORDS + 4);
@@ -810,6 +812,11 @@ static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::str
         const long long t_before = dev_ticks(C);
         for (Lane* p : G) ++p->run_id;                          // per ATTEMPT (review 2026-12-14 S5): a "possibly late" start
                                                                 // that did happen must not share the previous run's id (v6.1 W3)
+        for (Lane* p : G) {                                     // radio time of this run (2026-12-17): x[0] at vita_first =
+            std::lock_guard<std::mutex> g(p->tb_mu);            // T + FIRST_OFS (checked by the proof below), N ticks per raw sample
+            p->tb.run = p->run_id; p->tb.x0_ticks = T + FIRST_OFS; p->tb.n_ticks = uint32_t(p->plan.n); p->tb.tick_hz = TICK_HZ;
+            p->tb.host_start_ns = now_ns(); p->tb.ok = g_pfmt == v6::FMT_V61 && p->plan.step == 0 && p->plan.n > 0;   // raw at r = 1 only
+        }
         for (Lane* p : G) {
             uhd::stream_cmd_t c(uhd::stream_cmd_t::STREAM_MODE_START_CONTINUOUS);
             c.stream_now = false; c.time_spec = ts;
@@ -852,6 +859,9 @@ static std::string start_group_once(Ctx& C, std::vector<Lane*> G, const std::str
                           hex64(sy2).c_str(), (unsigned long long)flt, L.plan.n, L.plan.step, L.lo_half, gmask, lb.empty() ? "-" : lb.c_str());
             C.meta.push(line); say("  %s\n", line);
             if (!lb.empty()) bad += " lane" + std::to_string(L.l) + ":" + lb;
+            {   std::lock_guard<std::mutex> g(L.tb_mu);           // a failed proof: no radio time for this run's samples from now on
+                if (L.tb.run == L.run_id) { if (!lb.empty()) L.tb.ok = false; else L.tb.x0_ticks = (int64_t)vfi; }
+            }
         }
         std::string info;
         if (G.size() > 1) {                                     // DF: same first sample, same release, t_first within TSKEW
@@ -1015,13 +1025,17 @@ static int run_main(int argc, char** argv) {
     Ctx C; Opt& o = C.o;
     if (const int rc = parse_opts(argc, argv, o)) return rc;
     const size_t N = o.lanes.size();
-    void* zctx = zmq_ctx_new(); zmq_ctx_set(zctx, ZMQ_IO_THREADS, 2);
+    void* zctx = zmq_ctx_new(); zmq_ctx_set(zctx, ZMQ_IO_THREADS, 4);   // 2026-12-17: 4 (was 2): ~1.6 GB/s indexed IQ at 4 raw lanes
     int lin = 0;
     std::vector<void*> socks;
     auto close_all = [&]() { for (void* s : socks) zmq_close(s); socks.clear(); zmq_ctx_destroy(zctx); };
-    auto bind = [&](int type, int port) -> void* {
+    // ix (2026-12-17): the v6.1 indexed stream (the core's input). 64 messages (~64 ms at 50 MS/s raw) overflowed whenever the core's
+    // reader stalled and ZMQ dropped whole messages SILENTLY (core: index gaps, 10,904 [ovf] in 10 min while zdrop stayed 0). Now
+    // 512 messages (~0.4-0.5 s) and XPUB_NODROP: a full queue makes zmq_send(DONTWAIT) fail, which is counted in zdrop.
+    auto bind = [&](int type, int port, bool ix = false) -> void* {
         void* s = zmq_socket(zctx, type); zmq_setsockopt(s, ZMQ_LINGER, &lin, sizeof lin);
-        if (type == ZMQ_XPUB || type == ZMQ_PUB) { int hwm = type == ZMQ_PUB ? 10000 : 64; zmq_setsockopt(s, ZMQ_SNDHWM, &hwm, sizeof hwm); }
+        if (type == ZMQ_XPUB || type == ZMQ_PUB) { int hwm = type == ZMQ_PUB ? 10000 : (ix ? 512 : 64); zmq_setsockopt(s, ZMQ_SNDHWM, &hwm, sizeof hwm); }
+        if (ix) { int one = 1; zmq_setsockopt(s, ZMQ_XPUB_NODROP, &one, sizeof one); }
         const std::string ep = "tcp://127.0.0.1:" + std::to_string(port);
         if (zmq_bind(s, ep.c_str()) != 0) { std::fprintf(stderr, "  zmq_bind FAILED %s: port in use?\n", ep.c_str()); zmq_close(s); return nullptr; }
         socks.push_back(s); return s;
@@ -1030,7 +1044,7 @@ static int run_main(int argc, char** argv) {
     for (size_t k = 0; k < N; ++k) for (int c = 0; c < 4; ++c)
         if (!(zs[k][size_t(c)] = bind(ZMQ_XPUB, o.zbase + 4 * o.lanes[k] + c))) { close_all(); return 4; }
     for (size_t k = 0; k < N; ++k) for (int c = 0; c < 4; ++c)     // v6.1 indexed stream (bound with any image: used only on v6.1)
-        if (!(zx[k][size_t(c)] = bind(ZMQ_XPUB, o.zbase + 16 + 4 * o.lanes[k] + c))) { close_all(); return 4; }
+        if (!(zx[k][size_t(c)] = bind(ZMQ_XPUB, o.zbase + 16 + 4 * o.lanes[k] + c, true))) { close_all(); return 4; }
     void* zm = bind(ZMQ_PUB, o.meta_port); if (!zm) { close_all(); return 4; }
     void* zc = bind(ZMQ_REP, o.ctl_port); if (!zc) { close_all(); return 4; }
     {   std::string lp = o.log;

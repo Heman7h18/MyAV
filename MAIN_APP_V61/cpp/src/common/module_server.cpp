@@ -4,7 +4,9 @@
 #include <sys/socket.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <deque>
 
 #include "net.hpp"
 
@@ -16,14 +18,16 @@ struct ModuleServer::Client {
     std::mutex m;
     std::condition_variable cv;
     int credit = 0;                // 'R' bytes received and not yet used
-    bool have = false;             // an entry is waiting for the sender thread
-    double cf = 0;
-    IqPtr iq;
+    // 2026-12-16 (HemP: "no packet drops"): entries waiting for the sender thread, as many as the module gave credits for (was ONE slot
+    // whatever the credits: an entry published while the previous one was still on the wire was dropped). A module that keeps one credit
+    // outstanding gets exactly the old behaviour.
+    struct Pending { double cf; IqPtr iq; int64_t t0_ns; uint32_t flags; };
+    std::deque<Pending> q;
+    static constexpr size_t MAX_Q = 64;
     bool timed = false;            // said hello with "MODT": gets TimedEntryHeader
-    int64_t t0_ns = 0;
-    uint32_t flags = 0;
+    bool dropped = false;          // 2026-12-15: an entry was dropped for this client (no credit): its next entry carries ENTRY_RADIO_GAP
     std::atomic<bool> dead{false};
-    std::atomic<uint64_t> sent{0}, drops{0};
+    std::atomic<uint64_t> sent{0}, drops{0}, stale{0};
     std::thread tx, rx;
 };
 
@@ -112,6 +116,16 @@ void ModuleServer::reader_loop(Client* c) {
         } else if (b == HOLD_REQUEST) {
             HoldRequest h;
             if (!recv_all(c->fd, &h, sizeof h)) break;
+            {   // 2026-12-17 (stale data): entries still queued for this module at another CF belong to its previous look; it
+                // asked for a new one, so drop them here (not sent, not a radio gap) and give their credits back. Entries at the
+                // same CF stay (a hold renewal during a capture).
+                std::lock_guard<std::mutex> g(c->m);
+                size_t k = 0;
+                for (auto it = c->q.begin(); it != c->q.end();) {
+                    if (std::fabs(it->cf - h.cf_hz) > 1e3) { it = c->q.erase(it); ++k; } else ++it;
+                }
+                if (k) { c->credit = std::min(1000, c->credit + (int)k); c->stale += k; }
+            }
             if (on_hold_) on_hold_(c->name, h.cf_hz, h.hold_ms);
         } else if (b == HOLD_RELEASE) {
             if (on_release_) on_release_(c->name);
@@ -130,13 +144,14 @@ void ModuleServer::sender_loop(Client* c) {
         uint32_t fl = 0;
         {
             std::unique_lock<std::mutex> g(c->m);
-            c->cv.wait(g, [&] { return c->have || c->dead; });
+            c->cv.wait(g, [&] { return !c->q.empty() || c->dead; });
             if (c->dead) break;
-            cf = c->cf;
-            iq = std::move(c->iq);
-            t0 = c->t0_ns;
-            fl = c->flags;
-            c->have = false;
+            Client::Pending& e = c->q.front();
+            cf = e.cf;
+            iq = std::move(e.iq);
+            t0 = e.t0_ns;
+            fl = e.flags;
+            c->q.pop_front();
         }
         bool ok;
         if (c->timed) {                                    // ready to send: header, then the IQ
@@ -165,16 +180,14 @@ void ModuleServer::publish(double cf_hz, const IqPtr& iq, int64_t t0_ns, uint32_
     for (auto& c : clients_) {
         if (c->dead) continue;
         std::lock_guard<std::mutex> cg(c->m);
-        if (c->credit > 0 && !c->have) {
+        if (c->credit > 0 && c->q.size() < Client::MAX_Q) {
             c->credit--;
-            c->have = true;
-            c->cf = cf_hz;
-            c->iq = iq;
-            c->t0_ns = t0_ns;
-            c->flags = flags;
+            c->q.push_back({cf_hz, iq, t0_ns, flags | (c->dropped ? ENTRY_RADIO_GAP : 0u)});   // a dropped entry before: the stream jumped
+            c->dropped = false;
             c->cv.notify_one();
         } else {
             c->drops++;
+            c->dropped = true;
         }
     }
 }
@@ -198,6 +211,7 @@ std::vector<ModuleInfo> ModuleServer::clients() const {
         m.name = c->name;
         m.sent = c->sent;
         m.drops = c->drops;
+        m.stale = c->stale;
         v.push_back(m);
     }
     return v;

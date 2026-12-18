@@ -18,53 +18,26 @@ int main() {
         {"P25 450.09375", "450093750.0", "1000.0"}, {"NXDN 451.09375", "451093750.0", "1000.0"}, {"NXDN48 451.00625", "451006250.0", "1000.0"},
         {"X2-TDMA 452.0", "452000000.0", "1000.0"}, {"ProVoice 453.0", "453000000.0", "1000.0"}};
     // CH1 (user 2026-12-01: "remove the old drone completely, adopt only the new drone work") is NOT the Python plan any more: it is the new
-    // drone module's own 38 coordinated-schedule centres at 20 MS/s (recorded from the running module), 256 ms each, 10 ms switch.
+    // drone module's own 11 coordinated-schedule windows at 50 MS/s (2026-12-15, final_drone_v1: four_band_schedule.hpp), 256 ms each, 10 ms switch.
     static const char* lane0_drone[] = {
         "Sub-GHz ISM 865.5|865500000.0",
-        "DroneID 2401.0|2401000000.0",
-        "WiFi2.4 ch1 2413.5|2413500000.0",
-        "WiFi2.4 ch2 2418.5|2418500000.0",
-        "WiFi2.4 ch3 2423.5|2423500000.0",
-        "WiFi2.4 ch4 2428.5|2428500000.0",
-        "WiFi2.4 ch5 2433.5|2433500000.0",
-        "WiFi2.4 ch6 2438.5|2438500000.0",
-        "WiFi2.4 ch7 2443.5|2443500000.0",
-        "WiFi2.4 ch8 2448.5|2448500000.0",
-        "WiFi2.4 ch9 2453.5|2453500000.0",
-        "WiFi2.4 ch10 2458.5|2458500000.0",
-        "WiFi2.4 ch11 2463.5|2463500000.0",
-        "WiFi2.4 ch12 2468.5|2468500000.0",
-        "WiFi2.4 ch13 2473.5|2473500000.0",
-        "Gap 2482.3|2482300000.0",
-        "Gap 5156.0|5155975000.0",
-        "Gap 5167.9|5167925000.0",
-        "WiFi5 ch36 5181.5|5181500000.0",
-        "Gap 5191.5|5191500000.0",
-        "WiFi5 ch40 5201.5|5201500000.0",
-        "Gap 5211.5|5211500000.0",
-        "WiFi5 ch44 5221.5|5221500000.0",
-        "Gap 5231.5|5231500000.0",
-        "WiFi5 ch48 5241.5|5241500000.0",
-        "Gap 5249.6|5249550000.0",
-        "Gap 5731.9|5731950000.0",
-        "WiFi5 ch149 5746.5|5746500000.0",
-        "DroneID 5758.0|5758000000.0",
-        "WiFi5 ch153 5766.5|5766500000.0",
-        "DroneID 5778.0|5778000000.0",
-        "WiFi5 ch157 5786.5|5786500000.0",
-        "Gap 5796.5|5796500000.0",
-        "WiFi5 ch161 5806.5|5806500000.0",
-        "Gap 5816.5|5816500000.0",
-        "WiFi5 ch165 5826.5|5826500000.0",
-        "Gap 5838.1|5838075000.0",
-        "Gap 5846.0|5846025000.0"};
+        "2.4 GHz 2418.5|2418500000.0",
+        "2.4 GHz 2442.5|2442500000.0",
+        "2.4 GHz 2465.5|2465500000.0",
+        "5.1 GHz 5172.0|5172000000.0",
+        "5.1 GHz 5208.0|5208000000.0",
+        "5.1 GHz 5242.0|5242000000.0",
+        "5.8 GHz 5743.0|5743000000.0",
+        "5.8 GHz 5775.0|5775000000.0",
+        "5.8 GHz 5806.0|5806000000.0",
+        "5.8 GHz 5832.0|5832000000.0"};
     bool lane1_done = false;
     // golden/plan.txt is the Python original and keeps its CH1..CH4 names. The C++ plan is indexed by the FPGA lane (docs/NAMING.md):
     // Python CH1 -> lane 0, CH2 -> lane 1, CH3 (radar) -> lane 2, CH4 (cellular) -> lane 3.
     std::vector<std::string> py_cell, py_radar;
     while (std::getline(in, l)) {
         if (l.empty() || l[0] == '#') continue;
-        if (l.rfind("CH1 looks=", 0) == 0) { want.push_back("lane 0 looks=38 frame_ms=10108.0"); continue; }   // 38 x (256 + 10) ms
+        if (l.rfind("CH1 looks=", 0) == 0) { want.push_back("lane 0 looks=11 frame_ms=2926.0"); continue; }   // 11 x (256 + 10) ms
         if (l.rfind("CH1|", 0) == 0) continue;                                                                // the old Python CH1 bands: gone
         if (l.rfind("CH2", 0) == 0) {
             if (lane1_done) continue;

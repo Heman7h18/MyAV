@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v6.1 MON &amp; DF Packet Structure Explorer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+    <!-- Header -->
+    <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--card-border)]">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">v6.1 MON &amp; DF Packet Explorer</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Interactive 32-bit CHDR payload builder from <span class="font-mono">v6/rtl/v61/DESIGN.md</span> &amp; <span class="font-mono">v61/host/v6_packet.hpp</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button id="m-a6" onclick="setMode('a6')" class="px-3 py-1.5 rounded font-medium border">DF / Chan (A6)</button>
+        <button id="m-a7" onclick="setMode('a7')" class="px-3 py-1.5 rounded font-medium border">MON Bypass (A7)</button>
+        <button id="m-a5" onclick="setMode('a5')" class="px-3 py-1.5 rounded font-medium border">Legacy v6.0 (A5)</button>
+      </div>
+    </div>
+
+    <!-- Interactive Packet Controls -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-2.5">
+        <div class="font-semibold">Lane &amp; RF Tuning</div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[var(--muted-foreground)]">Lane (ant)</span>
+          <div id="lane-btns" class="flex gap-1"></div>
+        </div>
+        <label class="block space-y-1">
+          <div class="flex justify-between">
+            <span class="text-[var(--muted-foreground)]">LO Frequency</span>
+            <span id="lo-val" class="font-mono font-bold text-[var(--primary)]">2437.0 MHz</span>
+          </div>
+          <input id="lo-in" type="range" min="100" max="5800" step="1" value="2437" oninput="render()" class="w-full accent-[var(--primary)]" />
+        </label>
+      </div>
+
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold">Active Channels (W2)</span>
+          <span id="ch-info" class="font-mono text-[var(--muted-foreground)]"></span>
+        </div>
+        <div id="ch-btns" class="grid grid-cols-4 gap-1.5"></div>
+        <p id="ch-note" class="text-[var(--muted-foreground)] leading-snug"></p>
+      </div>
+
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-2.5">
+        <div class="font-semibold">W3 Index &amp; W4 Power</div>
+        <label class="block space-y-1">
+          <div class="flex justify-between">
+            <span class="text-[var(--muted-foreground)]" id="idx-lbl">Frame index (W3)</span>
+            <span id="idx-val" class="font-mono font-bold">104</span>
+          </div>
+          <input id="idx-in" type="range" min="0" max="50000" step="1" value="104" oninput="render()" class="w-full accent-[var(--primary)]" />
+        </label>
+        <label class="block space-y-1">
+          <div class="flex justify-between">
+            <span class="text-[var(--muted-foreground)]">Signal Power (W4)</span>
+            <span id="db-val" class="font-mono font-bold">-32.5 dBFS</span>
+          </div>
+          <input id="db-in" type="range" min="-127" max="0" step="0.5" value="-32.5" oninput="render()" class="w-full accent-[var(--primary)]" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Packet Strip (Click any word) -->
+    <div class="p-4 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-semibold">Packet Layout (click any word to inspect its 32 bits)</span>
+        <span id="pkt-meta" class="font-mono text-[var(--muted-foreground)]"></span>
+      </div>
+      <div id="pkt-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+      <!-- Byte budget bar -->
+      <div class="space-y-1 pt-2">
+        <div class="flex justify-between text-xs font-mono">
+          <span id="size-txt"></span>
+          <span class="text-[var(--muted-foreground)]">UDP limit: 1472 B</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-[var(--content)] border border-[var(--card-border)] overflow-hidden">
+          <div id="size-bar" class="h-full bg-[var(--primary)] transition-all"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bit-Level Inspector -->
+    <div class="p-4 rounded-lg bg-[var(--card)] border border-[var(--card-border)] space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-sm font-bold" id="insp-title">W0 — Header Marker &amp; Lane</div>
+        <span class="font-mono text-xs px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--card-border)]" id="insp-hex"></span>
+      </div>
+      <div id="insp-fields" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs"></div>
+      <div id="insp-desc" class="text-xs text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--card-border)] rounded p-3 leading-relaxed"></div>
+    </div>
+
+    <!-- Quick Comparison Table -->
+    <div class="p-4 rounded-lg bg-[var(--card)] border border-[var(--card-border)] overflow-x-auto">
+      <div class="text-xs font-semibold mb-2">MON vs DF vs Legacy v6.0 — At a Glance</div>
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="text-left border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+            <th class="py-1.5 pr-3">Field</th>
+            <th class="py-1.5 pr-3">v6.1 DF / Chan (<span class="font-mono">A6</span>)</th>
+            <th class="py-1.5 pr-3">v6.1 MON Raw (<span class="font-mono">A7</span>)</th>
+            <th class="py-1.5">Legacy v6.0 (<span class="font-mono">A5</span>)</th>
+          </tr>
+        </thead>
+        <tbody class="font-mono">
+          <tr class="border-b border-[var(--card-border)]">
+            <td class="py-1.5 pr-3 text-[var(--muted-foreground)]">Header words</td>
+            <td class="py-1.5 pr-3">5 (W0..W4)</td>
+            <td class="py-1.5 pr-3">5 (W0..W4)</td>
+            <td class="py-1.5">3 (W0..W2)</td>
+          </tr>
+          <tr class="border-b border-[var(--card-border)]">
+            <td class="py-1.5 pr-3 text-[var(--muted-foreground)]">W0[31:24]</td>
+            <td class="py-1.5 pr-3">0xA6</td>
+            <td class="py-1.5 pr-3">0xA7 (refused in DF)</td>
+            <td class="py-1.5">0xA5</td>
+          </tr>
+          <tr class="border-b border-[var(--card-border)]">
+            <td class="py-1.5 pr-3 text-[var(--muted-foreground)]">W2 slots</td>
+            <td class="py-1.5 pr-3">ascending ch 00..03, FF empty</td>
+            <td class="py-1.5 pr-3">FE FF FF FF (whole band)</td>
+            <td class="py-1.5">ascending ch 00..03, FF empty</td>
+          </tr>
+          <tr class="border-b border-[var(--card-border)]">
+            <td class="py-1.5 pr-3 text-[var(--muted-foreground)]">W3 index</td>
+            <td class="py-1.5 pr-3">Frame # (wraps 85.9s @100M)</td>
+            <td class="py-1.5 pr-3">Sample # (wraps 42.9s @100M)</td>
+            <td class="py-1.5 text-[var(--error)]">none</td>
+          </tr>
+          <tr class="border-b border-[var(--card-border)]">
+            <td class="py-1.5 pr-3 text-[var(--muted-foreground)]">W4 dBFS</td>
+            <td class="py-1.5 pr-3">0..254 per slot (0.5 dB step)</td>
+            <td class="py-1.5 pr-3">band code, FF FF FF</td>
+            <td class="py-1.5 text-[var(--error)]">none</td>
+          </tr>
+          <tr>
+            <td class="py-1.5 pr-3 text-[var(--muted-foreground)]">Max IQ words</td>
+            <td class="py-1.5 pr-3">347 (k=1..4: 347/173/115/86)</td>
+            <td class="py-1.5 pr-3">347 raw samples</td>
+            <td class="py-1.5">349 words</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let mode = 'a6';
+    let lane = 0;
+    let chOpen = [true, true, false, false];
+    let selWord = 'W0';
+
+    const hex8 = n => (n & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+    const hex16 = n => (n & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    const hex32 = n => (n >>> 0).toString(16).toUpperCase().padStart(8, '0');
+
+    function setMode(m) {
+      mode = m;
+      if (mode === 'a5' && (selWord === 'W3' || selWord === 'W4')) selWord = 'W0';
+      render();
+    }
+    function setLane(l) { lane = l; render(); }
+    function toggleCh(c) {
+      if (mode === 'a7') return;
+      const openCount = chOpen.filter(Boolean).length;
+      if (chOpen[c] && openCount === 1) return; // keep >= 1 channel open
+      chOpen[c] = !chOpen[c];
+      render();
+    }
+    function selectWord(w) { selWord = w; render(); }
+
+    function buildControls() {
+      document.getElementById('lane-btns').innerHTML = [0,1,2,3].map(l =>
+        `<button onclick="setLane(${l})" class="w-7 py-1 rounded border font-mono ${lane===l ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--card-border)]'}">${l}</button>`
+      ).join('');
+      document.getElementById('ch-btns').innerHTML = [0,1,2,3].map(c => {
+        const disabled = mode === 'a7';
+        const on = disabled ? (c === 0) : chOpen[c];
+        return `<button onclick="toggleCh(${c})" ${disabled?'disabled':''} class="py-1 rounded border font-mono ${disabled?'opacity-50 cursor-not-allowed':''} ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--card-border)]'}">ch${c}</button>`;
+      }).join('');
+    }
+
+    function render() {
+      ['a6','a7','a5'].forEach(k => {
+        const el = document.getElementById('m-' + k);
+        el.className = 'px-3 py-1.5 rounded font-medium border ' + (k === mode
+          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+          : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--card-border)]');
+      });
+      buildControls();
+
+      const loMHz = +document.getElementById('lo-in').value;
+      const loHalf = Math.round(loMHz * 1e6 / 2);
+      const idx = +document.getElementById('idx-in').value;
+      const dbfs = +document.getElementById('db-in').value;
+      const code = Math.max(0, Math.min(254, Math.round(-2 * dbfs)));
+
+      document.getElementById('lo-val').textContent = loMHz.toFixed(1) + ' MHz';
+      document.getElementById('idx-lbl').textContent = mode === 'a7' ? 'Sample index (W3)' : 'Frame index (W3)';
+      document.getElementById('idx-val').textContent = mode === 'a5' ? 'N/A' : idx.toLocaleString();
+      document.getElementById('db-val').textContent = mode === 'a5' ? 'N/A' : `${dbfs.toFixed(1)} dBFS (code ${code})`;
+
+      const active = chOpen.map((v, i) => v ? i : -1).filter(i => i >= 0);
+      const k = mode === 'a7' ? 1 : active.length;
+      const cap = mode === 'a5' ? 349 : 347;
+      const fmax = Math.floor(cap / k);
+      const iqWords = fmax * k;
+      const hdrWords = mode === 'a5' ? 3 : 5;
+      const totWords = hdrWords + iqWords;
+      const chdrBytes = totWords * 4 + 8;
+
+      document.getElementById('ch-info').textContent = mode === 'a7' ? 'raw whole band' : `k = ${k}, Fmax = ${fmax}`;
+      document.getElementById('ch-note').textContent = mode === 'a7'
+        ? 'In MON Bypass (SR_MODE=1), W2 is fixed to FEFFFFFF (slot 0 = entire lane band). Refused in DF.'
+        : `DF uses 20 MHz lane BW (5 MHz/channel). Each packet carries ${fmax} whole frames × ${k} ch = ${iqWords} IQ words.`;
+
+      const magic = mode === 'a6' ? 0xA6 : mode === 'a7' ? 0xA7 : 0xA5;
+      const w0 = ((magic << 24) | (lane << 16)) >>> 0;
+      const w1 = loHalf >>> 0;
+      const slots = mode === 'a7' ? [0xFE, 0xFF, 0xFF, 0xFF] : [0,1,2,3].map(s => s < active.length ? active[s] : 0xFF);
+      const w2 = ((slots[0] << 24) | (slots[1] << 16) | (slots[2] << 8) | slots[3]) >>> 0;
+      const w3 = idx >>> 0;
+      const w4bytes = mode === 'a7' ? [code, 0xFF, 0xFF, 0xFF] : [0,1,2,3].map(s => s < active.length ? code : 0xFF);
+      const w4 = ((w4bytes[0] << 24) | (w4bytes[1] << 16) | (w4bytes[2] << 8) | w4bytes[3]) >>> 0;
+
+      const words = [
+        {
+          id: 'W0', tag: 'Magic + Lane', hex: '0x' + hex32(w0), hi: mode !== 'a5',
+          fields: [
+            { bits: '[31:24]', name: 'Magic', val: '0x' + hex8(magic), note: mode === 'a6' ? 'v6.1 Chan / DF' : mode === 'a7' ? 'v6.1 Raw MON' : 'v6.0 Legacy' },
+            { bits: '[23:16]', name: 'ant (lane)', val: '0x' + hex8(lane), note: `Lane ${lane}` },
+            { bits: '[15:8]', name: 'reserved', val: '0x00', note: 'Always 0' },
+            { bits: '[7:0]', name: 'reserved', val: '0x00', note: 'Always 0' },
+          ],
+          desc: 'Identifies the packet format and originating lane. Legacy v6.0 hosts accept only 0xA5, so they automatically reject v6.1 packets instead of misreading W3/W4 as IQ samples.'
+        },
+        {
+          id: 'W1', tag: 'LO / 2 (Hz)', hex: '0x' + hex32(w1), hi: false,
+          fields: [
+            { bits: '[31:0]', name: 'LO / 2 Hz', val: w1.toLocaleString(), note: `LO = ${(w1 * 2 / 1e6).toFixed(1)} MHz` },
+          ],
+          desc: 'Center frequency divided by 2 in Hz (fits up to ~8.59 GHz in an unsigned 32-bit integer). Latched on release.'
+        },
+        {
+          id: 'W2', tag: mode === 'a7' ? 'Raw Marker' : 'Channel Slots', hex: '0x' + hex32(w2), hi: mode === 'a7',
+          fields: slots.map((b, i) => ({
+            bits: `[${31 - i*8}:${24 - i*8}]`,
+            name: `Slot ${i}`,
+            val: '0x' + hex8(b),
+            note: b === 0xFE ? 'Raw band' : b === 0xFF ? 'Empty' : `Channel ${b}`
+          })),
+          desc: mode === 'a7'
+            ? 'Fixed marker FEFFFFFF tells the host this packet contains the entire lane bandwidth (published on channel 0).'
+            : 'Active channel numbers listed in strictly ascending order; unused trailing slots are padded with 0xFF.'
+        }
+      ];
+
+      if (mode !== 'a5') {
+        words.push({
+          id: 'W3', tag: mode === 'a7' ? 'Sample Index' : 'Frame Index', hex: '0x' + hex32(w3), hi: true,
+          fields: [
+            { bits: '[31:0]', name: mode === 'a7' ? 'sidx (uint32)' : 'fcnt (uint32)', val: idx.toLocaleString(), note: mode === 'a7' ? 'Wraps 42.9 s @ 100 MS/s' : 'Wraps 85.9 s @ 100 MS/s (107.4 s @ 80 MS/s)' },
+          ],
+          desc: mode === 'a7'
+            ? '32-bit sample counter (after the 128 flush zeros) of the first sample in this packet. Lets the host detect exact Ethernet/UDP drops (raw_gap).'
+            : '32-bit FPGA frame counter (fcnt) of the first frame in this packet. Because all 4 DF lanes release on one clock tick, W3 aligns CW, DMR, GSM, LTE, and drone with zero cross-correlation.'
+        });
+        words.push({
+          id: 'W4', tag: 'dBFS Codes', hex: '0x' + hex32(w4), hi: true,
+          fields: w4bytes.map((b, i) => ({
+            bits: `[${31 - i*8}:${24 - i*8}]`,
+            name: `Slot ${i} dB`,
+            val: '0x' + hex8(b),
+            note: b === 0xFF ? 'Empty' : `${(-0.5 * b).toFixed(1)} dBFS`
+          })),
+          desc: 'Hardware-computed power per open slot: code = clamp(round(-2 × dBFS), 0, 254), relative to full scale 2³⁰ = 32768² = 0 dBFS. 0xFF marks empty slots. Exact match verified 20,060/20,060 between RTL and host.'
+        });
+      }
+
+      words.push({
+        id: 'IQ', tag: mode === 'a7' ? `${iqWords} samples` : `${fmax}×${k} words`, hex: `I[31:16] Q[15:0]`, hi: false,
+        fields: [
+          { bits: '[31:16]', name: 'I (int16)', val: 'signed 16-bit', note: '-32768 .. +32767' },
+          { bits: '[15:0]', name: 'Q (int16)', val: 'signed 16-bit', note: '-32768 .. +32767' },
+        ],
+        desc: `Interleaved complex samples in slot order. Total IQ payload is capped at ${cap} words in ${mode === 'a5' ? 'v6.0' : 'v6.1'} so total CHDR packet size stays ≤ 1416 B (safely under the 1472 B UDP frame limit).`
+      });
+
+      document.getElementById('pkt-meta').textContent = `${hdrWords} header + ${iqWords} IQ = ${totWords} words`;
+      document.getElementById('size-txt').textContent = `CHDR packet: ${chdrBytes} B (${(chdrBytes / 1472 * 100).toFixed(1)}% of 1472 B UDP frame)`;
+      document.getElementById('size-bar').style.width = `${Math.min(100, chdrBytes / 1472 * 100)}%`;
+
+      document.getElementById('pkt-strip').innerHTML = words.map(w => `
+        <button onclick="selectWord('${w.id}')" class="text-left rounded p-2 border transition-colors min-w-0 ${selWord === w.id ? 'border-[var(--primary)] bg-[var(--content)] ring-1 ring-[var(--primary)]' : w.hi ? 'border-[var(--primary)] bg-[var(--card)]' : 'border-[var(--card-border)] bg-[var(--card)] hover:border-[var(--primary)]'}">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-bold ${w.hi ? 'text-[var(--primary)]' : ''}">${w.id}</span>
+            <span class="text-[11px] text-[var(--muted-foreground)] truncate ml-1">${w.tag}</span>
+          </div>
+          <div class="font-mono text-xs mt-1 truncate">${w.hex}</div>
+        </button>
+      `).join('');
+
+      const cur = words.find(w => w.id === selWord) || words[0];
+      document.getElementById('insp-title').textContent = `${cur.id} — ${cur.tag}`;
+      document.getElementById('insp-hex').textContent = cur.hex;
+      document.getElementById('insp-fields').innerHTML = cur.fields.map(f => `
+        <div class="p-2 rounded bg-[var(--content)] border border-[var(--card-border)] ${cur.fields.length===1?'sm:col-span-4':cur.fields.length===2?'sm:col-span-2':''}">
+          <div class="text-[11px] font-mono text-[var(--muted-foreground)]">${f.bits} · ${f.name}</div>
+          <div class="font-mono font-bold text-sm mt-0.5">${f.val}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${f.note}</div>
+        </div>
+      `).join('');
+      document.getElementById('insp-desc').textContent = cur.desc;
+    }
+
+    render();
+  </script>
+</body>
+</html>

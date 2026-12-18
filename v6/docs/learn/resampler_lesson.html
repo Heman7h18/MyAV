@@ -1,0 +1,332 @@
+<title>Resampler, Sample by Sample</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f4f6f7;--panel:#ffffff;--ink:#172026;--ink2:#46525b;--mute:#6c7983;--rule:#d6dce0;--acc:#0a6a78;--accbg:#e1f0f1;
+--warm:#9a5a0e;--warmbg:#fbf0e0;--okc:#2b6a43;--okbg:#e4f2e9;--code:#edf1f3;--grid:#c9d1d6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11171b;--panel:#182026;--ink:#e2e8ec;--ink2:#b0bcc4;--mute:#85929b;--rule:#2b353c;--acc:#5ec4cc;--accbg:#13302f;--warm:#e0a85a;--warmbg:#2a2014;--okc:#7cc796;--okbg:#14291c;--code:#1d262c;--grid:#34414a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11171b;--panel:#182026;--ink:#e2e8ec;--ink2:#b0bcc4;--mute:#85929b;--rule:#2b353c;--acc:#5ec4cc;--accbg:#13302f;--warm:#e0a85a;--warmbg:#2a2014;--okc:#7cc796;--okbg:#14291c;--code:#1d262c;--grid:#34414a;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.62 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;padding-inline:16px}
+.wrap{max-width:1000px;margin:0 auto;padding-block:30px 80px}
+header{border-bottom:2px solid var(--acc);padding-bottom:18px;margin-bottom:22px}
+.kick{font:500 12px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+h1{font-size:32px;line-height:1.15;margin:10px 0 8px;font-weight:600;text-wrap:balance}
+.lead{color:var(--ink2);margin:0;max-width:72ch}
+nav{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 18px;margin:0 0 26px}
+nav ol{margin:6px 0 0;padding-left:22px;columns:2;column-gap:36px}nav li{break-inside:avoid;margin:2px 0}
+@media (max-width:680px){nav ol{columns:1}}
+a{color:var(--acc)}
+h2{font-size:21px;font-weight:600;margin:44px 0 10px;padding-top:12px;border-top:1px solid var(--rule);text-wrap:balance}
+h2 .lv{font:600 12px "IBM Plex Mono",monospace;color:var(--acc);background:var(--accbg);padding:2px 7px;border-radius:3px;margin-right:8px;vertical-align:3px}
+h3{font-size:16px;font-weight:600;margin:24px 0 8px}
+p,li{max-width:78ch}li{margin:4px 0}
+code{font:13px "IBM Plex Mono",ui-monospace,monospace;background:var(--code);padding:1px 4px;border-radius:3px}
+.code{overflow-x:auto;background:var(--code);border-left:3px solid var(--acc);border-radius:4px;margin:12px 0}
+.code pre{margin:0;padding:12px 14px;font:12.5px/1.55 "IBM Plex Mono",ui-monospace,monospace;color:var(--ink)}
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;min-width:100%;background:var(--panel);font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:6px 9px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;background:var(--accbg)}
+td{font-variant-numeric:tabular-nums}
+td.m,th.m{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;white-space:nowrap}
+tr.hl td{background:var(--warmbg)}
+.key{border-left:3px solid var(--okc);background:var(--okbg);padding:10px 14px;border-radius:4px;margin:14px 0}
+.warn{border-left:3px solid var(--warm);background:var(--warmbg);padding:10px 14px;border-radius:4px;margin:14px 0}
+.key p,.warn p{margin:4px 0}
+figure{margin:16px 0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px;overflow-x:auto}
+figure svg{display:block;max-width:100%;height:auto;color:var(--ink)}
+figcaption{font-size:13px;color:var(--ink2);margin-top:8px}
+details{background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:8px 12px;margin:8px 0}
+summary{cursor:pointer;font-weight:500}
+details[open] summary{margin-bottom:6px;color:var(--acc)}
+.src{font:12px "IBM Plex Mono",monospace;color:var(--mute)}
+footer{margin-top:50px;color:var(--mute);font-size:13px;border-top:1px solid var(--rule);padding-top:12px}
+</style>
+<div class="wrap">
+<header>
+<div class="kick">v6 lane &middot; block 5 &middot; v6_resampler.v &middot; lesson 0 &rarr; 100</div>
+<h1>Your resampler, sample by sample</h1>
+<p class="lead">How one complex sample enters <code>v6_resampler</code>, how the phase accumulator decides where each output falls, how 64 multipliers and a 4-level adder tree compute it, and how it leaves. Every number on this page comes from your RTL, your model or a simulation run on 2026-12-02. That run is <code>docs/learn/resampler_trace/</code>, and it is bit-exact to <code>resamp_model.py</code> at r 0.8, 0.72 and 0.51.</p>
+</header>
+
+<nav><strong>Levels</strong><ol>
+<li><a href="#l0">Where it sits and why it exists</a></li>
+<li><a href="#l1">The idea: outputs at fractional input times</a></li>
+<li><a href="#l2">The phase accumulator and the step</a></li>
+<li><a href="#l3">Reading acc: p, w and the dropped bits</a></li>
+<li><a href="#l4">The tap table: 257 rows x 32 taps</a></li>
+<li><a href="#l5">One output, computed by hand</a></li>
+<li><a href="#l6">Bit widths, stage by stage</a></li>
+<li><a href="#l7">Entry: FIFO, delay line, need, take, start</a></li>
+<li><a href="#l8">Tap RAM layout and the two halves</a></li>
+<li><a href="#l9">The 18-clock pipeline schedule</a></li>
+<li><a href="#l10">Cycle-by-cycle: the real simulation</a></li>
+<li><a href="#l11">Exit: output FIFO, credit, back-pressure</a></li>
+<li><a href="#l12">Control: rst, clear, step, loading taps</a></li>
+<li><a href="#l13">Quality, limits, latency</a></li>
+<li><a href="#l14">How it is proven</a></li>
+<li><a href="#quiz">Checkpoint questions</a></li>
+</ol></nav>
+
+<h2 id="l0"><span class="lv">L0</span>Where it sits and why it exists</h2>
+<p>One lane of the v6 image is: <code>Radio</code> &rarr; Ettus <code>DDC</code> (divide by N) &rarr; <code>v6_sync_lane</code> time gate &rarr; <strong><code>v6_resampler</code> (multiply the rate by r)</strong> &rarr; <code>v6_sync_lane</code> hold FIFO &rarr; <code>v6_chan_top</code> (1:4 PFB, detector, packet gate). The wiring is in <code>v6/rtl/sync/src/v6_lane.v:95-100</code>. The sync lane drives the resampler's input (<code>rs_valid/rs_data</code>) and its <code>clear</code> (<code>rs_clear = arm</code>), and takes its output into the 2048-deep hold FIFO (<code>ro_ready = ~h_full</code>).</p>
+<p><strong>Why it exists:</strong> the stock DDC can only produce radio_rate / N with N = CIC (1..255) x 2^h (h = 0..3). On the TwinRX the radio runs at 100 MS/s, so the DDC alone gives 100, 50, 33.3, 25, 20 ... MS/s. You want <em>any</em> bandwidth. So the host picks the largest N with 100/N &ge; BW, and the resampler makes up the rest with r = BW / (100/N), r in (1/2, 1].</p>
+<div class="tbl"><table>
+<tr><th>BW asked</th><th>N</th><th>DDC out</th><th>r</th><th class="m">step (hex)</th><th>what the resampler does</th></tr>
+<tr><td>100 MS/s</td><td>1</td><td>100</td><td>1.000</td><td class="m">00000000</td><td>identity: passes through with 16-sample delay</td></tr>
+<tr><td>80</td><td>1</td><td>100</td><td>0.800</td><td class="m">40000000</td><td>keeps 4 of every 5 samples' worth of time</td></tr>
+<tr class="hl"><td>72</td><td>1</td><td>100</td><td>0.720</td><td class="m">638E38E4</td><td>your 98 % test setting</td></tr>
+<tr class="hl"><td>51</td><td>1</td><td>100</td><td>0.510</td><td class="m">F5F5F5F6</td><td>almost halves the rate (step above 2^31)</td></tr>
+<tr><td>40</td><td>2</td><td>50</td><td>0.800</td><td class="m">40000000</td><td>same step as 80 MS/s, after DDC /2</td></tr>
+<tr><td>24</td><td>4</td><td>25</td><td>0.960</td><td class="m">0AAAAAAB</td><td>small trim</td></tr>
+</table></div>
+<p>Only the ratio r matters to the resampler: 80 MS/s at N 1 and 40 MS/s at N 2 load the same step and the same taps.</p>
+
+<h2 id="l1"><span class="lv">L1</span>The idea: outputs at fractional input times</h2>
+<p>Input samples arrive at integer times 0, 1, 2, 3 ... (one input period each). Output m must be the signal's value at input time <strong>t_m = m / r</strong>. At r = 0.8, 1/r = 1.25, so the outputs sit at 0, 1.25, 2.5, 3.75, 5, 6.25 ... There are fewer outputs than inputs (rate times 0.8), and most of them fall <em>between</em> two input samples.</p>
+<figure>
+<svg viewBox="0 0 760 170" role="img" aria-label="Input samples at integer times 0 to 10; outputs at r 0.8 fall at 0, 1.25, 2.5, 3.75, 5 and so on, between inputs">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<line x1="40" y1="70" x2="730" y2="70" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar)"/>
+<text x="735" y="74" font-size="12" fill="currentColor">t</text>
+<g font-size="11" fill="currentColor" text-anchor="middle">
+<g stroke="currentColor"><line x1="60" y1="62" x2="60" y2="78"/><line x1="125" y1="62" x2="125" y2="78"/><line x1="190" y1="62" x2="190" y2="78"/><line x1="255" y1="62" x2="255" y2="78"/><line x1="320" y1="62" x2="320" y2="78"/><line x1="385" y1="62" x2="385" y2="78"/><line x1="450" y1="62" x2="450" y2="78"/><line x1="515" y1="62" x2="515" y2="78"/><line x1="580" y1="62" x2="580" y2="78"/><line x1="645" y1="62" x2="645" y2="78"/><line x1="710" y1="62" x2="710" y2="78"/></g>
+<text x="60" y="95">x0</text><text x="125" y="95">x1</text><text x="190" y="95">x2</text><text x="255" y="95">x3</text><text x="320" y="95">x4</text><text x="385" y="95">x5</text><text x="450" y="95">x6</text><text x="515" y="95">x7</text><text x="580" y="95">x8</text><text x="645" y="95">x9</text><text x="710" y="95">x10</text>
+</g>
+<g fill="#0a6a78" style="fill:var(--acc)"><circle cx="60" cy="45" r="5"/><circle cx="141.25" cy="45" r="5"/><circle cx="222.5" cy="45" r="5"/><circle cx="303.75" cy="45" r="5"/><circle cx="385" cy="45" r="5"/><circle cx="466.25" cy="45" r="5"/><circle cx="547.5" cy="45" r="5"/><circle cx="628.75" cy="45" r="5"/><circle cx="710" cy="45" r="5"/></g>
+<g font-size="11" fill="currentColor" text-anchor="middle">
+<text x="60" y="30">y0</text><text x="141.25" y="30">y1</text><text x="222.5" y="30">y2</text><text x="303.75" y="30">y3</text><text x="385" y="30">y4</text><text x="466.25" y="30">y5</text><text x="547.5" y="30">y6</text><text x="628.75" y="30">y7</text><text x="710" y="30">y8</text>
+<text x="141.25" y="125">k=1 mu=.25</text><text x="222.5" y="140">k=2 mu=.50</text><text x="303.75" y="125">k=3 mu=.75</text><text x="385" y="140">k=5 mu=0</text>
+</g>
+<text x="40" y="160" font-size="11" fill="currentColor">Output m sits at k_m + mu_m: k = last input at or before it, mu = fraction. From y3 to y4 the time jumps past x4: one input is skipped (the "carry").</text>
+</svg>
+<figcaption>r = 0.8. Each output time splits into an integer input index k and a fraction mu. Computing y at a fractional position is the job of the filter (L4/L5).</figcaption>
+</figure>
+<p>To compute a value between samples you cannot just pick a neighbour. You need a band-limited interpolation: a low-pass filter whose impulse response is shifted by mu. That is a <strong>polyphase filter</strong>, one filter per possible fraction. Yours has 256 fractions (phases), with linear interpolation between neighbouring phases.</p>
+
+<h2 id="l2"><span class="lv">L2</span>The phase accumulator and the step</h2>
+<p>The RTL never stores t_m. It keeps the fraction in a 32-bit register <code>acc</code>, with the integer part implicit in how many inputs it has consumed. With f = 1/r - 1 (the extra time per output beyond one input):</p>
+<div class="code"><pre>step = round(2^32 x (1/r - 1))            host v6_plan.hpp step_of(), model resamp_model.step_of()
+after output m:  {carry, acc} = acc + step   (33-bit add: acc_n = {1'b0,acc} + {1'b0,step_l}, line 98)
+                 k_next = k + 1 + carry       (consume 1 input, or 2 when the fraction wrapped)</pre></div>
+<p>So every output advances time by "1 input plus a fraction f". When the fractions add up past 1.0 the add overflows, carry = 1, and one extra input is consumed. That is the "skip" in L1.</p>
+<h3>Real values (model, identical to RTL)</h3>
+<div class="tbl"><table>
+<tr><th>m</th><th colspan="3">r 0.8, step 40000000</th><th colspan="3">r 0.72, step 638E38E4</th><th colspan="3">r 0.51, step F5F5F5F6</th></tr>
+<tr><th></th><th>k</th><th class="m">acc</th><th>carry next</th><th>k</th><th class="m">acc</th><th>carry next</th><th>k</th><th class="m">acc</th><th>carry next</th></tr>
+<tr><td>0</td><td>0</td><td class="m">00000000</td><td>0</td><td>0</td><td class="m">00000000</td><td>0</td><td>0</td><td class="m">00000000</td><td>0</td></tr>
+<tr><td>1</td><td>1</td><td class="m">40000000</td><td>0</td><td>1</td><td class="m">638E38E4</td><td>0</td><td>1</td><td class="m">F5F5F5F6</td><td>1</td></tr>
+<tr><td>2</td><td>2</td><td class="m">80000000</td><td>0</td><td>2</td><td class="m">C71C71C8</td><td>1</td><td>3</td><td class="m">EBEBEBEC</td><td>1</td></tr>
+<tr><td>3</td><td>3</td><td class="m">C0000000</td><td>1</td><td>4</td><td class="m">2AAAAAAC</td><td>0</td><td>5</td><td class="m">E1E1E1E2</td><td>1</td></tr>
+<tr><td>4</td><td>5</td><td class="m">00000000</td><td>0</td><td>5</td><td class="m">8E38E390</td><td>0</td><td>7</td><td class="m">D7D7D7D8</td><td>1</td></tr>
+<tr><td>5</td><td>6</td><td class="m">40000000</td><td>0</td><td>6</td><td class="m">F1C71C74</td><td>1</td><td>9</td><td class="m">CDCDCDCE</td><td>1</td></tr>
+<tr><td>6</td><td>7</td><td class="m">80000000</td><td>0</td><td>8</td><td class="m">55555558</td><td>0</td><td>11</td><td class="m">C3C3C3C4</td><td>1</td></tr>
+</table></div>
+<div class="key"><p><strong>Rule to remember:</strong> outputs per input = r. At r 0.8, 1 output in 5 consumes 2 inputs (carry once per 4 outputs: 4 outputs eat 5 inputs). At r 0.51 almost every output consumes 2 inputs: 51 outputs per 100 inputs.</p></div>
+<p>The step is 32 bits, so f is in [0, 1): r in (1/2, 1]. At exactly r = 1/2 the step would be 2^32 and not fit; the host clamps to 2^32 - 1. The step is latched into <code>step_l</code> on the clock the <code>clear</code> acts (line 120), so a later write to the step register has no effect until the next arm.</p>
+
+<h2 id="l3"><span class="lv">L3</span>Reading acc: p, w and the dropped bits</h2>
+<figure>
+<svg viewBox="0 0 760 130" role="img" aria-label="acc 32 bits: bits 31 to 24 are p, the phase row 0 to 255; bits 23 to 8 are w, the 16-bit interpolation weight; bits 7 to 0 are not used">
+<g font-size="12" fill="currentColor" text-anchor="middle">
+<rect x="40" y="30" width="190" height="40" fill="none" stroke="currentColor"/><text x="135" y="55">p = acc[31:24]</text>
+<rect x="230" y="30" width="380" height="40" fill="none" stroke="currentColor"/><text x="420" y="55">w = acc[23:8]</text>
+<rect x="610" y="30" width="95" height="40" fill="none" stroke="currentColor" stroke-dasharray="4 3"/><text x="657" y="55">acc[7:0]</text>
+<text x="40" y="22" text-anchor="start">31</text><text x="230" y="22">23</text><text x="610" y="22">7</text><text x="705" y="22">0</text>
+<text x="135" y="92">which of 256 phase rows</text><text x="420" y="92">how far toward row p+1 (0 .. 65535 / 65536)</text><text x="657" y="92">ignored</text>
+<text x="380" y="120">example m=40 at r 0.72: acc = 8E38E3A0 -&gt; p = 0x8E = 142, w = 0x38E3 = 14563 (0.2222), bits 0xA0 dropped</text>
+</g>
+</svg>
+<figcaption>mu = acc / 2^32. The top 8 bits pick the filter row, the next 16 bits interpolate between that row and the next. <code>p_s &lt;= {1'b0, acc[31:24]}; w_s &lt;= acc[23:8];</code> (lines 167-168), captured at the start of each output.</figcaption>
+</figure>
+<p>Why interpolate between two rows instead of using 65,536 rows? Memory. 257 rows x 32 taps x 25 bits fits 16 RAMB36. Linear interpolation between rows spaced 1/256 sample apart adds less error than the 16-bit output rounding (L13). <code>acc[7:0]</code> (below 1/16.7 million of a sample) is far below anything visible.</p>
+
+<h2 id="l4"><span class="lv">L4</span>The tap table: 257 rows x 32 taps</h2>
+<p>Row p is a windowed-sinc low-pass filter shifted by p/256 of a sample (<code>resamp_model.design_taps</code>, C++ copy in <code>v6/host/v6_taps.hpp</code>):</p>
+<div class="code"><pre>H[p][j] = g(j + p/256 - 16) scaled so every row sums to exactly 2^22   (j = 0..31, p = 0..256)
+g(t)    = 2 fc sinc(2 fc t) x kaiser(t / 16, beta 8.6)
+fc      = 0.485 x r     (cutoff in INPUT-rate units, 3 % below the new Nyquist r/2)
+taps    = signed 25 bit, unit 2^-22  (1.0 = 4,194,304 = 0x400000; range -4 .. +4)</pre></div>
+<ul>
+<li><strong>Delay D = 16:</strong> the filter is centred on tap 16, so output m is the signal at input time k_m + mu_m - 16. Every r has the same delay, and r = 1 uses the identity rows H[p][16] = 2^22, giving y[m] = x[m - 16]. The bitstream INIT holds the identity (line 184), so a lane that was never loaded still passes data.</li>
+<li><strong>Why 257 rows, not 256:</strong> output with p = 255 interpolates toward row 256 (one full sample shift). Port B reads row p + 1 (<code>b_ad = {p_s + 9'd1, rd_h}</code>, line 175), which is why <code>p_s</code> is 9 bits.</li>
+<li><strong>Why cutoff 0.485 r:</strong> after the resampler, the 1:4 PFB keeps ch0/1/3 within plus or minus 3/8 of the new rate. Anything at 5/8 or more of the new rate would alias into them. So the filter must be flat to 3/8 fout and reject from 5/8 fout.</li>
+<li><strong>Exact DC gain:</strong> after rounding each row to integers, the leftover goes onto the largest tap, so sum = 4,194,304 exactly. A constant input comes out bit-exact.</li>
+</ul>
+<p>Row 142 at r 0.72 (centre taps j = 14..18): <code>-26405, 2477160, 2246884, -220081, -295504</code>. Row 143: <code>-18802, 2484670, 2237998, -226289, -291809</code>. The two big taps (0.59 and 0.54 of 1.0) straddle the output position, and row 143 leans a little more toward tap 15, as it should for a slightly later fraction.</p>
+
+<h2 id="l5"><span class="lv">L5</span>One output, computed by hand (r 0.72, m = 40)</h2>
+<p>Input: a ramp, I[k] = 100 k, Q[k] = -50 k. Because a ramp is a straight line, the correct output is simply 100 x (its time). That makes the answer easy to check.</p>
+<div class="code"><pre>1. after 40 outputs:  k = 55,  acc = 8E38E3A0   ->  p = 142,  w = 0x38E3 = 14563   (mu = 0.555556)
+2. A = sum_j H[142][j] x I[55 - j]  = 16,590,455,900     (/2^22 = 3955.4729)   row 142 alone
+   B = sum_j H[143][j] x I[55 - j]  = 16,592,097,000     (/2^22 = 3955.8642)   row 143 alone
+3. D = B - A = 1,641,100
+4. y = floor( (A x 2^16 + D x w + 2^37) / 2^38 )
+     = floor( (A + D x 14563/65536) / 2^22 + 0.5 )
+     = floor( 3955.4729 + 0.0870 + 0.5 ) = 3956
+5. ideal: 100 x (k + mu - 16) = 100 x (55 + 0.555556 - 16) = 3955.556  -> rounds to 3956
+6. RTL (xsim, 2026-12-02):  Y 40 = 3956  -1978    (Q = -50 x 39.556 = -1977.8 -> -1978)</pre></div>
+<div class="key"><p>Read it like this. A is the answer for "fraction = 142/256", B for "fraction = 143/256", and w says the true fraction is 22 % of the way from one to the other. <strong>2^16</strong> is w's scale, <strong>2^22</strong> the tap scale, so dividing by <strong>2^38</strong> brings it back to sample units. Adding <strong>2^37</strong> (half of 2^38) first turns the floor into round-half-up (line 263).</p></div>
+
+<h2 id="l6"><span class="lv">L6</span>Bit widths, stage by stage</h2>
+<div class="tbl"><table>
+<tr><th>stage</th><th>signal (RTL)</th><th>width</th><th>why that width</th></tr>
+<tr><td>sample</td><td class="m">xi / xq</td><td>16 signed</td><td>I = s_data[31:16], Q = [15:0]</td></tr>
+<tr><td>tap</td><td class="m">ha / hb</td><td>25 signed</td><td>DSP48E1 A port is 25 bit</td></tr>
+<tr><td>product</td><td class="m">mAI, mAQ, mBI, mBQ</td><td>41 signed</td><td>16 + 25</td></tr>
+<tr><td>16-product sum</td><td class="m">t1 .. t4</td><td>45 signed</td><td>41 + 4 (16 = 2^4 terms)</td></tr>
+<tr><td>both halves</td><td class="m">h0 + t4 -&gt; tot</td><td>46 signed</td><td>32 terms: one more bit</td></tr>
+<tr><td>difference</td><td class="m">dI = tot[2] - tot[0]</td><td>47 signed</td><td>B - A of two 46-bit values</td></tr>
+<tr><td>times w</td><td class="m">pI = dI2 x {0,wv2}</td><td>64 signed</td><td>47 x 17 (w made signed with a 0 on top)</td></tr>
+<tr><td>sum + rounding</td><td class="m">yI</td><td>66 signed</td><td>A x 2^16 (62 bit) + D x w (64) + 2^37</td></tr>
+<tr><td>result</td><td class="m">yI &gt;&gt;&gt; 38 -&gt; sat16 -&gt; oI</td><td>28 -&gt; 16</td><td>saturates to -32768..32767, never wraps; counted in sat_cnt</td></tr>
+</table></div>
+<p>These widths are what the gate's "one bit narrower" mutants (<code>w_t4</code>, <code>w_tot</code>, <code>w_d</code>, <code>w_p</code> in <code>run_resamp.sh</code>) prove necessary: shave one bit at any stage and the extreme-taps test fails.</p>
+
+<h2 id="l7"><span class="lv">L7</span>Entry: FIFO, delay line, need, take, start</h2>
+<p>A sample's path into the arithmetic, signal by signal:</p>
+<ol>
+<li><strong>Handshake.</strong> <code>s_take = s_valid &amp; s_ready</code> (line 87). <code>s_ready</code> is a flip-flop (<code>s_ready_r</code>). It drops when the 4-deep input FIFO <code>imem[0:3]</code> will be full (<code>icnt_n != 4</code>, line 106).</li>
+<li><strong>Take into the delay line.</strong> <code>take = i_v &amp; ~rc &amp; ((need != 0) | start)</code> (line 101). On a take, <code>dl[0] &lt;= i_d</code> and everything shifts: <code>dl[i] &lt;= dl[i-1]</code>. So <code>dl[0]</code> is always the newest sample x[k], <code>dl[j]</code> = x[k - j], 32 deep (lines 161-164).</li>
+<li><strong>need</strong> (2 bit): inputs still missing before the next output can start. After a clear, need = 1 (x[0] must arrive). Each take does need - 1. At each start, need = 1 + carry - take(same clock) (line 127).</li>
+<li><strong>start</strong> (line 100), the moment an output begins. All four must hold:
+<ul><li><code>~rc</code>: no rst/clear acting;</li>
+<li><code>need == 0</code>: the window holds every sample this output needs;</li>
+<li><code>~sd[1]</code>: no start on the previous clock (each output uses the multipliers for 2 clocks);</li>
+<li><code>credit &lt; 32</code>: room guaranteed in the 32-deep output FIFO.</li></ul></li>
+<li><strong>Snapshot.</strong> At the start edge the whole window is copied, <code>s_win[i] &lt;= dl[i]</code> (1,024 bits), with <code>p_s, w_s</code> and <code>acc &lt;= acc + step</code>. Taking the snapshot lets new inputs keep entering <code>dl</code> while the output is still being computed.</li>
+</ol>
+
+<h2 id="l8"><span class="lv">L8</span>Tap RAM layout and the two halves</h2>
+<p>32 taps x 2 rows x I/Q would be 128 multiplies per output. To fit timing and DSPs, each output is done in <strong>two halves</strong>: taps 0-15 on one clock, taps 16-31 on the next. That gives 16 lanes x {row p, row p+1} x {I, Q} = <strong>64 multipliers</strong> working every clock. The OOC build reports 70 DSP48E1 per lane in total, the rest doing D x w.</p>
+<div class="tbl"><table>
+<tr><th>item</th><th>value (lines 172-196)</th></tr>
+<tr><td>RAMs</td><td>16 (<code>g_ram[l]</code>, l = 0..15), each 514 x 25 bit = one RAMB36, true dual port</td></tr>
+<tr><td>RAM l holds</td><td>tap l (half 0) and tap l + 16 (half 1) of every row</td></tr>
+<tr><td>address</td><td>row x 2 + half (10 bit: <code>{p_s, rd_h}</code>)</td></tr>
+<tr><td>port A</td><td>row p (and the host's writes: <code>a_ad = tw_ok ? {row, tap[4]} : {p_s, rd_h}</code>)</td></tr>
+<tr><td>port B</td><td>row p + 1</td></tr>
+<tr><td>read latency</td><td>2 clocks (<code>qa</code> then <code>da</code>)</td></tr>
+<tr><td>host write address</td><td><code>tw_addr = row x 32 + tap</code>: [13:5] row, [4] half, [3:0] which RAM</td></tr>
+</table></div>
+<p>The samples follow the same split: <code>xm[i] &lt;= sd[2] ? s_win[i] : hi_h[i]</code> (line 203). On one clock the 16 multipliers see window samples 0-15, on the next the samples 16-31 saved in <code>hi_h</code>.</p>
+
+<h2 id="l9"><span class="lv">L9</span>The 18-clock pipeline schedule</h2>
+<p><code>sd</code> is an 18-bit shift register: <code>sd &lt;= {sd[17:1], start}</code>. sd[n] is high during the clock before edge E + n, where E is the start edge. It is the only thing that says "this clock carries half 0 / half 1 of output m". Every data register loads on every clock. Because starts are at least 2 apart, two outputs never collide.</p>
+<div class="tbl"><table>
+<tr><th>edge</th><th>what happens (RTL header, lines 12-20)</th></tr>
+<tr><td>E</td><td>s_win &lt;= dl; p_s, w_s &lt;= acc fields; acc += step; need updated</td></tr>
+<tr><td>E+1</td><td>tap RAMs sample address {p_s, half 0} (port A row p, port B row p+1)</td></tr>
+<tr><td>E+2</td><td>address {p_s, half 1}; xm &lt;= window 0-15, hi_h &lt;= window 16-31</td></tr>
+<tr><td>E+3 / E+4</td><td>DSP input registers: half 0, then half 1</td></tr>
+<tr><td>E+4..E+6</td><td>products (M), P registers</td></tr>
+<tr><td>E+6..E+10</td><td>adder tree, 4 levels: 16 &rarr; 8 &rarr; 4 &rarr; 2 &rarr; 1</td></tr>
+<tr><td>E+10</td><td>half-0 sum kept in h0 (when sd[10])</td></tr>
+<tr><td>E+11</td><td>tot = h0 + half-1 sum: A (rows p, I/Q) and B (row p+1, I/Q)</td></tr>
+<tr><td>E+12</td><td>D = B - A; w taken from the wsr delay line (wsr[11])</td></tr>
+<tr><td>E+13..E+15</td><td>D x w in DSPs (2 register stages)</td></tr>
+<tr><td>E+16</td><td>y = A x 2^16 + D x w + 2^37</td></tr>
+<tr><td>E+17</td><td>&gt;&gt;&gt; 38, saturate &rarr; oI, oQ, osat</td></tr>
+<tr><td>E+18</td><td>write into the output FIFO (sd[18] = LAT)</td></tr>
+</table></div>
+<div class="key"><p><strong>Throughput:</strong> at most one start per 2 clocks, so at ce_clk 214.286 MHz the output can reach 107.14 MS/s. Your input is at most 100 MS/s (one per 2.14 clocks), and r &le; 1 means outputs &le; inputs. The resampler is never the bottleneck. Each start can also take an input on the same clock, and inputs are taken up to 1 per clock.</p></div>
+
+<h2 id="l10"><span class="lv">L10</span>Cycle-by-cycle: the real simulation (r 0.8)</h2>
+<p>Test bench <code>tb_trace.v</code>: rst, step 40000000, clear, 8,224 tap writes (<code>tw_cnt</code> read back 8224, <code>tw_err</code> 0), then the ramp offered at <strong>1 sample per clock</strong> with the output always ready. Each row is one clock, showing the values <em>during</em> that clock. "dl0" is the I of the newest sample in the delay line.</p>
+<div class="tbl"><table>
+<tr><th>clk</th><th>s_take</th><th>take</th><th>need</th><th>start</th><th class="m">acc</th><th>p_s</th><th>sd1</th><th>sd18</th><th>credit</th><th>dl0</th><th>what is happening</th></tr>
+<tr><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td class="m">00000000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>x0 accepted into the 4-deep input FIFO</td></tr>
+<tr><td>2</td><td>1</td><td>1</td><td>1</td><td>0</td><td class="m">00000000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>x0 moves FIFO &rarr; dl[0]; need 1 &rarr; 0</td></tr>
+<tr class="hl"><td>3</td><td>1</td><td>1</td><td>0</td><td>1</td><td class="m">00000000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td><strong>start y0</strong> (k 0, p 0); x1 taken on the same clock, so need stays 0</td></tr>
+<tr><td>4</td><td>1</td><td>0</td><td>0</td><td>0</td><td class="m">40000000</td><td>0</td><td>1</td><td>0</td><td>1</td><td>100</td><td>sd[1] blocks a start; need 0 so nothing is taken</td></tr>
+<tr class="hl"><td>5</td><td>1</td><td>1</td><td>0</td><td>1</td><td class="m">40000000</td><td>0</td><td>0</td><td>0</td><td>1</td><td>100</td><td><strong>start y1</strong> (k 1, will use p 64)</td></tr>
+<tr><td>6</td><td>1</td><td>0</td><td>0</td><td>0</td><td class="m">80000000</td><td>64</td><td>1</td><td>0</td><td>2</td><td>200</td><td>p_s now shows y1's row 64 (= 0.25 x 256)</td></tr>
+<tr class="hl"><td>7</td><td>1</td><td>1</td><td>0</td><td>1</td><td class="m">80000000</td><td>64</td><td>0</td><td>0</td><td>2</td><td>200</td><td><strong>start y2</strong></td></tr>
+<tr class="hl"><td>9</td><td>0</td><td>1</td><td>0</td><td>1</td><td class="m">C0000000</td><td>128</td><td>0</td><td>0</td><td>3</td><td>300</td><td><strong>start y3</strong>: acc C0000000 + 40000000 overflows &rarr; carry 1 &rarr; need = 1 + 1 - 1 = 1. Input FIFO full: s_take 0</td></tr>
+<tr><td>10</td><td>1</td><td>1</td><td>1</td><td>0</td><td class="m">00000000</td><td>192</td><td>1</td><td>0</td><td>4</td><td>400</td><td><strong>the extra input</strong>: need 1 &rarr; take x5 even without a start</td></tr>
+<tr class="hl"><td>11</td><td>1</td><td>1</td><td>0</td><td>1</td><td class="m">00000000</td><td>192</td><td>0</td><td>0</td><td>4</td><td>500</td><td><strong>start y4</strong> at k 5 (x4 was skipped as an output position)</td></tr>
+<tr><td>13</td><td>0</td><td>1</td><td>0</td><td>1</td><td class="m">40000000</td><td>0</td><td>0</td><td>0</td><td>5</td><td>600</td><td>input offered faster (1/clk) than used (1.25 per 2 clk): FIFO full, s_ready low</td></tr>
+<tr class="hl"><td>21</td><td>0</td><td>1</td><td>0</td><td>1</td><td class="m">40000000</td><td>0</td><td>0</td><td>1</td><td>9</td><td>1100</td><td><strong>sd[18] high: y0 written into the output FIFO</strong> (start at clk 3 + 18)</td></tr>
+<tr class="hl"><td>23</td><td>0</td><td>1</td><td>0</td><td>1</td><td class="m">80000000</td><td>64</td><td>0</td><td>1</td><td>10</td><td>1200</td><td><strong>m_valid 1: y0 leaves</strong> (FIFO &rarr; od register &rarr; out). From here one output every 2 clocks</td></tr>
+</table></div>
+<p>Facts to keep from the trace:</p>
+<ul>
+<li><strong>Pipeline latency:</strong> start (clk 3) to <code>m_valid</code> (clk 23) is 20 clocks = 93 ns at 214.286 MHz. First input offered (clk 1) to first output offered (clk 23) is 22 clocks.</li>
+<li><strong>Signal latency</strong> adds the filter delay of 16 input samples. The first outputs are 0 because the history is zeros: y0..y12 are within &plusmn;5 LSB of 0, then y14 = 152, y16 = 400. Those are the ramp at times 1.5 and 4.0, so the 16-sample delay is visible in the numbers.</li>
+<li><strong>credit</strong> settles at 10: about 9-10 outputs in flight in the 18-stage pipe plus the output register. The limit of 32 is never reached when the output side keeps up.</li>
+<li><strong>At r 0.51</strong> (same bench) the pattern is need = 1 after every start, because every output carries. The resampler takes an input on <em>every</em> clock and the 4-deep FIFO never fills (s_take = 1 for the first 106 clocks). At r near 1/2 it eats inputs at its maximum rate of 1 per clock. That is still 214 MS/s of headroom against 100 MS/s from the DDC.</li>
+</ul>
+
+<h2 id="l11"><span class="lv">L11</span>Exit: output FIFO, credit, back-pressure</h2>
+<ul>
+<li>At sd[18] the word <code>{oI, oQ}</code> goes into <code>fmem[0:31]</code>, a 32-deep LUT RAM. It is LUT RAM, not BRAM, so <code>m_data</code> comes from a fabric flop (line 276).</li>
+<li><code>f_pop</code> moves the next word into the output register <code>od</code> when it is empty or being taken. <code>m_valid = ov &amp; ~rc</code>, so a clear withdraws the offered word.</li>
+<li><code>fifo_rd = m_valid &amp; m_ready</code> frees one credit. <code>credit = credit + start - fifo_rd</code> counts outputs started but not yet taken. A new output starts only with <code>credit &lt; 32</code>, so the FIFO can never overflow.</li>
+<li><strong>Back-pressure chain:</strong> the sync lane's hold FIFO fills (<code>ro_ready = ~h_full</code>) &rarr; credit reaches 32 &rarr; no starts &rarr; need stays 0 so no takes &rarr; the input FIFO fills &rarr; <code>s_ready</code> low &rarr; the sync lane stops &rarr; the DDC stalls &rarr; ultimately the radio overflows. <strong>The resampler never drops a sample.</strong> Loss happens only at the radio, as the "eob_seen fifo_full_seen" lane deaths you have seen.</li>
+</ul>
+
+<h2 id="l12"><span class="lv">L12</span>Control: rst, clear, step, loading taps</h2>
+<div class="tbl"><table>
+<tr><th>event</th><th>effect (acts one clock after the input, via <code>rc_q</code>)</th></tr>
+<tr><td><code>rst</code> (ce_rst)</td><td>all state cleared, <strong>step_l = 0</strong>. Taps are NOT reset: they stay until rewritten.</td></tr>
+<tr><td><code>clear</code> (= the lane's arm, <code>rs_clear</code>)</td><td>delay line zeroed, acc = 0, need = 1, pipeline and both FIFOs emptied, sat/sat_cnt/tw_* reset, <strong>step_l &lt;= step</strong>, loadable = 1. Samples taken on or before that clock belong to the old stream.</td></tr>
+<tr><td>tap write</td><td>accepted only while <code>loadable</code>: from the clear until the first input <code>take</code>. Rows &gt; 256 are always rejected. A rejected write sets sticky <code>tw_err</code>.</td></tr>
+<tr><td>checksum</td><td><code>tw_cnt</code> counts accepted writes. <code>tw_sum = rotl1(tw_sum) + ({tw_addr,18'd0} ^ sext32(tw_data))</code> is order-dependent, so swapped addresses give a different sum.</td></tr>
+</table></div>
+<p><strong>Host sequence per start</strong> (rx_channelize_v6, DESIGN section 4):</p>
+<ol>
+<li>Halt and drain.</li>
+<li>Write SR_RS_STEP. It must come <em>before</em> the arm, because the arm latches it.</li>
+<li>Arm, which is the clear.</li>
+<li>Only if r changed: write SR_TW_ADDR 0, then 8,224 SR_TW_DATA writes (257 x 32). In DF mode they are broadcast through lane 0. This takes about 77 ms.</li>
+<li>Read back RB tw_cnt == 8224, tw_err 0, and tw_sum == the host's own sum.</li>
+<li>Write SR_TAPS_DONE. Until then the sync lane holds the resampler input (<code>ldp</code> in <code>rs_valid = ... &amp; ~ldp</code>, v6_sync_lane.v:169), so no sample can end the loadable window early.</li>
+</ol>
+<p>Your trace bench did the same: <code>tw_cnt 8224 tw_sum 35f83e23 tw_err 0</code> at r 0.8.</p>
+
+<h2 id="l13"><span class="lv">L13</span>Quality, limits, latency</h2>
+<div class="tbl"><table>
+<tr><th>r</th><th>worst-row alias rejection</th><th>passband ripple (to 3/8 fout)</th><th>note</th></tr>
+<tr><td>0.80 .. 1.0</td><td>&le; -88 dB (no alias reaches ch0/1/3 above r 0.8)</td><td>&le; 0.001 dB</td><td>BW 40, 72 (0.72), 80, 100</td></tr>
+<tr><td>0.65 .. 0.80</td><td>-83 .. -85 dB</td><td>0.001 .. 0.028 dB</td><td>design target</td></tr>
+<tr><td>0.60</td><td>-76.4 dB</td><td>0.060 dB</td><td>BW 60 on the TwinRX</td></tr>
+<tr><td>0.55</td><td>-58.9 dB</td><td>0.120 dB</td><td></td></tr>
+<tr class="hl"><td>0.51</td><td>-50.0 dB</td><td>0.191 dB</td><td>BW 51: host prints a NOTE</td></tr>
+</table></div>
+<ul>
+<li><strong>Why it degrades below r 0.65:</strong> the transition band (3/8 to 5/8 of fout) shrinks with r. 32 taps cannot make a steep enough edge.</li>
+<li><strong>Worst-case gain:</strong> the sum of |taps| reaches 1.80 at r 0.72 and 2.24 at r 0.99. A steady tone has gain 1.0 and is safe to full scale. An adversarial waveform can saturate above roughly 45 % full scale. It saturates, never wraps, and <code>sat_cnt</code> counts it.</li>
+<li><strong>Start-up:</strong> after a clear the history is zeros, so the first ~32 outputs are a transient (seen as y0..y15 in L10).</li>
+<li><strong>Latency:</strong> 16 input samples (filter centre) + 20 clocks of pipeline. At 100 MS/s input: 160 ns + 93 ns.</li>
+<li><strong>Error floor:</strong> 0.33 .. 0.50 LSB rms, SNR &ge; 87 dB at 50 % FS. The ideal floating-point version of the same taps measures 0.51 LSB at r 0.99, so the RTL adds nothing.</li>
+</ul>
+
+<h2 id="l14"><span class="lv">L14</span>How it is proven</h2>
+<ul>
+<li><strong>Gate</strong> <code>scripts/run_resamp.sh</code> (2026-11-10, 54/0):
+<ul><li>bit-exact against the model at r 2/3+, 0.70, 0.765, 0.8, 0.9, 0.95, 0.99, 1.0, a random step, and <strong>r 0.55 (step &ge; 2^31)</strong>;</li>
+<li>3 input-rhythm / back-pressure pairs each;</li>
+<li>clear while running, saturation, tap-write rules, throughput;</li>
+<li>23 mutants, all caught.</li></ul></li>
+<li><strong>This lesson's run</strong> (2026-12-02, <code>docs/learn/resampler_trace/</code>): RTL output == model output, bit-exact, at r 0.8 (240 outputs), 0.72 (216) and <strong>0.51 (153, step F5F5F5F6)</strong>.</li>
+<li><strong>Hardware</strong> (2026-11-26, 12:05 log): lane 2 at BW 51 (step F5F5F5F6). Start proof clean, and ch2 streamed exactly BW/2 = 25.5 M words/s with 0 gaps.</li>
+</ul>
+<div class="warn"><p><strong>Correction to what I told you on 26 Nov:</strong> I said the RTL had never been simulated at steps &ge; 2^31. That was wrong: the gate covered r 0.55, and today's run adds r 0.51. Since the RTL is bit-exact to the model, the model-measured quality (L13) is the RTL's quality. Still not covered at r &lt; 0.70: the block 6 sync path in simulation, and a measured spectrum on hardware.</p></div>
+
+<h2 id="quiz">Checkpoint questions</h2>
+<p>Answer each before opening it. If you can answer all of them, there is no gap left between you and the RTL.</p>
+<details><summary>1. BW 60 MS/s on the TwinRX: N, r, step?</summary><p>N = 1 (100/1 &ge; 60; N = 2 would give 50 &lt; 60), r = 0.6, step = round(2^32 x (1/0.6 - 1)) = round(2^32 x 0.6667) = <code>AAAAAAAB</code>. Quality: about -76 dB alias rejection.</p></details>
+<details><summary>2. At r 0.72, how far do 18 outputs advance the input index?</summary><p>18 / 0.72 = 25 inputs: after 18 outputs k = 25. Each output advances by 1, and the carry fires 7 times in those 18: 18 + 7 = 25 (model, step 638E38E4).</p></details>
+<details><summary>3. acc = C71C71C8: which row, which weight?</summary><p>p = 0xC7 = 199, w = 0x1C71 = 7281 (0.111 of the way to row 200). The bits 0xC8 are dropped.</p></details>
+<details><summary>4. Why does port B read row p + 1 instead of the host computing both rows from one?</summary><p>Linear interpolation needs both neighbouring phase results, A (row p) and B (row p+1). Reading both on the same clock from the two ports of one RAMB36 doubles the multiplies (64 DSPs) but keeps one output per 2 clocks.</p></details>
+<details><summary>5. What stops a start on two consecutive clocks, and why must it?</summary><p><code>~sd[1]</code> in the start condition. Each output occupies the 16-lane multipliers for 2 clocks (half 0, then half 1). A start on the next clock would overwrite xm / the tap addresses of the second half.</p></details>
+<details><summary>6. The core downstream stalls for 1 ms. What happens inside the resampler?</summary><p>The hold FIFO fills and ro_ready goes low. Credit climbs to 32 and starts stop. need stays 0 so takes stop, the 4-deep input FIFO fills, and s_ready goes low. Nothing is dropped. The stall moves upstream, and if it lasts long enough the radio overflows (lane death, automatic restart).</p></details>
+<details><summary>7. You write a new step but do not re-arm. What does the output use?</summary><p>The old step. step_l is latched only on the clock a clear acts (line 120). The gate's mutant <code>steplive</code> and the STEP2 test prove it.</p></details>
+<details><summary>8. A tap write arrives one clock after the first input sample was taken. What happens?</summary><p>It is ignored: loadable went low on the first take, and the write sets tw_err. The host sees tw_cnt &lt; 8224 or tw_err = 1 and refuses the start. The RAM may then hold mixed taps, which survive rst and clear until a full reload.</p></details>
+<details><summary>9. Why divide by 2^38 and add 2^37?</summary><p>Taps are in units of 2^-22 and w in units of 2^-16. A x 2^16 + D x w is in units of 2^-38 of a sample. Adding 2^37 (half of 2^38) before the arithmetic shift turns the floor into round-half-up.</p></details>
+<details><summary>10. Why are the first ~13 outputs at r 0.8 near zero even though the ramp starts at sample 0?</summary><p>The filter is centred 16 input samples back. Output m shows the signal at time 1.25 m - 16, which is negative (before the stream existed, history = zeros) until m &asymp; 13.</p></details>
+<details><summary>11. Max output rate, and is it ever the bottleneck?</summary><p>One start per 2 clocks = 107.14 MS/s at 214.286 MHz. The input is at most 100 MS/s and r &le; 1, so the output is at most 100 MS/s. Never the bottleneck.</p></details>
+<details><summary>12. 80 MS/s at N 1 and 40 MS/s at N 2: same taps? same step?</summary><p>Yes, both: r = 0.8 in both cases. The resampler only knows r. The host reloads taps only when r changes.</p></details>
+
+<footer>Sources: <code>v6/rtl/resamp/src/v6_resampler.v</code> (line numbers as in the repo today; last RTL change 780cc2a), <code>v6/rtl/resamp/DESIGN.md</code>, <code>v6/rtl/resamp/model/resamp_model.py</code>, <code>v6/rtl/sync/src/v6_lane.v</code>, <code>v6_sync_lane.v</code>, <code>v6/host/v6_plan.hpp</code>. Simulation: Vivado 2018.3 xsim, <code>v6/docs/learn/resampler_trace/</code> (tb_trace.v, gen.py, traces, model outputs).</footer>
+</div>

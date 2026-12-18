@@ -1,0 +1,14 @@
+PASS data every stage file holds >= 4000 words and every segment >= 64
+PASS fft 15964 FFT words vs fft4 model of the circ frames: 0 differ (1 segment(s))
+PASS shift 15964 exp_shifter words vs transcribed model: 0 differ; BLK_EXP histogram 0..7 = [128, 28, 15808, 0, 0, 0, 0, 0]
+PASS scale exp_shifter output vs the exact transform of its circ_buffer frame / 4 (sees nothing before circ_buffer): 15964 OK, 0 WRAP (only where |X/4| > 16 bit), 0 ERR
+PASS out 15964 output records == exp_shifter records: 0 differ; channel order 0..3 from the first record of every segment: yes; every packet whole frames <= 352: yes
+MODEL M=4 frames 3991 (checked 64..3988) channel order 0..3 in every frame: yes
+MODEL total SNR 138.2 dB, worst single frame error -138.2 dB
+MODEL ch0  SNR    0.0 dB   error 0.00 LSB rms   output level -300.0 dB (re of 16-bit words)
+MODEL ch1  SNR  142.6 dB   error 0.00 LSB rms   output level   90.0 dB (re of 16-bit words)
+MODEL ch2  SNR    0.0 dB   error 0.00 LSB rms   output level -300.0 dB (re of 16-bit words)
+MODEL ch3  SNR    0.0 dB   error 0.00 LSB rms   output level -300.0 dB (re of 16-bit words)
+ERRLSB max 0.00
+BADFRAMES 0 of 3925 frames with error above -40 dB
+RESULT M=4 SNR_TOTAL=138.2 WORST_FRAME=-138.2 ORDER=ok STAGES=PASS

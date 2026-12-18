@@ -1,0 +1,13 @@
+# run /home/avgarde-imsi-2/MyAV/v6/sim/coherent_v6/results/20261112_002402/monre: scn mon neg 0 retune 1 nrun 8000
+FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line []
+FAIL no_x no X in any core input / output word on lanes [0, 2]
+FAIL tk_sync no TK line
+PASS mon_own_release_0 lane 0: ready [20237], released [20245] (= ready + K 8, its own group)
+FAIL mon_own_release_2 lane 2: ready [20240], released [20248] (= ready + K 8, its own group)
+FAIL run1_proof_0 no proof readback
+Traceback (most recent call last):
+  File "/home/avgarde-imsi-2/MyAV/v6/sim/coherent_v6/model/check_sys.py", line 279, in <module>
+    Rf = load(A.ref)
+  File "/home/avgarde-imsi-2/MyAV/v6/sim/coherent_v6/model/check_sys.py", line 60, in load
+    cur = dict(type=int(f[1]), len=int(f[2]), seq=int(f[3]), ht=int(f[4]), eob=int(f[5]), time=int(f[6]),
+ValueError: invalid literal for int() with base 10: 'x'

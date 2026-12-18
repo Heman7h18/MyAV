@@ -1,0 +1,6 @@
+# df_gate D2 (written by df_gate; edit live in its window or on its control port 5812)
+# mode  = auto   : approve WAITING requests at once by priority, one DF at a time, a higher priority pre-empts
+#         manual : nothing goes to DF without the user's Approve
+# order = sources, highest priority first (drone, radar, imsi / cellular, terrestrial, ...)
+mode = manual
+order = drone,radar,imsi,terrestrial

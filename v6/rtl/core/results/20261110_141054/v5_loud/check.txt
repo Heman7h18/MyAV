@@ -1,0 +1,23 @@
+PASS shift 15952 exp_shifter words vs transcribed model: 0 differ; BLK_EXP histogram 0..7 = [480, 32, 0, 48, 15392, 0, 0, 0]
+PASS scale exp_shifter output vs exact transform / 4: 14980 OK, 972 WRAP (only where |X/4| > 16 bit), 0 ERR
+PASS out 15952 output records == exp_shifter records: 0 differ; channel order 0..15 from the first record of every segment: yes; every packet whole frames <= 352: yes
+MODEL M=16 frames 997 (checked 64..994) channel order 0..15 in every frame: yes
+MODEL total SNR -1.2 dB, worst single frame error 2.8 dB
+MODEL ch0  SNR   -2.2 dB   error 379.73 LSB rms   output level   56.7 dB (re of 16-bit words)
+MODEL ch1  SNR   -2.2 dB   error 379.62 LSB rms   output level   56.6 dB (re of 16-bit words)
+MODEL ch2  SNR   -2.0 dB   error 379.59 LSB rms   output level   56.6 dB (re of 16-bit words)
+MODEL ch3  SNR   -2.3 dB   error 379.75 LSB rms   output level   56.6 dB (re of 16-bit words)
+MODEL ch4  SNR   -2.6 dB   error 379.74 LSB rms   output level   56.3 dB (re of 16-bit words)
+MODEL ch5  SNR   -1.2 dB   error 103635.97 LSB rms   output level   86.7 dB (re of 16-bit words)
+MODEL ch6  SNR   -2.3 dB   error 379.66 LSB rms   output level   56.5 dB (re of 16-bit words)
+MODEL ch7  SNR   -2.2 dB   error 379.59 LSB rms   output level   56.5 dB (re of 16-bit words)
+MODEL ch8  SNR   -2.0 dB   error 379.65 LSB rms   output level   56.6 dB (re of 16-bit words)
+MODEL ch9  SNR   -2.2 dB   error 379.66 LSB rms   output level   56.5 dB (re of 16-bit words)
+MODEL ch10 SNR   -2.1 dB   error 379.76 LSB rms   output level   56.4 dB (re of 16-bit words)
+MODEL ch11 SNR   -2.1 dB   error 379.73 LSB rms   output level   56.7 dB (re of 16-bit words)
+MODEL ch12 SNR   -2.5 dB   error 379.63 LSB rms   output level   56.5 dB (re of 16-bit words)
+MODEL ch13 SNR   -2.0 dB   error 379.65 LSB rms   output level   56.7 dB (re of 16-bit words)
+MODEL ch14 SNR   -2.2 dB   error 379.72 LSB rms   output level   56.5 dB (re of 16-bit words)
+MODEL ch15 SNR   -2.0 dB   error 379.73 LSB rms   output level   56.6 dB (re of 16-bit words)
+ERRLSB max 103635.97
+RESULT M=16 SNR_TOTAL=-1.2 WORST_FRAME=2.8 ORDER=ok STAGES=PASS

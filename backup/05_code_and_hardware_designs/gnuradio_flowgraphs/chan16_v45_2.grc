@@ -1,0 +1,2620 @@
+options:
+  parameters:
+    author: HemP
+    catch_exceptions: 'True'
+    category: '[GRC Hier Blocks]'
+    cmake_opt: ''
+    comment: "VALIDATION VIEWER for the v4.5 activity-gated image. Start the host\
+      \ FIRST:\n  ./rx_channelize_multi_v4 --v4 --ant 0,2 --secs 0\nData: tcp 5555\
+      \ (ant0) / 5556 (ant2), the rebuilt v3 stream (silent channels are 0).\nStatus:\
+      \ host metadata :5561. Controls: host control :5560 (threshold, bandwidth,\n\
+      Start = stop+drain+reset+start, Stop, Reset only while stopped).\nA bandwidth\
+      \ change also changes what the certified DMR decoder sees: keep 200 kS/s there."
+    copyright: ''
+    description: Per-channel power, selected-channel spectrum, host status and live
+      controls
+    gen_cmake: 'On'
+    gen_linking: dynamic
+    generate_options: qt_gui
+    hier_block_src_path: '.:'
+    id: chan16_v45_validate
+    max_nouts: '0'
+    output_language: python
+    placement: (0,0)
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: run
+    sizing_mode: fixed
+    thread_safe_setters: ''
+    title: v4.5 gated channelizer -- validation (2 antennas). Start/Stop/bandwidth
+      also affect a running DMR decoder
+    window_size: 1700,1000
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: al_a
+  id: variable_function_probe
+  parameters:
+    block_id: v45_a
+    comment: ''
+    function_args: ''
+    function_name: alerts
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1320.0, 20.0]
+    rotation: 0
+    state: enabled
+- name: al_b
+  id: variable_function_probe
+  parameters:
+    block_id: v45_b
+    comment: ''
+    function_args: ''
+    function_name: alerts
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1320.0, 380.0]
+    rotation: 0
+    state: enabled
+- name: bw_a
+  id: variable_qtgui_chooser
+  parameters:
+    comment: live DDC rate change via host control (H2); the GUI axes follow
+    gui_hint: 10,0,1,1
+    label: A (1st --ant) bandwidth (DDC rate) [S/s]
+    label0: ''
+    label1: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    labels: '[''100 kS/s'', ''200 kS/s (PMR446, decoder)'', ''400 kS/s'', ''1 MS/s'',
+      ''2 MS/s'']'
+    num_opts: '0'
+    option0: '0'
+    option1: '1'
+    option2: '2'
+    option3: '3'
+    option4: '4'
+    options: '[100e3, 200e3, 400e3, 1e6, 2e6]'
+    orient: Qt.QHBoxLayout
+    type: real
+    value: 200e3
+    widget: combo_box
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [480.0, 110.0]
+    rotation: 0
+    state: enabled
+- name: bw_b
+  id: variable_qtgui_chooser
+  parameters:
+    comment: live DDC rate change via host control (H2); the GUI axes follow
+    gui_hint: 10,1,1,1
+    label: B (2nd --ant) bandwidth (DDC rate) [S/s]
+    label0: ''
+    label1: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    labels: '[''100 kS/s'', ''200 kS/s (PMR446, decoder)'', ''400 kS/s'', ''1 MS/s'',
+      ''2 MS/s'']'
+    num_opts: '0'
+    option0: '0'
+    option1: '1'
+    option2: '2'
+    option3: '3'
+    option4: '4'
+    options: '[100e3, 200e3, 400e3, 1e6, 2e6]'
+    orient: Qt.QHBoxLayout
+    type: real
+    value: 200e3
+    widget: combo_box
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [368, 476.0]
+    rotation: 0
+    state: enabled
+- name: ch_rate_a
+  id: variable
+  parameters:
+    comment: 'M/2-oversampled: per-channel rate = 2 x spacing'
+    value: 2.0 * bw_a / 16.0
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920.0, 90.0]
+    rotation: 0
+    state: enabled
+- name: ch_rate_b
+  id: variable
+  parameters:
+    comment: 'M/2-oversampled: per-channel rate = 2 x spacing'
+    value: 2.0 * bw_b / 16.0
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920.0, 450.0]
+    rotation: 0
+    state: enabled
+- name: ev_a
+  id: variable_function_probe
+  parameters:
+    block_id: v45_a
+    comment: ''
+    function_args: ''
+    function_name: last_msg
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120.0, 200.0]
+    rotation: 0
+    state: enabled
+- name: ev_b
+  id: variable_function_probe
+  parameters:
+    block_id: v45_b
+    comment: ''
+    function_args: ''
+    function_name: last_msg
+    poll_rate: '4'
+    value: ''''''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120.0, 560.0]
+    rotation: 0
+    state: enabled
+- name: fc_a
+  id: variable
+  parameters:
+    comment: ''
+    value: lo + (sel_a if sel_a < 8 else sel_a - 16) * spacing_a
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920.0, 160.0]
+    rotation: 0
+    state: enabled
+- name: fc_b
+  id: variable
+  parameters:
+    comment: ''
+    value: lo + (sel_b if sel_b < 8 else sel_b - 16) * spacing_b
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920.0, 520.0]
+    rotation: 0
+    state: enabled
+- name: keep_n_a
+  id: variable
+  parameters:
+    comment: frames/s = bw/8 -> 10 power updates per second
+    value: max(1, int(bw_a / 8.0 / 10.0))
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920.0, 230.0]
+    rotation: 0
+    state: enabled
+- name: keep_n_b
+  id: variable
+  parameters:
+    comment: frames/s = bw/8 -> 10 power updates per second
+    value: max(1, int(bw_b / 8.0 / 10.0))
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920.0, 590.0]
+    rotation: 0
+    state: enabled
+- name: lbl_a
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 0,0,1,2
+    label: A
+    type: string
+    value: st_a
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120.0, 110.0]
+    rotation: 0
+    state: enabled
+- name: lbl_al_a
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 1,0,1,2
+    label: A alerts
+    type: string
+    value: al_a
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1320.0, 110.0]
+    rotation: 0
+    state: enabled
+- name: lbl_al_b
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 4,0,1,2
+    label: B alerts
+    type: string
+    value: al_b
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1320.0, 470.0]
+    rotation: 0
+    state: enabled
+- name: lbl_b
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 3,0,1,2
+    label: B
+    type: string
+    value: st_b
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120.0, 470.0]
+    rotation: 0
+    state: enabled
+- name: lbl_ev_a
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 2,0,1,2
+    label: A last
+    type: string
+    value: ev_a
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120.0, 290.0]
+    rotation: 0
+    state: enabled
+- name: lbl_ev_b
+  id: variable_qtgui_label
+  parameters:
+    comment: ''
+    formatter: None
+    gui_hint: 5,0,1,2
+    label: B last
+    type: string
+    value: ev_b
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1144, 620.0]
+    rotation: 0
+    state: enabled
+- name: resend_a
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 15,0,1,1
+    label: A (1st --ant) Resend threshold + bandwidth
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [700.0, 290.0]
+    rotation: 0
+    state: enabled
+- name: resend_b
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 15,1,1,1
+    label: B (2nd --ant) Resend threshold + bandwidth
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [700.0, 650.0]
+    rotation: 0
+    state: enabled
+- name: reset_a
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 14,0,1,1
+    label: A (1st --ant) Reset (only while stopped)
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [700.0, 200.0]
+    rotation: 0
+    state: enabled
+- name: reset_b
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 14,1,1,1
+    label: B (2nd --ant) Reset (only while stopped)
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [720, 724.0]
+    rotation: 0
+    state: enabled
+- name: sel_a
+  id: variable_qtgui_range
+  parameters:
+    comment: "NBFM demod gain: fs/(2\u03C0\xD7\u0394f) = 48k/(2\u03C0\xD72.5k) \u2248\
+      \ 3.06"
+    gui_hint: 11,0,1,1
+    label: A (1st --ant) channel to inspect
+    min_len: '150'
+    orient: QtCore.Qt.Horizontal
+    rangeType: int
+    start: '0'
+    step: '1'
+    stop: '15'
+    value: '0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [480.0, 200.0]
+    rotation: 0
+    state: enabled
+- name: sel_b
+  id: variable_qtgui_range
+  parameters:
+    comment: "NBFM demod gain: fs/(2\u03C0\xD7\u0394f) = 48k/(2\u03C0\xD72.5k) \u2248\
+      \ 3.06"
+    gui_hint: 11,1,1,1
+    label: B (2nd --ant) channel to inspect
+    min_len: '150'
+    orient: QtCore.Qt.Horizontal
+    rangeType: int
+    start: '0'
+    step: '1'
+    stop: '15'
+    value: '0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [520, 676.0]
+    rotation: 0
+    state: enabled
+- name: spacing_a
+  id: variable
+  parameters:
+    comment: ''
+    value: bw_a / 16.0
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920.0, 20.0]
+    rotation: 0
+    state: enabled
+- name: spacing_b
+  id: variable
+  parameters:
+    comment: ''
+    value: bw_b / 16.0
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920.0, 380.0]
+    rotation: 0
+    state: enabled
+- name: st_a
+  id: variable_function_probe
+  parameters:
+    block_id: v45_a
+    comment: ''
+    function_args: ''
+    function_name: status
+    poll_rate: '4'
+    value: '''waiting for the host...'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120.0, 20.0]
+    rotation: 0
+    state: enabled
+- name: st_b
+  id: variable_function_probe
+  parameters:
+    block_id: v45_b
+    comment: ''
+    function_args: ''
+    function_name: status
+    poll_rate: '4'
+    value: '''waiting for the host...'''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120.0, 380.0]
+    rotation: 0
+    state: enabled
+- name: start_a
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 12,0,1,1
+    label: A (1st --ant) Start (stop, drain, reset, start)
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [700.0, 20.0]
+    rotation: 0
+    state: enabled
+- name: start_b
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 12,1,1,1
+    label: B (2nd --ant) Start (stop, drain, reset, start)
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [656, 524.0]
+    rotation: 0
+    state: enabled
+- name: stop_a
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 13,0,1,1
+    label: A (1st --ant) Stop
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [700.0, 110.0]
+    rotation: 0
+    state: enabled
+- name: stop_b
+  id: variable_qtgui_push_button
+  parameters:
+    comment: ''
+    gui_hint: 13,1,1,1
+    label: B (2nd --ant) Stop
+    pressed: '1'
+    released: '0'
+    type: int
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [928, 676.0]
+    rotation: 0
+    state: enabled
+- name: thr_a
+  id: variable_qtgui_range
+  parameters:
+    comment: SR 137 THRESH_T via host control (RTL clamps >= 6 dB)
+    gui_hint: 9,0,1,1
+    label: A (1st --ant) threshold [dB over floor]
+    min_len: '150'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '6.0'
+    step: '0.5'
+    stop: '24.0'
+    value: '9.0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [480.0, 20.0]
+    rotation: 0
+    state: enabled
+- name: thr_b
+  id: variable_qtgui_range
+  parameters:
+    comment: SR 137 THRESH_T via host control (RTL clamps >= 6 dB)
+    gui_hint: 9,1,1,1
+    label: B (2nd --ant) threshold [dB over floor]
+    min_len: '150'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '6.0'
+    step: '0.5'
+    stop: '24.0'
+    value: '9.0'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [344, 652.0]
+    rotation: 0
+    state: enabled
+- name: ant_a
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: antenna of the first --ant
+    short_id: ''
+    type: intx
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [20.0, 380.0]
+    rotation: 0
+    state: enabled
+- name: ant_b
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: antenna of the second --ant
+    short_id: ''
+    type: intx
+    value: '2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [20.0, 470.0]
+    rotation: 0
+    state: enabled
+- name: chsel_a
+  id: blocks_selector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: drains all 16, forwards one
+    enabled: 'True'
+    input_index: sel_a
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_inputs: '16'
+    num_outputs: '1'
+    output_index: '0'
+    showports: 'False'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [720, 1128.0]
+    rotation: 0
+    state: enabled
+- name: chsel_b
+  id: blocks_selector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: drains all 16, forwards one
+    enabled: 'True'
+    input_index: sel_b
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_inputs: '16'
+    num_outputs: '1'
+    output_index: '0'
+    showports: 'False'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [616, 2088.0]
+    rotation: 0
+    state: enabled
+- name: ctl
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: host control
+    short_id: ''
+    type: str
+    value: tcp://127.0.0.1:5560
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [20.0, 290.0]
+    rotation: 0
+    state: enabled
+- name: data_a
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: data stream, first --ant
+    short_id: ''
+    type: str
+    value: tcp://127.0.0.1:5555
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [20.0, 20.0]
+    rotation: 0
+    state: enabled
+- name: data_b
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: data stream, second --ant
+    short_id: ''
+    type: str
+    value: tcp://127.0.0.1:5556
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [20.0, 110.0]
+    rotation: 0
+    state: enabled
+- name: db_a
+  id: blocks_nlog10_ff
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    k: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: '10'
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1584, 884.0]
+    rotation: 0
+    state: disabled
+- name: db_b
+  id: blocks_nlog10_ff
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    k: '0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: '10'
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1688, 1788.0]
+    rotation: 0
+    state: disabled
+- name: deint_a
+  id: blocks_deinterleave
+  parameters:
+    affinity: ''
+    alias: ''
+    blocksize: '1'
+    comment: output k = channel k
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_streams: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [360, 1128.0]
+    rotation: 0
+    state: enabled
+- name: deint_b
+  id: blocks_deinterleave
+  parameters:
+    affinity: ''
+    alias: ''
+    blocksize: '1'
+    comment: output k = channel k
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_streams: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [336, 2088.0]
+    rotation: 0
+    state: enabled
+- name: floor_a
+  id: blocks_add_const_vxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: silent (zero-filled) channels read -130 dBFS instead of -inf
+    const: '[1e-13] * 16'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1320, 896.0]
+    rotation: 0
+    state: disabled
+- name: floor_b
+  id: blocks_add_const_vxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: silent (zero-filled) channels read -130 dBFS instead of -inf
+    const: '[1e-13] * 16'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1408, 1800.0]
+    rotation: 0
+    state: disabled
+- name: iir_a
+  id: single_pole_iir_filter_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha: '0.002'
+    comment: about 500 frames = 20 ms at 200 kS/s
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [848, 896.0]
+    rotation: 0
+    state: disabled
+- name: iir_b
+  id: single_pole_iir_filter_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha: '0.002'
+    comment: about 500 frames = 20 ms at 200 kS/s
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [896, 1800.0]
+    rotation: 0
+    state: disabled
+- name: keep_a
+  id: blocks_keep_one_in_n
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: keep_n_a
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1096, 896.0]
+    rotation: 0
+    state: disabled
+- name: keep_b
+  id: blocks_keep_one_in_n
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    n: keep_n_b
+    type: float
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1176, 1800.0]
+    rotation: 0
+    state: disabled
+- name: lo
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: RX LO in Hz for the frequency axis (the host publishes its achieved LO)
+    short_id: ''
+    type: intx
+    value: '446105006'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [20.0, 560.0]
+    rotation: 0
+    state: enabled
+- name: meta
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: host metadata
+    short_id: ''
+    type: str
+    value: tcp://127.0.0.1:5561
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [20.0, 200.0]
+    rotation: 0
+    state: enabled
+- name: msq_a
+  id: blocks_complex_to_mag_squared
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [576, 904.0]
+    rotation: 0
+    state: disabled
+- name: msq_b
+  id: blocks_complex_to_mag_squared
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '16'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [624, 1808.0]
+    rotation: 0
+    state: disabled
+- name: pow_a
+  id: qtgui_vector_sink_f
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '1.0'
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: ''
+    grid: 'True'
+    gui_hint: 6,0,1,1
+    label1: '''A (1st --ant)'''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''A (1st --ant) per-channel power (gated: silent channels sit at -130)'''
+    nconnections: '1'
+    ref_level: '0'
+    showports: 'False'
+    update_time: '0.10'
+    vlen: '16'
+    width1: '2'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    x_axis_label: '''channel'''
+    x_start: '0'
+    x_step: '1'
+    x_units: ''''''
+    y_axis_label: '''power'''
+    y_units: '''dBFS'''
+    ymax: '0'
+    ymin: '-130'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1816, 792.0]
+    rotation: 0
+    state: disabled
+- name: pow_b
+  id: qtgui_vector_sink_f
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '1.0'
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: ''
+    grid: 'True'
+    gui_hint: 6,1,1,1
+    label1: '''B (2nd --ant)'''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''B (2nd --ant) per-channel power (gated: silent channels sit at -130)'''
+    nconnections: '1'
+    ref_level: '0'
+    showports: 'False'
+    update_time: '0.10'
+    vlen: '16'
+    width1: '2'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    x_axis_label: '''channel'''
+    x_start: '0'
+    x_step: '1'
+    x_units: ''''''
+    y_axis_label: '''power'''
+    y_units: '''dBFS'''
+    ymax: '0'
+    ymin: '-130'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [2184, 1944.0]
+    rotation: 0
+    state: disabled
+- name: qtgui_time_sink_x_0
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'True'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: ''
+    ctrlpanel: 'False'
+    entags: 'True'
+    grid: 'True'
+    gui_hint: 20,1,2,1
+    label1: Signal 1
+    label10: Signal 10
+    label2: Signal 2
+    label3: Signal 3
+    label4: Signal 4
+    label5: Signal 5
+    label6: Signal 6
+    label7: Signal 7
+    label8: Signal 8
+    label9: Signal 9
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '"ant 1"'
+    nconnections: '5'
+    size: '1024'
+    srate: ch_rate_a
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: complex
+    update_time: '0.10'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: Amplitude
+    ymax: '1'
+    ymin: '-1'
+    yunit: '""'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1368, 1136.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_time_sink_x_0_0
+  id: qtgui_time_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'True'
+    axislabels: 'True'
+    color1: blue
+    color10: dark blue
+    color2: red
+    color3: green
+    color4: black
+    color5: cyan
+    color6: magenta
+    color7: yellow
+    color8: dark red
+    color9: dark green
+    comment: ''
+    ctrlpanel: 'False'
+    entags: 'True'
+    grid: 'True'
+    gui_hint: 22,1,2,1
+    label1: Signal 1
+    label10: Signal 10
+    label2: Signal 2
+    label3: Signal 3
+    label4: Signal 4
+    label5: Signal 5
+    label6: Signal 6
+    label7: Signal 7
+    label8: Signal 8
+    label9: Signal 9
+    legend: 'True'
+    marker1: '-1'
+    marker10: '-1'
+    marker2: '-1'
+    marker3: '-1'
+    marker4: '-1'
+    marker5: '-1'
+    marker6: '-1'
+    marker7: '-1'
+    marker8: '-1'
+    marker9: '-1'
+    name: '"ant 2"'
+    nconnections: '5'
+    size: '1024'
+    srate: ch_rate_a
+    stemplot: 'False'
+    style1: '1'
+    style10: '1'
+    style2: '1'
+    style3: '1'
+    style4: '1'
+    style5: '1'
+    style6: '1'
+    style7: '1'
+    style8: '1'
+    style9: '1'
+    tr_chan: '0'
+    tr_delay: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: complex
+    update_time: '0.10'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    ylabel: Amplitude
+    ymax: '1'
+    ymin: '-1'
+    yunit: '""'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1272, 2096.0]
+    rotation: 0
+    state: enabled
+- name: qtgui_waterfall_sink_x_0
+  id: qtgui_waterfall_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    axislabels: 'True'
+    bw: ch_rate_a
+    color1: '1'
+    color10: '0'
+    color2: '2'
+    color3: '3'
+    color4: '5'
+    color5: '0'
+    color6: '0'
+    color7: '0'
+    color8: '0'
+    color9: '0'
+    comment: ''
+    fc: fc_a
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'False'
+    gui_hint: 20,3,2,1
+    int_max: '10'
+    int_min: '-140'
+    label1: ch0
+    label10: ''
+    label2: ch1
+    label3: ch2
+    label4: ch3
+    label5: ch4
+    label6: ch5
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '"A (1st --ant) "'
+    nconnections: '8'
+    showports: 'False'
+    type: complex
+    update_time: '0.10'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [80, 1304.0]
+    rotation: 0
+    state: disabled
+- name: qtgui_waterfall_sink_x_0_0
+  id: qtgui_waterfall_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    axislabels: 'True'
+    bw: ch_rate_b
+    color1: '1'
+    color10: '0'
+    color2: '2'
+    color3: '3'
+    color4: '5'
+    color5: '6'
+    color6: '0'
+    color7: '0'
+    color8: '0'
+    color9: '0'
+    comment: ''
+    fc: fc_b
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'False'
+    gui_hint: 22,3,2,1
+    int_max: '10'
+    int_min: '-140'
+    label1: ch0
+    label10: ''
+    label2: ch1
+    label3: ch2
+    label4: ch3
+    label5: ch4
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: 'B (2st --ant) '
+    nconnections: '8'
+    showports: 'False'
+    type: complex
+    update_time: '0.10'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [64, 2176.0]
+    rotation: 0
+    state: disabled
+- name: s2v_a
+  id: blocks_stream_to_vector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: one frame = channels 0..15 (the host publishes whole frames only)
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_items: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [328, 912.0]
+    rotation: 0
+    state: disabled
+- name: s2v_b
+  id: blocks_stream_to_vector
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: one frame = channels 0..15 (the host publishes whole frames only)
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_items: '16'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [352, 1816.0]
+    rotation: 0
+    state: disabled
+- name: spec_a
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: ch_rate_a
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to
+      about -380 dB'
+    ctrlpanel: 'False'
+    fc: fc_a
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 7,0,2,1
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''A (1st --ant) selected channel'''
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1696, 1380.0]
+    rotation: 0
+    state: enabled
+- name: spec_a_0
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: ch_rate_a
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to
+      about -380 dB'
+    ctrlpanel: 'False'
+    fc: fc_a
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 20,0,2,1
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: 'A (1st --ant) '
+    nconnections: '8'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1048, 1136.0]
+    rotation: 0
+    state: enabled
+- name: spec_a_0_0
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: ch_rate_b
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to
+      about -380 dB'
+    ctrlpanel: 'False'
+    fc: fc_b
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 22,0,2,1
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: 'B (2st --ant) '
+    nconnections: '8'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [912, 2088.0]
+    rotation: 0
+    state: enabled
+- name: spec_a_0_1
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: ch_rate_a
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to
+      about -380 dB'
+    ctrlpanel: 'False'
+    fc: fc_a
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: ''
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: A (1st --ant) img
+    nconnections: '8'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1048, 1384.0]
+    rotation: 0
+    state: enabled
+- name: spec_b
+  id: qtgui_freq_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    average: '0.2'
+    axislabels: 'True'
+    bw: ch_rate_b
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: 'fixed y-range: a zero-filled (silent) channel would drag autoscale to
+      about -380 dB'
+    ctrlpanel: 'False'
+    fc: fc_b
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: 7,1,2,1
+    label: Relative Gain
+    label1: ''
+    label10: ''''''
+    label2: ''''''
+    label3: ''''''
+    label4: ''''''
+    label5: ''''''
+    label6: ''''''
+    label7: ''''''
+    label8: ''''''
+    label9: ''''''
+    legend: 'True'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    name: '''B (2nd --ant) selected channel'''
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.25'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '10'
+    ymin: '-140'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1208, 2340.0]
+    rotation: 0
+    state: enabled
+- name: v45_a
+  id: epy_block
+  parameters:
+    _source_code: "\"\"\"v4.5 host link for ONE antenna -- the GRC embedded block\
+      \ of chan16_v45_validate.grc (two instances,\none per antenna). Source of truth:\
+      \ this file; build_chan16_v45_validate.py embeds it.\nLocal only (HemP / Avgarde\
+      \ Systems), 2026-10-01.\n\nStatus: subscribes to host v4 metadata (ZMQ SUB):\
+      \ every antenna's \"S ...\" line (once a second; the\nothers are needed for\
+      \ the port check) and THIS antenna's \"E <ant> ...\" events; per-packet \"P\"\
+      \ lines\nare not subscribed. The host is the authority. Three probes, each capped\
+      \ at MAXLEN characters (a\nGRC label lives in a Qt toolbar, and a label wider\
+      \ than its toolbar is hidden in the overflow menu):\nstatus() what the host\
+      \ reports; alerts() errors and every disagreement between GUI and host (rate,\n\
+      LO, threshold, the data port carrying another antenna, the GUI receiving less\
+      \ than the full stream);\nlast_msg() the command in flight / last reply / problem\
+      \ event.\nControl: slider / chooser / button values go to the host control socket\
+      \ (ZMQ REQ) on a worker\nthread, so the Qt GUI never waits. Slider drags are\
+      \ coalesced; a repeat press of a button within 1 s\nis ignored; ZMQ_IMMEDIATE\
+      \ means nothing is ever queued to a host that is not there, and commands\nqueued\
+      \ while the link was failing are dropped and shown, never replayed later. \"\
+      Resend\" pushes the\nthreshold, and the bandwidth only if the host's rate differs\
+      \ (a live DDC change glitches the stream).\nThreads end by themselves (every\
+      \ wait is a short poll that checks the run flag), each closes its\nown socket,\
+      \ and the context is terminated only after both are gone: zmq contexts must\
+      \ not be\ndestroyed under a socket another thread is blocked on.\nInput: this\
+      \ antenna's per-channel power vector (16 floats, dB): \"loudest channel\", and\
+      \ the block is\nin the flowgraph so it gets start()/stop(). One input per block:\
+      \ if the other antenna stops, this one\nkeeps running. No socket or thread exists\
+      \ before start(): GRC builds one instance to inspect it.\n\"\"\"\nimport os,\
+      \ queue, threading, time\nimport numpy as np\nfrom gnuradio import gr\n\ntry:\n\
+      \    import zmq\nexcept ImportError:                      # GRC must still be\
+      \ able to inspect the block\n    zmq = None\n\nBENIGN = (\"mapping\", \"start\"\
+      , \"stop\", \"rate\", \"thr\", \"reset: epoch\")\nMAXLEN = 100             \
+      \                # characters per label text\nMAXPX = 1100                 \
+      \            # and estimated pixels: visible at 1366 px with the label prefix\n\
+      \n\ndef _px(c):                              # conservative glyph widths (offscreen\
+      \ Qt font: avg 9 px, W 17 px)\n    if c in \"WM\": return 17\n    if c.isupper()\
+      \ or c in \"mw%@\": return 13\n    if c.isalnum(): return 9\n    return 5\n\n\
+      \ndef cap(t, n=MAXLEN, px=MAXPX):\n    \"\"\"Cut a label text to n characters\
+      \ and an estimated px width: a GRC label lives in a Qt toolbar,\n    and a label\
+      \ wider than its toolbar is moved to the hidden overflow menu (and stays hidden).\"\
+      \"\"\n    w, out = 0, []\n    for i, c in enumerate(t):\n        w += _px(c)\n\
+      \        if i >= n or w > px:\n            return \"\".join(out[:-3]) + \"...\"\
+      \n        out.append(c)\n    return t\n\n\ndef fits(t):\n    return len(t) <=\
+      \ MAXLEN and sum(_px(c) for c in t) <= MAXPX\n\n\ndef mask_text(m):\n    return\
+      \ \"\".join(\"%X\" % c if (m >> c) & 1 else \".\" for c in range(16))\n\n\n\
+      class blk(gr.sync_block):\n    \"\"\"v4.5 host link (one antenna): status from\
+      \ host metadata, settings to host control.\"\"\"\n\n    def __init__(self, meta_addr=\"\
+      tcp://127.0.0.1:5561\", ctl_addr=\"tcp://127.0.0.1:5560\",\n               \
+      \  data_addr=\"tcp://127.0.0.1:5555\", ant=0, lo=446105006, thr=9.0, bw=200e3,\n\
+      \                 btn_start=0, btn_stop=0, btn_reset=0, btn_resend=0, timeout_s=20.0):\n\
+      \        gr.sync_block.__init__(self, name=\"v4.5 host link\", in_sig=[(np.float32,\
+      \ 16)], out_sig=None)\n        self._meta, self._ctl, self._tmo = str(meta_addr),\
+      \ str(ctl_addr), float(timeout_s)\n        try:\n            self._port = int(str(data_addr).rsplit(\"\
+      :\", 1)[1])\n        except (IndexError, ValueError):\n            self._port\
+      \ = 0               # alerts() says the port check is off\n        self._ant,\
+      \ self._lo = int(ant), float(lo)\n        self._val = {\"thr\": float(thr),\
+      \ \"bw\": float(bw), \"btn_start\": btn_start, \"btn_stop\": btn_stop,\n   \
+      \                  \"btn_reset\": btn_reset, \"btn_resend\": btn_resend}\n \
+      \       self._lock = threading.Lock()\n        self._S = {}                \
+      \     # ant -> latest \"S\" fields, \"_t\" = arrival time (all antennas)\n \
+      \       self._note, self._t_note = \"\", 0.0\n        self._rate_win = []  \
+      \            # (time, items) of recent work() calls: does the GUI get the full\
+      \ stream?\n        self._loud, self._t_work = None, 0.0\n        self._items\
+      \ = 0                  # frames seen by work() (debug / tests)\n        self._last\
+      \ = \"no command sent yet\"\n        self._last_err = \"\"              # latest\
+      \ failed command (kept until a command succeeds)\n        self._event = \"\"\
+      \n        self._err_event, self._t_err = \"\", 0.0\n        self._busy = \"\"\
+      \n        self._ver, self._press = {}, {}\n        self._link_epoch = 0    \
+      \         # +1 each time the control link fails\n        self._run = False\n\
+      \        self._threads, self._ctx = [], None\n        self._q = queue.Queue()\n\
+      \n    # ------------------------------------------------------------------ GRC\
+      \ callbacks (Qt thread)\n    def _setter(key):\n        def get(self):\n   \
+      \         return self._val[key]\n\n        def put(self, v):\n            old\
+      \ = self._val[key]; self._val[key] = v\n            if key == \"thr\":\n   \
+      \             if v != old: self._post(\"thr\", \"thr %d %.2f\" % (self._ant,\
+      \ float(v)))\n            elif key == \"bw\":\n                if v != old:\
+      \ self._post(\"bw\", \"bw %d %.0f\" % (self._ant, float(v)))\n            elif\
+      \ v and not old:          # buttons act on the press; a repeat within 1 s is\
+      \ ignored\n                now = time.time()\n                if now - self._press.get(key,\
+      \ 0.0) < 1.0:\n                    return\n                self._press[key]\
+      \ = now\n                if key == \"btn_resend\":\n                    self._post(\"\
+      thr\", \"thr %d %.2f\" % (self._ant, float(self._val[\"thr\"])))\n         \
+      \           hb = self._host_float(\"rate\")\n                    if hb is None:\n\
+      \                        with self._lock: self._note, self._t_note = \"Resend:\
+      \ bandwidth not sent (host rate unknown)\", time.time()\n                  \
+      \  elif abs(hb - float(self._val[\"bw\"])) >= 1.0:\n                       \
+      \ self._post(\"bw\", \"bw %d %.0f\" % (self._ant, float(self._val[\"bw\"])))\n\
+      \                else:\n                    self._post(None, \"%s %d\" % (key[4:],\
+      \ self._ant))   # btn_start -> \"start <ant>\"\n        return property(get,\
+      \ put)\n\n    thr = _setter(\"thr\"); bw = _setter(\"bw\")\n    # (named btn_*:\
+      \ start()/stop() are the block's own life-cycle methods)\n    btn_start = _setter(\"\
+      btn_start\"); btn_stop = _setter(\"btn_stop\")\n    btn_reset = _setter(\"btn_reset\"\
+      ); btn_resend = _setter(\"btn_resend\")\n    del _setter\n\n    def _post(self,\
+      \ key, cmd):\n        with self._lock:\n            v = None\n            if\
+      \ key is not None:\n                v = self._ver.get(key, 0) + 1; self._ver[key]\
+      \ = v\n            ep = self._link_epoch\n        self._q.put((key, v, ep, cmd))\n\
+      \n    def _host_float(self, k):\n        with self._lock:\n            s = self._S.get(self._ant,\
+      \ {})\n            v = s.get(k)\n            fresh = s and time.time() - s.get(\"\
+      _t\", 0) <= 3.0\n        try:\n            return float(v) if (v is not None\
+      \ and fresh) else None\n        except ValueError:\n            return None\n\
+      \n    # ------------------------------------------------------------------ probes\
+      \ (function-probe thread)\n    def _mine(self):\n        with self._lock:\n\
+      \            return dict(self._S.get(self._ant, {})), {a: dict(v) for a, v in\
+      \ self._S.items()}\n\n    def last_msg(self):\n        with self._lock:\n  \
+      \          busy, last, lerr, ev, err, terr = self._busy, self._last, self._last_err,\
+      \ self._event, self._err_event, self._t_err\n            note = self._note if\
+      \ time.time() - self._t_note < 10.0 else \"\"\n            qn = self._q.qsize()\n\
+      \        if err:                          # a problem outranks everything else\
+      \ on this line\n            return cap(\"PROBLEM (%.0f s ago): %s\" % (time.time()\
+      \ - terr, err))\n        if busy:\n            return cap(\"sending: %s ...%s\"\
+      \ % (busy, (\"  (%d queued)\" % qn) if qn else \"\"))\n        if note:\n  \
+      \          return cap(note)\n        if lerr and lerr != last:\n           \
+      \ return cap(\"last failure: \" + lerr)\n        return cap(\"last: \" + last\
+      \ + ((\"   | event: \" + ev) if ev else \"\"))\n\n    def status(self):\n  \
+      \      ant = self._ant\n        s, _ = self._mine()\n        if not s:\n   \
+      \         return cap(\"ant%d: no host status yet (is rx_channelize_multi_v4\
+      \ --v4 running?)\" % ant)\n        age = time.time() - s.get(\"_t\", 0)\n  \
+      \      if age > 3.0:\n            return cap(\"ant%d: host silent for %.0f s\
+      \ (stopped, exited, or not in its --ant list)\" % (ant, age))\n        g = lambda\
+      \ k: s.get(k, \"?\")\n        try:\n            m = int(s.get(\"mask\", \"0\"\
+      ), 16)\n        except ValueError:\n            m = 0\n        fcs = g(\"fc_s\"\
+      )\n        state = \"FAULT\" if g(\"fault\") == \"1\" else (\"RUN\" if g(\"\
+      running\") == \"1\" else \"STOP\")\n        return cap(\"ant%d %s %s rec/s %s\
+      \ fr/s %s pkt/s open %s thr %s bw %s\"\n                   % (ant, state, g(\"\
+      rec_s\"), \"n/a\" if fcs.startswith(\"-\") else fcs, g(\"pkts_s\"), mask_text(m),\n\
+      \                      g(\"thr_db\"), g(\"rate\")))\n\n    def alerts(self):\n\
+      \        \"\"\"Errors and every GUI-vs-host disagreement, most important first;\
+      \ 'OK ...' when none.\"\"\"\n        ant = self._ant\n        s, allS = self._mine()\n\
+      \        now = time.time()\n        out = []\n        if not self._port:\n \
+      \           out.append(\"PORT CHECK OFF (data address is not tcp://host:port)\"\
+      )\n        for a, d in allS.items():        # another antenna's stream on THIS\
+      \ panel's port\n            try:\n                if a != ant and now - d.get(\"\
+      _t\", 0) <= 3.0 and int(d.get(\"port\", \"0\")) == self._port:\n           \
+      \         out.append(\"PORT %d CARRIES ANT %d, THIS PANEL IS ANT %d: restart\
+      \ GUI with --ant-a/--ant-b\" % (self._port, a, ant))\n            except ValueError:\n\
+      \                pass\n        if s and now - s.get(\"_t\", 0) <= 3.0:\n   \
+      \         g = lambda k: s.get(k, \"?\")\n            def num(k):\n         \
+      \       try: return float(s[k])\n                except (KeyError, ValueError):\
+      \ return None\n            if g(\"fault\") == \"1\": out.append(\"THREAD FAULT\"\
+      )\n            if g(\"rd_err\") == \"1\": out.append(\"REGISTER READ FAILED\"\
+      )\n            if g(\"hard_err\") == \"1\": out.append(\"HARD ERRORS (host SUMMARY)\"\
+      )\n            if g(\"rb_ovf\") == \"1\": out.append(\"RB141 OVERFLOW\")\n \
+      \           for k in (\"late\", \"resync\", \"uhd_ovf\", \"uhd_err\", \"ambiguous\"\
+      , \"zsend_err\"):\n                if s.get(k, \"0\") not in (\"0\", \"\", \"\
+      ?\"): out.append(\"%s %s\" % (k, s[k]))\n            hp, hb, hl, ht = num(\"\
+      port\"), num(\"rate\"), num(\"lo\"), num(\"thr_db\")\n            if hp is not\
+      \ None and self._port and int(hp) != self._port:\n                out.append(\"\
+      ANT %d IS ON PORT %d, PANEL READS %d\" % (ant, int(hp), self._port))\n     \
+      \       if hb is not None and abs(hb - float(self._val[\"bw\"])) >= 1.0:\n \
+      \               out.append(\"AXIS WRONG: host bw %.0f, GUI %.0f (Resend)\" %\
+      \ (hb, float(self._val[\"bw\"])))\n            if hl is not None and abs(hl\
+      \ - self._lo) >= 1.0:\n                out.append(\"AXIS WRONG: host LO %.0f\
+      \ != --lo %.0f\" % (hl, self._lo))\n            if ht is not None and abs(ht\
+      \ - float(self._val[\"thr\"])) >= 0.005:\n                out.append(\"THR:\
+      \ host %.2f, GUI %.2f (Resend)\" % (ht, float(self._val[\"thr\"])))\n      \
+      \      if g(\"rb_ovf_at_start\") == \"1\": out.append(\"RB141 set before start\"\
+      )\n            frac = self._rx_fraction()\n            if frac is not None and\
+      \ frac < 0.9 and g(\"running\") == \"1\":\n                out.append(\"GUI\
+      \ GETS %.0f%% OF THE STREAM (display drops data: CPU?)\" % (100 * frac))\n \
+      \       if not out:\n            with self._lock:\n                loud = self._loud\
+      \ if now - self._t_work <= 2.0 else None\n                nodata = self._t_work\
+      \ == 0.0 or now - self._t_work > 2.0\n            return cap(\"OK -- no errors,\
+      \ GUI matches host; loudest %s\"\n                       % ((\"ch%d %.1f dB\"\
+      \ % loud) if loud else (\"none (no data)\" if nodata else \"none\")))\n    \
+      \    return cap(\"; \".join(out))\n\n    def _rx_fraction(self):\n        \"\
+      \"\"Power vectors received per second / expected (frames/s = bw/8, keep 1 in\
+      \ max(1, bw/80)).\"\"\"\n        bw = float(self._val[\"bw\"])\n        exp\
+      \ = (bw / 8.0) / max(1, int(bw / 8.0 / 10.0))\n        with self._lock:\n  \
+      \          w = list(self._rate_win)\n        if len(w) < 2 or w[-1][0] - w[0][0]\
+      \ < 3.0 or exp <= 0:\n            return None\n        got = sum(n for _, n\
+      \ in w[1:]) / (w[-1][0] - w[0][0])\n        return got / exp\n\n    # ------------------------------------------------------------------\
+      \ stream input\n    def work(self, input_items, output_items):\n        x =\
+      \ input_items[0]; n = len(x)\n        if n:\n            v = x[-1]; c = int(np.argmax(v));\
+      \ now = time.time()\n            with self._lock:\n                self._loud\
+      \ = (c, float(v[c])) if v[c] > -120.0 else None\n                self._t_work\
+      \ = now; self._items += n\n                self._rate_win.append((now, n))\n\
+      \                while self._rate_win and now - self._rate_win[0][0] > 4.0:\n\
+      \                    self._rate_win.pop(0)\n        return n\n\n    # ------------------------------------------------------------------\
+      \ life cycle\n    def start(self):\n        if zmq is None:\n            self._last\
+      \ = \"pyzmq missing: no host link\"\n            return True\n        self._q\
+      \ = queue.Queue()          # nothing left over from an earlier run\n       \
+      \ with self._lock:\n            self._err_event = \"\"; self._last_err = \"\"\
+      \n        self._run = True\n        self._ctx = zmq.Context()\n        self._threads\
+      \ = [threading.Thread(target=self._reader, daemon=True),\n                 \
+      \        threading.Thread(target=self._worker, daemon=True)]\n        for t\
+      \ in self._threads:\n            t.start()\n        self._post(None, \"ping\"\
+      )         # proves the control path at start\n        return True\n\n    def\
+      \ stop(self):\n        self._run = False\n        for t in self._threads:\n\
+      \            t.join(timeout=2.0)          # every wait in them is <= 200 ms\n\
+      \        if self._ctx is not None and not any(t.is_alive() for t in self._threads):\n\
+      \            self._ctx.term()             # safe: both threads closed their\
+      \ sockets\n        self._ctx = None\n        return True\n\n    def _reader(self):\
+      \                   # owns the SUB socket\n        s = self._ctx.socket(zmq.SUB)\n\
+      \        s.setsockopt(zmq.LINGER, 0)\n        for p in (\"S \", \"E %d \" %\
+      \ self._ant):\n            s.setsockopt(zmq.SUBSCRIBE, p.encode())\n       \
+      \ s.connect(self._meta)\n        poll = zmq.Poller(); poll.register(s, zmq.POLLIN)\n\
+      \        dbg, t_dbg = os.environ.get(\"V45_DEBUG\") == \"1\", time.time()\n\
+      \        while self._run:\n            if dbg and time.time() - t_dbg >= 1.0:\n\
+      \                t_dbg = time.time()\n                print(\"V45DBG ant=%d\
+      \ items=%d status=%s | alerts=%s\" % (self._ant, self._items, self.status(),\
+      \ self.alerts()), flush=True)\n            if not poll.poll(200):\n        \
+      \        continue\n            line = s.recv(zmq.NOBLOCK).decode(\"ascii\",\
+      \ \"replace\").strip()\n            f = line.split()\n            if len(f)\
+      \ < 2:\n                continue\n            with self._lock:\n           \
+      \     if f[0] == \"S\":\n                    try:\n                        a\
+      \ = int(f[1])\n                    except ValueError:\n                    \
+      \    continue\n                    d = {\"_t\": time.time()}\n             \
+      \       for kv in f[2:]:\n                        if \"=\" in kv:\n        \
+      \                    k, v = kv.split(\"=\", 1); d[k] = v\n                 \
+      \   self._S[a] = d\n                elif f[0] == \"E\":\n                  \
+      \  ev = line.split(None, 2)[2] if len(f) > 2 else \"\"\n                   \
+      \ self._event = ev\n                    if not ev.startswith(BENIGN) or \"UNEXPECTED\"\
+      \ in ev:\n                        self._err_event, self._t_err = ev, time.time()\n\
+      \        s.close()\n\n    def _worker(self):                   # owns the REQ\
+      \ socket; the GUI thread never waits on it\n        def make():\n          \
+      \  r = self._ctx.socket(zmq.REQ)\n            r.setsockopt(zmq.LINGER, 0)\n\
+      \            r.setsockopt(zmq.IMMEDIATE, 1)   # never queue a command to a host\
+      \ that is not connected\n            r.setsockopt(zmq.SNDTIMEO, 1000)\n    \
+      \        r.connect(self._ctl)\n            return r\n        def fail(cmd, why):\n\
+      \            with self._lock:\n                self._link_epoch += 1\n     \
+      \           self._busy = \"\"\n                self._last = self._last_err =\
+      \ \"%s -> ERR %s\" % (cmd, why)\n        r = make()\n        poll = zmq.Poller();\
+      \ poll.register(r, zmq.POLLIN)\n        while self._run:\n            try:\n\
+      \                key, ver, ep, cmd = self._q.get(timeout=0.2)\n            except\
+      \ queue.Empty:\n                continue\n            with self._lock:\n   \
+      \             if key is not None and self._ver.get(key) != ver:\n          \
+      \          continue             # a newer value of the same setting is queued\n\
+      \                if ep < self._link_epoch:\n                    self._last =\
+      \ \"dropped '%s' (queued while the host was not answering)\" % cmd\n       \
+      \             continue\n                self._busy = cmd\n            try: \
+      \                        # the host refuses it if read after this deadline (host\
+      \ stalled)\n                r.send_string(\"%s until=%d\" % (cmd, int((time.time()\
+      \ + self._tmo) * 1000)))\n            except zmq.Again:\n                fail(cmd,\
+      \ \"host control %s not reachable\" % self._ctl)\n                poll.unregister(r);\
+      \ r.close(); r = make(); poll.register(r, zmq.POLLIN)\n                continue\n\
+      \            t0, rep = time.time(), None\n            while self._run and time.time()\
+      \ - t0 < self._tmo:\n                if poll.poll(100):\n                  \
+      \  rep = r.recv_string(); break\n            if rep is None:\n             \
+      \   if self._run:\n                    fail(cmd, \"no reply in %.0f s (the host\
+      \ may still carry it out)\" % self._tmo)\n                poll.unregister(r);\
+      \ r.close()\n                if not self._run:\n                    return\n\
+      \                r = make(); poll.register(r, zmq.POLLIN)\n                continue\n\
+      \            with self._lock:\n                self._busy = \"\"; self._note\
+      \ = \"\"\n                self._last = \"%s -> %s\" % (cmd, rep)\n         \
+      \       if \"WARN\" in rep or \"UNEXPECTED\" in rep:      # e.g. the reset inside\
+      \ a Start not as expected\n                    k = rep.find(\"WARN\")\n    \
+      \                self._err_event, self._t_err = \"%s: %s\" % (cmd, rep[k:] if\
+      \ k >= 0 else rep), time.time()\n                elif rep.startswith(\"OK\"\
+      ):\n                    self._last_err = \"\"\n                    if cmd.startswith(\"\
+      start\"):\n                        self._err_event = \"\"     # a clean Start\
+      \ clears an old problem\n                else:\n                    self._last_err\
+      \ = \"%s -> %s\" % (cmd, rep)\n        r.close()\n"
+    affinity: ''
+    alias: ''
+    ant: ant_a
+    btn_resend: resend_a
+    btn_reset: reset_a
+    btn_start: start_a
+    btn_stop: stop_a
+    bw: bw_a
+    comment: 'host link: status <- metadata, controls -> control (source host_v4/v45_link_epy.py)'
+    ctl_addr: ctl
+    data_addr: data_a
+    lo: lo
+    maxoutbuf: '0'
+    meta_addr: meta
+    minoutbuf: '0'
+    thr: thr_a
+    timeout_s: '20.0'
+  states:
+    _io_cache: '(''v4.5 host link'', ''blk'', [(''meta_addr'', "''tcp://127.0.0.1:5561''"),
+      (''ctl_addr'', "''tcp://127.0.0.1:5560''"), (''data_addr'', "''tcp://127.0.0.1:5555''"),
+      (''ant'', ''0''), (''lo'', ''446105006''), (''thr'', ''9.0''), (''bw'', ''200000.0''),
+      (''btn_start'', ''0''), (''btn_stop'', ''0''), (''btn_reset'', ''0''), (''btn_resend'',
+      ''0''), (''timeout_s'', ''20.0'')], [(''0'', ''float'', 16)], [], ''v4.5 host
+      link (one antenna): status from host metadata, settings to host control.'',
+      [''btn_resend'', ''btn_reset'', ''btn_start'', ''btn_stop'', ''bw'', ''thr''])'
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1816, 980.0]
+    rotation: 0
+    state: disabled
+- name: v45_b
+  id: epy_block
+  parameters:
+    _source_code: "\"\"\"v4.5 host link for ONE antenna -- the GRC embedded block\
+      \ of chan16_v45_validate.grc (two instances,\none per antenna). Source of truth:\
+      \ this file; build_chan16_v45_validate.py embeds it.\nLocal only (HemP / Avgarde\
+      \ Systems), 2026-10-01.\n\nStatus: subscribes to host v4 metadata (ZMQ SUB):\
+      \ every antenna's \"S ...\" line (once a second; the\nothers are needed for\
+      \ the port check) and THIS antenna's \"E <ant> ...\" events; per-packet \"P\"\
+      \ lines\nare not subscribed. The host is the authority. Three probes, each capped\
+      \ at MAXLEN characters (a\nGRC label lives in a Qt toolbar, and a label wider\
+      \ than its toolbar is hidden in the overflow menu):\nstatus() what the host\
+      \ reports; alerts() errors and every disagreement between GUI and host (rate,\n\
+      LO, threshold, the data port carrying another antenna, the GUI receiving less\
+      \ than the full stream);\nlast_msg() the command in flight / last reply / problem\
+      \ event.\nControl: slider / chooser / button values go to the host control socket\
+      \ (ZMQ REQ) on a worker\nthread, so the Qt GUI never waits. Slider drags are\
+      \ coalesced; a repeat press of a button within 1 s\nis ignored; ZMQ_IMMEDIATE\
+      \ means nothing is ever queued to a host that is not there, and commands\nqueued\
+      \ while the link was failing are dropped and shown, never replayed later. \"\
+      Resend\" pushes the\nthreshold, and the bandwidth only if the host's rate differs\
+      \ (a live DDC change glitches the stream).\nThreads end by themselves (every\
+      \ wait is a short poll that checks the run flag), each closes its\nown socket,\
+      \ and the context is terminated only after both are gone: zmq contexts must\
+      \ not be\ndestroyed under a socket another thread is blocked on.\nInput: this\
+      \ antenna's per-channel power vector (16 floats, dB): \"loudest channel\", and\
+      \ the block is\nin the flowgraph so it gets start()/stop(). One input per block:\
+      \ if the other antenna stops, this one\nkeeps running. No socket or thread exists\
+      \ before start(): GRC builds one instance to inspect it.\n\"\"\"\nimport os,\
+      \ queue, threading, time\nimport numpy as np\nfrom gnuradio import gr\n\ntry:\n\
+      \    import zmq\nexcept ImportError:                      # GRC must still be\
+      \ able to inspect the block\n    zmq = None\n\nBENIGN = (\"mapping\", \"start\"\
+      , \"stop\", \"rate\", \"thr\", \"reset: epoch\")\nMAXLEN = 100             \
+      \                # characters per label text\nMAXPX = 1100                 \
+      \            # and estimated pixels: visible at 1366 px with the label prefix\n\
+      \n\ndef _px(c):                              # conservative glyph widths (offscreen\
+      \ Qt font: avg 9 px, W 17 px)\n    if c in \"WM\": return 17\n    if c.isupper()\
+      \ or c in \"mw%@\": return 13\n    if c.isalnum(): return 9\n    return 5\n\n\
+      \ndef cap(t, n=MAXLEN, px=MAXPX):\n    \"\"\"Cut a label text to n characters\
+      \ and an estimated px width: a GRC label lives in a Qt toolbar,\n    and a label\
+      \ wider than its toolbar is moved to the hidden overflow menu (and stays hidden).\"\
+      \"\"\n    w, out = 0, []\n    for i, c in enumerate(t):\n        w += _px(c)\n\
+      \        if i >= n or w > px:\n            return \"\".join(out[:-3]) + \"...\"\
+      \n        out.append(c)\n    return t\n\n\ndef fits(t):\n    return len(t) <=\
+      \ MAXLEN and sum(_px(c) for c in t) <= MAXPX\n\n\ndef mask_text(m):\n    return\
+      \ \"\".join(\"%X\" % c if (m >> c) & 1 else \".\" for c in range(16))\n\n\n\
+      class blk(gr.sync_block):\n    \"\"\"v4.5 host link (one antenna): status from\
+      \ host metadata, settings to host control.\"\"\"\n\n    def __init__(self, meta_addr=\"\
+      tcp://127.0.0.1:5561\", ctl_addr=\"tcp://127.0.0.1:5560\",\n               \
+      \  data_addr=\"tcp://127.0.0.1:5555\", ant=0, lo=446105006, thr=9.0, bw=200e3,\n\
+      \                 btn_start=0, btn_stop=0, btn_reset=0, btn_resend=0, timeout_s=20.0):\n\
+      \        gr.sync_block.__init__(self, name=\"v4.5 host link\", in_sig=[(np.float32,\
+      \ 16)], out_sig=None)\n        self._meta, self._ctl, self._tmo = str(meta_addr),\
+      \ str(ctl_addr), float(timeout_s)\n        try:\n            self._port = int(str(data_addr).rsplit(\"\
+      :\", 1)[1])\n        except (IndexError, ValueError):\n            self._port\
+      \ = 0               # alerts() says the port check is off\n        self._ant,\
+      \ self._lo = int(ant), float(lo)\n        self._val = {\"thr\": float(thr),\
+      \ \"bw\": float(bw), \"btn_start\": btn_start, \"btn_stop\": btn_stop,\n   \
+      \                  \"btn_reset\": btn_reset, \"btn_resend\": btn_resend}\n \
+      \       self._lock = threading.Lock()\n        self._S = {}                \
+      \     # ant -> latest \"S\" fields, \"_t\" = arrival time (all antennas)\n \
+      \       self._note, self._t_note = \"\", 0.0\n        self._rate_win = []  \
+      \            # (time, items) of recent work() calls: does the GUI get the full\
+      \ stream?\n        self._loud, self._t_work = None, 0.0\n        self._items\
+      \ = 0                  # frames seen by work() (debug / tests)\n        self._last\
+      \ = \"no command sent yet\"\n        self._last_err = \"\"              # latest\
+      \ failed command (kept until a command succeeds)\n        self._event = \"\"\
+      \n        self._err_event, self._t_err = \"\", 0.0\n        self._busy = \"\"\
+      \n        self._ver, self._press = {}, {}\n        self._link_epoch = 0    \
+      \         # +1 each time the control link fails\n        self._run = False\n\
+      \        self._threads, self._ctx = [], None\n        self._q = queue.Queue()\n\
+      \n    # ------------------------------------------------------------------ GRC\
+      \ callbacks (Qt thread)\n    def _setter(key):\n        def get(self):\n   \
+      \         return self._val[key]\n\n        def put(self, v):\n            old\
+      \ = self._val[key]; self._val[key] = v\n            if key == \"thr\":\n   \
+      \             if v != old: self._post(\"thr\", \"thr %d %.2f\" % (self._ant,\
+      \ float(v)))\n            elif key == \"bw\":\n                if v != old:\
+      \ self._post(\"bw\", \"bw %d %.0f\" % (self._ant, float(v)))\n            elif\
+      \ v and not old:          # buttons act on the press; a repeat within 1 s is\
+      \ ignored\n                now = time.time()\n                if now - self._press.get(key,\
+      \ 0.0) < 1.0:\n                    return\n                self._press[key]\
+      \ = now\n                if key == \"btn_resend\":\n                    self._post(\"\
+      thr\", \"thr %d %.2f\" % (self._ant, float(self._val[\"thr\"])))\n         \
+      \           hb = self._host_float(\"rate\")\n                    if hb is None:\n\
+      \                        with self._lock: self._note, self._t_note = \"Resend:\
+      \ bandwidth not sent (host rate unknown)\", time.time()\n                  \
+      \  elif abs(hb - float(self._val[\"bw\"])) >= 1.0:\n                       \
+      \ self._post(\"bw\", \"bw %d %.0f\" % (self._ant, float(self._val[\"bw\"])))\n\
+      \                else:\n                    self._post(None, \"%s %d\" % (key[4:],\
+      \ self._ant))   # btn_start -> \"start <ant>\"\n        return property(get,\
+      \ put)\n\n    thr = _setter(\"thr\"); bw = _setter(\"bw\")\n    # (named btn_*:\
+      \ start()/stop() are the block's own life-cycle methods)\n    btn_start = _setter(\"\
+      btn_start\"); btn_stop = _setter(\"btn_stop\")\n    btn_reset = _setter(\"btn_reset\"\
+      ); btn_resend = _setter(\"btn_resend\")\n    del _setter\n\n    def _post(self,\
+      \ key, cmd):\n        with self._lock:\n            v = None\n            if\
+      \ key is not None:\n                v = self._ver.get(key, 0) + 1; self._ver[key]\
+      \ = v\n            ep = self._link_epoch\n        self._q.put((key, v, ep, cmd))\n\
+      \n    def _host_float(self, k):\n        with self._lock:\n            s = self._S.get(self._ant,\
+      \ {})\n            v = s.get(k)\n            fresh = s and time.time() - s.get(\"\
+      _t\", 0) <= 3.0\n        try:\n            return float(v) if (v is not None\
+      \ and fresh) else None\n        except ValueError:\n            return None\n\
+      \n    # ------------------------------------------------------------------ probes\
+      \ (function-probe thread)\n    def _mine(self):\n        with self._lock:\n\
+      \            return dict(self._S.get(self._ant, {})), {a: dict(v) for a, v in\
+      \ self._S.items()}\n\n    def last_msg(self):\n        with self._lock:\n  \
+      \          busy, last, lerr, ev, err, terr = self._busy, self._last, self._last_err,\
+      \ self._event, self._err_event, self._t_err\n            note = self._note if\
+      \ time.time() - self._t_note < 10.0 else \"\"\n            qn = self._q.qsize()\n\
+      \        if err:                          # a problem outranks everything else\
+      \ on this line\n            return cap(\"PROBLEM (%.0f s ago): %s\" % (time.time()\
+      \ - terr, err))\n        if busy:\n            return cap(\"sending: %s ...%s\"\
+      \ % (busy, (\"  (%d queued)\" % qn) if qn else \"\"))\n        if note:\n  \
+      \          return cap(note)\n        if lerr and lerr != last:\n           \
+      \ return cap(\"last failure: \" + lerr)\n        return cap(\"last: \" + last\
+      \ + ((\"   | event: \" + ev) if ev else \"\"))\n\n    def status(self):\n  \
+      \      ant = self._ant\n        s, _ = self._mine()\n        if not s:\n   \
+      \         return cap(\"ant%d: no host status yet (is rx_channelize_multi_v4\
+      \ --v4 running?)\" % ant)\n        age = time.time() - s.get(\"_t\", 0)\n  \
+      \      if age > 3.0:\n            return cap(\"ant%d: host silent for %.0f s\
+      \ (stopped, exited, or not in its --ant list)\" % (ant, age))\n        g = lambda\
+      \ k: s.get(k, \"?\")\n        try:\n            m = int(s.get(\"mask\", \"0\"\
+      ), 16)\n        except ValueError:\n            m = 0\n        fcs = g(\"fc_s\"\
+      )\n        state = \"FAULT\" if g(\"fault\") == \"1\" else (\"RUN\" if g(\"\
+      running\") == \"1\" else \"STOP\")\n        return cap(\"ant%d %s %s rec/s %s\
+      \ fr/s %s pkt/s open %s thr %s bw %s\"\n                   % (ant, state, g(\"\
+      rec_s\"), \"n/a\" if fcs.startswith(\"-\") else fcs, g(\"pkts_s\"), mask_text(m),\n\
+      \                      g(\"thr_db\"), g(\"rate\")))\n\n    def alerts(self):\n\
+      \        \"\"\"Errors and every GUI-vs-host disagreement, most important first;\
+      \ 'OK ...' when none.\"\"\"\n        ant = self._ant\n        s, allS = self._mine()\n\
+      \        now = time.time()\n        out = []\n        if not self._port:\n \
+      \           out.append(\"PORT CHECK OFF (data address is not tcp://host:port)\"\
+      )\n        for a, d in allS.items():        # another antenna's stream on THIS\
+      \ panel's port\n            try:\n                if a != ant and now - d.get(\"\
+      _t\", 0) <= 3.0 and int(d.get(\"port\", \"0\")) == self._port:\n           \
+      \         out.append(\"PORT %d CARRIES ANT %d, THIS PANEL IS ANT %d: restart\
+      \ GUI with --ant-a/--ant-b\" % (self._port, a, ant))\n            except ValueError:\n\
+      \                pass\n        if s and now - s.get(\"_t\", 0) <= 3.0:\n   \
+      \         g = lambda k: s.get(k, \"?\")\n            def num(k):\n         \
+      \       try: return float(s[k])\n                except (KeyError, ValueError):\
+      \ return None\n            if g(\"fault\") == \"1\": out.append(\"THREAD FAULT\"\
+      )\n            if g(\"rd_err\") == \"1\": out.append(\"REGISTER READ FAILED\"\
+      )\n            if g(\"hard_err\") == \"1\": out.append(\"HARD ERRORS (host SUMMARY)\"\
+      )\n            if g(\"rb_ovf\") == \"1\": out.append(\"RB141 OVERFLOW\")\n \
+      \           for k in (\"late\", \"resync\", \"uhd_ovf\", \"uhd_err\", \"ambiguous\"\
+      , \"zsend_err\"):\n                if s.get(k, \"0\") not in (\"0\", \"\", \"\
+      ?\"): out.append(\"%s %s\" % (k, s[k]))\n            hp, hb, hl, ht = num(\"\
+      port\"), num(\"rate\"), num(\"lo\"), num(\"thr_db\")\n            if hp is not\
+      \ None and self._port and int(hp) != self._port:\n                out.append(\"\
+      ANT %d IS ON PORT %d, PANEL READS %d\" % (ant, int(hp), self._port))\n     \
+      \       if hb is not None and abs(hb - float(self._val[\"bw\"])) >= 1.0:\n \
+      \               out.append(\"AXIS WRONG: host bw %.0f, GUI %.0f (Resend)\" %\
+      \ (hb, float(self._val[\"bw\"])))\n            if hl is not None and abs(hl\
+      \ - self._lo) >= 1.0:\n                out.append(\"AXIS WRONG: host LO %.0f\
+      \ != --lo %.0f\" % (hl, self._lo))\n            if ht is not None and abs(ht\
+      \ - float(self._val[\"thr\"])) >= 0.005:\n                out.append(\"THR:\
+      \ host %.2f, GUI %.2f (Resend)\" % (ht, float(self._val[\"thr\"])))\n      \
+      \      if g(\"rb_ovf_at_start\") == \"1\": out.append(\"RB141 set before start\"\
+      )\n            frac = self._rx_fraction()\n            if frac is not None and\
+      \ frac < 0.9 and g(\"running\") == \"1\":\n                out.append(\"GUI\
+      \ GETS %.0f%% OF THE STREAM (display drops data: CPU?)\" % (100 * frac))\n \
+      \       if not out:\n            with self._lock:\n                loud = self._loud\
+      \ if now - self._t_work <= 2.0 else None\n                nodata = self._t_work\
+      \ == 0.0 or now - self._t_work > 2.0\n            return cap(\"OK -- no errors,\
+      \ GUI matches host; loudest %s\"\n                       % ((\"ch%d %.1f dB\"\
+      \ % loud) if loud else (\"none (no data)\" if nodata else \"none\")))\n    \
+      \    return cap(\"; \".join(out))\n\n    def _rx_fraction(self):\n        \"\
+      \"\"Power vectors received per second / expected (frames/s = bw/8, keep 1 in\
+      \ max(1, bw/80)).\"\"\"\n        bw = float(self._val[\"bw\"])\n        exp\
+      \ = (bw / 8.0) / max(1, int(bw / 8.0 / 10.0))\n        with self._lock:\n  \
+      \          w = list(self._rate_win)\n        if len(w) < 2 or w[-1][0] - w[0][0]\
+      \ < 3.0 or exp <= 0:\n            return None\n        got = sum(n for _, n\
+      \ in w[1:]) / (w[-1][0] - w[0][0])\n        return got / exp\n\n    # ------------------------------------------------------------------\
+      \ stream input\n    def work(self, input_items, output_items):\n        x =\
+      \ input_items[0]; n = len(x)\n        if n:\n            v = x[-1]; c = int(np.argmax(v));\
+      \ now = time.time()\n            with self._lock:\n                self._loud\
+      \ = (c, float(v[c])) if v[c] > -120.0 else None\n                self._t_work\
+      \ = now; self._items += n\n                self._rate_win.append((now, n))\n\
+      \                while self._rate_win and now - self._rate_win[0][0] > 4.0:\n\
+      \                    self._rate_win.pop(0)\n        return n\n\n    # ------------------------------------------------------------------\
+      \ life cycle\n    def start(self):\n        if zmq is None:\n            self._last\
+      \ = \"pyzmq missing: no host link\"\n            return True\n        self._q\
+      \ = queue.Queue()          # nothing left over from an earlier run\n       \
+      \ with self._lock:\n            self._err_event = \"\"; self._last_err = \"\"\
+      \n        self._run = True\n        self._ctx = zmq.Context()\n        self._threads\
+      \ = [threading.Thread(target=self._reader, daemon=True),\n                 \
+      \        threading.Thread(target=self._worker, daemon=True)]\n        for t\
+      \ in self._threads:\n            t.start()\n        self._post(None, \"ping\"\
+      )         # proves the control path at start\n        return True\n\n    def\
+      \ stop(self):\n        self._run = False\n        for t in self._threads:\n\
+      \            t.join(timeout=2.0)          # every wait in them is <= 200 ms\n\
+      \        if self._ctx is not None and not any(t.is_alive() for t in self._threads):\n\
+      \            self._ctx.term()             # safe: both threads closed their\
+      \ sockets\n        self._ctx = None\n        return True\n\n    def _reader(self):\
+      \                   # owns the SUB socket\n        s = self._ctx.socket(zmq.SUB)\n\
+      \        s.setsockopt(zmq.LINGER, 0)\n        for p in (\"S \", \"E %d \" %\
+      \ self._ant):\n            s.setsockopt(zmq.SUBSCRIBE, p.encode())\n       \
+      \ s.connect(self._meta)\n        poll = zmq.Poller(); poll.register(s, zmq.POLLIN)\n\
+      \        dbg, t_dbg = os.environ.get(\"V45_DEBUG\") == \"1\", time.time()\n\
+      \        while self._run:\n            if dbg and time.time() - t_dbg >= 1.0:\n\
+      \                t_dbg = time.time()\n                print(\"V45DBG ant=%d\
+      \ items=%d status=%s | alerts=%s\" % (self._ant, self._items, self.status(),\
+      \ self.alerts()), flush=True)\n            if not poll.poll(200):\n        \
+      \        continue\n            line = s.recv(zmq.NOBLOCK).decode(\"ascii\",\
+      \ \"replace\").strip()\n            f = line.split()\n            if len(f)\
+      \ < 2:\n                continue\n            with self._lock:\n           \
+      \     if f[0] == \"S\":\n                    try:\n                        a\
+      \ = int(f[1])\n                    except ValueError:\n                    \
+      \    continue\n                    d = {\"_t\": time.time()}\n             \
+      \       for kv in f[2:]:\n                        if \"=\" in kv:\n        \
+      \                    k, v = kv.split(\"=\", 1); d[k] = v\n                 \
+      \   self._S[a] = d\n                elif f[0] == \"E\":\n                  \
+      \  ev = line.split(None, 2)[2] if len(f) > 2 else \"\"\n                   \
+      \ self._event = ev\n                    if not ev.startswith(BENIGN) or \"UNEXPECTED\"\
+      \ in ev:\n                        self._err_event, self._t_err = ev, time.time()\n\
+      \        s.close()\n\n    def _worker(self):                   # owns the REQ\
+      \ socket; the GUI thread never waits on it\n        def make():\n          \
+      \  r = self._ctx.socket(zmq.REQ)\n            r.setsockopt(zmq.LINGER, 0)\n\
+      \            r.setsockopt(zmq.IMMEDIATE, 1)   # never queue a command to a host\
+      \ that is not connected\n            r.setsockopt(zmq.SNDTIMEO, 1000)\n    \
+      \        r.connect(self._ctl)\n            return r\n        def fail(cmd, why):\n\
+      \            with self._lock:\n                self._link_epoch += 1\n     \
+      \           self._busy = \"\"\n                self._last = self._last_err =\
+      \ \"%s -> ERR %s\" % (cmd, why)\n        r = make()\n        poll = zmq.Poller();\
+      \ poll.register(r, zmq.POLLIN)\n        while self._run:\n            try:\n\
+      \                key, ver, ep, cmd = self._q.get(timeout=0.2)\n            except\
+      \ queue.Empty:\n                continue\n            with self._lock:\n   \
+      \             if key is not None and self._ver.get(key) != ver:\n          \
+      \          continue             # a newer value of the same setting is queued\n\
+      \                if ep < self._link_epoch:\n                    self._last =\
+      \ \"dropped '%s' (queued while the host was not answering)\" % cmd\n       \
+      \             continue\n                self._busy = cmd\n            try: \
+      \                        # the host refuses it if read after this deadline (host\
+      \ stalled)\n                r.send_string(\"%s until=%d\" % (cmd, int((time.time()\
+      \ + self._tmo) * 1000)))\n            except zmq.Again:\n                fail(cmd,\
+      \ \"host control %s not reachable\" % self._ctl)\n                poll.unregister(r);\
+      \ r.close(); r = make(); poll.register(r, zmq.POLLIN)\n                continue\n\
+      \            t0, rep = time.time(), None\n            while self._run and time.time()\
+      \ - t0 < self._tmo:\n                if poll.poll(100):\n                  \
+      \  rep = r.recv_string(); break\n            if rep is None:\n             \
+      \   if self._run:\n                    fail(cmd, \"no reply in %.0f s (the host\
+      \ may still carry it out)\" % self._tmo)\n                poll.unregister(r);\
+      \ r.close()\n                if not self._run:\n                    return\n\
+      \                r = make(); poll.register(r, zmq.POLLIN)\n                continue\n\
+      \            with self._lock:\n                self._busy = \"\"; self._note\
+      \ = \"\"\n                self._last = \"%s -> %s\" % (cmd, rep)\n         \
+      \       if \"WARN\" in rep or \"UNEXPECTED\" in rep:      # e.g. the reset inside\
+      \ a Start not as expected\n                    k = rep.find(\"WARN\")\n    \
+      \                self._err_event, self._t_err = \"%s: %s\" % (cmd, rep[k:] if\
+      \ k >= 0 else rep), time.time()\n                elif rep.startswith(\"OK\"\
+      ):\n                    self._last_err = \"\"\n                    if cmd.startswith(\"\
+      start\"):\n                        self._err_event = \"\"     # a clean Start\
+      \ clears an old problem\n                else:\n                    self._last_err\
+      \ = \"%s -> %s\" % (cmd, rep)\n        r.close()\n"
+    affinity: ''
+    alias: ''
+    ant: ant_b
+    btn_resend: resend_b
+    btn_reset: reset_b
+    btn_start: start_b
+    btn_stop: stop_b
+    bw: bw_b
+    comment: 'host link: status <- metadata, controls -> control (source host_v4/v45_link_epy.py)'
+    ctl_addr: ctl
+    data_addr: data_b
+    lo: lo
+    maxoutbuf: '0'
+    meta_addr: meta
+    minoutbuf: '0'
+    thr: thr_b
+    timeout_s: '20.0'
+  states:
+    _io_cache: '(''v4.5 host link'', ''blk'', [(''meta_addr'', "''tcp://127.0.0.1:5561''"),
+      (''ctl_addr'', "''tcp://127.0.0.1:5560''"), (''data_addr'', "''tcp://127.0.0.1:5555''"),
+      (''ant'', ''0''), (''lo'', ''446105006''), (''thr'', ''9.0''), (''bw'', ''200000.0''),
+      (''btn_start'', ''0''), (''btn_stop'', ''0''), (''btn_reset'', ''0''), (''btn_resend'',
+      ''0''), (''timeout_s'', ''20.0'')], [(''0'', ''float'', 16)], [], ''v4.5 host
+      link (one antenna): status from host metadata, settings to host control.'',
+      [''btn_resend'', ''btn_reset'', ''btn_start'', ''btn_stop'', ''bw'', ''thr''])'
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [2184, 1588.0]
+    rotation: 0
+    state: disabled
+- name: zmq_a
+  id: zeromq_sub_source
+  parameters:
+    address: data_a
+    affinity: ''
+    alias: ''
+    comment: 'A (1st --ant): rebuilt v3 stream from host v4'
+    hwm: '64'
+    key: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [20.0, 1000.0]
+    rotation: 0
+    state: enabled
+- name: zmq_b
+  id: zeromq_sub_source
+  parameters:
+    address: data_b
+    affinity: ''
+    alias: ''
+    comment: 'B (2nd --ant): rebuilt v3 stream from host v4'
+    hwm: '64'
+    key: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [0, 1772.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [chsel_a, '0', spec_a, '0']
+- [chsel_b, '0', spec_b, '0']
+- [db_a, '0', pow_a, '0']
+- [db_a, '0', v45_a, '0']
+- [db_b, '0', pow_b, '0']
+- [db_b, '0', v45_b, '0']
+- [deint_a, '0', chsel_a, '0']
+- [deint_a, '0', qtgui_time_sink_x_0, '0']
+- [deint_a, '0', qtgui_waterfall_sink_x_0, '0']
+- [deint_a, '0', spec_a_0, '0']
+- [deint_a, '1', chsel_a, '1']
+- [deint_a, '1', qtgui_time_sink_x_0, '1']
+- [deint_a, '1', qtgui_waterfall_sink_x_0, '1']
+- [deint_a, '1', spec_a_0, '1']
+- [deint_a, '10', chsel_a, '10']
+- [deint_a, '10', spec_a_0_1, '2']
+- [deint_a, '11', chsel_a, '11']
+- [deint_a, '11', spec_a_0_1, '3']
+- [deint_a, '12', chsel_a, '12']
+- [deint_a, '12', spec_a_0_1, '4']
+- [deint_a, '13', chsel_a, '13']
+- [deint_a, '13', spec_a_0_1, '5']
+- [deint_a, '14', chsel_a, '14']
+- [deint_a, '14', spec_a_0_1, '6']
+- [deint_a, '15', chsel_a, '15']
+- [deint_a, '15', spec_a_0_1, '7']
+- [deint_a, '2', chsel_a, '2']
+- [deint_a, '2', qtgui_time_sink_x_0, '2']
+- [deint_a, '2', qtgui_waterfall_sink_x_0, '2']
+- [deint_a, '2', spec_a_0, '2']
+- [deint_a, '3', chsel_a, '3']
+- [deint_a, '3', qtgui_time_sink_x_0, '3']
+- [deint_a, '3', qtgui_waterfall_sink_x_0, '3']
+- [deint_a, '3', spec_a_0, '3']
+- [deint_a, '4', chsel_a, '4']
+- [deint_a, '4', qtgui_time_sink_x_0, '4']
+- [deint_a, '4', qtgui_waterfall_sink_x_0, '4']
+- [deint_a, '4', spec_a_0, '4']
+- [deint_a, '5', chsel_a, '5']
+- [deint_a, '5', qtgui_waterfall_sink_x_0, '5']
+- [deint_a, '5', spec_a_0, '5']
+- [deint_a, '6', chsel_a, '6']
+- [deint_a, '6', qtgui_waterfall_sink_x_0, '6']
+- [deint_a, '6', spec_a_0, '6']
+- [deint_a, '7', chsel_a, '7']
+- [deint_a, '7', qtgui_waterfall_sink_x_0, '7']
+- [deint_a, '7', spec_a_0, '7']
+- [deint_a, '8', chsel_a, '8']
+- [deint_a, '8', spec_a_0_1, '0']
+- [deint_a, '9', chsel_a, '9']
+- [deint_a, '9', spec_a_0_1, '1']
+- [deint_b, '0', chsel_b, '0']
+- [deint_b, '0', qtgui_time_sink_x_0_0, '0']
+- [deint_b, '0', qtgui_waterfall_sink_x_0_0, '0']
+- [deint_b, '0', spec_a_0_0, '0']
+- [deint_b, '1', chsel_b, '1']
+- [deint_b, '1', qtgui_time_sink_x_0_0, '1']
+- [deint_b, '1', qtgui_waterfall_sink_x_0_0, '1']
+- [deint_b, '1', spec_a_0_0, '1']
+- [deint_b, '10', chsel_b, '10']
+- [deint_b, '11', chsel_b, '11']
+- [deint_b, '12', chsel_b, '12']
+- [deint_b, '13', chsel_b, '13']
+- [deint_b, '14', chsel_b, '14']
+- [deint_b, '15', chsel_b, '15']
+- [deint_b, '2', chsel_b, '2']
+- [deint_b, '2', qtgui_time_sink_x_0_0, '2']
+- [deint_b, '2', qtgui_waterfall_sink_x_0_0, '2']
+- [deint_b, '2', spec_a_0_0, '2']
+- [deint_b, '3', chsel_b, '3']
+- [deint_b, '3', qtgui_time_sink_x_0_0, '3']
+- [deint_b, '3', qtgui_waterfall_sink_x_0_0, '3']
+- [deint_b, '3', spec_a_0_0, '3']
+- [deint_b, '4', chsel_b, '4']
+- [deint_b, '4', qtgui_time_sink_x_0_0, '4']
+- [deint_b, '4', qtgui_waterfall_sink_x_0_0, '4']
+- [deint_b, '4', spec_a_0_0, '4']
+- [deint_b, '5', chsel_b, '5']
+- [deint_b, '5', qtgui_waterfall_sink_x_0_0, '5']
+- [deint_b, '5', spec_a_0_0, '5']
+- [deint_b, '6', chsel_b, '6']
+- [deint_b, '6', qtgui_waterfall_sink_x_0_0, '6']
+- [deint_b, '6', spec_a_0_0, '6']
+- [deint_b, '7', chsel_b, '7']
+- [deint_b, '7', qtgui_waterfall_sink_x_0_0, '7']
+- [deint_b, '7', spec_a_0_0, '7']
+- [deint_b, '8', chsel_b, '8']
+- [deint_b, '9', chsel_b, '9']
+- [floor_a, '0', db_a, '0']
+- [floor_b, '0', db_b, '0']
+- [iir_a, '0', keep_a, '0']
+- [iir_b, '0', keep_b, '0']
+- [keep_a, '0', floor_a, '0']
+- [keep_b, '0', floor_b, '0']
+- [msq_a, '0', iir_a, '0']
+- [msq_b, '0', iir_b, '0']
+- [s2v_a, '0', msq_a, '0']
+- [s2v_b, '0', msq_b, '0']
+- [zmq_a, '0', deint_a, '0']
+- [zmq_a, '0', s2v_a, '0']
+- [zmq_b, '0', deint_b, '0']
+- [zmq_b, '0', s2v_b, '0']
+
+metadata:
+  file_format: 1

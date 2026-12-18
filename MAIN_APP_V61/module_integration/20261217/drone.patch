@@ -1,0 +1,1572 @@
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/build_this_pc.sh drone/build_this_pc.sh
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/build_this_pc.sh	1970-01-01 05:30:00.000000000 +0530
++++ drone/build_this_pc.sh	2026-12-15 14:03:51.356003632 +0530
+@@ -0,0 +1,41 @@
++#!/usr/bin/env bash
++# 2026-12-15: final_drone_v1 (FPV lock-in needs find_package(nlohmann_json): the transfer devroot's config, NLOHMANN_JSON_DIR).
++# DIY (dronedet) needs SQLite3: no libsqlite3-dev here -> sqlite3.h 3.46.0 (sdr_env) in build_pkgconfig/sqlite + the system libsqlite3.so.0 (3.46.1).
++# Build the drone module (rf_monitor_gui + its DJI native worker / turbo library) on THIS PC (Ubuntu 26.04, GCC 15), 2026-12-04.
++# The transfer copy was built on another PC: its binary had that PC's folder compiled in (PROJECT_ROOT_DIR = /home/shankar/...),
++# so the data folder, logs and the ML classifier failed here. This rebuild compiles this folder in.
++#   ./build_this_pc.sh            # configures + builds in build/ (run_drone.sh starts build/rf_monitor_gui)
++# This PC has no libglfw3-dev / nlohmann-json3-dev, so:
++#   - GLFW: build_pkgconfig/glfw3.pc = the GLFW 3.2 public header vendored with ImGui (the app itself uses only 3.2-level calls;
++#     ImGui's 3.3+ extras - per-monitor DPI, gamepad, glfwGetError - are compiled out) + the GLFW 3.4 library the module runs with
++#     (MAIN_APP_V6/runtime/lib/libglfw.so.3)
++#   - nlohmann JSON 3.10 (header only) vendored in third_party/nlohmann_json/include (from the transfer's cpp_ui_devroot)
++#   - kissfft: the module's own third_party/kissfft
++# Not solved here: the legacy DJI decoder (src/drones/python/backend.py) runs on CMake's Python3_EXECUTABLE and needs bitarray,
++# crcmod, matplotlib and numpy < 2 (src/drones/python/requirements.txt); pass -DPython3_EXECUTABLE=<an interpreter that has them>.
++set -eu
++HERE="$(cd "$(dirname "$0")" && pwd)"
++RT="$(cd "$HERE/../../runtime" && pwd)"
++P="$HERE/build_pkgconfig"
++mkdir -p "$P"
++ln -sfn "$RT/lib/libglfw.so.3" "$P/libglfw.so"
++cat > "$P/glfw3.pc" <<EOF
++Name: glfw3
++Description: GLFW 3.2 header (third_party/imgui) + GLFW 3.4 library (MAIN_APP_V6/runtime/lib)
++Version: 3.2.1
++Cflags: -I$HERE/third_party/imgui/examples/libs/glfw/include
++Libs: -L$P -lglfw
++EOF
++J="$HERE/third_party/nlohmann_json/include"
++[ -f "$J/nlohmann/json.hpp" ] || { echo "missing $J/nlohmann/json.hpp"; exit 1; }
++if [ -f "$HERE/build/CMakeCache.txt" ] && ! grep -q "CMAKE_HOME_DIRECTORY:INTERNAL=$HERE\$" "$HERE/build/CMakeCache.txt"; then
++  echo "build/ was configured for another folder: moving it to build_other_pc_$(date +%Y%m%d_%H%M%S)"
++  mv "$HERE/build" "$HERE/build_other_pc_$(date +%Y%m%d_%H%M%S)"
++fi
++PKG_CONFIG_PATH="$P:$HERE/third_party/kissfft/pkgconfig" cmake -S "$HERE" -B "$HERE/build" -DCMAKE_BUILD_TYPE=Release \
++  -DWIFI_JSON_INCLUDE_DIR="$J" "-DCMAKE_CXX_FLAGS=-isystem $J" \
++  -Dnlohmann_json_DIR="${NLOHMANN_JSON_DIR:-$HOME/Downloads/MAIN_APP_TRANSFER_20261202/dependencies/cpp_ui_devroot/prefix/usr/lib/cmake/nlohmann_json}" \
++  -DSQLite3_INCLUDE_DIR="$P/sqlite/include" -DSQLite3_LIBRARY=/usr/lib/x86_64-linux-gnu/libsqlite3.so.0 \
++  -DCYCLO_JSON_INCLUDE="$J" -DRFMON_ENABLE_DIY=ON -DRFMON_ENABLE_LIGHTBRIDGE=ON -DRFMON_ENABLE_WIFI_CYCLO_SHADOW=ON "$@"   # = the team's build (their build/CMakeCache.txt)
++nice cmake --build "$HERE/build" --target rf_monitor_gui drone_native_worker rfmon_drone_turbo lightbridge_worker -j"$(nproc)"
++echo "built: $HERE/build/rf_monitor_gui (data folder $(strings "$HERE/build/rf_monitor_gui" | grep -m1 "^$HERE\$"))"
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/CMakeLists.txt drone/CMakeLists.txt
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/CMakeLists.txt	2026-12-11 14:55:20.000000000 +0530
++++ drone/CMakeLists.txt	2026-12-15 13:55:15.638968287 +0530
+@@ -36,9 +36,16 @@
+ find_package(OpenGL REQUIRED)
+ find_package(Threads REQUIRED)
+ 
++# MAIN_APP 2026-12-01 - DRONE_BUFFER_INPUT (default ON here): the MON lane 0 module build. IQ comes from the core's lane 0 buffer
++# (src/buffer_capture.cpp), the X310 is owned by the Freq Scheduler, and UHD is compiled out. Only rf_monitor_gui is meant to be
++# built in this mode; the UHD tools/benches below are left defined but unbuilt. OFF = the original standalone USRP app.
++option(DRONE_BUFFER_INPUT "Source IQ from the MON core lane 0 buffer instead of UHD" ON)
++
+ # UHD (libuhd-dev) - ships an old-style CMake config package (UHD_LIBRARIES/
+ # UHD_INCLUDE_DIRS variables, no modern imported target).
+-find_package(UHD REQUIRED)
++if(NOT DRONE_BUFFER_INPUT)
++  find_package(UHD REQUIRED)
++endif()
+ 
+ # ---------------------------------------------------------------------------
+ # Dear ImGui (vendored under third_party/imgui, pinned to v1.92.9)
+@@ -66,6 +73,10 @@
+ # configure step (glob is evaluated at configure time).
+ # ---------------------------------------------------------------------------
+ file(GLOB APP_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
++if(DRONE_BUFFER_INPUT)
++  # Drop the UHD capture; buffer_capture.cpp (also in src/*.cpp, so already globbed) replaces it.
++  list(REMOVE_ITEM APP_SOURCES ${CMAKE_SOURCE_DIR}/src/sdr_capture.cpp)
++endif()
+ 
+ add_executable(rf_monitor_gui
+   ${APP_SOURCES}
+@@ -76,6 +87,9 @@
+   src/gui/overview.cpp
+   ${IMGUI_SOURCES}
+ )
++if(DRONE_BUFFER_INPUT)
++  target_compile_definitions(rf_monitor_gui PRIVATE DRONE_BUFFER_INPUT)
++endif()
+ 
+ target_include_directories(rf_monitor_gui PRIVATE
+   ${CMAKE_SOURCE_DIR}/src
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/df_request/CMakeLists.txt drone/df_request/CMakeLists.txt
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/df_request/CMakeLists.txt	1970-01-01 05:30:00.000000000 +0530
++++ drone/df_request/CMakeLists.txt	2026-11-28 16:20:04.000000000 +0530
+@@ -0,0 +1,14 @@
++# drone_df_req: the drone module asks DF for a direction when it decodes a Wi-Fi device (see main.cpp). Own small build, so the
++# drone UI's build is untouched:  cmake -S . -B build && cmake --build build
++cmake_minimum_required(VERSION 3.16)
++project(drone_df_req CXX)
++set(CMAKE_CXX_STANDARD 17)
++set(CMAKE_CXX_STANDARD_REQUIRED ON)
++if(NOT CMAKE_BUILD_TYPE)
++  set(CMAKE_BUILD_TYPE Release)
++endif()
++get_filename_component(DRONE_MODULE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
++add_executable(drone_df_req main.cpp)
++target_include_directories(drone_df_req PRIVATE ${DRONE_MODULE_DIR}/third_party/json_single)
++target_compile_definitions(drone_df_req PRIVATE DRONE_MODULE_DIR="${DRONE_MODULE_DIR}")
++target_compile_options(drone_df_req PRIVATE -Wall -Wextra)
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/df_request/main.cpp drone/df_request/main.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/df_request/main.cpp	1970-01-01 05:30:00.000000000 +0530
++++ drone/df_request/main.cpp	2026-12-03 10:18:50.098415847 +0530
+@@ -0,0 +1,357 @@
++// drone_df_req: the drone module (lane 0) asks the DF scheduler for a direction when it DECODES an emitter (MAIN_APP 2026-11-28).
++//
++// User: "in drone also bands detecting if those bands useful or decodable send request to DF and we'll check it".
++// Same pattern as the terrestrial module's terr_df_request: a request only for a signal the module DECODED, never for raw power.
++//
++//   rf_monitor_gui (unchanged) writes every decoded Wi-Fi frame of a device to data/wifi_master/<MAC>.ndjson
++//     ("channel_hz", "snr_db", "phy" per frame; "seen" / "identity" lines with the channel; "identity.ssid" = network name)
++//   drone_df_req follows those files  --decoded device-->  ModuleRequest(CF = its Wi-Fi channel centre, src 4 = DRONE)  --> DF 5801
++//   The DF scheduler (inside the core) pauses monitoring, puts all 4 lanes on that CF with one shared LO, runs the AoA cycles
++//   (aoa_bridge) and answers with P4 = AZ / EL, printed here. While DF has the radio (core status df_active) nothing is sent.
++//
++// Rule (defaults in brackets): a device (MAC; anonymous fingerprints only with --fingerprints) with >= --frames N [3] decoded
++// frames within --window S [10] on one channel -> one request; then --device-cooldown S [300] for that device, --cooldown S [20]
++// for that CF, --gap S [10] between any two requests. Only frames decoded after this program started count.
++// DroneID (2026-12-01, user: "the Mini 2 is detected and decoded: after the decoding the drone module should send the request, I approve it
++// for DF, like terrestrial"): the new drone module writes every DJI DroneID it DECODES (CRC24 valid: model, serial) to data/drone_detections.jsonl
++// ("appeared" / "updated" events with evidence.droneid.carrier_offset.latest_channel_hz = the DJI channel centre it was decoded on). One decoded
++// drone -> ONE request (CF = that channel centre), then --device-cooldown S [300] for that serial; --cooldown / --gap as for Wi-Fi. The DF request
++// gate (5811) shows it as WAITING; DF starts only after the user's Approve. This is now the DEFAULT trigger; the Wi-Fi-device trigger above is
++// only with --wifi (every decoded router / phone would otherwise queue in the approval list). --no-droneid turns the DroneID trigger off.
++// Honest limit: a DroneID is a short burst (well under 1 ms every ~0.6 s); DF's scan looks at ~40 ms per frame and ends the request when it finds no
++// source ("end_on_no_source"), so a parked drone may be requested often and found rarely; a flying drone's continuous link is the usable target.
++//
++// Module only: the core and the drone UI are unchanged. Options:
++//   --data DIR [<this module>/data]   --frames N   --window S   --device-cooldown S   --cooldown S   --gap S   --fingerprints
++//   --core H:P [127.0.0.1:5310]   --df H:P [127.0.0.1:5801]   --once (stop after the first answered request)   --dry-run
++#include <arpa/inet.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
++#include <poll.h>
++#include <sys/socket.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++#include <nlohmann/json.hpp>
++
++#include <chrono>
++#include <cmath>
++#include <csignal>
++#include <cstdarg>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <ctime>
++#include <deque>
++#include <filesystem>
++#include <fstream>
++#include <map>
++#include <string>
++
++namespace fs = std::filesystem;
++using json = nlohmann::json;
++
++static volatile std::sig_atomic_t g_stop = 0;
++static void on_signal(int) { g_stop = 1; }
++static double now_s() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
++
++static void say(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
++static void say(const char* fmt, ...) {
++    char ts[16];
++    std::time_t t = std::time(nullptr);
++    std::strftime(ts, sizeof ts, "%H:%M:%S", std::localtime(&t));
++    std::printf("%s ", ts);
++    va_list ap;
++    va_start(ap, fmt);
++    std::vprintf(fmt, ap);
++    va_end(ap);
++    std::printf("\n");
++    std::fflush(stdout);
++}
++
++static int tcp_connect(const std::string& hp) {
++    const size_t c = hp.rfind(':');
++    sockaddr_in a{};
++    a.sin_family = AF_INET;
++    a.sin_port = htons((uint16_t)std::atoi(hp.c_str() + c + 1));
++    if (inet_pton(AF_INET, hp.substr(0, c).c_str(), &a.sin_addr) != 1) return -1;
++    int fd = socket(AF_INET, SOCK_STREAM, 0);
++    if (fd < 0) return -1;
++    if (connect(fd, (sockaddr*)&a, sizeof a) != 0) { close(fd); return -1; }
++    int one = 1;
++    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
++    return fd;
++}
++
++// ---- DF packets (DF/python/df_packets.py, structure v0, little endian): header "<4sHHIIQII" (32 bytes)
++constexpr uint16_t TYPE_MODULE_REQUEST = 0x01, TYPE_P4 = 0x14;
++constexpr uint8_t SRC_DRONE = 4;                                // df_packets.py SRC_DRONE
++static std::string module_request(double cf_hz, uint8_t src, uint32_t req_seq) {
++    std::string pl(13, '\0');                                  // "<dBf": cf, src, velocity (NaN = unknown)
++    const float vel = std::nanf("");
++    std::memcpy(&pl[0], &cf_hz, 8);
++    pl[8] = (char)src;
++    std::memcpy(&pl[9], &vel, 4);
++    std::string h(32, '\0');
++    std::memcpy(&h[0], "DFPK", 4);
++    const uint16_t ver = 0, type = TYPE_MODULE_REQUEST;
++    const uint32_t req_id = 0, seq = req_seq, plen = (uint32_t)pl.size(), res = 0;
++    const uint64_t tns = 0;
++    std::memcpy(&h[4], &ver, 2);
++    std::memcpy(&h[6], &type, 2);
++    std::memcpy(&h[8], &req_id, 4);
++    std::memcpy(&h[12], &seq, 4);
++    std::memcpy(&h[16], &tns, 8);
++    std::memcpy(&h[24], &plen, 4);
++    std::memcpy(&h[28], &res, 4);
++    return h + pl;
++}
++
++struct FileTail { std::uintmax_t off = 0; std::string part; };
++struct Device {
++    std::string ssid, phy;
++    std::map<double, std::deque<double>> frames;   // channel Hz -> arrival times of decoded frames
++    double last_snr = NAN;
++    double last_req = -1e9;
++};
++
++int main(int argc, char** argv) {
++    std::signal(SIGINT, on_signal);
++    std::signal(SIGTERM, on_signal);
++    std::signal(SIGPIPE, SIG_IGN);
++    std::string data = std::string(DRONE_MODULE_DIR) + "/data", core = "127.0.0.1:5310", df = "127.0.0.1:5801";
++    int need = 3;
++    double window = 10.0, dev_cooldown = 300.0, cooldown = 20.0, gap = 10.0;
++    bool once = false, dry = false, fingerprints = false, wifi_trigger = false, droneid_trigger = true;
++    for (int i = 1; i < argc; ++i) {
++        std::string a = argv[i];
++        auto next = [&]() -> std::string { if (i + 1 >= argc) { std::fprintf(stderr, "%s needs a value\n", a.c_str()); std::exit(2); } return argv[++i]; };
++        if (a == "--data") data = next();
++        else if (a == "--frames") need = std::atoi(next().c_str());
++        else if (a == "--window") window = std::atof(next().c_str());
++        else if (a == "--device-cooldown") dev_cooldown = std::atof(next().c_str());
++        else if (a == "--cooldown") cooldown = std::atof(next().c_str());
++        else if (a == "--gap") gap = std::atof(next().c_str());
++        else if (a == "--fingerprints") fingerprints = true;
++        else if (a == "--wifi") wifi_trigger = true;
++        else if (a == "--no-droneid") droneid_trigger = false;
++        else if (a == "--core") core = next();
++        else if (a == "--df") df = next();
++        else if (a == "--once") once = true;
++        else if (a == "--dry-run") dry = true;
++        else { std::fprintf(stderr, "unknown option %s (see the comment at the top of the source)\n", a.c_str()); return 2; }
++    }
++    const fs::path wifi_dir = fs::path(data) / "wifi_master";
++    if (wifi_trigger && !fs::is_directory(wifi_dir)) { say("no %s: is the drone module installed here?", wifi_dir.c_str()); return 1; }
++    const fs::path det_path = fs::path(data) / "drone_detections.jsonl";
++    if (droneid_trigger && !fs::is_directory(data)) { say("no %s: is the drone module installed here?", data.c_str()); return 1; }
++    FileTail det_tail;                                     // the decoded-DroneID file: followed from its END (only drones decoded after this start)
++    { std::error_code ec; if (fs::exists(det_path, ec)) det_tail.off = fs::file_size(det_path, ec); }
++    std::map<std::string, double> id_last;                 // DroneID serial -> last request time
++
++    std::map<std::string, FileTail> tails;
++    std::map<std::string, Device> devs;
++    std::map<double, double> cf_last;                      // CF -> last request time
++    auto scan_files = [&](bool at_start) {                 // new files; at start every existing file is followed from its END
++        std::error_code ec;
++        for (const auto& e : fs::directory_iterator(wifi_dir, ec)) {
++            const std::string name = e.path().filename().string();
++            if (e.path().extension() != ".ndjson" || tails.count(name)) continue;
++            FileTail t;
++            if (at_start) t.off = fs::file_size(e.path(), ec);
++            tails[name] = t;
++        }
++    };
++    if (wifi_trigger) scan_files(true);
++    if (droneid_trigger)
++        say("drone -> DF requests: decoded DJI DroneID in %s (followed from its end): one request per drone (serial) -> ModuleRequest(channel centre it was "
++            "decoded on, src 4 DRONE) to %s; serial cooldown %.0f s, CF cooldown %.0f s, gap %.0f s%s", det_path.c_str(), df.c_str(), dev_cooldown, cooldown, gap,
++            dry ? "  DRY RUN" : "");
++    if (wifi_trigger) say("drone -> DF requests: decoded Wi-Fi devices in %s (%zu files followed from their end): >= %d frames within %.0f s on one channel "
++        "-> ModuleRequest(channel centre, src 4 DRONE) to %s; device cooldown %.0f s, CF cooldown %.0f s, gap %.0f s%s%s",
++        wifi_dir.c_str(), tails.size(), need, window, df.c_str(), dev_cooldown, cooldown, gap, fingerprints ? ", fingerprints too" : ", MAC devices only",
++        dry ? "  DRY RUN" : "");
++
++    int core_fd = -1, df_fd = -1;
++    std::string core_buf, df_buf;
++    bool df_active = false;
++    double last_any = -1e9, last_try = 0, last_scan = 0;
++    uint32_t seq = 0;
++    int answered = 0;
++    while (!g_stop) {
++        const double t = now_s();
++        if (t - last_try > 2.0) {                             // (re)connect the core feed and the DF scheduler
++            last_try = t;
++            if (core_fd < 0 && (core_fd = tcp_connect(core)) >= 0) say("connected to the core's feed %s", core.c_str());
++            if (!dry && df_fd < 0 && (df_fd = tcp_connect(df)) >= 0) say("connected to the DF scheduler %s", df.c_str());
++        }
++        pollfd pf[2];
++        int npf = 0;
++        if (core_fd >= 0) pf[npf++] = {core_fd, POLLIN, 0};
++        if (df_fd >= 0) pf[npf++] = {df_fd, POLLIN, 0};
++        ::poll(pf, (nfds_t)npf, 250);
++        for (int k = 0; k < npf; ++k) {
++            if (!(pf[k].revents & (POLLIN | POLLHUP | POLLERR))) continue;
++            const int fd = pf[k].fd;
++            const bool is_core = fd == core_fd;
++            char b[65536];
++            ssize_t n = read(fd, b, sizeof b);
++            if (n <= 0) {
++                say("%s closed", is_core ? "the core's feed" : "the DF scheduler connection");
++                close(fd);
++                if (is_core) { core_fd = -1; core_buf.clear(); }
++                else { df_fd = -1; df_buf.clear(); }
++                continue;
++            }
++            if (is_core) {
++                core_buf.append(b, (size_t)n);
++                size_t nl;
++                while ((nl = core_buf.find('\n')) != std::string::npos) {
++                    json o = json::parse(core_buf.substr(0, nl), nullptr, false);
++                    core_buf.erase(0, nl + 1);
++                    if (o.is_discarded() || o.value("type", "") != "status") continue;
++                    const bool was = df_active;
++                    df_active = o.value("df_active", false);
++                    if (was != df_active) {
++                        if (df_active) say("DF has the radio: monitoring paused, all 4 lanes on %.3f MHz", o.value("df_cf", 0.0) / 1e6);
++                        else say("DF done: monitoring resumed");
++                    }
++                }
++                if (core_buf.size() > (8u << 20)) core_buf.clear();
++            } else {
++                df_buf.append(b, (size_t)n);
++                while (df_buf.size() >= 32) {                // DF packets back: P4 = the AZ / EL answer of our request
++                    uint16_t type;
++                    uint32_t plen;
++                    std::memcpy(&type, &df_buf[6], 2);
++                    std::memcpy(&plen, &df_buf[24], 4);
++                    if (df_buf.compare(0, 4, "DFPK") != 0) { say("bad packet from the DF scheduler: resynchronising"); df_buf.clear(); break; }
++                    if (df_buf.size() < 32 + (size_t)plen) break;
++                    if (type == TYPE_P4 && plen >= 37) {
++                        double cf;
++                        float az, el;
++                        uint8_t src;
++                        uint16_t sno;
++                        std::memcpy(&cf, &df_buf[32], 8);
++                        src = (uint8_t)df_buf[40];
++                        std::memcpy(&sno, &df_buf[41], 2);
++                        std::memcpy(&az, &df_buf[32 + 29], 4);
++                        std::memcpy(&el, &df_buf[32 + 33], 4);
++                        ++answered;
++                        say("   AoA answer %.4f MHz (src %u, source S%u): AZ %s  EL %s", cf / 1e6, src, sno,
++                            std::isnan(az) ? "null" : std::to_string(az).substr(0, 6).c_str(),
++                            std::isnan(el) ? "null" : std::to_string(el).substr(0, 6).c_str());
++                    }
++                    df_buf.erase(0, 32 + plen);
++                }
++            }
++        }
++        if (once && answered > 0 && !df_active) { say("--once: answered, done"); break; }
++
++        if (t - last_scan < 0.5) continue;                     // follow the drone module's files twice a second
++        last_scan = t;
++        if (droneid_trigger) {                                  // a DJI DroneID decoded by the drone module -> one request
++            std::error_code ec;
++            const std::uintmax_t sz = fs::file_size(det_path, ec);
++            if (!ec) {
++                if (sz < det_tail.off) { det_tail.off = 0; det_tail.part.clear(); }
++                if (sz > det_tail.off) {
++                    std::ifstream in(det_path, std::ios::binary);
++                    in.seekg((std::streamoff)det_tail.off);
++                    std::string chunk(sz - det_tail.off, '\0');
++                    in.read(&chunk[0], (std::streamsize)chunk.size());
++                    chunk.resize((size_t)in.gcount());
++                    det_tail.off += chunk.size();
++                    det_tail.part += chunk;
++                    size_t nl;
++                    while ((nl = det_tail.part.find('\n')) != std::string::npos) {
++                        json o = json::parse(det_tail.part.substr(0, nl), nullptr, false);
++                        det_tail.part.erase(0, nl + 1);
++                        if (o.is_discarded() || !o.is_object()) continue;
++                        const std::string ev = o.value("event", "");
++                        if ((ev != "appeared" && ev != "updated") || !o.contains("evidence") || !o["evidence"].is_object()) continue;
++                        const json& e = o["evidence"];
++                        if (!e.contains("droneid") || !e["droneid"].is_object()) continue;
++                        const json& d = e["droneid"];
++                        if (!d.value("outer_crc24", false)) continue;       // only a checksum-valid DroneID counts as decoded
++                        double ch = 0;
++                        if (d.contains("carrier_offset") && d["carrier_offset"].is_object() && d["carrier_offset"].contains("latest_channel_hz") &&
++                            d["carrier_offset"]["latest_channel_hz"].is_number())
++                            ch = d["carrier_offset"]["latest_channel_hz"].get<double>();
++                        if (ch <= 0) ch = d.value("center_hz", 0.0);
++                        if (ch <= 0) continue;
++                        const std::string serial = d.value("serial", ""), model = d.value("model", "");
++                        const std::string key = serial.empty() ? model : serial;
++                        if (df_active) continue;
++                        if (t - id_last[key] < dev_cooldown || t - cf_last[ch] < cooldown || t - last_any < gap) continue;
++                        const double cf = std::round(ch);
++                        say("DECODED DJI DroneID %s%s%s (CRC24 ok, channel %.3f MHz) -> DF request %.3f MHz", model.c_str(), serial.empty() ? "" : ", serial ",
++                            serial.c_str(), cf / 1e6, cf / 1e6);
++                        id_last[key] = cf_last[ch] = last_any = t;
++                        if (dry) continue;
++                        if (df_fd < 0) { say("   not sent: not connected to the DF scheduler (%s)", df.c_str()); continue; }
++                        const std::string pk = module_request(cf, SRC_DRONE, ++seq);
++                        if (write(df_fd, pk.data(), pk.size()) != (ssize_t)pk.size()) { say("   send failed"); close(df_fd); df_fd = -1; }
++                    }
++                    if (det_tail.part.size() > (1u << 20)) det_tail.part.clear();
++                }
++            }
++        }
++        if (!wifi_trigger) continue;
++        scan_files(false);
++        for (auto& [name, tail] : tails) {
++            const fs::path p = wifi_dir / name;
++            std::error_code ec;
++            const std::uintmax_t sz = fs::file_size(p, ec);
++            if (ec) continue;
++            if (sz < tail.off) { tail.off = 0; tail.part.clear(); }   // rewritten / truncated: from the start
++            if (sz == tail.off) continue;
++            std::ifstream in(p, std::ios::binary);
++            in.seekg((std::streamoff)tail.off);
++            std::string chunk(sz - tail.off, '\0');
++            in.read(&chunk[0], (std::streamsize)chunk.size());
++            chunk.resize((size_t)in.gcount());
++            tail.off += chunk.size();
++            tail.part += chunk;
++            const std::string dev_key = name.substr(0, name.size() - 7);    // <MAC>.ndjson / WIFI-FP-nnnn.ndjson
++            const bool is_mac = dev_key.find(':') != std::string::npos;
++            size_t nl;
++            while ((nl = tail.part.find('\n')) != std::string::npos) {
++                json o = json::parse(tail.part.substr(0, nl), nullptr, false);
++                tail.part.erase(0, nl + 1);
++                if (o.is_discarded() || !o.is_object()) continue;
++                Device& d = devs[dev_key];
++                if (o.contains("identity") && o["identity"].is_object()) {
++                    const std::string s = o["identity"].value("ssid", "");
++                    if (!s.empty()) d.ssid = s;
++                }
++                double ch = 0;
++                if (o.contains("channel_hz") && o["channel_hz"].is_number()) ch = o["channel_hz"].get<double>();          // one decoded frame
++                else if (o.value("type", "") == "seen" && o.contains("hz") && o["hz"].is_number()) ch = o["hz"].get<double>();
++                if (ch <= 0) continue;
++                if (o.contains("snr_db") && o["snr_db"].is_number()) d.last_snr = o["snr_db"].get<double>();
++                if (o.contains("phy") && o["phy"].is_string()) d.phy = o["phy"].get<std::string>();
++                if (!is_mac && !fingerprints) continue;
++                auto& q = d.frames[ch];
++                q.push_back(t);
++                while (!q.empty() && t - q.front() > window) q.pop_front();
++                if ((int)q.size() < need || df_active) continue;
++                if (t - d.last_req < dev_cooldown || t - cf_last[ch] < cooldown || t - last_any < gap) continue;
++                const double cf = std::round(ch);
++                const std::string snr = std::isnan(d.last_snr) ? std::string() : ", SNR " + std::to_string(d.last_snr).substr(0, 4) + " dB";
++                say("DECODED Wi-Fi %s%s%s (%s, %zu frames in %.0f s%s) -> DF request %.3f MHz", dev_key.c_str(),
++                    d.ssid.empty() ? "" : " \"", d.ssid.empty() ? "" : (d.ssid + "\"").c_str(), d.phy.c_str(), q.size(), window, snr.c_str(), cf / 1e6);
++                d.last_req = cf_last[ch] = last_any = t;
++                q.clear();
++                if (dry) continue;
++                if (df_fd < 0) { say("   not sent: not connected to the DF scheduler (%s)", df.c_str()); continue; }
++                const std::string pk = module_request(cf, SRC_DRONE, ++seq);
++                if (write(df_fd, pk.data(), pk.size()) != (ssize_t)pk.size()) { say("   send failed"); close(df_fd); df_fd = -1; }
++            }
++            if (tail.part.size() > (1u << 20)) tail.part.clear();
++        }
++    }
++    if (core_fd >= 0) close(core_fd);
++    if (df_fd >= 0) close(df_fd);
++    return 0;
++}
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/ORIGIN.txt drone/ORIGIN.txt
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/ORIGIN.txt	1970-01-01 05:30:00.000000000 +0530
++++ drone/ORIGIN.txt	2026-12-18 12:13:22.153995909 +0530
+@@ -0,0 +1,17 @@
++source: final_drone_v1.zip (sha256 in ~/module_drops_20261215/SHA256_zips.txt), coordinated-wideband/ at git 14d03db, copied 2026-12-15 without build/ golden/ (only golden/diy) testdata/.
++MAIN_APP_V61 on top (the previous module's MAIN_APP integration, ported): the lane 0 core-buffer input (src/buffer_capture.*, DRONE_BUFFER_INPUT, UHD compiled out), auto-start in coordinated mode at the lane 0 rate (RF_MONITOR_RATE_MSPS from lanes.conf via run_drone.sh), quiet-visit (gated channelizer) handling, event-driven frames + embedding fixes in main.cpp, df_request/ (drone_df_req), run_drone.sh, build_this_pc.sh (+ nlohmann_json config, SQLite header, the team's DIY / Lightbridge / cyclo options). Patch of the previous module: ~/module_drops_20261215/scratch/drone_ours.patch. data/ = the team's (the previous module's data is in ../drone_prev_20261215/data).
++Previous module: ../drone_prev_20261215.
++2026-12-15 (later, HemP '2a'): src/drones/addon.hpp: RFMON_LEGACY_DJI=0 keeps the legacy Python DJI decoder off at start-up (run_drone.sh sets it); the native DroneID decoder runs. Backup addon.hpp.bak_pre_nolegacy_20261215.
++2026-12-17 (HemP: radio time + stale data, plan A1-A4 / B1 / C1-C4 / D1-D2): src/buffer_capture.* -- hold = capture length (settle +
++duration + 0.3 s, was 3000 ms) and a release ('U') when the capture is complete (the core parks lane 0 until the next hold), entries
++already waiting before a hold are drained (stale), wrong-band entries dropped through one reused 4 MB buffer, accepted entries read
++straight into the capture (one buffer, no per-entry zero fill / copy), one "[buffer]" line per capture (hold -> first entry, entries,
++wrong band, stale, radio time, gaps, timeout, link-loss cause; RFMON_BUFFER_LOG=0 = off). src/main.cpp: "[drone]" line every 10 s
++(visits valid / analysed / lane drops, native offered / omitted / unhealthy / queue drops / decodes). Radio time itself comes from the
++core (ENTRY_TIME_VALID from the v6.1 host's indexed stream v2). Test tests_main_app/test_buffer_capture_rt.py. Backups *.bak_pre_radiotime_20261217.
++2026-12-17 (later, HemP "do these", live runs 3/4): src/scanner.* E1 -- drone observers get each Wi-Fi visit's IQ BEFORE the Wi-Fi
++packet work, and visits the busy Wi-Fi lane drops still go to the observers ("dropped visits observed" in [drone]). src/buffer_capture.*:
++credits follow what a capture still needs (+2 spare) instead of 8 always outstanding. src/main.cpp: "[decoders]" line every 10 s (DIY +
++Lightbridge offered / accepted / skipped busy-unhealthy-band-long / decoded). run_drone.sh: LIBGL_ALWAYS_SOFTWARE default 0 (NVIDIA T1000,
++595.112.07: 0.7 ms frames vs llvmpipe 80-200 ms) and RFMON_DECODER_NICE=0; tools/drone_native_worker.cpp + tools/diy/diy_worker.cpp read
++RFMON_DECODER_NICE (default stays 10). Backups *.bak_pre_{e1,credits,deccount,nice,gpu}_20261217.
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/run_drone.sh drone/run_drone.sh
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/run_drone.sh	1970-01-01 05:30:00.000000000 +0530
++++ drone/run_drone.sh	2026-12-17 17:47:44.531085490 +0530
+@@ -0,0 +1,57 @@
++#!/usr/bin/env bash
++# Launch the lane 0 drone module UI (rf_monitor_gui) as a MON module: it sources IQ from the core's lane 0 buffer (A/RX1), not a
++# USRP, and auto-connects on launch. The core (Freq Scheduler) must already be running. Mirrors how the terrestrial / air /
++# GNSS module UIs are started.
++#
++#   ./run_drone.sh            # connect to the local lane 0 buffer (127.0.0.1:5301)
++#   SECURECOM_BUFFER_ADDR=host:port ./run_drone.sh   # override the buffer address
++set -u
++HERE="$(cd "$(dirname "$0")" && pwd)"
++
++# Vendored kissfft (libkissfft-float) lives in the module so the binary needs nothing installed system-wide. LD_LIBRARY_PATH is
++# searched before the binary's RUNPATH, so this overrides the build-time path regardless of where it was built.
++export LD_LIBRARY_PATH="$HERE/third_party/kissfft/lib:${LD_LIBRARY_PATH:-}"
++# 2026-12-04: GLFW 3.4 is not installed system-wide on this PC; it lives in MAIN_APP_V6/runtime/lib (run_all.sh adds it through
++# runtime/env.sh, but the main UI's Start button does not), so add it here too.
++export LD_LIBRARY_PATH="$HERE/../../runtime/lib:$LD_LIBRARY_PATH"
++export DISPLAY="${DISPLAY:-:0}"
++# 2026-12-04 (corrects 12-03): on a Wayland session GLFW 3.4 tries Wayland first and wl_display_connect() finds the default
++# socket even with WAYLAND_DISPLAY unset, so the window became a native Wayland window ("GLFW error 65550: X11: Platform not
++# initialized" in drone.log) that the main UI cannot embed (it embeds X11 windows only). With XDG_SESSION_TYPE=x11 and no
++# WAYLAND_DISPLAY it opens through XWayland as an X11 window "RF Monitor" (tested: xwininfo shows it, no GLFW error), the same
++# path the Qt module UIs use.
++unset WAYLAND_DISPLAY
++export XDG_SESSION_TYPE=x11
++export SECURECOM_BUFFER_ADDR="${SECURECOM_BUFFER_ADDR:-127.0.0.1:5301}"
++# 2026-12-15 (final_drone_v1): the app's coordinated schedule is planned for one receive rate (its B210 default is 50 MS/s). Here
++# it must match lane 0's rate from config/lanes.conf (MON: lane 0 bypass 20 MS/s), so the schedule's visit widths are right.
++if [ -z "${RF_MONITOR_RATE_MSPS:-}" ]; then
++  r=$(awk -F= '$1=="lane0_rate"{print $2}' "$HERE/../../config/lanes.conf" 2>/dev/null)
++  [ -n "$r" ] && RF_MONITOR_RATE_MSPS=$(awk -v r="$r" 'BEGIN{printf "%g", r/1e6}')
++fi
++export RF_MONITOR_RATE_MSPS="${RF_MONITOR_RATE_MSPS:-20}"
++# 2026-12-15: the legacy Python DJI decoder stays off (needs bitarray / crcmod / numpy<2); the native DroneID decoder runs. =1 to start it.
++export RFMON_LEGACY_DJI="${RFMON_LEGACY_DJI:-0}"
++# 2026-12-17: the native DroneID and DIY workers at normal priority (their own default nice 10 starved them on this PC: queue-full drops)
++export RFMON_DECODER_NICE="${RFMON_DECODER_NICE:-0}"
++# 2026-12-01: this PC runs the GTX 1650 on nouveau without its PMU firmware ("nouveau: pmu: firmware unavailable" in the kernel
++# log), so the GPU stays at its lowest clock and every OpenGL frame of this UI is slow. Draw with Mesa's CPU renderer instead.
++# Set LIBGL_ALWAYS_SOFTWARE=0 once the NVIDIA driver is installed.
++# 2026-12-17 (MAIN_APP_V61, this PC): NVIDIA T1000 on the NVIDIA 595.112.07 driver (kernel module = GL library): the GPU draws a frame in
++# 0.7-0.8 ms (llvmpipe: 80-200 ms and ~4 threads of CPU next to the decoders). Default now 0; LIBGL_ALWAYS_SOFTWARE=1 = the CPU renderer.
++export LIBGL_ALWAYS_SOFTWARE="${LIBGL_ALWAYS_SOFTWARE:-0}"
++if [ "$LIBGL_ALWAYS_SOFTWARE" = "1" ]; then
++  export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-mesa}"
++fi
++# CPU renderer: 12 llvmpipe threads fight the capture / decode threads and the core for the 12 cores (frames 10-70 ms); 4 are enough for this UI.
++export LP_NUM_THREADS="${LP_NUM_THREADS:-4}"
++
++# The desktop here is Wayland+Xwayland; GLFW needs the Xwayland auth cookie to open a window. If XAUTHORITY isn't already in the
++# environment (e.g. when launched from a detached shell), fall back to this session's mutter Xwayland auth file.
++if [ -z "${XAUTHORITY:-}" ] || [ ! -r "${XAUTHORITY:-/nonexistent}" ]; then
++  for xa in /run/user/$(id -u)/.mutter-Xwaylandauth.* "$HOME/.Xauthority"; do
++    [ -r "$xa" ] && { export XAUTHORITY="$xa"; break; }
++  done
++fi
++
++exec "$HERE/build/rf_monitor_gui" "$@"
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/buffer_capture.cpp drone/src/buffer_capture.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/buffer_capture.cpp	1970-01-01 05:30:00.000000000 +0530
++++ drone/src/buffer_capture.cpp	2026-12-17 17:06:37.772196059 +0530
+@@ -0,0 +1,285 @@
++#include "buffer_capture.hpp"
++
++#include <arpa/inet.h>
++#include <poll.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
++#include <sys/socket.h>
++#include <unistd.h>
++
++#include <algorithm>
++#include <cerrno>
++#include <chrono>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <thread>
++
++namespace rfmon {
++
++namespace {
++#pragma pack(push, 1)
++struct ModuleHello { char magic[4]; char name[28]; };                       // "MODH" + name
++struct StreamHello { char magic[4]; uint32_t version; uint32_t lane; double samp_rate; };  // "MONS"; lane: FPGA lane 0..3 (protocol 2; "ch" 1..4 before)
++// Timed entries (core 2026-12-01): hello "MODT" -> "MONT" + cf + n + radio time of sample 0 (ns) + flags, then n complex64.
++// Every entry is contiguous; ENTRY_RADIO_GAP = the radio lost samples since this lane's previous entry.
++struct EntryHeader { char magic[4]; double cf_hz; uint32_t n; int64_t t0_ns; uint32_t flags; };
++#pragma pack(pop)
++static_assert(sizeof(ModuleHello) == 32 && sizeof(StreamHello) == 20 && sizeof(EntryHeader) == 28, "wire sizes");
++constexpr uint32_t ENTRY_TIME_VALID = 1, ENTRY_RADIO_GAP = 2;
++
++// The core accepts a hold within this distance of one of its lane 0 bands (scheduler.cpp on_hold) and then delivers entries with
++// that band's CF. The core's lane 0 plan carries this module's own scan centres, so the requested centre is held as-is.
++constexpr double kHoldMatchHz = 50e3;
++
++int64_t host_now_ns() {
++    return std::chrono::duration_cast<std::chrono::nanoseconds>(
++               std::chrono::system_clock::now().time_since_epoch()).count();
++}
++double now_s() {
++    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++}  // namespace
++
++std::string BufferCapture::default_addr() {
++    const char* e = std::getenv("SECURECOM_BUFFER_ADDR");
++    return e && *e ? std::string(e) : std::string("127.0.0.1:5301");
++}
++
++BufferCapture::BufferCapture(const std::string& addr, std::optional<double> gain_db) : gain_db_(gain_db) {
++    const char* lg = std::getenv("RFMON_BUFFER_LOG");
++    log_ = !(lg && lg[0] == '0');
++    size_t c = addr.rfind(':');
++    host_ = c == std::string::npos ? addr : addr.substr(0, c);
++    port_ = c == std::string::npos ? 5301 : std::atoi(addr.c_str() + c + 1);
++}
++
++BufferCapture::~BufferCapture() { disconnect(); }
++
++void BufferCapture::disconnect() {
++    if (fd_ >= 0) { const char u = 'U'; ::send(fd_, &u, 1, MSG_NOSIGNAL); ::close(fd_); fd_ = -1; }
++    core_rate_ = 0.0;
++    link_lost_ = false;
++    credits_out_ = 0;
++}
++
++bool BufferCapture::send_all(const void* p, size_t n) {
++    const char* b = (const char*)p; size_t s = 0;
++    while (s < n) {
++        ssize_t k = ::send(fd_, b + s, n - s, MSG_NOSIGNAL);
++        if (k <= 0) { link_lost_ = true; lost_why_ = std::string("send failed: ") + std::strerror(errno); return false; }   // EPIPE / reset: the core is gone
++        s += k;
++    }
++    return true;
++}
++
++// false = no full read. A clean timeout (nothing received) leaves the link up; a closed socket, a hard error, or a timeout part-way
++// through a read (stream now out of sync) sets link_lost_ so the caller drops the socket and reconnects. Before this distinction a
++// core restart left recv() returning 0 forever on the dead socket, which was treated as a timeout - the module never reconnected.
++bool BufferCapture::recv_all(void* p, size_t n, double timeout_s) {
++    timeval tv{(long)timeout_s, (long)((timeout_s - (long)timeout_s) * 1e6)};
++    setsockopt(fd_, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
++    char* b = (char*)p; size_t got = 0;
++    while (got < n) {
++        ssize_t k = ::recv(fd_, b + got, n - got, 0);
++        if (k > 0) { got += k; continue; }
++        if (k < 0 && errno == EINTR) continue;
++        if (k < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) && got == 0) return false;   // clean timeout
++        link_lost_ = true;
++        if (k == 0) lost_why_ = "the core closed the connection";
++        else if (errno == EAGAIN || errno == EWOULDBLOCK) lost_why_ = "timeout part-way through a read (" + std::to_string(got) + " of " + std::to_string(n) + " bytes)";
++        else lost_why_ = std::string("recv error: ") + std::strerror(errno);
++        return false;
++    }
++    return true;
++}
++
++void BufferCapture::send_credits(int n) { const char R = 'R'; for (int i = 0; i < n; i++) if (!send_all(&R, 1)) break; }
++
++bool BufferCapture::send_hold(double cf_hz, uint32_t ms) {
++    char m[1 + 8 + 4]; m[0] = 'H'; std::memcpy(m + 1, &cf_hz, 8); std::memcpy(m + 9, &ms, 4);
++    return send_all(m, sizeof m);
++}
++
++void BufferCapture::send_release() { const char u = 'U'; send_all(&u, 1); }
++
++// 2026-12-17 (step 4): the core sends an entry only against a credit. With 8 credits always outstanding, up to 8 entries (~320 ms at
++// 40 ms entries) were already on their way when a capture ended: read and thrown away at the next capture (8.1 GB of stale + 9.6 GB of
++// other-band entries in 10 min). Now the outstanding credits follow what the capture still needs (+ 2 spare against a gap-split entry).
++void BufferCapture::credit_to(int target) {
++    target = std::min(target, 16);
++    if (target > credits_out_) { send_credits(target - credits_out_); credits_out_ = target; }
++}
++
++bool BufferCapture::discard_payload(size_t bytes, double timeout_s) {
++    if (scratch_.size() < (4u << 20)) scratch_.resize(4u << 20);
++    while (bytes) {
++        const size_t k = std::min(bytes, scratch_.size());
++        if (!recv_all(scratch_.data(), k, timeout_s)) { if (!link_lost_) { link_lost_ = true; lost_why_ = "entry payload did not arrive"; } return false; }
++        bytes -= k;
++    }
++    return true;
++}
++
++// Entries already on the socket before a new hold are, by definition, the previous look's (lane 0 is parked after a release):
++// read them out with their credits returned, so the new capture starts with its own band's first entry.
++size_t BufferCapture::drain_stale(uint64_t* bytes) {
++    size_t n = 0;
++    *bytes = 0;
++    while (fd_ >= 0 && !link_lost_) {
++        pollfd p{fd_, POLLIN, 0};
++        if (::poll(&p, 1, 0) <= 0 || !(p.revents & (POLLIN | POLLHUP | POLLERR))) break;
++        EntryHeader h;
++        if (!recv_all(&h, sizeof h, 1.0)) break;
++        if (std::memcmp(h.magic, "MONT", 4) != 0 || h.n > 32000000) { link_lost_ = true; lost_why_ = "bad entry header (stale drain)"; break; }
++        if (!discard_payload((size_t)h.n * sizeof(std::complex<float>), 5.0)) break;
++        if (credits_out_ > 0) --credits_out_;              // no credit back: the outstanding credits fall towards the next capture's need
++        ++n; *bytes += (uint64_t)h.n * sizeof(std::complex<float>);
++    }
++    return n;
++}
++
++bool BufferCapture::ensure_connected() {
++    if (fd_ >= 0 && core_rate_ > 0 && !link_lost_) return true;
++    disconnect();
++    fd_ = socket(AF_INET, SOCK_STREAM, 0);
++    if (fd_ < 0) return false;
++    sockaddr_in sa{}; sa.sin_family = AF_INET; sa.sin_port = htons((uint16_t)port_);
++    if (inet_pton(AF_INET, host_.c_str(), &sa.sin_addr) != 1 || ::connect(fd_, (sockaddr*)&sa, sizeof sa) != 0) {
++        ::close(fd_); fd_ = -1;
++        std::this_thread::sleep_for(std::chrono::milliseconds(500));   // core not up yet (e.g. restarting): retry on the next capture
++        return false;
++    }
++    int one = 1; setsockopt(fd_, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
++    ModuleHello mh{}; std::memcpy(mh.magic, "MODT", 4); std::strncpy(mh.name, "drone", sizeof mh.name - 1);
++    StreamHello sh{};
++    if (!send_all(&mh, sizeof mh) || !recv_all(&sh, sizeof sh, 5.0) || std::memcmp(sh.magic, "MONS", 4) != 0 || !(sh.samp_rate > 0)) {
++        disconnect(); return false;
++    }
++    core_rate_ = sh.samp_rate;
++    credits_out_ = 0;                // 2026-12-17: credits are given per capture (credit_to), none outstanding between captures
++    entry_n_ = 0;                    // the core's entry size may differ after a reconnect (new rate)
++    return true;
++}
++
++void BufferCapture::set_gain(std::optional<double> gain_db) {
++    std::lock_guard<std::mutex> g(mu_);
++    gain_db_ = gain_db;              // the core owns gain; we only record what the UI asked, for the timing metadata
++}
++
++CaptureResult BufferCapture::capture_detailed(double center_hz, double /*sample_rate_hz*/, double duration_s,
++                                              double settle_s, bool /*retune_always*/) {
++    std::lock_guard<std::mutex> g(mu_);
++    CaptureTiming timing;
++    timing.gain_db = gain_db_;
++    timing.host_before_ns = host_now_ns();
++
++    const double t_call = now_s();
++    if (!ensure_connected()) {
++        timing.exception = true;
++        timing.host_after_ns = host_now_ns();
++        if (log_) std::fprintf(stderr, "[buffer] capture %.1f MHz: no connection to the core buffer %s:%d (%s)\n", center_hz / 1e6,
++                               host_.c_str(), port_, lost_why_.empty() ? "connect / hello failed" : lost_why_.c_str());
++        return {{}, core_rate_ > 0 ? core_rate_ : 0.0, false, std::move(timing)};
++    }
++    ++captures_;
++    uint64_t stale_bytes = 0;
++    const size_t stale = drain_stale(&stale_bytes);
++
++    // Hold exactly the centre the scanner asked for; the core refuses (and we time out with no samples) if lane 0 has no band there.
++    // 2026-12-17: held for the capture (settle + duration + 0.3 s), renewed each second; released when the capture is complete.
++    const double target = center_hz;
++    const double tol = kHoldMatchHz;
++    const size_t num_samps = (size_t)std::llround(core_rate_ * duration_s);
++    timing.requested_samples = num_samps;
++    timing.actual_rf_hz = target;                            // replaced by the delivered band CF once entries arrive
++    timing.actual_dsp_hz = 0.0;
++    const uint32_t hold_ms = (uint32_t)std::clamp(std::ceil((settle_s + duration_s + 0.3) * 1000.0), 300.0, 60000.0);
++
++    const auto need_entries = [&](size_t remaining) -> int {
++        const size_t en = entry_n_ ? entry_n_ : (size_t)std::max(1.0, core_rate_ * 0.040);
++        return remaining ? (int)((remaining + en - 1) / en) + 2 : 0;
++    };
++    credit_to(need_entries(num_samps));
++    send_hold(target, hold_ms);
++    double last_hold = now_s();
++    const double t_hold = last_hold;
++    const double deadline = last_hold + settle_s + std::max(2.0 * duration_s, 0.5);
++
++    std::vector<std::complex<float>> out(num_samps);        // one buffer for the whole capture; entries are read straight into it
++    size_t filled = 0, entries = 0, wrong = 0, gaps = 0;
++    uint64_t wrong_bytes = 0;
++    double t_first = -1;
++    bool first = true, overflow = false, timed_all = true;
++    bool have_end = false;                                  // next_ns = radio time just after the last accepted entry
++    int64_t next_ns = 0;
++    const auto lost = [&] { disconnect(); timing.exception = true; };
++
++    while (filled < num_samps) {
++        if (link_lost_) { lost(); break; }                  // core gone: reconnect on the next capture
++        if (now_s() > deadline) { timing.timed_out = true; break; }
++        if (now_s() - last_hold >= 1.0) { send_hold(target, hold_ms); last_hold = now_s(); }   // renew for long captures
++
++        EntryHeader h;
++        if (!recv_all(&h, sizeof h, 1.0)) {                 // clean 1 s timeout: loop back, renew, re-check deadline
++            if (link_lost_) { lost(); break; }
++            if (now_s() > deadline) { timing.timed_out = true; break; }
++            continue;
++        }
++        if (std::memcmp(h.magic, "MONT", 4) != 0 || h.n == 0 || h.n > 32000000) {
++            lost_why_ = "bad entry header (magic or n " + std::to_string(h.n) + ")"; lost(); break;
++        }
++        const size_t nbytes = (size_t)h.n * sizeof(std::complex<float>);
++        if (credits_out_ > 0) --credits_out_;              // this entry used one credit
++        if (std::fabs(h.cf_hz - target) > tol) {            // an in-flight entry of another band (before the hold took): dropped
++            if (!discard_payload(nbytes, 5.0)) { lost(); break; }
++            credit_to(need_entries(num_samps - filled));
++            ++wrong; wrong_bytes += nbytes;
++            continue;
++        }
++        const size_t take = std::min((size_t)h.n, num_samps - filled);
++        if (!recv_all(out.data() + filled, take * sizeof(std::complex<float>), 5.0)) {
++            if (!link_lost_) { link_lost_ = true; lost_why_ = "entry payload did not arrive"; }
++            lost(); break;
++        }
++        if (h.n > take && !discard_payload((size_t)(h.n - take) * sizeof(std::complex<float>), 5.0)) { lost(); break; }
++        entry_n_ = std::max(entry_n_, (size_t)h.n);
++        credit_to(need_entries(num_samps - filled - take)); // only what the capture still needs
++
++        const bool timed = (h.flags & ENTRY_TIME_VALID) != 0;
++        timed_all = timed_all && timed;
++        if (first) {
++            timing.host_after_ns = host_now_ns(); timing.actual_rf_hz = h.cf_hz; first = false; t_first = now_s();
++            if (timed) { timing.device_time_valid = true; timing.device_time_ns = h.t0_ns; }   // the X310's own time of sample 0
++        } else {
++            // back to back only if the radio time says so: same rule as a UHD overflow (UsrpCapture), with the resume time
++            // A gap is what the core says (ENTRY_RADIO_GAP) or, for two timed entries, a jump in the radio time. An entry without a time
++            // (the core lost its time anchor at an earlier overflow) is NOT a gap by itself: it only means no X310 time for this capture.
++            const bool contiguous = !(h.flags & ENTRY_RADIO_GAP) &&
++                                    !(timed && have_end && std::fabs((double)(h.t0_ns - next_ns)) * core_rate_ > 0.5e9);
++            if (!contiguous) { overflow = true; ++gaps; timing.overflows.push_back({filled, timed, timed ? h.t0_ns : 0}); }
++        }
++        have_end = timed;
++        if (timed) next_ns = h.t0_ns + (int64_t)std::llround(h.n * 1e9 / core_rate_);
++        filled += take;
++        ++entries;
++    }
++    out.resize(filled);
++    if (fd_ >= 0 && !link_lost_) send_release();
++    if (log_) {
++        const double t_end = now_s();
++        std::fprintf(stderr, "[buffer] capture %llu %.1f MHz: want %zu got %zu in %.0f ms (hold -> first entry %.0f ms), entries %zu, "
++                             "wrong band %zu (%.1f MB), stale %zu (%.1f MB), radio time %s, gaps %zu%s%s%s\n",
++                     (unsigned long long)captures_, target / 1e6, num_samps, filled, (t_end - t_call) * 1e3,
++                     t_first >= 0 ? (t_first - t_hold) * 1e3 : -1.0, entries, wrong, wrong_bytes / 1e6, stale, stale_bytes / 1e6,
++                     entries == 0 ? "-" : (timed_all ? "yes" : (timing.device_time_valid ? "partly" : "no")), gaps,
++                     timing.timed_out ? ", TIMED OUT" : "", timing.exception ? ", LINK LOST: " : "", timing.exception ? lost_why_.c_str() : "");
++    }
++    if (timing.host_after_ns == 0) timing.host_after_ns = host_now_ns();
++    // channelizer lane (2026-12-11): link alive, nothing came before the deadline = the FPGA gate stayed closed (quiet band)
++    if (out.empty() && timing.timed_out && !timing.exception) timing.gated_quiet = true;
++    return {std::move(out), core_rate_, overflow, std::move(timing)};
++}
++
++}  // namespace rfmon
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/buffer_capture.hpp drone/src/buffer_capture.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/buffer_capture.hpp	1970-01-01 05:30:00.000000000 +0530
++++ drone/src/buffer_capture.hpp	2026-12-17 17:06:27.191478392 +0530
+@@ -0,0 +1,66 @@
++// BufferCapture: a CaptureDevice that sources IQ from the MON core's lane 0 module buffer instead of owning a USRP through UHD.
++//
++// This is the lane 0 drone module's integration seam, mirroring how the terrestrial / air / GNSS / IMSI modules were connected:
++// the MON core (Freq Scheduler) owns the X310 and streams lane 0 (A/RX1; old name CH1) IQ on a TCP buffer (default 127.0.0.1:5301); this class
++// is just a buffer client. It implements exactly the CaptureDevice interface Scanner uses, so scanner.cpp / the detector /
++// the GUI are untouched - only the radio source changes (UHD is compiled out of this build).
++//
++// Semantics vs UsrpCapture: capture_detailed(center_hz, requested_rate, duration) asks the core to HOLD center_hz (the core's
++// lane 0 plan carries this module's own scan centres; it matches a hold within 50 kHz of a band), then returns `duration` seconds
++// of that band's samples at the CORE's actual lane 0 rate (reported back as
++// sample_rate_hz / timing.actual_rf_hz - honest about the delivered band and rate, which the scanner records). The requested
++// rate is ignored (the core sets it); gain is ignored (the core sets gain). The buffer's complex64 entry IS fc32, a direct
++// passthrough into std::complex<float>.
++#pragma once
++
++#include <complex>
++#include <cstdint>
++#include <mutex>
++#include <optional>
++#include <string>
++#include <vector>
++
++#include "sdr_capture.hpp"   // CaptureDevice / CaptureResult
++
++namespace rfmon {
++
++class BufferCapture : public CaptureDevice {
++public:
++    // addr "host:port" (default from env SECURECOM_BUFFER_ADDR, else 127.0.0.1:5301). Connects lazily on first capture.
++    explicit BufferCapture(const std::string& addr = default_addr(), std::optional<double> gain_db = std::nullopt);
++    ~BufferCapture() override;
++
++    CaptureResult capture_detailed(double center_hz, double sample_rate_hz, double duration_s,
++                                   double settle_s = RETUNE_SETTLE_S, bool retune_always = true) override;
++    void set_gain(std::optional<double> gain_db) override;
++
++    static std::string default_addr();
++
++private:
++    bool ensure_connected();      // connect + MODH/MONS handshake; sets core_rate_
++    void disconnect();
++    bool send_all(const void* p, size_t n);
++    bool recv_all(void* p, size_t n, double timeout_s);
++    void send_credits(int n);
++    bool send_hold(double cf_hz, uint32_t hold_ms);
++    void send_release();                              // 2026-12-17: 'U' = the core parks lane 0 until the next hold (no stale band)
++    bool discard_payload(size_t bytes, double timeout_s);   // read and drop into scratch_ (no allocation, no zero fill)
++    size_t drain_stale(uint64_t* bytes);              // entries already waiting before a new hold: read, credit, drop
++
++    std::string host_;
++    int port_ = 5301;
++    int fd_ = -1;
++    double core_rate_ = 0.0;       // the core's actual lane 0 sample rate (from the StreamHello)
++    bool link_lost_ = false;       // the buffer socket died (core restarted / closed): drop it and reconnect, never treat as a timeout
++    std::string lost_why_;         // 2026-12-17 (D2): why the link was dropped, logged with the capture
++    std::vector<char> scratch_;    // 2026-12-17 (C3): discard buffer, reused
++    uint64_t captures_ = 0;        // captures since start (log)
++    int credits_out_ = 0;          // 2026-12-17 (step 4): credits given to the core and not yet used by an entry
++    size_t entry_n_ = 0;           // largest entry seen (samples): to estimate the entries a capture still needs
++    void credit_to(int target);    // top the outstanding credits up to target (never takes any back)
++    bool log_ = true;              // RFMON_BUFFER_LOG=0: no per-capture line
++    std::optional<double> gain_db_;
++    std::mutex mu_;               // capture_detailed and set_gain are called from different threads in Scanner
++};
++
++}  // namespace rfmon
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/capture_timing.hpp drone/src/capture_timing.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/capture_timing.hpp	2026-11-25 11:19:45.000000000 +0530
++++ drone/src/capture_timing.hpp	2026-12-15 13:55:07.364435815 +0530
+@@ -40,6 +40,10 @@
+     // The tune landed away from the requested centre (the front end cannot reach it, e.g. an SBX
+     // asked for 5.8 GHz stops near 4.4 GHz). No samples are returned for such a capture.
+     bool off_frequency = false;
++    // MAIN_APP_V6 (2026-12-11): BufferCapture on a channelizer lane: the link to the core is alive and the capture timed out with
++    // no sample. The FPGA sends a channel only while its detector sees something above the threshold, so this is a QUIET band,
++    // not a receiver failure: not a stall, not an empty capture. (A hold the core refuses looks the same; the core logs those.)
++    bool gated_quiet = false;
+     // Configured gain read back after a fixed-gain change (nullopt: AGC).
+     // Older recordings used requested gain; they cannot be retroactively calibrated.
+     std::optional<double> gain_db;
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/capture_timing_json.hpp drone/src/capture_timing_json.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/capture_timing_json.hpp	2026-11-25 11:19:45.000000000 +0530
++++ drone/src/capture_timing_json.hpp	2026-12-15 13:55:07.364538057 +0530
+@@ -9,7 +9,7 @@
+     return {{"device_time_valid",t.device_time_valid},{"device_time_ns",t.device_time_ns},
+         {"host_before_ns",t.host_before_ns},{"host_after_ns",t.host_after_ns},
+         {"requested_samples",t.requested_samples},{"overflows",gaps},
+-        {"timed_out",t.timed_out},{"exception",t.exception},{"retuned",t.retuned},{"off_frequency",t.off_frequency},
++        {"timed_out",t.timed_out},{"exception",t.exception},{"retuned",t.retuned},{"off_frequency",t.off_frequency},{"gated_quiet",t.gated_quiet},
+         {"actual_rf_hz",t.actual_rf_hz},{"actual_dsp_hz",t.actual_dsp_hz},
+         {"gain_db",t.gain_db ? nlohmann::json(*t.gain_db) : nlohmann::json(nullptr)}};
+ }
+@@ -27,6 +27,7 @@
+     t.requested_samples=capture_sample_count(j.at("requested_samples"));
+     t.timed_out=j.at("timed_out");t.exception=j.at("exception");t.retuned=j.at("retuned");
+     t.off_frequency=j.value("off_frequency",false);   // absent in older recordings
++    t.gated_quiet=j.value("gated_quiet",false);       // absent before 2026-12-11
+     t.actual_rf_hz=j.at("actual_rf_hz");t.actual_dsp_hz=j.at("actual_dsp_hz");
+     if (!j.at("gain_db").is_null()) t.gain_db=j.at("gain_db").get<double>();
+     const auto& gaps=j.at("overflows");
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/coordinated_panel.cpp drone/src/coordinated_panel.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/coordinated_panel.cpp	2026-12-05 11:34:49.000000000 +0530
++++ drone/src/coordinated_panel.cpp	2026-12-15 13:55:07.364644089 +0530
+@@ -600,6 +600,8 @@
+         if (st.overflows || st.empty_captures)
+             gui::note(("Receiver overflows in " + std::to_string(st.overflows) + " visit(s), empty captures " +
+                        std::to_string(st.empty_captures) + ": those visits are not valid coverage.").c_str(), true);
++        if (st.quiet_visits)   // not a fault: the channelizer sent nothing because nothing was above its detector threshold
++            gui::note(("Quiet visits " + std::to_string(st.quiet_visits) + ": nothing above the channelizer's detector threshold.").c_str(), false);
+     } else {
+         const auto e = coord::estimate(schedule);
+         ImGui::Text("Configured: cycle %.2f s (%.3f s valid observation).", e.cycle_s, e.valid_s);
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/drones/addon.hpp drone/src/drones/addon.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/drones/addon.hpp	2026-11-12 11:59:32.000000000 +0530
++++ drone/src/drones/addon.hpp	2026-12-15 14:38:57.207753113 +0530
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <cstdlib>
+ #include "detector.hpp"
+ #include "remote_id.hpp"
+ #include "security/wifi_frame_event.hpp"
+@@ -35,7 +36,11 @@
+         if(unified)return;
+         native_offered=0;native_omitted=0;native_unhealthy=0;native_max_observer_ns=0;
+         owned_classifier_=start_classifier ? start_classifier() : false;
+-        owned_live_=!live.running();owned_rid_=!remote_id.enabled();
++        // MAIN_APP_V61 (2026-12-15, HemP "2a"): RFMON_LEGACY_DJI=0 keeps the legacy Python DJI decoder (backend.py: needs bitarray /
++        // crcmod / numpy<2, not installed here) off at start-up; the native DroneID decoder does the decoding. Unset = the original
++        // behaviour. Its "Start legacy DJI diagnostic" button still starts it by hand.
++        const char* legacy_env=std::getenv("RFMON_LEGACY_DJI");
++        owned_live_=!(legacy_env && legacy_env[0]=='0') && !live.running();owned_rid_=!remote_id.enabled();
+         if(owned_live_){offered=0;omitted=0;unhealthy=0;live.start();}
+         if(owned_rid_)remote_id.enable(true);
+         native.start(true,true);unified=true;
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/drones_page.cpp drone/src/drones_page.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/drones_page.cpp	2026-12-10 12:48:55.000000000 +0530
++++ drone/src/drones_page.cpp	2026-12-15 13:55:37.533344812 +0530
+@@ -752,6 +752,8 @@
+     if (in.started && coordinated_mode && (st.overflows || st.empty_captures))
+         gui::note(("Receiver overflows in " + std::to_string(st.overflows) + " visit(s), empty captures " +
+                    std::to_string(st.empty_captures) + ". See Coverage for invalid visits. To reduce load, select 20 MS/s in Settings and reconnect.").c_str(), true);
++    if (in.started && coordinated_mode && st.quiet_visits)   // MAIN_APP_V6: not a fault (channelizer lane): neutral text, never orange
++        gui::note(("Quiet visits " + std::to_string(st.quiet_visits) + ": the channelizer sent nothing (nothing above its detector threshold).").c_str(), false);
+     for (const auto& p : in.problems) gui::note(p.c_str(), true);
+ }
+ 
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/lora_channel_plan.hpp drone/src/lora_channel_plan.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/lora_channel_plan.hpp	2026-11-07 15:01:42.000000000 +0530
++++ drone/src/lora_channel_plan.hpp	2026-12-15 13:55:07.365523601 +0530
+@@ -10,6 +10,7 @@
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdio>
++#include <cstdint>   // 2026-12-04: GCC 15 (this PC) no longer includes it through <cstdio> / <cmath>
+ #include <cstdlib>
+ #include <limits>
+ #include <map>
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/main.cpp drone/src/main.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/main.cpp	2026-12-10 16:18:19.000000000 +0530
++++ drone/src/main.cpp	2026-12-17 17:47:29.581823488 +0530
+@@ -23,7 +23,10 @@
+ #include <algorithm>
+ #include <array>
+ #include <cstdio>
++#include <atomic>
++#include <chrono>
+ #include <cstdlib>
++#include <thread>
+ #include <ctime>
+ #include <filesystem>
+ #include <map>
+@@ -251,6 +254,15 @@
+ 
+ }  // namespace
+ 
++// MAIN_APP 2026-12-01: time of the last user input (event-driven frames, see idle_fps in main)
++static int64_t steady_ns() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
++static std::atomic<int64_t> g_last_input_ns{0};
++static std::atomic<uint64_t> g_clicks{0}, g_keys{0};
++static std::atomic<int64_t> g_press_ns{0};
++static std::atomic<int64_t> g_motion_ns{0};            // time of the last pointer-motion event
++static std::atomic<double> g_px{0}, g_py{0};            // pointer position of the last motion event
++static std::atomic<int> g_press_log{0};                  // a press happened: log what ImGui saw in the next frame   // time of the last mouse press (callback); cleared when the frame after it is on screen   // input that reached this window (logged with the frame times)
++
+ int main() {
+     const char* data_dir = std::getenv("RF_MONITOR_DATA_DIR");
+     const std::filesystem::path data_root = data_dir && *data_dir ? std::filesystem::path(data_dir)
+@@ -272,16 +284,48 @@
+         return 1;
+     }
+     glfwMakeContextCurrent(window);
+-    glfwSwapInterval(1);
++    // MAIN_APP 2026-11-28 (ported 2026-12-01): no vsync wait. Inside the main UI (window reparented under XWayland) a vsync'd swap
++    // blocked ~5 s per frame, so every click took seconds to show. The loop below caps the frame rate itself (RF_MONITOR_FPS, default 30).
++    glfwSwapInterval(0);
++    double max_fps = 30.0;
++    if (const char* e = std::getenv("RF_MONITOR_FPS")) { const double v = std::atof(e); if (v >= 5.0 && v <= 240.0) max_fps = v; }
++    const auto frame_period = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(1.0 / max_fps));
++    auto next_frame = std::chrono::steady_clock::now();
++    // MAIN_APP 2026-12-01: the frames are drawn on the CPU (LIBGL_ALWAYS_SOFTWARE, nouveau has no GPU clock control) - a full
++    // 1834x904 window 30 times a second took ~2.5 cores while nothing changed. Now: any input wakes the loop at once and frames run
++    // at RF_MONITOR_FPS for 0.5 s after it; otherwise RF_MONITOR_IDLE_FPS (default 10) for the live tables. Frame times are logged.
++    double idle_fps = 10.0;
++    if (const char* e = std::getenv("RF_MONITOR_IDLE_FPS")) { const double v = std::atof(e); if (v >= 1.0 && v <= max_fps) idle_fps = v; }
++    const auto idle_period = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(1.0 / idle_fps));
+ 
+     IMGUI_CHECKVERSION();
+     ImGui::CreateContext();
+     ImGuiIO& io = ImGui::GetIO();
++    // MAIN_APP 2026-12-01: a click (move + press + release arriving within one frame) is handled in ONE frame, not trickled over 3 frames
++    // (at 30 fps that was ~100 ms before the result showed; the loop already redraws on every input event).
++    io.ConfigInputTrickleEventQueue = false;
+     io.IniFilename = nullptr;  // nothing worth persisting across runs yet
+     gui::configure_font();
+     gui::apply_theme();
+ 
++    // installed before the ImGui backend, which chains them: every input marks the time (event-driven frames, see idle_fps)
++    glfwSetMouseButtonCallback(window, [](GLFWwindow*, int, int action, int) { g_last_input_ns = steady_ns(); if (action == GLFW_PRESS) {
++            ++g_clicks; g_press_ns = steady_ns(); g_press_log = 1;
++            // The pointer position is sent again with the press (before ImGui records the button): inside the main UI's window the X server
++            // sends a Leave right before every press, which made ImGui forget the position -> the click hit nothing (measured: MousePos
++            // was invalid at 14 of 14 presses).
++            if (g_motion_ns.load() > 0) ImGui::GetIO().AddMousePosEvent((float)g_px.load(), (float)g_py.load());
++        } });
++    glfwSetCursorPosCallback(window, [](GLFWwindow*, double x, double y) { g_last_input_ns = g_motion_ns = steady_ns(); g_px = x; g_py = y; });
++    glfwSetScrollCallback(window, [](GLFWwindow*, double, double) { g_last_input_ns = steady_ns(); });
++    glfwSetKeyCallback(window, [](GLFWwindow*, int, int, int action, int) { g_last_input_ns = steady_ns(); if (action == GLFW_PRESS) ++g_keys; });
++    glfwSetCharCallback(window, [](GLFWwindow*, unsigned int) { g_last_input_ns = steady_ns(); });
++    glfwSetWindowSizeCallback(window, [](GLFWwindow*, int, int) { g_last_input_ns = steady_ns(); });
++    glfwSetWindowFocusCallback(window, [](GLFWwindow*, int) { g_last_input_ns = steady_ns(); });
+     ImGui_ImplGlfw_InitForOpenGL(window, true);
++    // MAIN_APP 2026-12-01: "Leave" events are ignored (Enter is still forwarded). Embedded in the main UI, the X server reports a Leave at every
++    // button press (the parent's grab); ImGui's backend then sets the pointer position to -FLT_MAX and the click is lost. The position is kept.
++    glfwSetCursorEnterCallback(window, [](GLFWwindow* w, int entered) { if (entered) ImGui_ImplGlfw_CursorEnterCallback(w, 1); });
+     ImGui_ImplOpenGL3_Init(glsl_version);
+ 
+     // FPV lock-in (docs/FPV_LOCK_IN.md). Declared before the scanner, whose hold hands it IQ, so it outlives it.
+@@ -485,6 +529,22 @@
+     scanner.set_wifi_sample_rate(coord::gui_default_rate);
+     scanner.set_active_band(BAND_COORDINATED);
+     diy_schedule(coord::gui_default_rate);
++#ifdef DRONE_BUFFER_INPUT
++    // MON lane 0 module (MAIN_APP 2026-12-01, ported onto final_drone_v1 2026-12-15): the IQ source is the core's lane 0 buffer, not a
++    // USRP the user picks - auto-connect on launch in the coordinated schedule (user 2026-12-01: "keep it in that coordinated mode"),
++    // as the other module UIs do. "Reconnect" in Settings still works. The schedule rate = the lane 0 rate (RF_MONITOR_RATE_MSPS,
++    // set by run_drone.sh from lanes.conf; default 20 = lane 0 in MON), not this app's 50 MS/s B210 default.
++    {
++        double lane_rate = 20e6;
++        if (const char* e = std::getenv("RF_MONITOR_RATE_MSPS")) { const double v = std::atof(e) * 1e6; if (Scanner::valid_wifi_sample_rate(v)) lane_rate = v; }
++        if (lane_rate != coord::gui_default_rate) { scanner.set_wifi_sample_rate(lane_rate); diy_schedule(lane_rate); }
++        wifi_rate_msps = int(lane_rate / 1e6);
++        scanner.set_device_type(SdrDeviceType::X310);
++        scanner.set_gain(gain_db);
++        scanner.start();
++        scanner_started = true;
++    }
++#endif
+ 
+     gui::State ui;
+     if (test_connect) ui.page = gui::Page::Settings;
+@@ -494,7 +554,12 @@
+     uint64_t rf_tool_incident = 0;
+     bool rf_tool_entering = false;
+     bool theme_dirty = false;
++#ifdef DRONE_BUFFER_INPUT
++    // This build owns no radio: IQ comes from the MON Freq Scheduler's lane 0 (the scheduler drives the X310 A/RX1 over UHD).
++    SdrDeviceType selected_device = SdrDeviceType::X310;
++#else
+     SdrDeviceType selected_device = SdrDeviceType::B210;
++#endif
+     bool lora_laboratory_mode = false;
+     int frame_count = 0;
+ #ifdef RFMON_ENABLE_DJI_DRONEID
+@@ -506,8 +571,12 @@
+     lightbridge_monitor.start();  // no-op when the worker is not built
+     if (diy_enabled) diy_monitor.start();
+ #endif
++    uint64_t stat_frames = 0; double stat_sum_ms = 0, stat_max_ms = 0, stat_poll_max_ms = 0; int64_t stat_t0 = steady_ns();
+     while (!glfwWindowShouldClose(window)) {
++        const int64_t poll_t0 = steady_ns();
+         glfwPollEvents();
++        const int64_t frame_t0 = steady_ns();
++        stat_poll_max_ms = std::max(stat_poll_max_ms, (frame_t0 - poll_t0) / 1e6);
+ 
+         if(theme_dirty){gui::apply_theme(ui.scale,ui.compact);theme_dirty=false;}
+         ImGui_ImplOpenGL3_NewFrame();
+@@ -630,6 +699,11 @@
+         // so this fully restarts the scan thread, and doing that
+         // silently the instant a radio button is clicked was a bit
+         // surprising - Connect is a separate, explicit action.
++#ifdef DRONE_BUFFER_INPUT
++        // No device to pick: this module reads lane 0 from the MON Freq Scheduler, which owns the X310 (A/RX1) over UHD. Show the
++        // real source instead of a B210/X310 radio button that would wrongly imply this app connects to a radio itself.
++        ImGui::TextUnformatted("IQ source: MON Freq Scheduler \xE2\x80\x94 lane 0 / X310 A\xE2\x88\x95RX1 (UHD)");
++#else
+         static const std::vector<std::pair<const char*, SdrDeviceType>> devices = {
+             {"USRP B210", SdrDeviceType::B210},
+             {"USRP X310", SdrDeviceType::X310},
+@@ -706,6 +780,7 @@
+             ImGui::SameLine();
+             ImGui::TextDisabled("(currently running)");
+         }
++#endif
+         ImGui::SameLine();
+         ImGui::Checkbox("Record Wi-Fi security events", &record_wifi_security);
+         if (ImGui::IsItemHovered())
+@@ -1032,7 +1107,11 @@
+             if(gui::section("Unsupported investigation workflows"))gui::note("Wi-Fi IQ/event replay adapters, a disk capture catalogue and evidence-bundle export are not implemented in this workspace.");
+         };
+         gui::Context context;
++#ifdef DRONE_BUFFER_INPUT
++        context.radio="MON lane 0 / X310 A/RX1 (via Freq Scheduler, UHD)";
++#else
+         context.radio=scanner.device_type()==SdrDeviceType::B210?"USRP B210":"USRP X310";
++#endif
+         context.band=active_band;context.step=status.active_step_label;context.error=status.error;
+         if(status.wifi_fixed_channel)context.step+=" | fixed channel "+std::to_string(*status.wifi_fixed_channel);
+         if(status.wifi_fixed_channel_invalid)context.error+=" Requested fixed channel is invalid for the active band; sweeping.";
+@@ -1509,6 +1588,12 @@
+                 if(gui::section("Capabilities",true))gui::draw_capabilities(drones_available,cyclo_available);break;
+             }
+         });
++        if (g_press_log.exchange(0)) {      // what the UI saw when the click arrived (is the pointer over a control?)
++            const ImGuiIO& cio = ImGui::GetIO();
++            std::fprintf(stderr, "[ui] press: pointer %.0f,%.0f (last motion event %.0f ms before the click, at %.0f,%.0f); control under the pointer: %s; UI wants the mouse: %s\n",
++                         cio.MousePos.x, cio.MousePos.y, (steady_ns() - g_motion_ns.load()) / 1e6, g_px.load(), g_py.load(),
++                         ImGui::IsAnyItemHovered() ? "YES" : "NO", cio.WantCaptureMouse ? "yes" : "no");
++        }
+         ImGui::Render();
+ 
+         int display_w, display_h;
+@@ -1519,6 +1604,63 @@
+         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+ 
+         glfwSwapBuffers(window);
++        {
++            const double ms = (steady_ns() - frame_t0) / 1e6;          // build + draw + swap of this frame
++            ++stat_frames; stat_sum_ms += ms; stat_max_ms = std::max(stat_max_ms, ms);
++            if (const int64_t pr = g_press_ns.exchange(0)) {                // the first frame drawn after a click: how long the click waited
++                std::fprintf(stderr, "[ui] click: %.0f ms from the click event to the frame on screen (%.0f ms waiting for the loop + %.1f ms frame)\n",
++                             (steady_ns() - pr) / 1e6, std::max(0.0, (frame_t0 - pr) / 1e6), ms);
++            }
++            if (steady_ns() - stat_t0 >= 10000000000LL) {
++                std::fprintf(stderr, "[ui] %.1f frames/s, frame %.1f ms average, %.1f ms longest; clicks %llu, keys %llu reached the window, event poll longest %.1f ms (last 10 s)\n",
++                             stat_frames * 1e9 / double(steady_ns() - stat_t0), stat_sum_ms / stat_frames, stat_max_ms,
++                             (unsigned long long)g_clicks.exchange(0), (unsigned long long)g_keys.exchange(0), stat_poll_max_ms);
++                stat_poll_max_ms = 0;
++                stat_frames = 0; stat_sum_ms = stat_max_ms = 0; stat_t0 = steady_ns();
++#ifdef RFMON_ENABLE_DJI_DRONEID
++                {   // 2026-12-17 (D1): where the IQ goes, every 10 s, cumulative since start: coordinated visits (valid / analysed /
++                    // dropped by the busy Wi-Fi lane), native DroneID backend (offered / omitted / refused as unhealthy, queue drops, decodes)
++                    const auto cs = scanner.coordinated_status();
++                    uint64_t v = 0, vv = 0, va = 0, vd = 0;
++                    for (const auto& sl : cs.slots) { v += sl.visits; vv += sl.valid_visits; va += sl.analysed_visits; vd += sl.lane_drops; }
++                    const auto n = drones.native.snapshot();
++                    std::fprintf(stderr, "[drone] cycles %llu (last %.2f s); visits %llu valid %llu analysed %llu lane-drops %llu quiet %llu empty %llu; "
++                                         "follow-ups %llu analysed %llu; dropped visits observed %llu; native offered %.1f Ms omitted %.1f Ms unhealthy %llu, queue depth %zu, "
++                                         "dropped full %llu busy %llu invalid %llu, samples done %.1f Ms, decoded %llu, packets %llu, processing %.0f ms, queue age %.0f ms\n",
++                                 (unsigned long long)cs.cycle, cs.last_cycle_s, (unsigned long long)v, (unsigned long long)vv, (unsigned long long)va,
++                                 (unsigned long long)vd, (unsigned long long)cs.quiet_visits, (unsigned long long)cs.empty_captures,
++                                 (unsigned long long)cs.followup_visits, (unsigned long long)cs.followup_analysed,
++                                 (unsigned long long)cs.observed_dropped,
++                                 drones.native_offered.load() / 1e6, drones.native_omitted.load() / 1e6, (unsigned long long)drones.native_unhealthy.load(),
++                                 n.queue_depth, (unsigned long long)n.dropped_full, (unsigned long long)n.dropped_busy, (unsigned long long)n.dropped_invalid,
++                                 n.samples / 1e6, (unsigned long long)n.decoded, (unsigned long long)n.native_packet_count, n.processing_ms, n.queue_age_ms);
++                    // 2026-12-17: the DIY (FPV video, RC links) and Lightbridge workers: what they were offered and why visits were skipped
++                    const auto d = diy_monitor.stats();
++                    const auto b = lightbridge_monitor.stats();
++                    std::fprintf(stderr, "[decoders] diy offered %llu accepted %llu skipped busy %llu unhealthy %llu band %llu long %llu no-slot %llu, "
++                                         "visits done %llu, frames %llu, events %llu, last %.0f ms, waiting %zu | lightbridge offered %llu accepted %llu "
++                                         "skipped busy %llu unhealthy %llu band %llu rate %llu long %llu no-slot %llu displaced %llu, visits decoded %llu, packets %llu, last %.0f ms\n",
++                                 (unsigned long long)d.offered, (unsigned long long)d.accepted, (unsigned long long)d.skipped_busy,
++                                 (unsigned long long)d.skipped_unhealthy, (unsigned long long)d.skipped_band, (unsigned long long)d.skipped_long,
++                                 (unsigned long long)d.skipped_no_slot, (unsigned long long)d.visits_done, (unsigned long long)d.frames,
++                                 (unsigned long long)d.events, d.last_processing_ms, d.waiting,
++                                 (unsigned long long)b.offered, (unsigned long long)b.accepted, (unsigned long long)b.skipped_busy,
++                                 (unsigned long long)b.skipped_unhealthy, (unsigned long long)b.skipped_band, (unsigned long long)b.skipped_rate,
++                                 (unsigned long long)b.skipped_long, (unsigned long long)b.skipped_no_slot, (unsigned long long)b.displaced,
++                                 (unsigned long long)b.visits_decoded, (unsigned long long)b.packets, b.last_processing_ms);
++                }
++#endif
++            }
++        }
++        // frame cap (see glfwSwapInterval(0) above): full rate for 0.5 s after input, idle rate otherwise; input ends the wait at once
++        next_frame += (steady_ns() - g_last_input_ns < 500000000LL) ? frame_period : idle_period;
++        for (;;) {
++            const auto now = std::chrono::steady_clock::now();
++            if (next_frame <= now) { next_frame = now; break; }
++            const int64_t before = g_last_input_ns;
++            glfwWaitEventsTimeout(std::chrono::duration<double>(next_frame - now).count());
++            if (g_last_input_ns != before) { next_frame = std::chrono::steady_clock::now(); break; }   // input: draw now
++        }
+ 
+         ++frame_count;
+         if (selftest_frames > 0 && frame_count >= selftest_frames) break;
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/scanner.cpp drone/src/scanner.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/scanner.cpp	2026-12-10 01:24:00.000000000 +0530
++++ drone/src/scanner.cpp	2026-12-17 17:05:47.253906838 +0530
+@@ -1,5 +1,8 @@
+ #include "scanner.hpp"
+ #include "four_band_schedule.hpp"
++#ifdef DRONE_BUFFER_INPUT
++#include "buffer_capture.hpp"
++#endif
+ 
+ #include <chrono>
+ #include <cmath>
+@@ -46,6 +49,13 @@
+ #endif
+ 
+ namespace rfmon {
++
++namespace {
++// MAIN_APP_V61 (2026-12-17, E1): set while a Wi-Fi lane job runs process_step_captures() after its captures were already given to the
++// IQ observers (DroneID / fan-out / ML / short-range / symbol timing) at the start of the job: the per-capture observer call inside
++// process_step_captures is then skipped (no capture is observed twice).
++thread_local bool t_observed_early = false;
++}
+ namespace {
+ // A wideband LoRa capture submits one evidence batch per derived channel at once;
+ // leave room for two captures' worth so a 13-32 channel plan loses nothing.
+@@ -785,7 +795,11 @@
+         }
+         try {
+             sdr_ = device_factory_ ? device_factory_(profile, gain)
++#ifdef DRONE_BUFFER_INPUT
++                                   : std::make_unique<BufferCapture>(BufferCapture::default_addr(), gain);
++#else
+                                    : std::make_unique<UsrpCapture>(profile.antenna, gain, 0, profile.device_args);
++#endif
+             ++radio_session_;
+             last_error = nullptr;
+             break;
+@@ -862,7 +876,7 @@
+     }
+     c.steady_captured = now_steady_s();
+     c.radio_session = radio_session_;  // a reconnect before processing starts a new session
+-    note_capture_health(!c.received.samples.empty() || c.received.timing.off_frequency);
++    note_capture_health(!c.received.samples.empty() || c.received.timing.off_frequency || c.received.timing.gated_quiet);
+     {
+         std::lock_guard<std::mutex> lock(status_mutex_);
+         status_.last_overflow = c.received.overflow;
+@@ -1731,7 +1745,7 @@
+                                                              processing_start).count();
+             // Optional add-on gets read-only IQ after all existing packet work.
+             // It must return promptly; failures never change existing monitor decisions.
+-            if (wifi_iq_observer_) { try { wifi_iq_observer_(cap, rec); } catch (...) {} }
++            if (wifi_iq_observer_ && !t_observed_early) { try { wifi_iq_observer_(cap, rec); } catch (...) {} }
+             enrolment_batch.capture = rec;
+             wifi_master_.submit(std::move(enrolment_batch));
+             security_->submit(std::move(rec));
+@@ -1854,6 +1868,12 @@
+     if (iq_retention()) records_for_retention = job.capture_records;
+     for (auto& r : job.empty_records) security_->submit(std::move(r));
+     if (!job.captures.empty()) {
++        // 2026-12-17 (E1): the drone decoders get the IQ BEFORE the Wi-Fi packet work (seconds of CPU on a busy PC), not after it
++        if (wifi_iq_observer_)
++            for (size_t i = 0; i < job.captures.size() && i < job.capture_records.size(); ++i) {
++                try { wifi_iq_observer_(job.captures[i], job.capture_records[i]); } catch (...) {}
++            }
++        t_observed_early = true;
+         std::vector<Detection> detections;
+         process_step_captures(job.step, job.band, job.threshold, job.actual_rate, job.captures,
+                               job.capture_records, detections
+@@ -1861,6 +1881,7 @@
+                               , &job.cyclo_inputs
+ #endif
+                               );
++        t_observed_early = false;
+     }
+     retain_captures(job, records_for_retention);
+ }
+@@ -2230,7 +2251,7 @@
+             rec.valid = !cr.samples.empty() && !cr.overflow && !cr.timing.timed_out && !cr.timing.exception;
+             any_overflow = any_overflow || cr.overflow;
+             // An off-frequency drop is the front end's range, not a stalled receiver: no reconnect.
+-            note_capture_health(!cr.samples.empty() || cr.timing.off_frequency);
++            note_capture_health(!cr.samples.empty() || cr.timing.off_frequency || cr.timing.gated_quiet);   // quiet band: not a stall
+             const ScanStep step{v.band, v.center_hz, v.sample_rate_hz, v.label};
+             bool admitted = false;
+             if (v.kind == coord::VisitKind::SubGhz) {
+@@ -2308,6 +2329,17 @@
+                 const bool has_iq = !job.captures.empty();
+                 if (has_iq || !job.empty_records.empty())
+                     admitted = wifi_lane.try_push(job, kLaneOutstanding) && has_iq;
++                // 2026-12-17 (E1): the Wi-Fi lane is busy and drops this visit; the drone decoders still get its IQ (the observers only
++                // queue it for their own workers), so a DroneID burst is not lost to the Wi-Fi packet work
++                if (!admitted && has_iq && wifi_iq_observer_) {
++                    const WifiIqObserver& observer = job.extra_only ? extra_iq_observer_ : wifi_iq_observer_;
++                    if (observer)
++                        for (size_t i = 0; i < job.captures.size() && i < job.capture_records.size(); ++i) {
++                            try { observer(job.captures[i], job.capture_records[i]); } catch (...) {}
++                        }
++                    std::lock_guard<std::mutex> lock(status_mutex_);
++                    ++coordinated_status_.observed_dropped;
++                }
+             }
+             rec.analysed = admitted;
+             publish_visit(rec);
+@@ -2317,7 +2349,7 @@
+                 if (rec.valid) { ++coordinated_status_.followup_valid; coordinated_status_.followup_acquired_s += rec.acquired_s; }
+                 if (admitted) ++coordinated_status_.followup_analysed;
+                 if (cr.overflow) ++coordinated_status_.overflows;
+-                if (rec.acquired_s == 0) ++coordinated_status_.empty_captures;
++                if (rec.acquired_s == 0) ++(cr.timing.gated_quiet ? coordinated_status_.quiet_visits : coordinated_status_.empty_captures);
+             } else {
+                 std::lock_guard<std::mutex> lock(status_mutex_);
+                 auto& s = coordinated_status_.slots[p.slot];
+@@ -2328,7 +2360,7 @@
+                 s.cursor = cursors[p.slot];
+                 s.last_visit_end_s = rec.end_s;
+                 if (cr.overflow) ++coordinated_status_.overflows;
+-                if (rec.acquired_s == 0) ++coordinated_status_.empty_captures;
++                if (rec.acquired_s == 0) ++(cr.timing.gated_quiet ? coordinated_status_.quiet_visits : coordinated_status_.empty_captures);
+                 if (p.last_of_slot && wrapped[p.slot]) {
+                     // Wrap points fall 3 or 4 cycles apart for 14 centres at
+                     // 4 per cycle, so average from the first wrap onwards.
+@@ -2562,6 +2594,7 @@
+ #endif
+             double actual_rate = request_rate;
+             bool off_frequency = false;  // out of the front end's range: dropped, not a stall
++            bool gated_quiet = false;    // channelizer lane, nothing above the FPGA threshold: quiet, not a stall
+             for (int i = 0; i < SUB_CAPTURES_PER_STEP; ++i) {
+ #ifdef RFMON_ENABLE_WIFI_CYCLO_SHADOW
+                 const auto cyclo_capture_epoch = cyclo_shadow_.enabled() ? cyclo_shadow_.epoch() : 0;
+@@ -2595,6 +2628,7 @@
+                 }
+                 any_overflow = any_overflow || cr.overflow;
+                 off_frequency = off_frequency || cr.timing.off_frequency;
++                gated_quiet = gated_quiet || cr.timing.gated_quiet;
+                 if (wifi_step) {
+                     auto rec = new_capture_record(step, profile, request_rate, SUB_CAPTURE_DURATION_S, cr);
+ #ifdef RFMON_ENABLE_WIFI_CYCLO_SHADOW
+@@ -2626,7 +2660,7 @@
+                 }
+                 if (!cr.samples.empty()) captures.push_back(std::move(cr.samples));
+             }
+-            note_capture_health(!captures.empty() || off_frequency);
++            note_capture_health(!captures.empty() || off_frequency || gated_quiet);
+             if (lane_step) {
+                 // Hand the whole step to the lane and go straight on to the
+                 // next capture. push() waits (holding no lock) only if the
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/scanner.hpp drone/src/scanner.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/scanner.hpp	2026-12-10 00:42:17.000000000 +0530
++++ drone/src/scanner.hpp	2026-12-17 17:05:47.254244990 +0530
+@@ -97,6 +97,8 @@
+     std::optional<coord::VisitRecord> current;  // visit being acquired now
+     std::vector<CoordinatedSlotStatus> slots;
+     uint64_t overflows = 0, empty_captures = 0;
++    uint64_t quiet_visits = 0;    // 2026-12-11: channelizer lane, FPGA gate closed (nothing above threshold): not a fault
++    uint64_t observed_dropped = 0;  // 2026-12-17 (E1): visits the busy Wi-Fi lane dropped whose IQ still went to the drone decoders
+     // DroneID follow-up visits (extra to the schedule; not counted in the slots above).
+     uint64_t followup_visits = 0, followup_valid = 0, followup_analysed = 0;
+     double followup_acquired_s = 0;
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/sdr_capture.hpp drone/src/sdr_capture.hpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/src/sdr_capture.hpp	2026-12-10 00:42:17.000000000 +0530
++++ drone/src/sdr_capture.hpp	2026-12-15 13:55:07.367014824 +0530
+@@ -24,7 +24,11 @@
+ #include <tuple>
+ #include <vector>
+ 
++// DRONE_BUFFER_INPUT: the MON lane 0 module build sources IQ from the core's buffer (buffer_capture.hpp), not a USRP, so UHD is
++// compiled out entirely. The CaptureDevice interface / CaptureResult below stay available; only UsrpCapture is guarded off.
++#ifndef DRONE_BUFFER_INPUT
+ #include <uhd/usrp/multi_usrp.hpp>
++#endif
+ 
+ #include "config.hpp"
+ #include "capture_timing.hpp"
+@@ -85,6 +89,7 @@
+     }
+ };
+ 
++#ifndef DRONE_BUFFER_INPUT
+ class UsrpCapture : public CaptureDevice {
+ public:
+     UsrpCapture(const std::string& antenna = ANTENNA,
+@@ -117,5 +122,6 @@
+     double last_rf_hz_ = 0.0, last_dsp_hz_ = 0.0;
+     std::set<long long> off_frequency_warned_;  // centres already reported as out of range
+ };
++#endif  // DRONE_BUFFER_INPUT
+ 
+ }  // namespace rfmon
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests_main_app/test_buffer_capture_rt.cpp drone/tests_main_app/test_buffer_capture_rt.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests_main_app/test_buffer_capture_rt.cpp	1970-01-01 05:30:00.000000000 +0530
++++ drone/tests_main_app/test_buffer_capture_rt.cpp	2026-12-17 13:13:11.887555072 +0530
+@@ -0,0 +1,26 @@
++// MAIN_APP_V61 (2026-12-17): the drone's REAL BufferCapture against the REAL core (mon_scheduler) and the v6.1 stand-in host with
++// indexed header v2 (radio time). Driven by tests_main_app/test_buffer_capture_rt.py, which starts the host + core and passes the
++// lane 0 buffer address. Visits like the coordinated scan: different centres back to back, then the same centre twice.
++// Prints one line per capture: "CAP cf n_want n_got timed device_ns overflow gaps timed_out exception rate"
++#include <cstdio>
++#include <cstdlib>
++#include <string>
++#include <vector>
++
++#include "buffer_capture.hpp"
++
++int main(int argc, char** argv) {
++    if (argc < 3) { std::fprintf(stderr, "usage: %s host:port dwell_s [cf ...]\n", argv[0]); return 2; }
++    rfmon::BufferCapture cap(argv[1]);
++    const double dwell = std::atof(argv[2]);
++    std::vector<double> cfs;
++    for (int i = 3; i < argc; ++i) cfs.push_back(std::atof(argv[i]));
++    for (double cf : cfs) {
++        rfmon::CaptureResult r = cap.capture_detailed(cf, 0, dwell, 0.1, true);
++        const auto& t = r.timing;
++        std::printf("CAP %.0f %zu %zu %d %lld %d %zu %d %d %.0f\n", cf, (size_t)t.requested_samples, r.samples.size(), t.device_time_valid ? 1 : 0,
++                    (long long)t.device_time_ns, r.overflow ? 1 : 0, t.overflows.size(), t.timed_out ? 1 : 0, t.exception ? 1 : 0, r.sample_rate_hz);
++        std::fflush(stdout);
++    }
++    return 0;
++}
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests_main_app/test_buffer_capture_rt.py drone/tests_main_app/test_buffer_capture_rt.py
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests_main_app/test_buffer_capture_rt.py	1970-01-01 05:30:00.000000000 +0530
++++ drone/tests_main_app/test_buffer_capture_rt.py	2026-12-17 13:13:20.230065161 +0530
+@@ -0,0 +1,87 @@
++#!/usr/bin/env python3
++"""MAIN_APP_V61 (2026-12-17): the drone's BufferCapture (real code, built from src/buffer_capture.cpp) against the real core and the v6.1
++stand-in host with radio time (indexed header v2). Lane 0 raw 400 kS/s, module-driven, 40 ms entries, as run_all runs it (scaled down).
++  1. clean host: 12 visits (5 centres back to back, then one centre 3 times): every capture complete, radio time valid, no gap, no
++     timeout, no link loss; the drone log shows the hold -> first entry time, the stale entries drained and 'radio time yes'
++  2. host with index gaps (a discarded raw packet every 40 messages): captures that span a gap are marked overflow at the right sample
++     (so the decoders treat them as not contiguous), the others not
++    python3 modules/drone/tests_main_app/test_buffer_capture_rt.py"""
++import os, re, subprocess, sys, tempfile, time
++HERE = os.path.dirname(os.path.abspath(__file__))
++APP = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
++sys.path.insert(0, os.path.join(APP, "cpp", "tests", "v6"))
++from test_short_bursts import check, fails
++import test_radio_time as T
++
++SRC = os.path.join(HERE, "..", "src")
++
++
++def build(out):
++    cmd = ["g++", "-std=c++17", "-O2", "-DDRONE_BUFFER_INPUT", "-I" + SRC, os.path.join(HERE, "test_buffer_capture_rt.cpp"),
++           os.path.join(SRC, "buffer_capture.cpp"), "-o", out, "-lpthread"]
++    r = subprocess.run(cmd, capture_output=True, text=True)
++    if r.returncode:
++        print(r.stderr[-3000:])
++    return r.returncode == 0
++
++
++def main():
++    tmp = tempfile.mkdtemp(prefix="bufcap_rt_")
++    exe = os.path.join(tmp, "bufcap")
++    check(build(exe), "build the drone's BufferCapture harness (-DDRONE_BUFFER_INPUT, src/buffer_capture.cpp)")
++    if fails:
++        return 1
++    cfs = [865.5e6, 2418.5e6, 2442.5e6, 5172e6, 5743e6, 5806e6, 5806e6, 5806e6, 2418.5e6, 865.5e6, 2442.5e6, 2442.5e6]
++    for tag, gap_every in (("clean", 0), ("gaps", 40)):
++        fake, core, base, log = start(tmp, gap_every, tag)
++        try:
++            time.sleep(3.0)
++            r = subprocess.run([exe, "127.0.0.1:%d" % (base + T.LANE_PORT_OFFSET[0]), "0.168"] + ["%.0f" % c for c in cfs],
++                               capture_output=True, text=True, timeout=120)
++            caps = [l.split() for l in r.stdout.splitlines() if l.startswith("CAP ")]
++            blog = [l for l in r.stderr.splitlines() if l.startswith("[buffer]")]
++            open(os.path.join(tmp, "bufcap_%s.txt" % tag), "w").write(r.stdout + r.stderr)
++            got = [(int(c[2]), int(c[3]), int(c[4]), int(c[6]), int(c[8]), int(c[9])) for c in caps]   # want, got, timed, ovf, timeout, exc
++            check(len(caps) == len(cfs), "%s: %d captures done (%d)" % (tag, len(cfs), len(caps)))
++            check(all(g[0] == g[1] and g[4] == 0 and g[5] == 0 for g in got), "%s: every capture complete, no timeout, no link loss (%s)"
++                  % (tag, [(g[1], g[4], g[5]) for g in got]))
++            check(all(g[2] == 1 for g in got), "%s: every capture has the radio time (device_time_valid) -> UsrpDevice clock for the decoders" % tag)
++            if gap_every == 0:
++                check(all(g[3] == 0 for g in got), "clean: no capture marked overflow")
++            else:
++                n_ovf = sum(g[3] for g in got)
++                check(n_ovf >= 1, "gaps: captures spanning an index gap are marked overflow (%d of %d; a gap every ~80 ms, 168 ms visits)" % (n_ovf, len(got)))
++            ms = [float(m) for m in re.findall(r"hold -> first entry ([\d.]+) ms", "\n".join(blog))]
++            st = [int(m) for m in re.findall(r"stale (\d+) ", "\n".join(blog))]
++            check(len(blog) == len(cfs) and all("radio time yes" in l for l in blog), "%s: the drone logs one [buffer] line per capture, 'radio time yes'" % tag)
++            print("    %s: hold -> first entry ms %s; stale drained %s" % (tag, [round(x) for x in ms], st))
++            text = open(log, errors="replace").read()
++            check(core.poll() is None and "fatal" not in text, "%s: core alive, no fatal" % tag)
++        finally:
++            T.stop(fake, core, tag)
++    print("logs:", tmp)
++    print("== %s (%d failed)" % ("PASS" if not fails else "FAIL", len(fails)))
++    return 1 if fails else 0
++
++
++def start(tmp, gap_every, tag):
++    """T.start with --raw-gap-every = gap_every (0 = none)"""
++    import subprocess as sp
++    base = T.free_block(4)
++    iq = T.free_block(32, range(base, base + 4))
++    used = set(range(base, base + 4)) | set(range(iq, iq + 32))
++    ctl, meta, feed = [T.free_block(1, used | {x}) for x in (0, 1, 2)]
++    flog, log = os.path.join(tmp, "fake_%s.log" % tag), os.path.join(tmp, "core_%s.log" % tag)
++    fake = sp.Popen([sys.executable, T.FAKE, "--ctl", str(ctl), "--meta", str(meta), "--iq", str(iq), "--secs", "90", "--tune-ms", "20",
++                     "--raw-start", "0", "--raw-gap-every", str(gap_every), "--v2"], stdout=open(flog, "w"), stderr=sp.STDOUT)
++    time.sleep(1.0)
++    core = sp.Popen([T.CORE, "--v6-ctl", "tcp://127.0.0.1:%d" % ctl, "--v6-meta", "tcp://127.0.0.1:%d" % meta,
++                     "--v6-iq-base", str(iq), "--module-port", str(base), "--feed-port", str(feed), "--results", tmp,
++                     "--lane0-rate", "400000", "--lane1-rate", "200000", "--lane2-rate", "100000", "--lane3-rate", "100000",
++                     "--v6-mon-raw-lanes", "0", "--module-driven", "0", "--entry-ms", "0:40", "--module-idle-s", "10"],
++                    stdout=open(log, "w"), stderr=sp.STDOUT)
++    return fake, core, base, log
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tools/diy/diy_worker.cpp drone/tools/diy/diy_worker.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tools/diy/diy_worker.cpp	2026-12-09 14:16:15.000000000 +0530
++++ drone/tools/diy/diy_worker.cpp	2026-12-17 17:47:44.530976576 +0530
+@@ -538,6 +538,8 @@
+             return 2;
+         }
+     }
++    if (const char* e = std::getenv("RFMON_DECODER_NICE"); e && !std::any_of(argv + 1, argv + argc, [](const char* x) { return std::string(x) == "--nice"; }))
++        opt.nice = std::atoi(e);   // MAIN_APP_V61 (2026-12-17): run_drone.sh sets 0 on the 2945 stack; an explicit --nice wins
+     if (opt.nice > 0) (void)setpriority(PRIO_PROCESS, 0, opt.nice);  // one thread: the whole worker
+     // The router has no 802.11 receivers and no DJI link check: those options run dronedet's Detector.
+     if (opt.wifi || opt.dji || opt.detect_compat) opt.router = opt.gate = false;
+diff -ruN '--exclude=build' '--exclude=build_pkgconfig' '--exclude=*.bak*' '--exclude=*.orig' '--exclude=*.log' '--exclude=__pycache__' '--exclude=data' '--exclude=third_party' '--exclude=golden' '--exclude=tests' '--exclude=testdata' '--exclude=.git' /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tools/drone_native_worker.cpp drone/tools/drone_native_worker.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tools/drone_native_worker.cpp	2026-12-09 19:07:26.000000000 +0530
++++ drone/tools/drone_native_worker.cpp	2026-12-17 17:47:44.530779672 +0530
+@@ -106,7 +106,9 @@
+     // Independent process: failures/resources cannot take down scanner or legacy decoder.
+     rlimit memory{size_t(3)<<30,size_t(3)<<30};setrlimit(RLIMIT_AS,&memory);
+     // Decoding gives way to the radio and scanner threads when cores are short.
+-    setpriority(PRIO_PROCESS,0,10);
++    // MAIN_APP_V61 (2026-12-17): RFMON_DECODER_NICE overrides the 10 (run_drone.sh sets 0: on the 2945 stack the core has its own CPUs,
++    // and at nice 10 this decoder got ~0.6 core of the ~2 it needs at 13 MS/s offered -> 1,407 queue-full chunks in 10 min).
++    {   const char* e=std::getenv("RFMON_DECODER_NICE"); const int n=e?std::atoi(e):10; if(n>0)setpriority(PRIO_PROCESS,0,n); }
+     std::cout<<"{\"ready\":true,\"backend\":\"punjdrone_linux_v1\"}"<<std::endl;
+     std::unique_ptr<droneid::O4CandidateDetector> detector;
+     std::vector<Sample> tail;

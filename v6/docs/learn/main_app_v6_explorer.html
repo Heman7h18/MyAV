@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAIN_APP_V6 + v6 Channelizer Interactive Explorer</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #121933;
+    --panel2: #182246;
+    --border: #2a3768;
+    --text: #e6ecff;
+    --muted: #9aa7d1;
+    --accent: #4cc9f0;
+    --green: #3ddc97;
+    --amber: #ffb703;
+    --pink: #f72585;
+    --purple: #9d4edd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 1.75rem; }
+  .sub { color: var(--muted); margin-bottom: 20px; font-size: 0.95rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .btn {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active { background: var(--accent); color: #06101f; border-color: var(--accent); }
+  .btn.df.active { background: var(--pink); color: #fff; border-color: var(--pink); }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .grid2, .grid4 { grid-template-columns: 1fr; } }
+  .flow {
+    display: flex; align-items: stretch; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap;
+  }
+  .box {
+    flex: 1 1 170px; background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; position: relative;
+  }
+  .box.highlight { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(76,201,240,0.25); }
+  .box.dfbox { border-color: var(--pink); box-shadow: 0 0 0 1px rgba(247,37,133,0.25); }
+  .box h3 { margin: 0 0 6px; font-size: 0.95rem; }
+  .box p { margin: 4px 0; font-size: 0.83rem; color: var(--muted); }
+  .arrow {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent); font-weight: 700; font-size: 1.1rem; padding: 0 2px;
+  }
+  .lane-card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; cursor: pointer; transition: 0.15s;
+  }
+  .lane-card:hover, .lane-card.selected { border-color: var(--accent); transform: translateY(-1px); }
+  .lane-card.selected { background: #1c2954; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem;
+    font-weight: 700; margin-right: 4px;
+  }
+  .p-blue { background: rgba(76,201,240,0.18); color: var(--accent); }
+  .p-green { background: rgba(61,220,151,0.18); color: var(--green); }
+  .p-amber { background: rgba(255,183,3,0.18); color: var(--amber); }
+  .p-pink { background: rgba(247,37,133,0.2); color: #ff69b4; }
+  code {
+    background: #0c1328; padding: 2px 6px; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.84rem; color: #b8d0ff;
+  }
+  .cmd-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .detail-box {
+    background: #0d142b; border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px; font-size: 0.9rem;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  .ok { color: var(--green); font-weight: 700; }
+  .wait { color: var(--amber); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MAIN_APP_V6 + v6 Channelizer Explorer</h1>
+  <div class="sub">
+    Interactive architecture guide for <code>~/MAIN_APP_V6</code> (commits <code>08159c3</code> &rarr; <code>93e463e</code>) + <code>rx_channelize_v6 --mainapp</code> on USRP-2945 (2&times; TwinRX, Dual 10GbE).
+  </div>
+
+  <!-- Mode Selector -->
+  <div class="tabs">
+    <button class="btn active" id="m-mon" onclick="setMode('mon')">MON Mode (Normal Scanning)</button>
+    <button class="btn df" id="m-df" onclick="setMode('df')">DF Mode (Coherent AoA)</button>
+    <button class="btn" id="m-old" onclick="setMode('old')">Compare: Old Stock 1 GbE</button>
+  </div>
+
+  <!-- Architecture Flow -->
+  <div class="card">
+    <h2 id="arch-title">Data &amp; Command Flow: MON Mode (Dual 10GbE + v6 Channelizer)</h2>
+    <div class="flow" id="arch-flow"></div>
+    <p id="arch-note" style="margin:12px 0 0; font-size:0.86rem; color:var(--muted);"></p>
+  </div>
+
+  <!-- 4 Lanes Explorer -->
+  <div class="card">
+    <h2>4 RF Lanes &rarr; Channelizers &rarr; Downstream Modules (Click a Lane)</h2>
+    <div class="grid4" id="lane-grid"></div>
+    <div class="detail-box" id="lane-detail" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- V6Radio Call-by-Call Translator -->
+  <div class="card">
+    <h2>Inside <code>v6_radio.cpp</code>: How Scheduler Calls Map to <code>rx_channelize_v6</code></h2>
+    <div class="cmd-list" id="cmd-buttons"></div>
+    <div class="detail-box" id="cmd-detail"></div>
+  </div>
+
+  <!-- Status & Hardware Checklist -->
+  <div class="grid2">
+    <div class="card">
+      <h2>Verification Status (As of 2026-12-02)</h2>
+      <table>
+        <tr><th>Check</th><th>Status</th><th>Details</th></tr>
+        <tr><td><code>rx_channelize_v6</code> gate</td><td class="ok">79 PASS / 1 FAIL</td><td>Same pre-existing disk bench; <code>--mainapp</code> options clean</td></tr>
+        <tr><td><code>MAIN_APP_V6</code> build</td><td class="ok">PASS</td><td><code>-Wall -Wextra</code>, 0 warnings, old UHD files in <code>legacy_stock/</code></td></tr>
+        <tr><td>DF unit/integration tests</td><td class="ok">36 / 36 PASS</td><td><code>MAIN_APP_V6/DF</code> suite green</td></tr>
+        <tr><td>Core pipeline test</td><td class="ok">0 new fails</td><td>Same 8 stale lane 3 20 ms vs 40 s tests as original</td></tr>
+        <tr><td>20 s Fake-Host end-to-end</td><td class="ok">PASS</td><td>Looks arrive, FPGA <code>ACTIVE</code> works, <code>THR/ANT</code> OK, 0 ovf</td></tr>
+        <tr><td>Live USRP-2945 hardware</td><td class="wait">PENDING</td><td><code>enp101s0</code> &amp; <code>enp180s0</code> had no carrier (USRP off)</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Hardware Bring-Up Checklist (When USRP Is On)</h2>
+      <table>
+        <tr><th>#</th><th>Test</th><th>Goal</th></tr>
+        <tr><td>1</td><td><code>rx_channelize_v6</code> (no <code>--mainapp</code>)</td><td>Confirm normal standalone v6 streaming is unchanged</td></tr>
+        <tr><td>2</td><td><code>ant 1..7</code> via <code>fp_uart</code></td><td>Check 200 MHz UART clock from pair time; set <code>ant_mon</code>/<code>ant_df</code> in <code>channels.conf</code></td></tr>
+        <tr><td>3</td><td><code>mode df</code> + cabled CW</td><td>Verify TwinRX shared LO through RFNoC (lane 2 export, 2-pass tune)</td></tr>
+        <tr><td>4</td><td><code>cd ~/MAIN_APP_V6 &amp;&amp; ./run_all.sh start</code></td><td>Full stack live: Scheduler &rarr; V6Radio &rarr; Channelizer &rarr; Modules</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const MODES = {
+  mon: {
+    title: "Data & Command Flow: MON Mode (Dual 10GbE + v6 Channelizer)",
+    note: "rx_channelize_v6 --mainapp is the SOLE owner of the USRP-2945. The old CPU LookDetector (detector.cpp) is removed: a look is ACTIVE when the FPGA sends non-zero samples (cross-checked with :5591 S-line open=).",
+    boxes: [
+      { h: "1. USRP-2945 + v6 FPGA", c: "highlight", pills: ["b3fc398a", "fp_uart"], p: [
+        "Antenna switch set to ant_mon (DB-15 pin 3)",
+        "4 independent LOs (100 MHz TwinRX)",
+        "Radio -> DDC -> Resampler -> pfbquad_0..3"
+      ]},
+      { h: "2. rx_channelize_v6 --mainapp", c: "highlight", pills: ["Cores 9-15", "Dual 10GbE"], p: [
+        "192.168.40.2 (enp101s0) + 192.168.30.2 (enp180s0)",
+        "Demuxes CHDR packets -> fc32 ZMQ",
+        "PUB :5591 (S lines), XPUB :5600 + 4*lane + ch"
+      ]},
+      { h: "3. V6Radio (v6_radio.cpp)", c: "highlight", pills: ["Translator"], p: [
+        "Implements mon::Radio interface",
+        "Sends freq/bw/gain/thr/ant on REQ :5590",
+        "Reads channel 0 IQ from :5600 + 4*lane"
+      ]},
+      { h: "4. MonScheduler & Modules", c: "", pills: [":5301-5304", ":5310"], p: [
+        "ACTIVE = FPGA sent non-zero IQ",
+        "Dashboard floor shows 'FPGA'",
+        "Downstream modules UNTOUCHED"
+      ]}
+    ]
+  },
+  df: {
+    title: "Data & Command Flow: DF Mode (Coherent Shared LO + AoA)",
+    note: "When df_gate approves a request, DfLink pauses MonScheduler, switches rx_channelize_v6 into mode df, switches the front-panel antennas to ant_df, tunes all 4 lanes coherently, captures aligned bursts, and restores mode mon.",
+    boxes: [
+      { h: "1. DF Trigger -> df_gate", c: "dfbox", pills: [":5811", "Approve"], p: [
+        "Drone / Terrestrial sends ModuleRequest",
+        "Operator clicks Approve in ops_console / df_gate",
+        "DfLink calls pause_mon()"
+      ]},
+      { h: "2. rx_channelize_v6 (mode df)", c: "dfbox", pills: ["Shared LO", "fp_uart"], p: [
+        "Switches antennas -> ant_df",
+        "Lane 2 (B/RX1) exports LO; 0,1 ext; 3 comp",
+        "2-pass timed tune (+3 ms), untimed DDC"
+      ]},
+      { h: "3. Coherent 4-Lane Capture", c: "dfbox", pills: ["One Start T"], p: [
+        "All 4 lanes start on one tick T",
+        "V6Radio reads channelizer ch 0 on lanes 0..3",
+        "Returns 4x phase-aligned IQ to DfLink"
+      ]},
+      { h: "4. AoA Bridge -> UI", c: "dfbox", pills: [":5802", ":5803"], p: [
+        "df_channel.hpp extracts +-bw/2",
+        "aoa_bridge runs MUSIC -> AZ / EL",
+        "df_exit() restores ant_mon & mode mon"
+      ]}
+    ]
+  },
+  old: {
+    title: "Compare: Original MAIN_APP (Stock HG Image, 1 GbE)",
+    note: "In the original MAIN_APP, UhdRadio opened the USRP directly via multi_usrp over 1 GbE (24 MS/s total cap). lane 0 (20 MS/s) and lane 3 (20 MS/s) could not run together, and LookDetector ran FFT/energy detection on the CPU.",
+    boxes: [
+      { h: "1. USRP-2945 (Stock HG)", c: "", pills: ["1 GbE", "24 MS/s cap"], p: [
+        "192.168.10.2 (enp3s0)",
+        "Plain DDC only (no pfbquad)",
+        "100 MHz / integer rates only"
+      ]},
+      { h: "2. UhdRadio (uhd_radio.cpp)", c: "", pills: ["multi_usrp"], p: [
+        "Moved to legacy_stock/ in MAIN_APP_V6",
+        "4 separate 1 GbE streamers",
+        "10 ms retunes"
+      ]},
+      { h: "3. MonScheduler + LookDetector", c: "", pills: ["CPU FFT"], p: [
+        "detector.cpp ran power + Hann FFT on CPU",
+        "lane 3 LTE throttled to 1 MS/s when lane 0=20M",
+        "lane 2 Radar turned --off"
+      ]},
+      { h: "4. Downstream Modules", c: "", pills: ["Same"], p: [
+        "Same TCP buffers :5301-5304",
+        "Same MODH/MODT, 'R', 'H'/'U'",
+        "Untouched in MAIN_APP_V6"
+      ]}
+    ]
+  }
+};
+
+const LANES = [
+  { lane: 0, ch: "CH1", port: "A/RX1 (Radio_0:0)", link: "Link A (192.168.40.2 / enp101s0)", zmq: ":5600..5603", tcp: ":5301", mod: "Drone (Wi-Fi / LoRa / DroneID)", note: "Module-driven (--module-driven 1). Uses MODT timed headers; note v6 IQ has no packet timestamp so TIME_UNKNOWN is returned." },
+  { lane: 1, ch: "CH2", port: "A/RX2 (Radio_0:1)", link: "Link B (192.168.30.2 / enp180s0)", zmq: ":5604..5607", tcp: ":5302", mod: "Terrestrial (DMR/TETRA) + Air/Maritime (AIS/ADS-B)", note: "Shared by 2 TCP clients. ADS-B keeps full rate (det_wide flag preserved); terrestrial decimates to 200 kS/s." },
+  { lane: 2, ch: "CH4", port: "B/RX1 (Radio_1:0)", link: "Link A (192.168.40.2 / enp101s0)", zmq: ":5608..5611", tcp: ":5304", mod: "Radar (and DF LO Master)", note: "In DF mode, Lane 2 (B/RX1) is the TwinRX LO master that exports its internal LO to Lanes 0, 1, and 3." },
+  { lane: 3, ch: "CH3", port: "B/RX2 (Radio_1:1)", link: "Link B (192.168.30.2 / enp180s0)", zmq: ":5612..5615", tcp: ":5303", mod: "Cellular / IMSI (LTESniffer + gr-gsm)", note: "Note CH3 <-> Lane 3 and CH4 <-> Lane 2 swap from MAIN_APP. With Dual 10GbE, 20 MS/s fits alongside lane 0=20 MS/s." }
+];
+
+const CMDS = [
+  { name: "open()", req: ":5590 -> status, mode mon", desc: "Connects REQ :5590 and SUB :5591 at core startup. Does NOT open the USRP — rx_channelize_v6 --mainapp already owns it." },
+  { name: "tune(ch, cf)", req: ":5590 -> freq <Hz> <lane>", desc: "Halts the lane, retunes LO (untimed DDC), restarts with start proof (~68-90 ms). If cf is already inside a neighboring sub-channel, switches subscription without retuning." },
+  { name: "set_bandwidth(ch, bw)", req: ":5590 -> bw <Hz> <lane>", desc: "Computes DDC N + resampler ratio r in (0.5, 1.0], reloads 8,224 taps if r changed. Stream rate reported to MonScheduler = BW / 2." },
+  { name: "set_gain(ch, dB)", req: ":5590 -> gain <dB> <lane>", desc: "Sets TwinRX gain (0..93 dB) live on the lane without stopping streaming." },
+  { name: "THR / ANT (new)", req: ":5590 -> thr <dB> | ant <1..7>", desc: "New live commands from scheduler/dashboard. THR updates FPGA energy threshold; ANT drives fp_uart (DB-15 pin 3) on the USRP." },
+  { name: "recv(g, bufs, n)", req: "SUB :5600 + 4*lane", desc: "Reads fc32 IQ from channel 0. Non-zero samples + :5591 open= -> ACTIVE. Overflow flagged if seq_gaps/ovf/drop rises. t0_ns = TIME_UNKNOWN." },
+  { name: "df_enter / df_tune / df_capture / df_exit", req: ":5590 -> ant df, mode df <LO> <BW>, mode mon", desc: "Switches antennas to ant_df, runs coherent shared-LO 2-pass timed tune on all 4 lanes (one start tick T), captures 4x IQ, then restores ant_mon and mode mon." }
+];
+
+function setMode(m) {
+  document.getElementById('m-mon').classList.toggle('active', m === 'mon');
+  document.getElementById('m-df').classList.toggle('active', m === 'df');
+  document.getElementById('m-old').classList.toggle('active', m === 'old');
+  const d = MODES[m];
+  document.getElementById('arch-title').textContent = d.title;
+  document.getElementById('arch-note').textContent = d.note;
+  const el = document.getElementById('arch-flow');
+  el.innerHTML = d.boxes.map((b, i) => `
+    <div class="box ${b.c}">
+      <h3>${b.h}</h3>
+      <div>${b.pills.map(x => `<span class="pill ${m==='df'?'p-pink':'p-blue'}">${x}</span>`).join('')}</div>
+      ${b.p.map(t => `<p>&bull; ${t}</p>`).join('')}
+    </div>
+    ${i < d.boxes.length - 1 ? '<div class="arrow">&rarr;</div>' : ''}
+  `).join('');
+}
+
+function selectLane(idx) {
+  document.querySelectorAll('.lane-card').forEach((c, i) => c.classList.toggle('selected', i === idx));
+  const L = LANES[idx];
+  document.getElementById('lane-detail').innerHTML = `
+    <strong>Lane ${L.lane} (old name ${L.ch})</strong> &mdash; <code>${L.port}</code> &bull; <code>${L.link}</code><br>
+    <span style="color:var(--muted);">ZMQ Sub-channels:</span> <code>${L.zmq}</code> &rarr;
+    <span style="color:var(--muted);">V6Radio &rarr; Module Buffer:</span> <code>127.0.0.1${L.tcp}</code> &rarr;
+    <strong>${L.mod}</strong><br>
+    <span style="color:var(--muted); display:inline-block; margin-top:6px;">${L.note}</span>
+  `;
+}
+
+function selectCmd(idx) {
+  document.querySelectorAll('#cmd-buttons .btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  const C = CMDS[idx];
+  document.getElementById('cmd-detail').innerHTML = `
+    <strong>${C.name}</strong> &nbsp;&rarr;&nbsp; <code>${C.req}</code>
+    <p style="margin:8px 0 0; color:var(--muted);">${C.desc}</p>
+  `;
+}
+
+document.getElementById('lane-grid').innerHTML = LANES.map((L, i) => `
+  <div class="lane-card" onclick="selectLane(${i})">
+    <div style="font-weight:700; margin-bottom:4px;">Lane ${L.lane} (old name ${L.ch})</div>
+    <div><span class="pill p-green">${L.port.split(' ')[0]}</span><span class="pill p-amber">${L.tcp}</span></div>
+    <p style="margin:6px 0 0; font-size:0.82rem; color:var(--muted);">${L.mod}</p>
+  </div>
+`).join('');
+
+document.getElementById('cmd-buttons').innerHTML = CMDS.map((C, i) => `
+  <button class="btn" onclick="selectCmd(${i})">${C.name}</button>
+`).join('');
+
+setMode('mon');
+selectLane(0);
+selectCmd(0);
+</script>
+</body>
+</html>
+

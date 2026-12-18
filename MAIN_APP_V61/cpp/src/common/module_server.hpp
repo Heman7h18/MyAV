@@ -20,6 +20,7 @@ struct ModuleInfo {
     std::string name;
     uint64_t sent = 0;
     uint64_t drops = 0;
+    uint64_t stale = 0;     // 2026-12-17: queued entries of an older look dropped when the module held a new CF (credits given back)
 };
 
 typedef std::shared_ptr<const std::vector<cf32>> IqPtr;

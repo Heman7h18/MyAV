@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Communication Modulation Suite: AM, DSB, SSB, VSB & FM</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    body {
+      background: transparent;
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="p-3 max-w-5xl mx-auto space-y-4">
+
+  <!-- Header -->
+  <div class="border-b border-slate-700 pb-3">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <div>
+        <h1 class="text-lg font-bold text-sky-400">Master Modulation Visualizer: AM, DSB-SC, SSB-SC, VSB & FM</h1>
+        <p class="text-xs text-slate-400">Interactive physics: resolve the "SSB Constant Envelope Paradox" & explore Angle Modulation</p>
+      </div>
+      <!-- Mode Tabs -->
+      <div class="flex gap-1 bg-slate-800 p-1 rounded-lg border border-slate-700 text-xs font-medium flex-wrap" id="modeTabs">
+        <button onclick="setMode('baseband')" id="tab-baseband" class="px-2 py-1 rounded transition text-slate-400">1. Baseband</button>
+        <button onclick="setMode('am')" id="tab-am" class="px-2 py-1 rounded transition text-slate-400">2. AM (DSB-FC)</button>
+        <button onclick="setMode('dsbsc')" id="tab-dsbsc" class="px-2 py-1 rounded transition text-slate-400">3. DSB-SC</button>
+        <button onclick="setMode('ssb')" id="tab-ssb" class="px-2 py-1 rounded transition text-slate-400">4. SSB-SC</button>
+        <button onclick="setMode('vsb')" id="tab-vsb" class="px-2 py-1 rounded transition text-slate-400">5. VSB-SC</button>
+        <button onclick="setMode('fm')" id="tab-fm" class="px-2.5 py-1 rounded transition bg-fuchsia-900/60 text-fuchsia-300 font-bold border border-fuchsia-700">6. FM (Angle Mod)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Control Dashboard -->
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-2.5 bg-slate-800/90 p-3 rounded-xl border border-slate-700 text-xs">
+    
+    <!-- Audio Signal Type (Resolves SSB Paradox!) -->
+    <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-700 flex flex-col justify-between">
+      <span class="text-[10px] text-slate-400 uppercase font-semibold">Message Type</span>
+      <button id="signalTypeBtn" onclick="toggleSignalType()" class="py-1 px-2 rounded font-bold text-xs bg-amber-600 hover:bg-amber-500 text-white transition">
+        <span id="sigTypeLabel">Two-Tone (Speech)</span>
+      </button>
+      <span id="sigTypeSub" class="text-[9px] text-amber-400 text-center">Shows real AM envelope!</span>
+    </div>
+
+    <!-- Message Freq fm -->
+    <div>
+      <div class="flex justify-between text-slate-400 mb-1">
+        <span>Message (fm)</span>
+        <span id="fmVal" class="text-amber-400 font-mono font-bold">1.0 kHz</span>
+      </div>
+      <input type="range" id="fmSlider" min="0.5" max="3.0" step="0.1" value="1.0" class="w-full accent-amber-500" oninput="updateParams()">
+      <div class="text-[9px] text-slate-500 mt-0.5">Modulating frequency</div>
+    </div>
+
+    <!-- Carrier Freq fc / FM Deviation -->
+    <div id="colParam3">
+      <div class="flex justify-between text-slate-400 mb-1">
+        <span id="param3Label">Carrier (fc)</span>
+        <span id="param3Val" class="text-sky-400 font-mono font-bold">100 MHz</span>
+      </div>
+      <input type="range" id="param3Slider" min="10" max="300" step="10" value="100" class="w-full accent-sky-500" oninput="updateParams()">
+      <div id="param3Sub" class="text-[9px] text-slate-500 mt-0.5">RF Passband center</div>
+    </div>
+
+    <!-- Modulation Index / Deviation Beta -->
+    <div id="colParam4">
+      <div class="flex justify-between text-slate-400 mb-1">
+        <span id="param4Label">Mod Index (μ)</span>
+        <span id="param4Val" class="text-emerald-400 font-mono font-bold">0.80</span>
+      </div>
+      <input type="range" id="param4Slider" min="0.1" max="5.0" step="0.1" value="0.8" class="w-full accent-emerald-500" oninput="updateParams()">
+      <div id="param4Sub" class="text-[9px] text-slate-500 mt-0.5">Depth / Deviation index</div>
+    </div>
+
+    <!-- Power & Carson Readout -->
+    <div class="bg-slate-900/90 p-2 rounded-lg border border-slate-700 flex flex-col justify-center">
+      <span id="metric1Label" class="text-[10px] text-slate-400 uppercase font-semibold">Bandwidth Occupied</span>
+      <div id="metric1Val" class="text-base font-black text-sky-400 font-mono">2.0 kHz</div>
+      <div id="metric1Sub" class="text-[9px] text-slate-400 font-mono">BW = 2fm</div>
+    </div>
+  </div>
+
+  <!-- Real-Time Frequency Spectrum Canvas -->
+  <div class="bg-slate-900 p-3 rounded-xl border border-slate-700 space-y-1">
+    <div class="flex justify-between items-center text-xs flex-wrap gap-2">
+      <span class="font-bold text-slate-300 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+        RF Spectrum Analyzer: <span id="spectrumTitle" class="text-sky-400 font-normal">Single Sideband (SSB-SC)</span>
+      </span>
+      <div class="flex gap-3 text-[11px] font-mono">
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-red-500 inline-block"></span> Carrier Spike</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-emerald-400 inline-block"></span> Sideband</span>
+        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-fuchsia-400 inline-block"></span> FM Bessel Harmonics</span>
+      </div>
+    </div>
+    <canvas id="specCanvas" width="820" height="150" class="w-full rounded bg-slate-950 border border-slate-800"></canvas>
+    <div class="flex justify-between text-[10px] font-mono text-slate-500 px-1">
+      <span>0 Hz</span>
+      <span id="specCenterLabel">RF Passband (fc = 100 MHz)</span>
+      <span id="specRightLabel">High RF Spectrum</span>
+    </div>
+  </div>
+
+  <!-- Real-Time Time-Domain Waveform Canvas -->
+  <div class="bg-slate-900 p-3 rounded-xl border border-slate-700 space-y-1">
+    <div class="flex justify-between items-center text-xs">
+      <span class="font-bold text-slate-300 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+        Time-Domain Waveform s(t): <span id="waveTitle" class="text-slate-400 font-normal">Waveform display</span>
+      </span>
+      <span id="envelopeStatus" class="text-[11px] font-mono text-emerald-400">Envelope = Audio</span>
+    </div>
+    <canvas id="waveCanvas" width="820" height="115" class="w-full rounded bg-slate-950 border border-slate-800"></canvas>
+  </div>
+
+  <!-- Interactive Explanation & Paradox Resolution Card -->
+  <div id="explainerCard" class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 text-xs space-y-2">
+    <!-- Populated dynamically via JS -->
+  </div>
+
+  <script>
+    let mode = 'ssb';
+    let isTwoTone = true; // Two-Tone solves the SSB constant amplitude paradox!
+    let fm = 1.0;
+    let fc = 100;
+    let beta = 0.8; // FM modulation index or AM mu
+    let animPhase = 0;
+
+    const specCanvas = document.getElementById('specCanvas');
+    const specCtx = specCanvas.getContext('2d');
+    const waveCanvas = document.getElementById('waveCanvas');
+    const waveCtx = waveCanvas.getContext('2d');
+
+    function setMode(newMode) {
+      mode = newMode;
+      ['baseband', 'am', 'dsbsc', 'ssb', 'vsb', 'fm'].forEach(m => {
+        const btn = document.getElementById('tab-' + m);
+        if (m === mode) {
+          if (m === 'fm') {
+            btn.className = "px-2.5 py-1 rounded transition bg-fuchsia-700 text-white font-bold border border-fuchsia-500";
+          } else {
+            btn.className = "px-2.5 py-1 rounded transition bg-slate-700 text-sky-400 font-bold border border-slate-600";
+          }
+        } else {
+          btn.className = "px-2 py-1 rounded transition text-slate-400 hover:text-white";
+        }
+      });
+
+      // Adjust parameter sliders for FM vs AM
+      const p4Label = document.getElementById('param4Label');
+      const p4Sub = document.getElementById('param4Sub');
+      const p4Slider = document.getElementById('param4Slider');
+
+      if (mode === 'fm') {
+        p4Label.innerText = "FM Index (β)";
+        p4Sub.innerText = "β = Δf / fm (Bessel depth)";
+        p4Slider.max = 5.0;
+        p4Slider.step = 0.1;
+        if (beta < 1) beta = 2.4; // Default to WBFM for rich visual
+        p4Slider.value = beta;
+      } else {
+        p4Label.innerText = "Mod Index (μ)";
+        p4Sub.innerText = "0 ≤ μ ≤ 1 (AM depth)";
+        p4Slider.max = 1.5;
+        p4Slider.step = 0.05;
+        if (beta > 1.5) beta = 0.8;
+        p4Slider.value = beta;
+      }
+
+      updateUI();
+    }
+
+    function toggleSignalType() {
+      isTwoTone = !isTwoTone;
+      const btn = document.getElementById('signalTypeBtn');
+      const label = document.getElementById('sigTypeLabel');
+      const sub = document.getElementById('sigTypeSub');
+
+      if (isTwoTone) {
+        label.innerText = "Two-Tone (Speech)";
+        sub.innerText = "Fluctuating envelope!";
+        sub.className = "text-[9px] text-amber-400 text-center";
+      } else {
+        label.innerText = "Single-Tone Sine";
+        sub.innerText = "Pure mathematical sine";
+        sub.className = "text-[9px] text-slate-400 text-center";
+      }
+      updateUI();
+    }
+
+    function updateParams() {
+      fm = parseFloat(document.getElementById('fmSlider').value);
+      fc = parseInt(document.getElementById('param3Slider').value);
+      beta = parseFloat(document.getElementById('param4Slider').value);
+
+      document.getElementById('fmVal').innerText = fm.toFixed(1) + ' kHz';
+      document.getElementById('param3Val').innerText = fc + ' MHz';
+      document.getElementById('param4Val').innerText = beta.toFixed(2);
+
+      updateUI();
+    }
+
+    function updateUI() {
+      const specTitle = document.getElementById('spectrumTitle');
+      const waveTitle = document.getElementById('waveTitle');
+      const envStatus = document.getElementById('envelopeStatus');
+      const metric1Val = document.getElementById('metric1Val');
+      const metric1Sub = document.getElementById('metric1Sub');
+      const explainer = document.getElementById('explainerCard');
+
+      if (mode === 'ssb') {
+        specTitle.innerText = `SSB-SC (USB) at fc = ${fc} MHz [Carrier & LSB Suppressed]`;
+        metric1Val.innerText = `${fm.toFixed(1)} kHz`;
+        metric1Sub.innerText = "BW = fm (50% Spectrum Saved!)";
+
+        if (isTwoTone) {
+          waveTitle.innerText = "Two-Tone SSB: cos(ω1 t) + cos(ω2 t) -> Envelope Beating clearly visible!";
+          envStatus.innerText = "Envelope fluctuates! (AM Nature visible)";
+          envStatus.className = "text-[11px] font-mono text-amber-400";
+        } else {
+          waveTitle.innerText = "Single-Tone SSB: A single sine cos[(ωc + ωm)t] -> Constant Envelope Paradox";
+          envStatus.innerText = "Constant RF Sine (Single tone artifact)";
+          envStatus.className = "text-[11px] font-mono text-slate-400";
+        }
+
+        explainer.innerHTML = `
+          <div class="flex items-center justify-between text-amber-400 font-bold">
+            <span>💡 The "SSB Constant Amplitude" Paradox Solved</span>
+            <span class="bg-slate-900 px-2 py-0.5 rounded text-sky-400 font-mono text-[11px]">AM Family</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">
+            <strong>Why did you see a flat envelope for SSB?</strong> Look at the single-tone math:
+            <code class="text-amber-300">S_USB(t) = m(t)cos(ωct) - m̂(t)sin(ωct) = Am cos[(ωc + ωm)t]</code>.
+            When you transmit a <em>single pure sine wave</em>, shifting it in frequency creates <strong>another single pure sine wave</strong>, which naturally has a flat peak amplitude!
+          </p>
+          <p class="text-slate-300 leading-relaxed">
+            <strong>The Real World (Two-Tone / Speech):</strong> Real human speech has multiple frequencies ($f_1, f_2$). In SSB, they become $(f_c + f_1)$ and $(f_c + f_2)$. These two RF waves <strong>beat against each other</strong>, creating a <strong>vigorously fluctuating amplitude envelope</strong> (toggle the "Message Type" button above to see it live!).
+          </p>
+        `;
+      } else if (mode === 'fm') {
+        const deltaF = beta * fm;
+        const carsonBW = 2 * (deltaF + fm);
+        specTitle.innerText = `Angle Modulation (FM) at fc = ${fc} MHz [Bessel Harmonics Spectrum]`;
+        metric1Val.innerText = `${carsonBW.toFixed(1)} kHz`;
+        metric1Sub.innerText = `Carson's Rule: 2(Δf + fm)`;
+
+        waveTitle.innerText = `FM Wave: Ac cos[2π fc t + β sin(2π fm t)] (Notice squeezing & stretching!)`;
+        envStatus.innerText = "Constant Amplitude Envelope (Ac = Const)";
+        envStatus.className = "text-[11px] font-mono text-emerald-400";
+
+        explainer.innerHTML = `
+          <div class="flex items-center justify-between text-fuchsia-400 font-bold">
+            <span>📻 Frequency Modulation (FM) Core Principles</span>
+            <span class="bg-slate-900 px-2 py-0.5 rounded text-emerald-400 font-mono text-[11px]">Constant Power: Pt = Ac²/2R</span>
+          </div>
+          <p class="text-slate-300 leading-relaxed">
+            • <strong>Constant Amplitude Envelope:</strong> Unlike AM, the amplitude never changes. Information is entirely stored in how tightly the wave is compressed (high instantaneous frequency) or expanded (low instantaneous frequency).
+          </p>
+          <p class="text-slate-300 leading-relaxed">
+            • <strong>Carson's Bandwidth Rule:</strong> <code class="text-sky-300">BW ≈ 2(Δf + fm) = 2fm(1 + β)</code>. For <strong>NBFM (β ≤ 1)</strong>, BW = 2fm. For <strong>WBFM (β > 1)</strong>, BW expands to contain infinite Bessel sideband pairs $J_n(β)$!
+          </p>
+        `;
+      } else if (mode === 'am') {
+        specTitle.innerText = `Standard AM (DSB-FC) [Carrier Spike + Both Sidebands]`;
+        metric1Val.innerText = `${(2 * fm).toFixed(1)} kHz`;
+        metric1Sub.innerText = "BW = 2fm";
+        waveTitle.innerText = "AM: Ac[1 + μ m(t)] cos(ωct) (Envelope = Message m(t))";
+        envStatus.innerText = "Envelope = Message Audio";
+        envStatus.className = "text-[11px] font-mono text-emerald-400";
+
+        explainer.innerHTML = `
+          <div class="text-sky-400 font-bold">Standard AM (DSB-FC): Full Carrier Broadcast</div>
+          <p class="text-slate-300">Transmits an unmodulated carrier spike (consuming 66.7% of total power) plus both sidebands. Allows simple envelope detectors, but wastes immense electricity.</p>
+        `;
+      } else if (mode === 'dsbsc') {
+        specTitle.innerText = `DSB-SC [Carrier Suppressed = 0W, Both Sidebands]`;
+        metric1Val.innerText = `${(2 * fm).toFixed(1)} kHz`;
+        metric1Sub.innerText = "BW = 2fm";
+        waveTitle.innerText = "DSB-SC: m(t) cos(ωct) (180° phase flip at zero crossings)";
+        envStatus.innerText = "Envelope = |m(t)| (Phase inverted)";
+        envStatus.className = "text-[11px] font-mono text-amber-400";
+
+        explainer.innerHTML = `
+          <div class="text-emerald-400 font-bold">Double Sideband Suppressed Carrier (DSB-SC)</div>
+          <p class="text-slate-300">Carrier is canceled to 0 Watts! Total transmitter power drops to 0 when you are silent. Bandwidth is still 2fm.</p>
+        `;
+      } else if (mode === 'vsb') {
+        const fv = 0.25 * fm;
+        specTitle.innerText = `Vestigial Sideband (VSB-SC) [Full USB + Vestige of LSB]`;
+        metric1Val.innerText = `${(fm + fv).toFixed(2)} kHz`;
+        metric1Sub.innerText = "BW = fm + fv (TV Standard)";
+        waveTitle.innerText = "VSB-SC Waveform";
+        envStatus.innerText = "Asymmetric Envelope";
+        envStatus.className = "text-[11px] font-mono text-purple-400";
+
+        explainer.innerHTML = `
+          <div class="text-purple-400 font-bold">Vestigial Sideband (VSB): The Television Standard</div>
+          <p class="text-slate-300">Allows non-zero filter transition band to preserve crucial video signals down to 0 Hz (DC brightness) while consuming much less bandwidth than DSB-SC.</p>
+        `;
+      }
+    }
+
+    // Approximation of Bessel Functions of the first kind Jn(x)
+    function besselJ(n, x) {
+      if (n < 0) return (n % 2 === 0 ? 1 : -1) * besselJ(-n, x);
+      // Taylor series expansion
+      let sum = 0;
+      for (let k = 0; k < 15; k++) {
+        let num = Math.pow(-1, k) * Math.pow(x / 2, n + 2 * k);
+        let den = factorial(k) * factorial(n + k);
+        sum += num / den;
+      }
+      return sum;
+    }
+
+    function factorial(m) {
+      let f = 1;
+      for (let i = 2; i <= m; i++) f *= i;
+      return f;
+    }
+
+    // Canvas Render Loop
+    function render() {
+      animPhase += 0.05;
+      const sw = specCanvas.width;
+      const sh = specCanvas.height;
+      specCtx.clearRect(0, 0, sw, sh);
+
+      // Baseline
+      specCtx.strokeStyle = '#334155';
+      specCtx.lineWidth = 1;
+      specCtx.beginPath();
+      specCtx.moveTo(0, sh - 20);
+      specCtx.lineTo(sw, sh - 20);
+      specCtx.stroke();
+
+      const centerX = sw * 0.65;
+      const deltaX = 35 * (fm / 1.0);
+
+      // Carrier center dashed line
+      specCtx.setLineDash([3, 3]);
+      specCtx.strokeStyle = '#475569';
+      specCtx.beginPath();
+      specCtx.moveTo(centerX, 15);
+      specCtx.lineTo(centerX, sh - 20);
+      specCtx.stroke();
+      specCtx.setLineDash([]);
+
+      specCtx.fillStyle = '#94a3b8';
+      specCtx.font = '10px monospace';
+      specCtx.textAlign = 'center';
+      specCtx.fillText(`fc (${fc} MHz)`, centerX, sh - 6);
+
+      if (mode === 'am') {
+        drawCarrierSpike(centerX, 90, "CARRIER (10 kW)");
+        drawSpike(centerX - deltaX, 45, '#10b981', 'LSB');
+        drawSpike(centerX + deltaX, 45, '#10b981', 'USB');
+      } else if (mode === 'dsbsc') {
+        drawZeroMarker(centerX);
+        drawSpike(centerX - deltaX, 60, '#10b981', 'LSB');
+        drawSpike(centerX + deltaX, 60, '#10b981', 'USB');
+      } else if (mode === 'ssb') {
+        drawZeroMarker(centerX);
+        if (isTwoTone) {
+          // Two tones in the sideband!
+          drawSpike(centerX + deltaX * 0.8, 65, '#10b981', 'f1');
+          drawSpike(centerX + deltaX * 1.3, 55, '#38bdf8', 'f2');
+        } else {
+          drawSpike(centerX + deltaX, 75, '#10b981', 'USB (Single)');
+        }
+      } else if (mode === 'vsb') {
+        drawZeroMarker(centerX);
+        drawSpike(centerX + deltaX, 70, '#10b981', 'Full USB');
+        drawSpike(centerX - deltaX * 0.35, 30, '#c084fc', 'Vestige');
+      } else if (mode === 'fm') {
+        // FM Bessel Harmonics Spectrum!
+        const maxN = Math.min(6, Math.floor(beta + 3));
+        for (let n = -maxN; n <= maxN; n++) {
+          const jVal = besselJ(n, beta);
+          const height = Math.abs(jVal) * 90;
+          if (height > 2) {
+            const posX = centerX + n * (deltaX * 0.5);
+            const color = n === 0 ? '#ef4444' : '#d946ef';
+            const label = n === 0 ? `J0(β)` : (n > 0 ? `+${n}` : `${n}`);
+            drawSpike(posX, height, color, label);
+          }
+        }
+      }
+
+      // Waveform rendering
+      renderWaveform();
+      requestAnimationFrame(render);
+    }
+
+    function drawCarrierSpike(x, height, label) {
+      specCtx.strokeStyle = '#ef4444';
+      specCtx.lineWidth = 4;
+      specCtx.beginPath();
+      specCtx.moveTo(x, specCanvas.height - 20);
+      specCtx.lineTo(x, specCanvas.height - 20 - height);
+      specCtx.stroke();
+
+      specCtx.fillStyle = '#ef4444';
+      specCtx.beginPath();
+      specCtx.moveTo(x, specCanvas.height - 25 - height);
+      specCtx.lineTo(x - 5, specCanvas.height - 15 - height);
+      specCtx.lineTo(x + 5, specCanvas.height - 15 - height);
+      specCtx.closePath();
+      specCtx.fill();
+
+      specCtx.fillStyle = '#fca5a5';
+      specCtx.font = 'bold 10px sans-serif';
+      specCtx.fillText(label, x, specCanvas.height - 30 - height);
+    }
+
+    function drawZeroMarker(x) {
+      specCtx.fillStyle = '#10b981';
+      specCtx.font = '9px sans-serif';
+      specCtx.textAlign = 'center';
+      specCtx.fillText("Carrier = 0 W", x, specCanvas.height - 25);
+    }
+
+    function drawSpike(x, height, color, label) {
+      specCtx.strokeStyle = color;
+      specCtx.lineWidth = 3;
+      specCtx.beginPath();
+      specCtx.moveTo(x, specCanvas.height - 20);
+      specCtx.lineTo(x, specCanvas.height - 20 - height);
+      specCtx.stroke();
+
+      specCtx.fillStyle = color;
+      specCtx.beginPath();
+      specCtx.moveTo(x, specCanvas.height - 23 - height);
+      specCtx.lineTo(x - 4, specCanvas.height - 15 - height);
+      specCtx.lineTo(x + 4, specCanvas.height - 15 - height);
+      specCtx.closePath();
+      specCtx.fill();
+
+      specCtx.fillStyle = '#f8fafc';
+      specCtx.font = '10px sans-serif';
+      specCtx.textAlign = 'center';
+      specCtx.fillText(label, x, specCanvas.height - 26 - height);
+    }
+
+    function renderWaveform() {
+      const ww = waveCanvas.width;
+      const wh = waveCanvas.height;
+      waveCtx.clearRect(0, 0, ww, wh);
+
+      waveCtx.strokeStyle = '#334155';
+      waveCtx.lineWidth = 1;
+      waveCtx.beginPath();
+      waveCtx.moveTo(0, wh / 2);
+      waveCtx.lineTo(ww, wh / 2);
+      waveCtx.stroke();
+
+      const midY = wh / 2;
+      const pts = ww;
+      waveCtx.lineWidth = 2;
+
+      if (mode === 'ssb') {
+        if (isTwoTone) {
+          // Two-Tone SSB: sum of two RF tones produces envelope beating!
+          waveCtx.strokeStyle = '#10b981';
+          waveCtx.beginPath();
+          for (let x = 0; x < pts; x++) {
+            const t = x * 0.02 + animPhase;
+            const tone1 = Math.cos(x * 0.4 + t * fm);
+            const tone2 = Math.cos(x * 0.4 + t * fm * 1.4);
+            const y = midY - (tone1 + tone2) * 20;
+            if (x === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+          }
+          waveCtx.stroke();
+        } else {
+          // Single-Tone SSB: pure cosine
+          waveCtx.strokeStyle = '#38bdf8';
+          waveCtx.beginPath();
+          for (let x = 0; x < pts; x++) {
+            const t = x * 0.02 + animPhase;
+            const y = midY - Math.cos(x * 0.4 + t * fm) * 35;
+            if (x === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+          }
+          waveCtx.stroke();
+        }
+      } else if (mode === 'fm') {
+        // Frequency Modulation: Instantaneous phase integral!
+        // Instantaneous frequency sweeps up and down
+        waveCtx.strokeStyle = '#d946ef';
+        waveCtx.beginPath();
+        let phase = animPhase;
+        for (let x = 0; x < pts; x++) {
+          const t = x * 0.02;
+          // θ(t) = ωc t + β sin(ωm t)
+          const instPhase = x * 0.35 + beta * Math.sin(t * fm + animPhase);
+          const y = midY - Math.cos(instPhase) * 38;
+          if (x === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+        }
+        waveCtx.stroke();
+
+        // Top and bottom constant envelope rails to prove Ac is CONSTANT!
+        waveCtx.setLineDash([2, 4]);
+        waveCtx.strokeStyle = '#475569';
+        waveCtx.beginPath();
+        waveCtx.moveTo(0, midY - 38);
+        waveCtx.lineTo(pts, midY - 38);
+        waveCtx.moveTo(0, midY + 38);
+        waveCtx.lineTo(pts, midY + 38);
+        waveCtx.stroke();
+        waveCtx.setLineDash([]);
+      } else if (mode === 'am') {
+        waveCtx.strokeStyle = '#38bdf8';
+        waveCtx.beginPath();
+        for (let x = 0; x < pts; x++) {
+          const t = x * 0.02 + animPhase;
+          const env = 1 + beta * Math.sin(t * fm);
+          const y = midY - (env * 22) * Math.cos(x * 0.4);
+          if (x === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+        }
+        waveCtx.stroke();
+      } else if (mode === 'dsbsc') {
+        waveCtx.strokeStyle = '#38bdf8';
+        waveCtx.beginPath();
+        for (let x = 0; x < pts; x++) {
+          const t = x * 0.02 + animPhase;
+          const msg = Math.sin(t * fm);
+          const y = midY - (msg * 40) * Math.cos(x * 0.4);
+          if (x === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+        }
+        waveCtx.stroke();
+      } else if (mode === 'vsb') {
+        waveCtx.strokeStyle = '#c084fc';
+        waveCtx.beginPath();
+        for (let x = 0; x < pts; x++) {
+          const t = x * 0.02 + animPhase;
+          const y = midY - (Math.cos(x * 0.4 + t * fm) * 28 + Math.cos(x * 0.4 - t * fm * 0.3) * 10);
+          if (x === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+        }
+        waveCtx.stroke();
+      }
+    }
+
+    setMode('ssb');
+    render();
+  </script>
+</body>
+</html>

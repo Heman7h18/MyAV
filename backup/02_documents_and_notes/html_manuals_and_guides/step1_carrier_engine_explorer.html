@@ -1,0 +1,72 @@
+<h2 class="sr-only">Interactive semiconductor explorer: choose material, doping type, doping level and temperature, and see carrier concentrations, conductivity, Fermi level position, Hall sign and optical cutoff.</h2>
+<style>
+.row{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.row label{font-size:14px;color:var(--text-secondary);min-width:110px}
+.row output{font-size:14px;font-weight:500;min-width:120px;text-align:right;font-family:var(--font-mono)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.m{background:var(--surface-1);border-radius:var(--radius);padding:10px 12px}
+.m .l{font-size:12px;color:var(--text-secondary)}
+.m .v{font-size:18px;font-weight:500;font-family:var(--font-mono)}
+.seg button{font-size:13px;padding:4px 12px}
+.seg button.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+</style>
+<div style="padding:0.5rem 0">
+<div class="row"><label>Material</label><span class="seg" id="mat"><button data-v="Si" class="on">Si</button> <button data-v="Ge">Ge</button> <button data-v="GaAs">GaAs</button></span></div>
+<div class="row"><label>Dopant type</label><span class="seg" id="typ"><button data-v="n" class="on">n-type (donor N_D)</button> <button data-v="p">p-type (acceptor N_A)</button></span></div>
+<div class="row"><label>Doping, cm^-3</label><input type="range" id="dop" min="8" max="19" step="0.5" value="16" style="flex:1"><output id="dopo"></output></div>
+<div class="row"><label>Temperature, K</label><input type="range" id="tmp" min="250" max="600" step="5" value="300" style="flex:1"><output id="tmpo"></output></div>
+
+<svg viewBox="0 0 680 190" width="100%" role="img" aria-label="Band diagram">
+<rect x="60" y="20" width="420" height="22" class="c-blue" rx="2"/>
+<text x="70" y="36" class="ts">Conduction band  E_C</text>
+<rect x="60" y="150" width="420" height="22" class="c-coral" rx="2"/>
+<text x="70" y="166" class="ts">Valence band  E_V</text>
+<line x1="60" x2="480" y1="96" y2="96" stroke="#888780" stroke-dasharray="5 5"/>
+<text x="490" y="100" class="ts">E_i (mid-gap)</text>
+<line id="ef" x1="60" x2="480" y1="96" y2="96" stroke="#1D9E75" stroke-width="3"/>
+<text id="eft" x="490" y="96" class="th">E_F</text>
+<text id="gapt" x="250" y="125" class="ts" text-anchor="middle"></text>
+</svg>
+
+<div class="g">
+<div class="m"><div class="l">V_T = kT/q</div><div class="v" id="vt"></div></div>
+<div class="m"><div class="l">n_i (intrinsic)</div><div class="v" id="ni"></div></div>
+<div class="m"><div class="l">Majority conc.</div><div class="v" id="maj"></div></div>
+<div class="m"><div class="l">Minority = n_i^2 / majority</div><div class="v" id="min"></div></div>
+<div class="m"><div class="l">Conductivity sigma</div><div class="v" id="sig"></div></div>
+<div class="m"><div class="l">Resistivity rho</div><div class="v" id="rho"></div></div>
+<div class="m"><div class="l">E_F from mid-gap</div><div class="v" id="efv"></div></div>
+<div class="m"><div class="l">Hall voltage sign</div><div class="v" id="hall"></div></div>
+<div class="m"><div class="l">Cutoff lambda = 1.24/E_g</div><div class="v" id="lam"></div></div>
+</div>
+<p id="note" style="font-size:13px;color:var(--text-secondary);margin:4px 0 0"></p>
+</div>
+<script>
+const M={Si:{Eg:1.1,ni:1.5e10,un:1300,up:500},Ge:{Eg:0.72,ni:2.5e13,un:3800,up:1800},GaAs:{Eg:1.42,ni:2.1e6,un:4600,up:400}};
+let mat='Si',typ='n';const k=8.617e-5,q=1.602e-19;
+function seg(id,cb){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cb(b.dataset.v);upd();});}
+seg('mat',v=>mat=v);seg('typ',v=>typ=v);
+function e(x){if(x===0)return'0';const p=Math.floor(Math.log10(x));const m=x/Math.pow(10,p);return m.toFixed(2)+'e'+p;}
+function upd(){
+const m=M[mat];const N=Math.pow(10,+dop.value);const T=+tmp.value;
+dopo.textContent=e(N);tmpo.textContent=T+' K ('+(T-273)+' C)';
+const ni=m.ni*Math.pow(T/300,1.5)*Math.exp(m.Eg/(2*k)*(1/300-1/T));
+const maj=N/2+Math.sqrt(N*N/4+ni*ni);const mn=ni*ni/maj;
+const n=typ=='n'?maj:mn,p=typ=='n'?mn:maj;
+const s=q*(n*m.un+p*m.up);
+let ef=k*T*Math.log(maj/ni);if(typ=='p')ef=-ef;
+const half=m.Eg/2;const efc=Math.max(-half,Math.min(half,ef));
+const y=96-efc/half*54;ef_line=document.getElementById('ef');ef_line.setAttribute('y1',y);ef_line.setAttribute('y2',y);document.getElementById('eft').setAttribute('y',y+5);
+gapt.textContent='E_g = '+m.Eg+' eV (300 K value)';
+vt.textContent=(k*T*1000).toFixed(2)+' mV';ni_el=document.getElementById('ni');ni_el.textContent=e(ni);
+document.getElementById('maj').textContent=(typ=='n'?'n = ':'p = ')+e(maj);
+document.getElementById('min').textContent=(typ=='n'?'p = ':'n = ')+e(mn);
+sig.textContent=e(s)+' S/cm';rho.textContent=e(1/s)+' ohm.cm';
+efv.textContent=(ef>=0?'+':'')+ef.toFixed(3)+' eV';
+const intr=maj<3*ni;
+hall.textContent=intr?'~0 (intrinsic)':(typ=='n'?'negative':'positive');
+lam.textContent=(1.24/m.Eg).toFixed(3)+' um';
+note.textContent=intr?'Intrinsic takeover: thermally generated carriers now rival the doping. Doping no longer controls the material, temperature does.':'Majority set by doping (about N). Minority set by n_i^2, so by temperature. Slide T up 10 K and watch minority roughly x4 for Si.';
+}
+dop.oninput=upd;tmp.oninput=upd;upd();
+</script>

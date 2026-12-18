@@ -1,0 +1,230 @@
+<title>MAIN_APP_V6 Live Run 4 Dec</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: one reading column (max 1100 px) of numbered report sections; a verdict strip of six readings up top; findings as a table,
+   proofs as compact tables; screenshots full column width with captions */
+:root {
+  --bg: #f3f4f2; --surface: #ffffff; --ink: #1c2227; --muted: #59646d; --line: #d6dbdf;
+  --accent: #0e6582; --crit: #b3261e; --warn: #9a5a00; --ok: #1f7539; --code: #eef1f3;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111519; --surface: #192026; --ink: #e4e8ec; --muted: #98a4ae; --line: #2b343c;
+  --accent: #62c0dd; --crit: #ff8a7a; --warn: #f0b552; --ok: #6cd08f; --code: #0d1114; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111519; --surface: #192026; --ink: #e4e8ec; --muted: #98a4ae; --line: #2b343c;
+  --accent: #62c0dd; --crit: #ff8a7a; --warn: #f0b552; --ok: #6cd08f; --code: #0d1114; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 34px; }
+header { display: grid; gap: 8px; }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 600 clamp(28px, 4.4vw, 42px)/1.1 var(--f-display); margin: 0; text-wrap: balance; }
+h2 { font: 600 24px/1.2 var(--f-display); margin: 0 0 12px; text-wrap: balance; }
+h3 { font: 600 17px/1.3 var(--f-body); margin: 18px 0 6px; }
+p { margin: 0 0 10px; max-width: 72ch; }
+.meta { color: var(--muted); font: 13px var(--f-mono); }
+.strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--line);
+  border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.cell { background: var(--surface); padding: 12px 14px; display: grid; gap: 2px; align-content: start; min-width: 0; }
+.cell .k { font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.cell .v { font: 600 22px var(--f-display); font-variant-numeric: tabular-nums; }
+.cell .s { font-size: 12.5px; color: var(--muted); }
+.bad { color: var(--crit); } .warnc { color: var(--warn); } .ok { color: var(--ok); }
+section { display: grid; gap: 6px; min-width: 0; }
+.tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font: 500 11.5px var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.n { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.sev { font: 600 11px var(--f-mono); padding: 2px 7px; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.sev.c { color: var(--crit); } .sev.h { color: var(--warn); } .sev.m { color: var(--accent); } .sev.l { color: var(--muted); }
+code, .mono { font: 13px var(--f-mono); background: var(--code); padding: 1px 4px; border-radius: 3px; }
+pre { font: 12.5px/1.5 var(--f-mono); background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; margin: 0; white-space: pre; }
+figure { margin: 6px 0 14px; display: grid; gap: 6px; }
+figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; display: block; }
+figcaption { font-size: 13px; color: var(--muted); max-width: 90ch; }
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.bar { fill: var(--accent); } .grid { stroke: var(--line); stroke-width: 1; } .ax { fill: var(--muted); font: 11px var(--f-mono); }
+.mean { stroke: var(--crit); stroke-dasharray: 4 3; stroke-width: 1.5; } .meanl { fill: var(--crit); }
+ul { margin: 0 0 10px; padding-left: 20px; max-width: 80ch; } li { margin: 3px 0; }
+.copy { justify-self: start; font: 500 12px var(--f-mono); padding: 5px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 4px; cursor: pointer; }
+.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--surface); max-width: 90ch; }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">MAIN_APP_V6 · NI USRP-2945 (v6 image) · two 10 GbE links · live RF, operator-fed sources</div>
+  <h1>MAIN_APP_V6 Live Run, 4 Dec 2026</h1>
+  <div class="meta">USRP host start 10:16:46 · stack up 10:17:19 · recording stopped 11:07:21 · {{MINUTES}} min of core feed · host exit 11:08:34</div>
+  <p>Lanes as set by HemP: daughterboard A = lane 0 drone 80 MHz + lane 1 terrestrial 0.8 MHz; daughterboard B = lane 2 radar 4 MHz + lane 3 IMSI 80 MHz.
+  Main UI with all module UIs, the GRC GUI and four terminals were monitored from the first second; every number below comes from a recorded file (section 9).</p>
+</header>
+
+<div class="strip" role="group" aria-label="Run verdict">
+  <div class="cell"><span class="k">USRP host verdict</span><span class="v bad">FAIL</span><span class="s">lane 0: 3 seq gaps · lane 1: 1 death, auto-restarted · lanes 2, 3 PASS</span></div>
+  <div class="cell"><span class="k">Core overflows</span><span class="v bad">2,604</span><span class="s">{{OVF_MEAN}} / min, every minute; lane 3 1,964 · lane 0 639 · lane 1 1 (a lower bound: each can hide several 1 s discards)</span></div>
+  <div class="cell"><span class="k">PC network loss</span><span class="v ok">0</span><span class="s">NIC drops, UDP buffer, softnet: 0 in 3,050 s (1 NIC rx error)</span></div>
+  <div class="cell"><span class="k">Lane start proofs</span><span class="v ok">16,368</span><span class="s">PASS of 16,369 (1 FAIL, lane 1, recovered)</span></div>
+  <div class="cell"><span class="k">Decodes</span><span class="v">1 drone</span><span class="s">DJI OcuSync 5 GHz link, 10:49:28 · IMSI 0 · terrestrial 0 · AIS / ADS-B 0</span></div>
+  <div class="cell"><span class="k">Module UIs in main UI</span><span class="v">8 / 8</span><span class="s">IMSI dashboard only after a manual start (F5)</span></div>
+</div>
+
+<section id="findings">
+  <h2>1. Findings</h2>
+  <div class="tw"><table>
+    <thead><tr><th>ID</th><th>Severity</th><th>Finding</th><th>Root cause</th><th>Fix</th></tr></thead>
+    <tbody>
+    <tr><td>F1</td><td><span class="sev c">critical</span></td><td>Core IQ overflows all run long, {{OVF_MEAN}} / min. Modules lose IQ (drone "receiver overflows", gaps in IMSI captures).</td>
+      <td>The core's per-lane reader thread decimates 40 MS/s (25-tap FIR, scalar, 85 % of one CPU) <b>while holding the queue lock</b> the consumer needs. Once the reader falls behind (it was ~1 s behind on lane 3), it re-takes the lock back to back, the consumer is starved and the 1 s queue is thrown away. <b>Not the drone module</b> (section 2).</td>
+      <td>Proposed: decimate outside the lock (removes the starvation: 0 lost in a stand-in test) + half-band polyphase, vectorised filter (removes the backlog); then repeat this run. Core change, needs your go.</td></tr>
+    <tr><td>F2</td><td><span class="sev c">critical</span></td><td>Modules get little or no IQ: looks with channel-0 samples lane 0 31 %, lane 1 0.8 %, lane 2 0.01 %, lane 3 26 %. IMSI gave up on 2 EARFCNs ("no IQ ... giving up", 4 times) and printed -3231 dBm for empty captures; terrestrial "IQ seen 0/8 bands".</td>
+      <td>The frozen FPGA image sends a channel only when its activity detector opens it, and the core reads channel 0 only. A signal at the band edge (ch2 / ch3 open, ch0 closed) or a steady carrier (its own floor) never reaches a module.</td>
+      <td>Architectural (known limit, HANDOFF 12-02). Host / core options in section 3; IMSI should print "no IQ" instead of -3231 dBm.</td></tr>
+    <tr><td>F3</td><td><span class="sev h">high</span></td><td>Drone module: classifier off, Wi-Fi / LoRa stores read-only, detection / track / carrier-offset logs not written, <b>both DJI DroneID decoders down</b> (why the 10:49 drone had no DroneID).</td>
+      <td>Built on another PC: every data path and the native DJI worker are <code>/home/shankar/radar2/MAIN_APP/modules/drone/...</code> (compiled in); the ML venv's Python points to <code>/home/shankar/.local/share/uv/python/...</code>; the Python DroneID decoder needs bitarray / crcmod / numpy &lt; 2, not installed here.</td>
+      <td><b>Fixed after the run</b> except the Python decoder (section 5): rebuilt for this PC, Python 3.14 inside the project. Python decoder: needs a PyPI download (your OK).</td></tr>
+    <tr><td>F4</td><td><span class="sev h">high</span></td><td>Host verdict FAIL: 3 sequence gaps on lane 0, 1 lane-1 death (<code>gate_closed</code>, failed start proof, retried at once).</td>
+      <td>Lane 0's first 2 gaps match a damaged frame on link A (<code>enp101s0 rx_errors</code> 11 → 12 at 10:18:56.6). Link A also lost carrier at 09:39 and both links this morning. Lane 1: start proof saw the gate closed after a retune.</td>
+      <td>Check / swap link A's cable and SFP+; repeat the run. Lane 1: one event, recovered automatically, watch it.</td></tr>
+    <tr><td>F5</td><td><span class="sev m">medium</span></td><td>IMSI dashboard did not open at start; the Operations console flagged "missing imsi_dashboard" at 10:17:49.</td>
+      <td>list_monitor starts it only if no process command line contains "imsi_dashboard_qt", and sends its output to /dev/null: a crash or a false match leaves no trace. Started by hand at 10:19: ran fine.</td>
+      <td>run_all should start the dashboard itself with a log (the start script now does).</td></tr>
+    <tr><td>F6</td><td><span class="sev m">medium</span></td><td>UI: Operations console's dark-green texts unreadable on the main UI's dark theme; GRC GUI controls (START, STOP, LO, BW) drive the same USRP host as MAIN_APP; GRC GUI raises LO / BW alerts in MON; old names ("MON CH1", "CH3 buffer"); dashboard threshold shows "—".</td>
+      <td>Fixed colours in the console; the GRC GUI was built for DF (one LO); module texts not renamed; the core's status has no thr_db until THR is sent.</td>
+      <td>Small UI fixes; use the GRC GUI as a viewer only during MAIN_APP runs.</td></tr>
+    <tr><td>F7</td><td><span class="sev l">low</span></td><td>AppArmor "tshark" profile denials (extcap folder, nr_hugepages, a signal) in the kernel log.</td>
+      <td>Ubuntu's tshark profile. Effect on GSM capture not proven: no GSM channel had signal in this run.</td><td>Verify with a GSM source.</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="overflow">
+  <h2>2. Why the overflows happen (F1)</h2>
+  <div class="chart">{{CHART}}</div>
+  <p>The count never stops rising and does not follow the operator's sources: it is a steady throughput limit, not a burst. Each step below rules one place in or out.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Where</th><th>Measured</th><th>Verdict</th></tr></thead>
+    <tbody>
+    <tr><td>USRP / FPGA, lane 3</td><td>Host status for lane 3 at the end: seq_gaps 0, uhd_ovf 0, host_drop 0, restarts 0; host summary lane 3: 1,101 M packets, 1.63 TB, 0 loss</td><td class="ok">not the cause</td></tr>
+    <tr><td>PC network</td><td>NIC dma drops 0, rx_dropped 0, UDP receive-buffer errors 0, softnet drops 0 over 3,050 s on both links</td><td class="ok">not the cause</td></tr>
+    <tr><td>Modules (drone, IMSI, ...)</td><td><code>ModuleServer::publish</code> hands a shared buffer to a module that has a credit and counts a drop otherwise; it never waits. Module drops: drone 0, terrestrial 0, air 0, cellular 0</td><td class="ok">not the cause</td></tr>
+    <tr><td>Core reader thread (code)</td><td>Overflow is set at <code>v6_radio.cpp:528</code> when the lane's 1 s queue is full. The same thread runs <code>FirDecimator::process</code> inside <code>lock_guard(L.mu)</code> (lines 513–529), the lock the consumer's <code>recv()</code> needs for every 2 ms chunk</td><td class="bad">mechanism</td></tr>
+    <tr><td>Reader behind (log)</td><td>Each retune throws away what is still queued for the old band. Lane 3: 49 retunes, 43.4 M samples thrown away on average, 41 of them above 20 M (= more than 0.5 s at 40 MS/s; a retune itself is ~3.6 M). The reader's socket has no limit (RCVHWM 0), so the lag is never counted: the modules got IQ about 1 s late</td><td class="bad">backlog</td></tr>
+    <tr><td>Stand-in test (review)</td><td>Same filter, queue and 2 ms recv(): paced at real time the reader uses 88–90 % of a core and the consumer gets 20.00 MS/s, 0 lost; working off a backlog the reader re-takes the lock back to back, the consumer gets 0.01 MS/s and the queue is cleared again and again; decimation moved before the lock: 22.6 MS/s, 0 lost</td><td class="bad">confirms</td></tr>
+    <tr><td>CPU, live</td><td>One core thread at 99.9 % at the end, 48 min 09 s of CPU in ~50.6 min (95 % average); a second at 28 min 26 s. One top frame, threads unnamed: that it is the lane 3 reader is inferred, not measured. The core is not pinned and may share CPUs with the NIC interrupts and the modules</td><td class="bad">saturated</td></tr>
+    <tr><td>CPU, offline benchmark</td><td>The core's own <code>FirDecimator</code> (25 taps, decim 2): 0.82–0.86 s per 1 s of 40 MS/s input (85 % of one core), before ZeroMQ receive and copies</td><td class="bad">no headroom</td></tr>
+    <tr><td>Host-side share</td><td>The overflow flag also counts the host's gaps / restarts: at most 4 of the 2,604 events (lane 0: 3 seq gaps, lane 1: the one restart)</td><td>negligible</td></tr>
+    <tr><td>Lane 3 vs lane 0</td><td>Lane 3 1,964, lane 0 639: lane 3 stays on one band (49 retunes) with ch0 flowing continuously; lane 0 retunes 1,000+ times and every retune empties the queue. This fits the cause but does not by itself prove which thread is slow</td><td>consistent</td></tr>
+    </tbody></table></div>
+  <p class="note">Proposed fix (core change, waiting for your go): (1) decimate before taking the lock, so the consumer is never starved; (2) replace the 25-tap scalar FIR with a half-band polyphase filter (decimation by 2 skips every other tap) the compiler can vectorise, so the reader keeps real time with headroom; (3) give the core threads names and pin them off the NIC interrupt CPUs. Then repeat this run and compare overflows per minute and the retune drop counts.</p>
+</section>
+
+<section id="starved">
+  <h2>3. What each lane delivered (F2, F4)</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Lane</th><th>Module</th><th>Port / link</th><th>Lane BW (to core)</th><th>Host packets / wire</th><th>Host verdict</th><th>Core looks</th><th>With ch0 samples</th><th>Core ovf</th><th>Module entries sent / dropped</th></tr></thead>
+    <tbody>{{LANES}}</tbody></table></div>
+  <p>Over the run the core logged {{ACTIVE}} looks with samples and {{OPEN}} looks where the FPGA sent no channel-0 samples at all. Lanes 0 and 3 still moved 0.85 TB and 1.63 TB over the links, because the FPGA also sends channels 1–3, which the core does not read (it subscribes channel 0 only).</p>
+  <ul>
+    <li>IMSI: LTE 40 EARFCN 38948 (2329.8 MHz) and 39125 (2347.5 MHz) ended twice each with "no IQ ... for 15 s, giving up" and <code>usrp_unavailable</code>; the core logged channels 2 / 3 open and channel 0 closed there. Its "power=-3231.07 dBm" (4 times) is the power of an empty capture.</li>
+    <li>Terrestrial: 12 of 1,468 looks carried samples (all DMR 446.118528 MHz); the console's DMR counter stopped at 317 messages at 10:37.</li>
+    <li>Air / maritime: 2 messages, 0 vessels, 0 aircraft. ADS-B is scanned on lane 1 but cannot decode at 200 kS/s.</li>
+    <li>Lane 1 reported "LO not locked" on 2 looks.</li>
+  </ul>
+</section>
+
+<section id="detection">
+  <h2>4. The drone detection, end to end</h2>
+  <p>The drone module's advisory "New drone: DJI OcuSync 1, OcuSync 2, O3 or O4, 5 GHz, video link only (15 kHz link); no DroneID decoded", first seen 10:49:28, present 45 s, matches the core's own lane 0 looks to the second:</p>
+  <div class="tw"><table>
+    <thead><tr><th>Core look (feed time)</th><th>Band</th><th>Peak dBFS</th></tr></thead>
+    <tbody>
+    <tr><td>10:49:26.775</td><td>module 5846.0250 MHz</td><td class="n">-62.1</td></tr>
+    <tr><td>10:49:27.204</td><td>module 5731.9500 MHz</td><td class="n bad">-49.9</td></tr>
+    <tr><td>10:49:27.454</td><td>module 5731.9500 MHz</td><td class="n bad">-51.1</td></tr>
+    <tr><td>10:49:27.705</td><td>module 5731.9500 MHz</td><td class="n bad">-53.2</td></tr>
+    <tr><td>10:49:27.955</td><td>module 5731.9500 MHz</td><td class="n bad">-47.7</td></tr>
+    <tr><td>10:49:28.273</td><td>module 5731.9500 MHz</td><td class="n bad">-48.8</td></tr>
+    <tr><td>10:49:42.549</td><td>module 5786.5000 MHz</td><td class="n">-62.2</td></tr>
+    <tr><td>10:50:09.433</td><td>module 5746.5000 MHz</td><td class="n bad">-52.5</td></tr>
+    </tbody></table></div>
+  <p>The idle level on every 5 GHz look was about -62 dBFS; the burst was 9–14 dB above it. No DroneID was decoded, and the classifier was not running (F3), so the identity is "family" only.</p>
+</section>
+
+<section id="drone">
+  <h2>5. Drone module errors (F3)</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Message on the Drone tab</th><th>Cause</th></tr></thead>
+    <tbody>
+    <tr><td>Wi-Fi identity storage read-only; LoRa recording: Permission denied; Persistence: could not write saved state; could not write the drone detection / track / carrier offset log</td>
+      <td>The binary's data folder is fixed at build time (<code>PROJECT_ROOT_DIR</code> = <code>/home/shankar/radar2/MAIN_APP/modules/drone</code>, CMakeLists.txt line 103). <code>/home/shankar</code> does not exist on this PC.</td></tr>
+    <tr><td>Classifier failed to start: Cannot start Python ML worker: No such file or directory</td>
+      <td>The worker runs <code>data/drone_ml/runtime-2026-10-14/bin/python</code>, a link to <code>/home/shankar/.local/share/uv/python/cpython-3.14-linux-x86_64-gnu/bin/python3.14</code>. The transfer package ships that Python (<code>dependencies/uv_python</code>) but it was never restored here.</td></tr>
+    <tr><td>Receiver overflows in N visits; empty captures</td>
+      <td>Not the drone module: core overflows (F1) and closed channel 0 (F2). Lane 0: 3,136 looks with samples, 3,555 without at 11:08.</td></tr>
+    <tr><td>(not shown) no DroneID on the 10:49 drone</td>
+      <td>The native DJI worker path was also the other PC's (<code>/home/shankar/.../build/drone_native_worker</code>), and the Python decoder <code>src/drones/python/backend.py</code> stops at <code>import bitarray</code>: both DroneID decoders were down during the run.</td></tr>
+    </tbody></table></div>
+  <h3>Fixed after the run (11:10–11:40)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Change</th><th>Checked</th></tr></thead>
+    <tbody>
+    <tr><td>Python 3.14.10 from the transfer package (<code>dependencies/uv_python</code>) placed inside the project at <code>MAIN_APP_V6/runtime/python/</code>; the ML venv points to it (relative link; <code>pyvenv.cfg</code> backed up)</td><td>venv imports numpy 2.5.4, scipy 1.18.1, torch 2.14.1; both ML workers import</td></tr>
+    <tr><td>Drone module rebuilt for this PC by <code>modules/drone/build_this_pc.sh</code> (recorded recipe; GLFW 3.2 header from ImGui + the 3.4 library in runtime/lib; nlohmann JSON vendored in <code>third_party/</code>; one <code>#include &lt;cstdint&gt;</code> for GCC 15). The other PC's build folder kept as <code>build_other_pc_20261204_113655</code></td><td>no <code>/home/shankar</code> path left in the binary; data folder, native DJI worker and turbo library all under this module</td></tr>
+    <tr><td><code>run_drone.sh</code> adds <code>runtime/lib</code> (GLFW) so the main UI's Start works without run_all</td><td>started in an empty environment: X11 window, ML classifier worker running, native DJI worker running, 0 permission / write / not-found errors</td></tr>
+    <tr><td><b>Not fixed:</b> the Python DroneID decoder needs bitarray, crcmod, matplotlib and numpy &lt; 2 on one interpreter</td><td>needs a download from PyPI: waiting for your OK</td></tr>
+    <tr><td><b>Your decision:</b> <code>data/</code> holds the other PC's state (143 enrolled Wi-Fi MACs, detection / track / offset logs dated 1 Dec); the rebuilt module now loads and appends to it</td><td>keep it, or move it to an archive folder and start clean (ML models stay)</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="shots">
+  <h2>6. Screenshots</h2>
+  {{F_start}}
+  {{F_grc0}}
+  {{F_dash}}
+  {{F_drone_err}}
+  {{F_grc_l3}}
+  {{F_terr}}
+  {{F_imsi}}
+  {{F_drone_det}}
+  {{F_user}}
+</section>
+
+<section id="rerun">
+  <h2>7. Rerun this live test</h2>
+  <p>The start script does everything this run did (stack, IMSI dashboard check, GRC GUI, recorders, screenshots); the stop script ends it and runs the analysis. The manual steps are listed below them.</p>
+  <button class="copy" type="button" id="copy-rerun">Copy commands</button>
+  <pre id="rerun-text">{{RERUN}}</pre>
+</section>
+
+<section id="ui">
+  <h2>8. Monitoring setup used</h2>
+  <ul>
+    <li>Main UI (all module UIs embedded), GRC GUI <code>quad_v6_operator.py --mode mon</code>, terminals: core log, USRP host log, IMSI + drone logs, drone checker.</li>
+    <li>Recorders: core dashboard feed (every look, status, module counters), NIC / UDP / softnet counters every 1 s, CPU and heartbeat every 30 s, kernel log, screenshots every 5 min (main UI, GRC GUI, side renders of the MON dashboard and the Operations console on the live feeds).</li>
+    <li>Fixes in this session before the run: MON dashboard layout, Operations console rebuilt (v6 rules), main UI window search (GNOME frame windows), X11 for every UI (drone, dashboard, terrestrial, air).</li>
+  </ul>
+</section>
+
+<section id="files">
+  <h2>9. Evidence files</h2>
+  <p>All in <code>~/MyAV/v6/runs/mainapp_live_20261204/</code>: <code>feed.jsonl</code> (core feed, 13.7 MB), <code>net_counters.csv</code>, <code>sys.log</code>, <code>summary.json</code>, <code>minute.csv</code>,
+  <code>logs/</code> (USRP host log with the VERDICT, core log, drone, cellular, main UI, DF gate, kernel, final host status lines, final core threads), <code>shots/</code> (32 screenshots), <code>analyze.py</code>, <code>build_report.py</code>.</p>
+</section>
+</div>
+<script>
+document.getElementById("copy-rerun").addEventListener("click", function () {
+  var t = document.getElementById("rerun-text").textContent, b = this;
+  function sel() { var r = document.createRange(); r.selectNodeContents(document.getElementById("rerun-text")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function () { b.textContent = "Copied"; }, function () { sel(); b.textContent = "Selected: press Ctrl+C"; });
+  } else { sel(); b.textContent = "Selected: press Ctrl+C"; }
+});
+</script>

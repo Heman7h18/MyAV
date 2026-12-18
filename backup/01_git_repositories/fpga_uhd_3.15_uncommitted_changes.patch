@@ -1,0 +1,270 @@
+diff --git a/usrp3/lib/rfnoc/Makefile.srcs b/usrp3/lib/rfnoc/Makefile.srcs
+index 60dfef6..a8672ef 100644
+--- a/usrp3/lib/rfnoc/Makefile.srcs
++++ b/usrp3/lib/rfnoc/Makefile.srcs
+@@ -29,7 +29,6 @@ noc_block_packet_resizer.v \
+ noc_block_sos_filter.v \
+ noc_block_split_stream.v \
+ noc_block_vector_iir.v \
+-noc_block_addsub.v \
+ noc_block_window.v \
+ noc_block_keep_one_in_n.v \
+ noc_block_pfb.v \
+diff --git a/usrp3/top/x300/Makefile.OOT.inc b/usrp3/top/x300/Makefile.OOT.inc
+index 6890cab..163fbd2 100644
+--- a/usrp3/top/x300/Makefile.OOT.inc
++++ b/usrp3/top/x300/Makefile.OOT.inc
+@@ -1,3 +1,6 @@
+ ##################################################
+ # Include OOT makefiles
+ ##################################################
++
++OOT_DIR = $(BASE_DIR)/../../../theseus-cores-master/theseus-cores-master/fpga-rfnoc/m2_channelizer
++include $(OOT_DIR)/Makefile.inc
+diff --git a/usrp3/top/x300/Makefile.x300.inc b/usrp3/top/x300/Makefile.x300.inc
+index e1f5122..81c13fb 100644
+--- a/usrp3/top/x300/Makefile.x300.inc
++++ b/usrp3/top/x300/Makefile.x300.inc
+@@ -83,7 +83,10 @@ else
+ DRAM_SRCS =
+ endif
+ 
+-DESIGN_SRCS = $(abspath $(TOP_SRCS)) $(FIFO_SRCS) \
++# fp_uart (HemP / Avgardesystems, local, 2026-10-07): front-panel GPIO UART for the SN74LV8153
++FP_UART_SRCS = /home/avgarde/MyAV/fp_uart/rtl/fp_uart_tx.v /home/avgarde/MyAV/fp_uart/rtl/fp_uart_x300.v
++
++DESIGN_SRCS = $(abspath $(TOP_SRCS)) $(FP_UART_SRCS) $(FIFO_SRCS) \
+ $(CONTROL_LIB_SRCS) $(SDR_LIB_SRCS) $(SERDES_SRCS) \
+ $(SIMPLE_GEMAC_SRCS) $(TIMING_SRCS) $(COREGEN_DSP_SRCS) \
+ $(VRT_SRCS) $(UDP_SRCS) $(COREGEN_SRCS) $(EXTRAM_SRCS) \
+@@ -91,7 +94,7 @@ $(ZPU_CORE_SRCS) $(WISHBONE_SRCS) \
+ $(SFP_SERDES_SRCS) $(IOPORT2_SRCS) $(COREGEN_CHIPSCOPE_SRCS) \
+ $(PACKET_PROC_SRCS) $(VITA_SRCS) $(DSP_SRCS) $(DRAM_SRCS) \
+ $(AXI_SRCS) $(RADIO_SRCS) $(CAP_GEN_GENERIC_SRCS) $(IP_XCI_SRCS) $(BD_SRCS) \
+-$(RFNOC_SRCS) $(RFNOC_OOT_SRCS) $(LIB_IP_XCI_SRCS) $(LIB_HLS_IP_SRCS) $(LIBCOREGEN_SRCS)
++$(RFNOC_SRCS) $(RFNOC_OOT_SRCS) $(LIB_IP_XCI_SRCS) $(LIBCOREGEN_SRCS)
+           
+ 
+ ##################################################
+diff --git a/usrp3/top/x300/rfnoc_ce_auto_inst_x310.v b/usrp3/top/x300/rfnoc_ce_auto_inst_x310.v
+index 176dad4..c7834d6 100644
+--- a/usrp3/top/x300/rfnoc_ce_auto_inst_x310.v
++++ b/usrp3/top/x300/rfnoc_ce_auto_inst_x310.v
+@@ -1,84 +1,84 @@
+-  localparam NUM_CE = 10;  // Must be no more than 10 (6 ports taken by transport and IO connected CEs)
++/////////////////////////////////////////////////////////
++// v4.4/v4.5 (2026-09-25, used unchanged for v4.5 2026-09-28, local only): copy of rfnoc_ce_auto_inst_x310_v3.v with INST_ID 0..3
++// on the four channelizers (CE order = UHD pfbchannelizer_N). Passed to the builder with
++// --auto-inst-src, so the generated file in top/x300 is never edited.
++/////////////////////////////////////////////////////////
++localparam NUM_CE = 8;
++wire [NUM_CE*64-1:0] ce_flat_o_tdata, ce_flat_i_tdata;
++wire [63:0]          ce_o_tdata[0:NUM_CE-1], ce_i_tdata[0:NUM_CE-1];
++wire [NUM_CE-1:0]    ce_o_tlast, ce_o_tvalid, ce_o_tready, ce_i_tlast, ce_i_tvalid, ce_i_tready;
++wire [63:0]          ce_debug[0:NUM_CE-1];
++// Flattern CE tdata arrays
++genvar k;
++generate
++  for (k = 0; k < NUM_CE; k = k + 1) begin
++    assign ce_o_tdata[k] = ce_flat_o_tdata[k*64+63:k*64];
++    assign ce_flat_i_tdata[k*64+63:k*64] = ce_i_tdata[k];
++  end
++endgenerate
+ 
+-  wire [NUM_CE*64-1:0] ce_flat_o_tdata, ce_flat_i_tdata;
+-  wire [63:0]          ce_o_tdata[0:NUM_CE-1], ce_i_tdata[0:NUM_CE-1];
+-  wire [NUM_CE-1:0]    ce_o_tlast, ce_o_tvalid, ce_o_tready, ce_i_tlast, ce_i_tvalid, ce_i_tready;
+-  wire [63:0]          ce_debug[0:NUM_CE-1];
+ 
+-  // Flatten CE tdata arrays
+-  genvar k;
+-  generate
+-    for (k = 0; k < NUM_CE; k = k + 1) begin
+-      assign ce_o_tdata[k] = ce_flat_o_tdata[k*64+63:k*64];
+-      assign ce_flat_i_tdata[k*64+63:k*64] = ce_i_tdata[k];
+-    end
+-  endgenerate
+ 
+-  noc_block_ddc #(.NOC_ID(64'hDDC0_0000_0000_0001), .NUM_CHAINS(1)) inst_noc_block_ddc (
+-    .bus_clk(bus_clk), .bus_rst(bus_rst),
+-    .ce_clk(ce_clk), .ce_rst(ce_rst),
+-    .i_tdata(ce_o_tdata[0]), .i_tlast(ce_o_tlast[0]), .i_tvalid(ce_o_tvalid[0]), .i_tready(ce_o_tready[0]),
+-    .o_tdata(ce_i_tdata[0]), .o_tlast(ce_i_tlast[0]), .o_tvalid(ce_i_tvalid[0]), .o_tready(ce_i_tready[0]),
+-    .debug(ce_debug[0]));
++noc_block_ddc  inst_ddc (
++  .bus_clk(bus_clk), .bus_rst(bus_rst),
++  .ce_clk(ce_clk), .ce_rst(ce_rst),
++  .i_tdata(ce_o_tdata[0]), .i_tlast(ce_o_tlast[0]), .i_tvalid(ce_o_tvalid[0]), .i_tready(ce_o_tready[0]),
++  .o_tdata(ce_i_tdata[0]), .o_tlast(ce_i_tlast[0]), .o_tvalid(ce_i_tvalid[0]), .o_tready(ce_i_tready[0]),
++  .debug(ce_debug[0])
++);
+ 
+-  noc_block_duc inst_noc_block_duc (
+-    .bus_clk(bus_clk), .bus_rst(bus_rst),
+-    .ce_clk(ce_clk), .ce_rst(ce_rst),
+-    .i_tdata(ce_o_tdata[1]), .i_tlast(ce_o_tlast[1]), .i_tvalid(ce_o_tvalid[1]), .i_tready(ce_o_tready[1]),
+-    .o_tdata(ce_i_tdata[1]), .o_tlast(ce_i_tlast[1]), .o_tvalid(ce_i_tvalid[1]), .o_tready(ce_i_tready[1]),
+-    .debug(ce_debug[1]));
++noc_block_ddc  inst_ddc2 (
++  .bus_clk(bus_clk), .bus_rst(bus_rst),
++  .ce_clk(ce_clk), .ce_rst(ce_rst),
++  .i_tdata(ce_o_tdata[1]), .i_tlast(ce_o_tlast[1]), .i_tvalid(ce_o_tvalid[1]), .i_tready(ce_o_tready[1]),
++  .o_tdata(ce_i_tdata[1]), .o_tlast(ce_i_tlast[1]), .o_tvalid(ce_i_tvalid[1]), .o_tready(ce_i_tready[1]),
++  .debug(ce_debug[1])
++);
+ 
+-  noc_block_fft inst_noc_block_fft (
+-    .bus_clk(bus_clk), .bus_rst(bus_rst),
+-    .ce_clk(ce_clk), .ce_rst(ce_rst),
+-    .i_tdata(ce_o_tdata[2]), .i_tlast(ce_o_tlast[2]), .i_tvalid(ce_o_tvalid[2]), .i_tready(ce_o_tready[2]),
+-    .o_tdata(ce_i_tdata[2]), .o_tlast(ce_i_tlast[2]), .o_tvalid(ce_i_tvalid[2]), .o_tready(ce_i_tready[2]),
+-    .debug(ce_debug[2]));
++noc_block_ddc  inst_ddc3 (
++  .bus_clk(bus_clk), .bus_rst(bus_rst),
++  .ce_clk(ce_clk), .ce_rst(ce_rst),
++  .i_tdata(ce_o_tdata[2]), .i_tlast(ce_o_tlast[2]), .i_tvalid(ce_o_tvalid[2]), .i_tready(ce_o_tready[2]),
++  .o_tdata(ce_i_tdata[2]), .o_tlast(ce_i_tlast[2]), .o_tvalid(ce_i_tvalid[2]), .o_tready(ce_i_tready[2]),
++  .debug(ce_debug[2])
++);
+ 
+-  noc_block_window inst_noc_block_window (
+-    .bus_clk(bus_clk), .bus_rst(bus_rst),
+-    .ce_clk(ce_clk), .ce_rst(ce_rst),
+-    .i_tdata(ce_o_tdata[3]), .i_tlast(ce_o_tlast[3]), .i_tvalid(ce_o_tvalid[3]), .i_tready(ce_o_tready[3]),
+-    .o_tdata(ce_i_tdata[3]), .o_tlast(ce_i_tlast[3]), .o_tvalid(ce_i_tvalid[3]), .o_tready(ce_i_tready[3]),
+-    .debug(ce_debug[3]));
++noc_block_ddc  inst_ddc4 (
++  .bus_clk(bus_clk), .bus_rst(bus_rst),
++  .ce_clk(ce_clk), .ce_rst(ce_rst),
++  .i_tdata(ce_o_tdata[3]), .i_tlast(ce_o_tlast[3]), .i_tvalid(ce_o_tvalid[3]), .i_tready(ce_o_tready[3]),
++  .o_tdata(ce_i_tdata[3]), .o_tlast(ce_i_tlast[3]), .o_tvalid(ce_i_tvalid[3]), .o_tready(ce_i_tready[3]),
++  .debug(ce_debug[3])
++);
+ 
+-  noc_block_fir_filter inst_noc_block_fir_filter (
+-    .bus_clk(bus_clk), .bus_rst(bus_rst),
+-    .ce_clk(ce_clk), .ce_rst(ce_rst),
+-    .i_tdata(ce_o_tdata[4]), .i_tlast(ce_o_tlast[4]), .i_tvalid(ce_o_tvalid[4]), .i_tready(ce_o_tready[4]),
+-    .o_tdata(ce_i_tdata[4]), .o_tlast(ce_i_tlast[4]), .o_tvalid(ce_i_tvalid[4]), .o_tready(ce_i_tready[4]),
+-    .debug(ce_debug[4]));
++noc_block_channelizer #(.INST_ID(0)) inst_channelizer (
++  .bus_clk(bus_clk), .bus_rst(bus_rst),
++  .ce_clk(ce_clk), .ce_rst(ce_rst),
++  .i_tdata(ce_o_tdata[4]), .i_tlast(ce_o_tlast[4]), .i_tvalid(ce_o_tvalid[4]), .i_tready(ce_o_tready[4]),
++  .o_tdata(ce_i_tdata[4]), .o_tlast(ce_i_tlast[4]), .o_tvalid(ce_i_tvalid[4]), .o_tready(ce_i_tready[4]),
++  .debug(ce_debug[4])
++);
+ 
+-  noc_block_siggen inst_noc_block_siggen (
+-    .bus_clk(bus_clk), .bus_rst(bus_rst),
+-    .ce_clk(ce_clk), .ce_rst(ce_rst),
+-    .i_tdata(ce_o_tdata[5]), .i_tlast(ce_o_tlast[5]), .i_tvalid(ce_o_tvalid[5]), .i_tready(ce_o_tready[5]),
+-    .o_tdata(ce_i_tdata[5]), .o_tlast(ce_i_tlast[5]), .o_tvalid(ce_i_tvalid[5]), .o_tready(ce_i_tready[5]),
+-    .debug(ce_debug[5]));
++noc_block_channelizer #(.INST_ID(1)) inst_channelizer2 (
++  .bus_clk(bus_clk), .bus_rst(bus_rst),
++  .ce_clk(ce_clk), .ce_rst(ce_rst),
++  .i_tdata(ce_o_tdata[5]), .i_tlast(ce_o_tlast[5]), .i_tvalid(ce_o_tvalid[5]), .i_tready(ce_o_tready[5]),
++  .o_tdata(ce_i_tdata[5]), .o_tlast(ce_i_tlast[5]), .o_tvalid(ce_i_tvalid[5]), .o_tready(ce_i_tready[5]),
++  .debug(ce_debug[5])
++);
+ 
+-  noc_block_keep_one_in_n inst_noc_block_keep_one_in_n (
+-    .bus_clk(bus_clk), .bus_rst(bus_rst),
+-    .ce_clk(ce_clk), .ce_rst(ce_rst),
+-    .i_tdata(ce_o_tdata[6]), .i_tlast(ce_o_tlast[6]), .i_tvalid(ce_o_tvalid[6]), .i_tready(ce_o_tready[6]),
+-    .o_tdata(ce_i_tdata[6]), .o_tlast(ce_i_tlast[6]), .o_tvalid(ce_i_tvalid[6]), .o_tready(ce_i_tready[6]),
+-    .debug(ce_debug[6]));
++noc_block_channelizer #(.INST_ID(2)) inst_channelizer3 (
++  .bus_clk(bus_clk), .bus_rst(bus_rst),
++  .ce_clk(ce_clk), .ce_rst(ce_rst),
++  .i_tdata(ce_o_tdata[6]), .i_tlast(ce_o_tlast[6]), .i_tvalid(ce_o_tvalid[6]), .i_tready(ce_o_tready[6]),
++  .o_tdata(ce_i_tdata[6]), .o_tlast(ce_i_tlast[6]), .o_tvalid(ce_i_tvalid[6]), .o_tready(ce_i_tready[6]),
++  .debug(ce_debug[6])
++);
+ 
+-  noc_block_fosphor inst_noc_block_fosphor (
+-    .bus_clk(bus_clk), .bus_rst(bus_rst),
+-    .ce_clk(ce_clk), .ce_rst(ce_rst),
+-    .i_tdata(ce_o_tdata[7]), .i_tlast(ce_o_tlast[7]), .i_tvalid(ce_o_tvalid[7]), .i_tready(ce_o_tready[7]),
+-    .o_tdata(ce_i_tdata[7]), .o_tlast(ce_i_tlast[7]), .o_tvalid(ce_i_tvalid[7]), .o_tready(ce_i_tready[7]),
+-    .debug(ce_debug[7]));
+-
+-  // Fill remaining crossbar ports with loopback FIFOs
+-  genvar n;
+-  generate
+-    for (n = 8; n < NUM_CE; n = n + 1) begin
+-      noc_block_axi_fifo_loopback inst_noc_block_axi_fifo_loopback (
+-        .bus_clk(bus_clk), .bus_rst(bus_rst),
+-        .ce_clk(ce_clk), .ce_rst(ce_rst),
+-        .i_tdata(ce_o_tdata[n]), .i_tlast(ce_o_tlast[n]), .i_tvalid(ce_o_tvalid[n]), .i_tready(ce_o_tready[n]),
+-        .o_tdata(ce_i_tdata[n]), .o_tlast(ce_i_tlast[n]), .o_tvalid(ce_i_tvalid[n]), .o_tready(ce_i_tready[n]),
+-        .debug(ce_debug[n]));
+-    end
+-  endgenerate
++noc_block_channelizer #(.INST_ID(3)) inst_channelizer4 (
++  .bus_clk(bus_clk), .bus_rst(bus_rst),
++  .ce_clk(ce_clk), .ce_rst(ce_rst),
++  .i_tdata(ce_o_tdata[7]), .i_tlast(ce_o_tlast[7]), .i_tvalid(ce_o_tvalid[7]), .i_tready(ce_o_tready[7]),
++  .o_tdata(ce_i_tdata[7]), .o_tlast(ce_i_tlast[7]), .o_tvalid(ce_i_tvalid[7]), .o_tready(ce_i_tready[7]),
++  .debug(ce_debug[7])
++);
+diff --git a/usrp3/top/x300/x300_core.v b/usrp3/top/x300/x300_core.v
+index 9bbd518..d78364c 100644
+--- a/usrp3/top/x300/x300_core.v
++++ b/usrp3/top/x300/x300_core.v
+@@ -666,6 +666,21 @@ module x300_core #(
+    wire [7:0]  db_fe_rb_addr[0:3];
+    wire [64:0] db_fe_rb_data[0:3];
+ 
++   // ---- fp_uart (HemP / Avgardesystems, local, 2026-10-08): UART for the SN74LV8153 antenna
++   // switch. Radio 0 channel 0 settings bus: registers 248..251; readback 24 = {"FPUA", status}.
++   // The UART drives ONE fixed front-panel pin, Data[1] = DB-15 pin 3 (output, idle high); the
++   // other 11 pins are exactly the stock fp_gpio_atr outputs. Source: /home/avgarde/MyAV/fp_uart/rtl/.
++   // Simulated next to the stock db_control in fp_uart/tb/tb_fp_uart_x300.v; this wiring is
++   // checked in the routed netlist by fp_uart/build/post_build_antsw.sh.
++   wire [31:0] fp_uart_gpio_out, fp_uart_gpio_ddr;
++   wire [63:0] db_fe_rb_data0_fpuart;
++   fp_uart_x300 #(.SR_BASE(8'd248), .RB_ADDR(8'd24), .TX_PIN(1)) fp_uart_x300_i (
++      .clk(radio_clk), .rst(radio_rst),
++      .set_stb(db_fe_set_stb[0]), .set_addr(db_fe_set_addr[0]), .set_data(db_fe_set_data[0]),
++      .rb_addr(db_fe_rb_addr[0]), .rb_data_in(db_fe_rb_data[0][63:0]), .rb_data_out(db_fe_rb_data0_fpuart),
++      .gpio_out_in(fp_gpio_r_out[0]), .gpio_ddr_in(fp_gpio_r_ddr[0]),
++      .gpio_out(fp_uart_gpio_out), .gpio_ddr(fp_uart_gpio_ddr));
++
+    wire [NUM_RADIO_CORES-1:0] sync_out;
+ 
+    //------------------------------------
+@@ -695,7 +710,7 @@ module x300_core #(
+       .db_fe_set_data({db_fe_set_data[1],db_fe_set_data[0]}),
+       .db_fe_rb_stb({db_fe_rb_stb[1],db_fe_rb_stb[0]}),
+       .db_fe_rb_addr({db_fe_rb_addr[1],db_fe_rb_addr[0]}),
+-      .db_fe_rb_data({db_fe_rb_data[1],db_fe_rb_data[0]}),
++      .db_fe_rb_data({db_fe_rb_data[1],db_fe_rb_data[0][64],db_fe_rb_data0_fpuart}),   // fp_uart: same 130-bit layout as stock
+       //Debug
+       .debug()
+    );
+@@ -780,8 +795,8 @@ module x300_core #(
+    //Front-panel board GPIO
+    assign {fp_gpio_r_in[1], fp_gpio_r_in[0]} = {32'b0, fp_gpio_in};
+    assign {fp_gpio_r_in[3], fp_gpio_r_in[2]} = {32'b0, 32'b0};
+-   assign fp_gpio_out = fp_gpio_r_out[0];  //fp_gpio_r_out[1,2,3] unused
+-   assign fp_gpio_ddr = fp_gpio_r_ddr[0];  //fp_gpio_ddr[1,2,3] unused
++   assign fp_gpio_out = fp_uart_gpio_out;  //fp_uart: fp_gpio_r_out[0], Data[1] = UART; [1,2,3] unused
++   assign fp_gpio_ddr = fp_uart_gpio_ddr;  //fp_uart: fp_gpio_r_ddr[0], Data[1] = output; [1,2,3] unused
+ 
+    //SPI
+    assign {sen0, sclk0, mosi0} = {sen[0], sclk[0], mosi[0]};   //*[1] unused
+diff --git a/usrp3/top/x300/x300_pcie_int.v b/usrp3/top/x300/x300_pcie_int.v
+index 1768cbe..ccaee11 100644
+--- a/usrp3/top/x300/x300_pcie_int.v
++++ b/usrp3/top/x300/x300_pcie_int.v
+@@ -363,7 +363,7 @@ module x300_pcie_int #(
+                 .drop(~dmarx_enabled[j]), .dropping(dmarx_busy[j])
+             );
+             
+-            axi_fifo_2clk #(.WIDTH(DMA_STREAM_WIDTH), .SIZE(DMA_CLK_XING_FIFO_SIZE)) rx_dma_clock_crossing_fifo (
++            axi_fifo_2clk #(.WIDTH(DMA_STREAM_WIDTH), .SIZE(DMA_CLK_XING_FIFO_SIZE), .PIPELINE("IN")) rx_dma_clock_crossing_fifo (
+                 .reset(bus_rst),
+                 .i_aclk(bus_clk), .i_tdata(`GET_DMA_BUS(dmarx_tdata_out,j)), .i_tvalid(dmarx_tvalid_out[j]), .i_tready(dmarx_tready_out[j]),
+                 .o_aclk(ioport2_clk), .o_tdata(`GET_DMA_BUS(dmarx_tdata_iop2,j)), .o_tvalid(dmarx_tvalid_iop2[j]), .o_tready(dmarx_tready_iop2[j])

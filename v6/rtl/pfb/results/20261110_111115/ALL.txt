@@ -1,0 +1,52 @@
+v6 PFB gate 20261110_111115
+md5 v6_pfb_2x.v f53c3d274b497a00fdeb0e006ba6e9bc  original pfb_2x df90ff99f63d273110c20828c8b2ff5b  tb 9aeb42c8c477f8b104b842d85e42ed91
+PASS  v6_pfb_2x differs from theseus pfb_2x in exactly one line: tvalid_d[5] -> tvalid_d[6] (phase_d shift)
+FAIL  compile: 1 warnings in v6_pfb_2x.v
+PASS  fix M=4 cad2: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=4 cad3: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=4 cad4: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=4 burst200: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=4 burst833: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=4 rand3: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=4 rand7: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=16 cad2: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=16 cad3: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=16 cad4: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=16 burst200: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=16 burst833: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=16 rand3: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+PASS  fix M=16 rand7: input_buffer, PFB and circ_buffer sequences identical to the back-to-back run
+FAIL  fix M=4 cad1 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=80.6 (min 80.0)
+FAIL  fix M=4 cad2 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=80.6 (min 80.0)
+FAIL  fix M=4 cad3 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=80.6 (min 80.0)
+FAIL  fix M=4 cad4 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=80.6 (min 80.0)
+FAIL  fix M=4 burst200 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=80.6 (min 80.0)
+FAIL  fix M=4 burst833 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=80.6 (min 80.0)
+FAIL  fix M=4 rand3 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=80.6 (min 80.0)
+FAIL  fix M=4 rand7 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=80.6 (min 80.0)
+FAIL  fix M=16 cad1 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=79.7 (min 79.5)
+FAIL  fix M=16 cad2 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=79.7 (min 79.5)
+FAIL  fix M=16 cad3 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=79.7 (min 79.5)
+FAIL  fix M=16 cad4 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=79.7 (min 79.5)
+FAIL  fix M=16 burst200 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=79.7 (min 79.5)
+FAIL  fix M=16 burst833 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=79.7 (min 79.5)
+FAIL  fix M=16 rand3 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=79.7 (min 79.5)
+FAIL  fix M=16 rand7 vs model: OK= REPEAT=0 SKIP=0 BAD=0 SNR=79.7 (min 79.5)
+PASS  fix vs original, back-to-back (cad1) M=4: identical; only the very last PFB word's tag differs (the original mis-tags it: end of input is a gap)
+PASS  fix vs original, back-to-back (cad1) M=16: identical; only the very last PFB word's tag differs (the original mis-tags it: end of input is a gap)
+PASS  negative control orig M=4 cad3 caught: PFB first diff at beat 4 (ref 00000000 0 0 / run 00000000 0 3), 3991 of 15965 differ
+PASS  negative control orig M=4 burst200 caught: PFB first diff at beat 692 (ref fbc004d5 0 0 / run fbc004d5 0 3), 22 of 15965 differ
+PASS  negative control orig M=4 rand7 caught: PFB first diff at beat 4 (ref 00000000 0 0 / run 00000000 0 3), 3630 of 15965 differ
+PASS  negative control orig M=16 cad3 caught: PFB first diff at beat 12 (ref 00000000 0 12 / run 00000000 0 11), 998 of 15965 diff
+PASS  negative control orig M=16 burst200 caught: PFB first diff at beat 684 (ref 15c5f8df 0 12 / run 15c5f8df 0 11), 22 of 15965 diff
+PASS  negative control orig M=16 rand7 caught: PFB first diff at beat 12 (ref 00000000 0 12 / run 00000000 0 11), 998 of 15965 diff
+PASS  negative control d7 M=4 cad3 caught: PFB first diff at beat 0 (ref 00000000 0 0 / run 00000000 0 x), 3992 of 15965 differ
+PASS  negative control d7 M=4 burst200 caught: PFB first diff at beat 0 (ref 00000000 0 0 / run 00000000 0 x), 22 of 15965 differ
+PASS  negative control d7 M=4 rand7 caught: PFB first diff at beat 0 (ref 00000000 0 0 / run 00000000 0 x), 3630 of 15965 differ
+PASS  negative control d7 M=16 cad3 caught: PFB first diff at beat 0 (ref 00000000 0 0 / run 00000000 0 x), 998 of 15965 differ
+PASS  negative control d7 M=16 burst200 caught: PFB first diff at beat 0 (ref 00000000 0 0 / run 00000000 0 x), 22 of 15965 differ
+PASS  negative control d7 M=16 rand7 caught: PFB first diff at beat 0 (ref 00000000 0 0 / run 00000000 0 x), 998 of 15965 differ
+PASS  OOC v6_pfb_2x at 214.286 MHz, all ports timed: WNS 0.104 ns, WHS 0.033 ns; SliceLUTs 426, SliceRegisters 2114, SliceRegisters 2114, BlockRAMTile 34, DSPs 66, 
+----
+PASS 30  FAIL 17
+EXPECTATIONS NOT MET

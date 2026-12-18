@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ZMQ Pipeline — Multi-Frequency & Polar Spatial Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#060913;--bg2:#0c1220;--glass:rgba(12,18,32,.78);--border:rgba(255,255,255,.08);
+      --cyan:#06b6d4;--purple:#a855f7;--amber:#f59e0b;--green:#10b981;--rose:#f43f5e;--blue:#3b82f6;--sky:#38bdf8;
+      --text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;
+      --mono:'JetBrains Mono','Fira Code',monospace;--sans:'Inter',system-ui,sans-serif;
+      --r:14px;
+    }
+    html{scroll-behavior:smooth}
+    body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+    /* ── Ambient Glows ── */
+    .amb{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+    .amb .o{position:absolute;border-radius:50%;filter:blur(140px);opacity:.12}
+    .amb .o1{width:650px;height:650px;background:var(--cyan);top:-10%;left:-5%;animation:dr 22s ease-in-out infinite alternate}
+    .amb .o2{width:550px;height:550px;background:var(--purple);bottom:5%;right:-5%;animation:dr 28s ease-in-out infinite alternate-reverse}
+    .amb .o3{width:450px;height:450px;background:var(--amber);top:45%;left:45%;animation:dr 24s ease-in-out infinite alternate}
+    @keyframes dr{0%{transform:translate(0,0) scale(1)}100%{transform:translate(60px,40px) scale(1.15)}}
+
+    .grid-bg{position:fixed;inset:0;pointer-events:none;z-index:0;
+      background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);
+      background-size:50px 50px}
+
+    .page{position:relative;z-index:1;padding:20px 24px 40px;max-width:1760px;margin:0 auto}
+
+    /* ── Header ── */
+    .hdr{display:flex;align-items:center;gap:18px;margin-bottom:20px;flex-wrap:wrap}
+    .hdr h1{font-size:1.4rem;font-weight:800;background:linear-gradient(135deg,#f1f5f9,var(--cyan),var(--purple));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .conn-badge{display:inline-flex;align-items:center;gap:7px;font-size:.78rem;font-weight:600;
+      padding:6px 16px;border-radius:100px;border:1px solid var(--border);background:var(--glass);backdrop-filter:blur(12px)}
+    .conn-dot{width:8px;height:8px;border-radius:50%;animation:pulse 2s ease-in-out infinite}
+    .conn-dot.on{background:var(--green);box-shadow:0 0 10px rgba(16,185,129,.5)}
+    .conn-dot.off{background:var(--rose);animation:none}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.7)}}
+    .hdr .uptime{margin-left:auto;font-family:var(--mono);font-size:.82rem;color:var(--text3)}
+
+    /* ── 3 Channel Cards with Dedicated Polar Maps ── */
+    .ch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:24px}
+    .ch-card{background:var(--glass);border:1px solid var(--border);border-radius:var(--r);
+      padding:18px 20px;backdrop-filter:blur(16px);position:relative;overflow:hidden;transition:transform .2s,border-color .2s;
+      display:flex;flex-direction:column}
+    .ch-card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.15)}
+    .ch-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+    .ch-card[data-ch="1"]::before{background:linear-gradient(90deg,var(--cyan),transparent)}
+    .ch-card[data-ch="2"]::before{background:linear-gradient(90deg,var(--purple),transparent)}
+    .ch-card[data-ch="3"]::before{background:linear-gradient(90deg,var(--amber),transparent)}
+
+    .ch-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+    .ch-name{font-size:.92rem;font-weight:700;display:flex;align-items:center;gap:8px}
+    .ch-badge{font-family:var(--mono);font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:4px;text-transform:uppercase}
+    .ch-card[data-ch="1"] .ch-badge{background:rgba(6,182,212,.15);color:var(--cyan)}
+    .ch-card[data-ch="2"] .ch-badge{background:rgba(168,85,247,.15);color:var(--purple)}
+    .ch-card[data-ch="3"] .ch-badge{background:rgba(245,158,11,.15);color:var(--amber)}
+
+    .ch-freq-main{font-family:var(--mono);font-size:1.4rem;font-weight:800;margin-bottom:4px}
+    .ch-card[data-ch="1"] .ch-freq-main{color:var(--cyan)}
+    .ch-card[data-ch="2"] .ch-freq-main{color:var(--purple)}
+    .ch-card[data-ch="3"] .ch-freq-main{color:var(--amber)}
+
+    .ch-sub-info{font-size:.74rem;color:var(--green);font-family:var(--mono);margin-bottom:12px}
+
+    /* Dedicated Polar Canvas inside each Channel card */
+    .ch-polar-wrap{position:relative;width:100%;height:260px;margin:8px 0 14px;border-radius:10px;
+      background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.05);overflow:hidden}
+    .ch-polar-wrap canvas{display:block;width:100%;height:100%}
+
+    .ch-stats-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.73rem;color:var(--text2);font-family:var(--mono)}
+    .ch-stat-box{background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:6px;padding:6px 10px}
+    .ch-stat-box .val{font-weight:700;color:var(--text)}
+
+    /* ── Middle Section: 1024 FFT & I/Q Waveforms ── */
+    .mid-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:24px}
+    .card{background:var(--glass);border:1px solid var(--border);border-radius:var(--r);
+      padding:18px 20px;backdrop-filter:blur(16px)}
+
+    .panel-hdr{width:100%;font-size:.9rem;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+    
+    .fft-canvas-wrap{position:relative;height:180px;margin-top:8px;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.35)}
+    .fft-canvas-wrap canvas{display:block;width:100%;height:100%}
+
+    .iq-canvas-wrap{position:relative;height:180px;margin-top:8px;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.35)}
+    .iq-canvas-wrap canvas{display:block;width:100%;height:100%}
+
+    /* Tab bar for Channel Select */
+    .tab-bar{display:flex;gap:8px}
+    .tab-btn{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:6px;
+      padding:4px 12px;font-size:.72rem;font-family:var(--mono);color:var(--text2);cursor:pointer;transition:all .15s}
+    .tab-btn:hover{background:rgba(255,255,255,.1);color:var(--text)}
+    .tab-btn.active{background:rgba(6,182,212,.18);border-color:var(--cyan);color:var(--cyan);font-weight:700}
+
+    /* ── Live Log Feeds ── */
+    .logs-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .log-box{background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:8px;
+      padding:10px 14px;max-height:220px;overflow-y:auto;font-family:var(--mono);font-size:.72rem;line-height:1.7}
+    .log-box::-webkit-scrollbar{width:4px}
+    .log-box::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+
+    .log-line{display:flex;gap:8px;align-items:baseline;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+    .log-ts{color:var(--text3);font-size:.64rem;width:68px;flex-shrink:0}
+    .log-ch{font-weight:700;width:40px;flex-shrink:0}
+    .ch-c1{color:var(--cyan)}.ch-c2{color:var(--purple)}.ch-c3{color:var(--amber)}
+
+    @media(max-width:1200px){.ch-grid{grid-template-columns:1fr}.mid-grid{grid-template-columns:1fr}.logs-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="amb"><div class="o o1"></div><div class="o o2"></div><div class="o o3"></div></div>
+<div class="grid-bg"></div>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <h1>⚡ ZMQ Pipeline — Multi-Frequency & Polar Spatial Dashboard</h1>
+    <span class="conn-badge"><span class="conn-dot off" id="ws-dot"></span><span id="ws-status">Connecting…</span></span>
+    <span class="uptime" id="uptime">00:00:00</span>
+  </div>
+
+  <!-- 3 CHANNEL STATUS CARDS WITH INDIVIDUAL POLAR MAPS -->
+  <div class="ch-grid">
+
+    <!-- CH1 CARD -->
+    <div class="ch-card" data-ch="1">
+      <div class="ch-top">
+        <span class="ch-name">Channel 1 <span class="ch-badge">2.4 GHz</span></span>
+        <span style="font-family:var(--mono);font-size:.7rem;color:var(--cyan)">×5 Multiplier</span>
+      </div>
+      <div class="ch-freq-main">2.4 GHz <span style="font-size:.85rem;color:var(--text3)">+ 1 kHz tone</span></div>
+      <div class="ch-sub-info">→ CE2 Output: <strong>12.0 GHz</strong> (Spatial Shift: -5°)</div>
+
+      <!-- Dedicated Polar Map for CH1 -->
+      <div class="ch-polar-wrap">
+        <canvas id="cv-polar-1"></canvas>
+      </div>
+
+      <div class="ch-stats-row">
+        <div class="ch-stat-box">Raw (Az, El): <span class="val" id="ch1-raw">20.0°, 30.0°</span></div>
+        <div class="ch-stat-box">Shifted: <span class="val" id="ch1-shift" style="color:var(--cyan)">15.0°, 25.0°</span></div>
+        <div class="ch-stat-box">1024-FFT Peak: <span class="val" id="ch1-peak">1.0 kHz</span></div>
+        <div class="ch-stat-box">Sample Rate: <span class="val">1.0 Msps</span></div>
+      </div>
+    </div>
+
+    <!-- CH2 CARD -->
+    <div class="ch-card" data-ch="2">
+      <div class="ch-top">
+        <span class="ch-name">Channel 2 <span class="ch-badge">5.1 GHz</span></span>
+        <span style="font-family:var(--mono);font-size:.7rem;color:var(--purple)">×10 Multiplier</span>
+      </div>
+      <div class="ch-freq-main">5.1 GHz <span style="font-size:.85rem;color:var(--text3)">+ 10 kHz tone</span></div>
+      <div class="ch-sub-info">→ CE2 Output: <strong>51.0 GHz</strong> (Spatial Shift: -10°)</div>
+
+      <!-- Dedicated Polar Map for CH2 -->
+      <div class="ch-polar-wrap">
+        <canvas id="cv-polar-2"></canvas>
+      </div>
+
+      <div class="ch-stats-row">
+        <div class="ch-stat-box">Raw (Az, El): <span class="val" id="ch2-raw">40.0°, 50.0°</span></div>
+        <div class="ch-stat-box">Shifted: <span class="val" id="ch2-shift" style="color:var(--purple)">30.0°, 40.0°</span></div>
+        <div class="ch-stat-box">1024-FFT Peak: <span class="val" id="ch2-peak">10.0 kHz</span></div>
+        <div class="ch-stat-box">Sample Rate: <span class="val">1.0 Msps</span></div>
+      </div>
+    </div>
+
+    <!-- CH3 CARD -->
+    <div class="ch-card" data-ch="3">
+      <div class="ch-top">
+        <span class="ch-name">Channel 3 <span class="ch-badge">5.8 GHz</span></span>
+        <span style="font-family:var(--mono);font-size:.7rem;color:var(--amber)">×20 Multiplier</span>
+      </div>
+      <div class="ch-freq-main">5.8 GHz <span style="font-size:.85rem;color:var(--text3)">+ 100 kHz tone</span></div>
+      <div class="ch-sub-info">→ CE2 Output: <strong>116.0 GHz</strong> (Spatial Shift: -20°)</div>
+
+      <!-- Dedicated Polar Map for CH3 -->
+      <div class="ch-polar-wrap">
+        <canvas id="cv-polar-3"></canvas>
+      </div>
+
+      <div class="ch-stats-row">
+        <div class="ch-stat-box">Raw (Az, El): <span class="val" id="ch3-raw">50.0°, 70.0°</span></div>
+        <div class="ch-stat-box">Shifted: <span class="val" id="ch3-shift" style="color:var(--amber)">30.0°, 50.0°</span></div>
+        <div class="ch-stat-box">1024-FFT Peak: <span class="val" id="ch3-peak">100.0 kHz</span></div>
+        <div class="ch-stat-box">Sample Rate: <span class="val">1.0 Msps</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MIDDLE ROW: 1024-POINT FFT SPECTRUM & LIVE IQ WAVEFORM -->
+  <div class="mid-grid">
+
+    <!-- 1024 FFT Spectrum -->
+    <div class="card">
+      <div class="panel-hdr">
+        <span>📊 1024-Point FFT Magnitude Spectrum</span>
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="selectChannel(1)">CH1 (1 kHz tone)</button>
+          <button class="tab-btn" onclick="selectChannel(2)">CH2 (10 kHz tone)</button>
+          <button class="tab-btn" onclick="selectChannel(3)">CH3 (100 kHz tone)</button>
+        </div>
+      </div>
+      <div class="fft-canvas-wrap">
+        <canvas id="cv-fft"></canvas>
+      </div>
+    </div>
+
+    <!-- Live IQ Waveform -->
+    <div class="card">
+      <div class="panel-hdr">
+        <span>⚡ Live 1024 I/Q Baseband Samples</span>
+        <span style="font-size:.7rem;color:var(--text3);font-family:var(--mono)">I (Cyan) · Q (Purple)</span>
+      </div>
+      <div class="iq-canvas-wrap">
+        <canvas id="cv-iq"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- LOG FEEDS -->
+  <div class="logs-grid">
+    <div class="card">
+      <div class="panel-hdr"><span>📡 CE1 Outgoing Feed (IQ, FREQ, FFT, AOA)</span></div>
+      <div class="log-box" id="log-ce1"></div>
+    </div>
+    <div class="card">
+      <div class="panel-hdr"><span>🧠 CE2 Processed Feed (Multiplied Freq &amp; Shifted Spatial)</span></div>
+      <div class="log-box" id="log-ce2"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════════════════ */
+/*  State & WebSocket Connection                                             */
+/* ══════════════════════════════════════════════════════════════════════════ */
+let activeChannel = 1;
+function selectChannel(ch) {
+  activeChannel = ch;
+  document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+    btn.className = (idx + 1 === ch) ? 'tab-btn active' : 'tab-btn';
+  });
+}
+
+const channelData = {
+  1: { rawAz: 20.0, rawEl: 30.0, sAz: 15.0, sEl: 25.0, fft: [], iqI: [], iqQ: [], peak: 1.0, color: '#06b6d4' },
+  2: { rawAz: 40.0, rawEl: 50.0, sAz: 30.0, sEl: 40.0, fft: [], iqI: [], iqQ: [], peak: 10.0, color: '#a855f7' },
+  3: { rawAz: 50.0, rawEl: 70.0, sAz: 30.0, sEl: 50.0, fft: [], iqI: [], iqQ: [], peak: 100.0, color: '#f59e0b' },
+};
+
+const WS_URL = `ws://${location.hostname || 'localhost'}:8765`;
+let ws = null;
+let reconnectTimer = null;
+
+function connect() {
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    document.getElementById('ws-dot').className = 'conn-dot on';
+    document.getElementById('ws-status').textContent = 'Connected';
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  };
+  ws.onclose = () => {
+    document.getElementById('ws-dot').className = 'conn-dot off';
+    document.getElementById('ws-status').textContent = 'Disconnected — reconnecting…';
+    reconnectTimer = setTimeout(connect, 2000);
+  };
+  ws.onerror = () => ws.close();
+
+  ws.onmessage = (evt) => {
+    const msg = JSON.parse(evt.data);
+    if (msg.type === 'zmq_message') handleZmqMessage(msg);
+    else if (msg.type === 'stats' || msg.type === 'init') handleStats(msg.stats);
+  };
+}
+
+function ts(epoch) {
+  const d = new Date((epoch || (Date.now()/1000)) * 1000);
+  return d.toLocaleTimeString('en-GB', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3,'0');
+}
+
+function addLog(containerId, html, maxLines = 25) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = html;
+  el.prepend(div);
+  while (el.children.length > maxLines) el.removeChild(el.lastChild);
+}
+
+function handleZmqMessage(msg) {
+  const { source, topic, payload, timestamp } = msg;
+  const ch = parseInt(payload.channel_id || 1);
+  const cd = channelData[ch] || channelData[1];
+  const t = ts(timestamp);
+
+  if (source === 'ce1') {
+    if (topic === 'AOA') {
+      cd.rawAz = payload.azimuth_deg;
+      cd.rawEl = payload.elevation_deg;
+      document.getElementById(`ch${ch}-raw`).textContent = `${cd.rawAz.toFixed(1)}°, ${cd.rawEl.toFixed(1)}°`;
+      addLog('log-ce1', `<span class="log-ts">${t}</span><span class="log-ch ch-c${ch}">CH${ch}</span><span>AOA: raw=(${cd.rawAz.toFixed(1)}°, ${cd.rawEl.toFixed(1)}°)</span>`);
+    } else if (topic === 'FFT') {
+      cd.fft = payload.magnitudes || [];
+      cd.peak = (payload.peak_freq_hz || 0) / 1000;
+      document.getElementById(`ch${ch}-peak`).textContent = `${cd.peak.toFixed(1)} kHz`;
+    } else if (topic === 'IQ_RAW') {
+      cd.iqI = payload.i_data || [];
+      cd.iqQ = payload.q_data || [];
+    }
+  } else if (source === 'ce2') {
+    if (topic === 'AOA') {
+      cd.sAz = payload.shifted_azimuth_deg || cd.rawAz;
+      cd.sEl = payload.shifted_elevation_deg || cd.rawEl;
+      document.getElementById(`ch${ch}-shift`).textContent = `${cd.sAz.toFixed(1)}°, ${cd.sEl.toFixed(1)}°`;
+      addLog('log-ce2', `<span class="log-ts">${t}</span><span class="log-ch ch-c${ch}">CH${ch}</span><span>AOA: shifted=(${cd.sAz.toFixed(1)}°, ${cd.sEl.toFixed(1)}°) [Shift: ${payload.spatial_shift||'-'}&deg;]</span>`);
+    } else if (topic === 'FREQ') {
+      const multF = (payload.multiplied_freq_hz || 0) / 1e9;
+      addLog('log-ce2', `<span class="log-ts">${t}</span><span class="log-ch ch-c${ch}">CH${ch}</span><span>FREQ: ${multF.toFixed(1)} GHz (×${payload.freq_multiplier||1})</span>`);
+    }
+  }
+}
+
+function handleStats(s) {
+  const up = Math.floor(s.uptime || 0);
+  const h = String(Math.floor(up/3600)).padStart(2,'0');
+  const m = String(Math.floor((up%3600)/60)).padStart(2,'0');
+  const sec = String(up%60).padStart(2,'0');
+  document.getElementById('uptime').textContent = `${h}:${m}:${sec}`;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/*  3 Individual Polar Map Renderers                                          */
+/* ══════════════════════════════════════════════════════════════════════════ */
+const polarCanvases = {
+  1: document.getElementById('cv-polar-1'),
+  2: document.getElementById('cv-polar-2'),
+  3: document.getElementById('cv-polar-3'),
+};
+
+function resizeAllPolar() {
+  [1, 2, 3].forEach(ch => {
+    const cv = polarCanvases[ch];
+    if (!cv) return;
+    const r = cv.parentElement.getBoundingClientRect();
+    cv.width = r.width * 2;
+    cv.height = r.height * 2;
+  });
+}
+resizeAllPolar();
+window.addEventListener('resize', resizeAllPolar);
+
+function drawSinglePolar(ch) {
+  const cv = polarCanvases[ch];
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  const cx = w / 2, cy = h / 2;
+  const maxR = Math.min(cx, cy) - 26;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Elevation rings (30°, 60°, 90°)
+  [0.33, 0.66, 1.0].forEach((ratio, idx) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * ratio, 0, 2 * Math.PI);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.font = '16px JetBrains Mono';
+    ctx.fillText(`${(idx+1)*30}°`, cx + maxR * ratio + 4, cy - 4);
+  });
+
+  // Radial spokes (0°, 45°, 90°, 135°, 180°, 225°, 270°, 315°)
+  const labels = ["N 0°", "NE 45°", "E 90°", "SE 135°", "S 180°", "SW 225°", "W 270°", "NW 315°"];
+  for (let i = 0; i < 8; i++) {
+    const ang = (i * 45 - 90) * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + maxR * Math.cos(ang), cy + maxR * Math.sin(ang));
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const lx = cx + (maxR + 16) * Math.cos(ang);
+    const ly = cy + (maxR + 16) * Math.sin(ang);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.font = '14px JetBrains Mono';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(labels[i], lx, ly);
+  }
+
+  const cd = channelData[ch];
+  const color = cd.color;
+
+  // 1. Raw Point (Dashed vector + circle)
+  const rawTheta = (cd.rawAz - 90) * Math.PI / 180;
+  const rawRadius = (cd.rawEl / 90.0) * maxR;
+  const rx = cx + rawRadius * Math.cos(rawTheta);
+  const ry = cy + rawRadius * Math.sin(rawTheta);
+
+  ctx.beginPath();
+  ctx.setLineDash([4, 4]);
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(rx, ry);
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
+  ctx.arc(rx, ry, 6, 0, 2 * Math.PI);
+  ctx.fillStyle = 'rgba(255,255,255,0.1)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '14px JetBrains Mono';
+  ctx.fillText(`Raw (${cd.rawAz.toFixed(0)}°,${cd.rawEl.toFixed(0)}°)`, rx + 10, ry - 6);
+
+  // 2. Shifted Point (Solid vector + Glowing Beacon)
+  const sTheta = (cd.sAz - 90) * Math.PI / 180;
+  const sRadius = (cd.sEl / 90.0) * maxR;
+  const sx = cx + sRadius * Math.cos(sTheta);
+  const sy = cy + sRadius * Math.sin(sTheta);
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(sx, sy);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(sx, sy, 8, 0, 2 * Math.PI);
+  ctx.fillStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 14;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Shifted label
+  ctx.fillStyle = '#f1f5f9';
+  ctx.font = 'bold 16px JetBrains Mono';
+  ctx.fillText(`CH${ch}: ${cd.sAz.toFixed(1)}°, ${cd.sEl.toFixed(1)}°`, sx + 12, sy + 6);
+}
+
+function animatePolar() {
+  [1, 2, 3].forEach(drawSinglePolar);
+  requestAnimationFrame(animatePolar);
+}
+animatePolar();
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/*  1024-Point FFT Spectrum Rendering                                        */
+/* ══════════════════════════════════════════════════════════════════════════ */
+const cvFFT = document.getElementById('cv-fft');
+const ctxFFT = cvFFT.getContext('2d');
+
+function resizeFFT() {
+  const r = cvFFT.parentElement.getBoundingClientRect();
+  cvFFT.width = r.width * 2; cvFFT.height = r.height * 2;
+}
+resizeFFT(); window.addEventListener('resize', resizeFFT);
+
+function drawFFT() {
+  const w = cvFFT.width, h = cvFFT.height;
+  ctxFFT.clearRect(0, 0, w, h);
+
+  const cd = channelData[activeChannel];
+  const mags = cd.fft;
+
+  if (mags && mags.length > 0) {
+    const half = mags.slice(0, mags.length / 2); // 512 positive frequency bins
+    const maxVal = Math.max(...half, 0.001);
+
+    ctxFFT.beginPath();
+    for (let i = 0; i < half.length; i++) {
+      const x = (i / half.length) * w;
+      const y = h - 22 - (half[i] / maxVal) * (h - 44);
+      i === 0 ? ctxFFT.moveTo(x, y) : ctxFFT.lineTo(x, y);
+    }
+    ctxFFT.strokeStyle = cd.color;
+    ctxFFT.lineWidth = 2.5;
+    ctxFFT.shadowColor = cd.color;
+    ctxFFT.shadowBlur = 8;
+    ctxFFT.stroke();
+    ctxFFT.shadowBlur = 0;
+
+    // Gradient fill
+    ctxFFT.lineTo(w, h - 22);
+    ctxFFT.lineTo(0, h - 22);
+    ctxFFT.closePath();
+    const grad = ctxFFT.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, cd.color + '44');
+    grad.addColorStop(1, 'transparent');
+    ctxFFT.fillStyle = grad;
+    ctxFFT.fill();
+
+    // Baseline & Freq labels
+    ctxFFT.beginPath();
+    ctxFFT.moveTo(0, h - 22); ctxFFT.lineTo(w, h - 22);
+    ctxFFT.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctxFFT.stroke();
+
+    ctxFFT.fillStyle = 'rgba(255,255,255,0.4)';
+    ctxFFT.font = '16px JetBrains Mono';
+    ctxFFT.fillText('DC (0 Hz)', 8, h - 4);
+    ctxFFT.fillText(`Peak: ${cd.peak.toFixed(1)} kHz tone`, w / 2 - 90, 26);
+    ctxFFT.fillText('+500 kHz', w - 90, h - 4);
+  }
+
+  requestAnimationFrame(drawFFT);
+}
+drawFFT();
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/*  1024-Point I/Q Waveform Rendering                                        */
+/* ══════════════════════════════════════════════════════════════════════════ */
+const cvIQ = document.getElementById('cv-iq');
+const ctxIQ = cvIQ.getContext('2d');
+
+function resizeIQ() {
+  const r = cvIQ.parentElement.getBoundingClientRect();
+  cvIQ.width = r.width * 2; cvIQ.height = r.height * 2;
+}
+resizeIQ(); window.addEventListener('resize', resizeIQ);
+
+function drawIQ() {
+  const w = cvIQ.width, h = cvIQ.height;
+  ctxIQ.clearRect(0, 0, w, h);
+
+  const cd = channelData[activeChannel];
+  const iData = cd.iqI || [];
+  const qData = cd.iqQ || [];
+
+  if (iData.length > 0) {
+    const pts = Math.min(iData.length, 256); // draw first 256 for crisp waveform
+
+    // I trace
+    ctxIQ.beginPath();
+    for (let i = 0; i < pts; i++) {
+      const x = (i / pts) * w;
+      const y = h / 2 - iData[i] * (h * 0.38);
+      i === 0 ? ctxIQ.moveTo(x, y) : ctxIQ.lineTo(x, y);
+    }
+    ctxIQ.strokeStyle = '#06b6d4';
+    ctxIQ.lineWidth = 2;
+    ctxIQ.stroke();
+
+    // Q trace
+    ctxIQ.beginPath();
+    for (let i = 0; i < pts; i++) {
+      const x = (i / pts) * w;
+      const y = h / 2 - qData[i] * (h * 0.38);
+      i === 0 ? ctxIQ.moveTo(x, y) : ctxIQ.lineTo(x, y);
+    }
+    ctxIQ.strokeStyle = '#a855f7';
+    ctxIQ.lineWidth = 1.5;
+    ctxIQ.stroke();
+  }
+
+  requestAnimationFrame(drawIQ);
+}
+drawIQ();
+
+connect();
+</script>
+</body>
+</html>

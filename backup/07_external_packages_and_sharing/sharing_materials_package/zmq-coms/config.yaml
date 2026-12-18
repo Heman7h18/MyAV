@@ -1,0 +1,20 @@
+# ZMQ Pipeline Configuration
+# ===========================
+
+ce1:
+  pub_address: "tcp://*:5556"
+  router_address: "tcp://*:5557"
+  scheduler_hz: 10
+  center_freq_mhz: 433.0
+  bandwidth_mhz: 2.0
+  aoa_soft_threshold: 0.5
+
+ce2:
+  sub_address: "tcp://localhost:5556"
+  dealer_address: "tcp://localhost:5557"
+  pub_address: "tcp://*:5558"
+  router_address: "tcp://*:5559"
+
+console:
+  sub_address: "tcp://localhost:5558"
+  dealer_address: "tcp://localhost:5559"

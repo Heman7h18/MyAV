@@ -1,0 +1,610 @@
+#include "dashboard.h"
+#include "df_panel.h"
+
+#include <QComboBox>
+#include <QDateTime>
+#include <QDoubleSpinBox>
+#include <QFontDatabase>
+#include <QGridLayout>
+#include <QScrollArea>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QJsonDocument>
+#include <QLabel>
+#include <QPainter>
+#include <QPlainTextEdit>
+#include <QSignalBlocker>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QVBoxLayout>
+#include <cmath>
+
+#include "protocol.hpp"
+
+namespace {
+
+const QString DASH = QStringLiteral("—");  // shown for anything that was not received
+
+// numeric field present and not null
+bool num(const QJsonObject& o, const char* k, double* v) {
+    const QJsonValue x = o.value(QLatin1String(k));
+    if (!x.isDouble()) return false;
+    *v = x.toDouble();
+    return std::isfinite(*v);
+}
+
+QString fnum(const QJsonObject& o, const char* k, int prec, const QString& unit = QString()) {
+    double v;
+    return num(o, k, &v) ? QString::number(v, 'f', prec) + unit : DASH;
+}
+
+QString fv(double v, int prec) { return QString::number(v, 'f', prec); }
+
+QString ageText(qint64 ms) {
+    if (ms < 0) return DASH;
+    if (ms < 60000) return QString::number(ms / 1000.0, 'f', 1) + " s";
+    return QString::number(ms / 60000) + " min";
+}
+
+QTableWidgetItem* cell(const QString& t, Qt::Alignment a = Qt::AlignLeft | Qt::AlignVCenter) {
+    auto* it = new QTableWidgetItem(t);
+    it->setTextAlignment(a);
+    it->setFlags(Qt::ItemIsEnabled);
+    return it;
+}
+
+void setupTable(QTableWidget* t, const QStringList& heads) {
+    t->setColumnCount(heads.size());
+    t->setHorizontalHeaderLabels(heads);
+    t->verticalHeader()->hide();
+    t->verticalHeader()->setDefaultSectionSize(20);
+    t->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    t->setSelectionMode(QAbstractItemView::NoSelection);
+    t->setFocusPolicy(Qt::NoFocus);
+    t->setShowGrid(false);
+    t->setAlternatingRowColors(true);
+    t->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------- SpectrumWidget
+
+SpectrumWidget::SpectrumWidget(QWidget* p) : QWidget(p) { setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding); setMinimumHeight(110); }
+
+void SpectrumWidget::setLook(const QVector<float>& spec, double cf_hz, double span_hz, double nb_mhz) {
+    spec_ = spec; cf_ = cf_hz; span_ = span_hz; nb_mhz_ = nb_mhz;
+    update();
+}
+
+void SpectrumWidget::clear() { spec_.clear(); update(); }
+
+void SpectrumWidget::paintEvent(QPaintEvent*) {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, false);
+    const QPalette& pal = palette();
+    p.fillRect(rect(), pal.color(QPalette::Base));
+    const QColor fg = pal.color(QPalette::Text), grid = pal.color(QPalette::Mid);
+    const int L = 46, R = 10, T = 12, B = 26;
+    const QRect plot(L, T, width() - L - R, height() - T - B);
+    p.setPen(grid);
+    p.drawRect(plot);
+
+    double lo = 1e9, hi = -1e9;
+    for (float v : spec_) if (std::isfinite(v)) { lo = std::min<double>(lo, v); hi = std::max<double>(hi, v); }
+    if (spec_.size() < 2 || hi < lo || plot.width() < 10 || plot.height() < 10) {
+        p.setPen(fg);
+        p.drawText(plot, Qt::AlignCenter, QStringLiteral("no spectrum received ") + DASH);
+        return;
+    }
+    double y0 = std::floor((lo - 3) / 10) * 10, y1 = std::ceil((hi + 3) / 10) * 10;
+    if (y1 - y0 < 30) y1 = y0 + 30;
+    const double step = (y1 - y0) > 70 ? 20 : 10;
+    auto yp = [&](double v) { return plot.bottom() - (v - y0) / (y1 - y0) * plot.height(); };
+
+    QFont sf = font();
+    sf.setPointSizeF(std::max(7.0, sf.pointSizeF() - 2));
+    p.setFont(sf);
+    for (double g = std::ceil(y0 / step) * step; g <= y1 + 1e-9; g += step) {
+        p.setPen(grid);
+        p.drawLine(plot.left(), int(yp(g)), plot.right(), int(yp(g)));
+        p.setPen(fg);
+        p.drawText(QRect(0, int(yp(g)) - 8, L - 4, 16), Qt::AlignRight | Qt::AlignVCenter, QString::number(g, 'f', 0));
+    }
+    // x axis: absolute MHz, 5 ticks (bin i is offset (i - N/2)/N * span from the centre; DC at N/2)
+    for (int k = 0; k <= 4; ++k) {
+        const int x = plot.left() + plot.width() * k / 4;
+        p.setPen(grid);
+        p.drawLine(x, plot.top(), x, plot.bottom());
+        p.setPen(fg);
+        const double f = (cf_ + (k / 4.0 - 0.5) * span_) / 1e6;
+        const Qt::Alignment a = k == 0 ? Qt::AlignLeft : (k == 4 ? Qt::AlignRight : Qt::AlignHCenter);
+        const int w = 80, rx = k == 0 ? x : (k == 4 ? x - w : x - w / 2);
+        p.drawText(QRect(rx, plot.bottom() + 4, w, 18), a | Qt::AlignTop, QString::number(f, 'f', 3));
+    }
+    // trace
+    const int N = spec_.size();
+    QPolygonF poly;
+    for (int i = 0; i < N; ++i) {
+        if (!std::isfinite(spec_[i])) {
+            if (poly.size() > 1) { p.setPen(QPen(QColor(0, 110, 160), 1)); p.drawPolyline(poly); }
+            poly.clear();
+            continue;
+        }
+        poly << QPointF(plot.left() + (i + 0.5) / N * plot.width(), qBound<double>(plot.top(), yp(spec_[i]), plot.bottom()));
+    }
+    if (poly.size() > 1) { p.setPen(QPen(QColor(0, 110, 160), 1)); p.drawPolyline(poly); }
+    // narrowband line marker (nb_mhz is absolute)
+    if (std::isfinite(nb_mhz_)) {
+        const double fr = (nb_mhz_ * 1e6 - cf_) / span_ + 0.5;
+        if (fr >= 0 && fr <= 1) {
+            p.setPen(QPen(QColor(220, 120, 0), 1, Qt::DashLine));
+            const int x = plot.left() + int(fr * plot.width());
+            p.drawLine(x, plot.top(), x, plot.bottom());
+        }
+    }
+    p.setPen(fg);
+    p.drawText(QRect(plot.right() - 44, plot.top() + 1, 40, 14), Qt::AlignRight, QStringLiteral("dBFS"));
+}
+
+// ---------------------------------------------------------------- WaterfallWidget
+void WaterfallWidget::addRow(const QVector<float>& spec, const QString& band) {
+    rows_.prepend({spec, band});
+    if (rows_.size() > MAX_ROWS) rows_.resize(MAX_ROWS);
+    update();
+}
+void WaterfallWidget::clear() { rows_.clear(); update(); }
+void WaterfallWidget::paintEvent(QPaintEvent*) {
+    QPainter p(this);
+    const QRect r = rect().adjusted(46, 2, -110, -2);       // same left margin as the spectrum plot; band names on the right
+    p.fillRect(rect(), palette().window());
+    p.fillRect(r, Qt::black);
+    if (rows_.isEmpty() || r.width() < 10 || r.height() < 10) {
+        p.setPen(palette().text().color());
+        p.drawText(r, Qt::AlignCenter, QStringLiteral("waterfall: no look spectrum yet"));
+        return;
+    }
+    double lo = 1e9, hi = -1e9;                             // colour range over what is on screen
+    for (const Row& w : rows_) for (float v : w.spec) if (std::isfinite(v)) { lo = std::min<double>(lo, v); hi = std::max<double>(hi, v); }
+    if (hi - lo < 10) lo = hi - 10;
+    const int rowh = std::max(1, r.height() / MAX_ROWS);
+    QString last;
+    for (int k = 0; k < rows_.size(); k++) {
+        const int y = r.top() + k * rowh;
+        if (y >= r.bottom()) break;
+        const QVector<float>& sp = rows_[k].spec;
+        const int N = sp.size();
+        for (int i = 0; i < N; i++) {
+            const double t = std::isfinite(sp[i]) ? qBound(0.0, (sp[i] - lo) / (hi - lo), 1.0) : 0.0;
+            const QColor c = QColor::fromHsvF(0.66 * (1.0 - t), 1.0, 0.25 + 0.75 * t);        // blue (low) -> red (high)
+            const int x0 = r.left() + i * r.width() / N, x1 = r.left() + (i + 1) * r.width() / N;
+            p.fillRect(x0, y, std::max(1, x1 - x0), rowh, c);
+        }
+        if (rows_[k].band != last) {                        // band name where it changes
+            p.setPen(palette().text().color());
+            p.drawText(QRect(r.right() + 4, y - 2, 106, 12), Qt::AlignLeft | Qt::AlignVCenter, rows_[k].band.left(16));
+            last = rows_[k].band;
+        }
+    }
+    p.setPen(palette().text().color());
+    p.drawText(QRect(2, r.top(), 44, 14), Qt::AlignLeft, QString::number(hi, 'f', 0));
+    p.drawText(QRect(2, r.bottom() - 14, 44, 14), Qt::AlignLeft, QString::number(lo, 'f', 0));
+}
+
+// ---------------------------------------------------------------- LaneCard
+
+LaneCard::LaneCard(int lane, QWidget* p) : QGroupBox(p), lane_(lane) {
+    now_ = new QLabel;
+    now_->setTextFormat(Qt::RichText);
+    pinLabel_ = new QLabel;
+    spec_ = new SpectrumWidget;
+    fall_ = new WaterfallWidget;
+    table_ = new QTableWidget;
+    setupTable(table_, {"Band", "CF MHz", "Dwell ms", "Peak dB", "Floor dB", "Status", "Age", "Gain dB"});
+    table_->setMinimumHeight(120);
+    mods_ = new QTableWidget;
+    setupTable(mods_, {"Module", "Sent", "Drops"});
+    mods_->setMaximumHeight(96);
+    gain_ = new QDoubleSpinBox;
+    gain_->setRange(-1, 100);                 // minimum = no value yet, shown as an em dash; the real limits come with the plan message
+    gain_->setSpecialValueText(DASH);
+    gain_->setValue(gain_->minimum());
+    gain_->setDecimals(1);
+    gain_->setSuffix(" dB");
+    apply_ = new QPushButton("Apply");
+    auto_ = new QPushButton("Auto");
+    band_ = new QComboBox;
+    band_->setMinimumContentsLength(14);
+    band_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    lock_ = new QPushButton("Lock");
+    unlock_ = new QPushButton("Unlock");
+    thr_ = new QDoubleSpinBox;                // MAIN_APP_V6: the v6 FPGA's activity detector (one value for every lane; < 6 dB has no effect)
+    thr_->setRange(6.0, 24.0);
+    thr_->setDecimals(1);
+    thr_->setSingleStep(0.5);
+    thr_->setValue(9.0);
+    thr_->setSuffix(" dB");
+    thrApply_ = new QPushButton("Apply");
+    ant_ = new QLineEdit;
+    ant_->setPlaceholderText("1,2,3 / all / none");
+    antApply_ = new QPushButton("Apply");
+
+    auto* g = new QGridLayout;
+    g->addWidget(new QLabel("RX gain"), 0, 0);
+    g->addWidget(gain_, 0, 1);
+    g->addWidget(apply_, 0, 2);
+    g->addWidget(auto_, 0, 3);
+    g->addWidget(new QLabel("Band lock"), 1, 0);
+    g->addWidget(band_, 1, 1);
+    g->addWidget(lock_, 1, 2);
+    g->addWidget(unlock_, 1, 3);
+    g->addWidget(new QLabel("Detector thr (all)"), 2, 0);
+    g->addWidget(thr_, 2, 1);
+    g->addWidget(thrApply_, 2, 2);
+    g->addWidget(new QLabel("Antennas (1-7)"), 3, 0);
+    g->addWidget(ant_, 3, 1);
+    g->addWidget(antApply_, 3, 2);
+    g->addWidget(pinLabel_, 4, 0, 1, 4);
+    g->setColumnStretch(1, 1);
+    auto* bottom = new QHBoxLayout;
+    bottom->addWidget(mods_, 1);
+    bottom->addLayout(g, 1);
+
+    auto* v = new QVBoxLayout(this);
+    v->addWidget(now_);
+    v->addWidget(spec_, 2);
+    v->addWidget(fall_, 2);
+    v->addWidget(table_, 3);
+    v->addLayout(bottom, 0);
+
+    connect(gain_, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double) { gainEdited_ = true; });
+    connect(apply_, &QPushButton::clicked, this, [this] { if (gain_->value() > gain_->minimum()) emit command(QString("GAIN %1 %2").arg(lane_).arg(gain_->value(), 0, 'f', 1)); });
+    connect(auto_, &QPushButton::clicked, this, [this] { emit command(QString("GAIN %1 AUTO").arg(lane_)); });
+    connect(lock_, &QPushButton::clicked, this, [this] {
+        if (!band_->currentText().isEmpty()) emit command(QString("PIN %1 %2").arg(lane_).arg(band_->currentText()));
+    });
+    connect(unlock_, &QPushButton::clicked, this, [this] { emit command(QString("UNPIN %1").arg(lane_)); });
+    connect(thrApply_, &QPushButton::clicked, this, [this] { emit command(QString("THR %1").arg(thr_->value(), 0, 'f', 1)); });
+    connect(antApply_, &QPushButton::clicked, this, [this] {
+        const QString a = ant_->text().trimmed();
+        if (!a.isEmpty()) emit command(QString("ANT %1").arg(a));
+    });
+    reset();
+}
+
+void LaneCard::updateTitle() {
+    const QString pre = QString("Lane %1").arg(lane_);
+    const QString n = name_.isEmpty() ? pre + "  " + DASH : (name_.startsWith(pre) ? name_ : pre + "  " + name_);
+    setTitle(port_.isEmpty() ? n : n + "  (" + port_ + ")");
+}
+
+void LaneCard::updateEnabled() {
+    for (QWidget* w : {static_cast<QWidget*>(gain_), static_cast<QWidget*>(apply_), static_cast<QWidget*>(auto_),
+                       static_cast<QWidget*>(band_), static_cast<QWidget*>(lock_), static_cast<QWidget*>(unlock_)})
+        w->setEnabled(connected_);
+    lock_->setEnabled(connected_ && band_->count() > 0);
+}
+
+void LaneCard::setConnected(bool on) { connected_ = on; updateEnabled(); }
+
+void LaneCard::reset() {
+    name_.clear(); port_.clear();
+    bands_.clear(); row_.clear();
+    table_->setRowCount(0);
+    mods_->setRowCount(0);
+    band_->clear();
+    spec_->clear();
+    fall_->clear();
+    { QSignalBlocker b(gain_); gain_->setValue(gain_->minimum()); }
+    gainEdited_ = false;
+    now_->setText("<i>not connected</i>");
+    pinLabel_->setText("Band: " + DASH);
+    connected_ = false;
+    updateTitle();
+    updateEnabled();
+}
+
+void LaneCard::setPlan(const QJsonObject& m) {
+    name_ = m.value("name").toString();
+    port_ = m.value("port").toString();
+    bands_.clear(); row_.clear();
+    const QString keep = band_->currentText();
+    band_->clear();
+    double glo = 0, ghi = 0;
+    if (num(m, "gain_min", &glo) && num(m, "gain_max", &ghi) && ghi > glo) {      // the radio's real RX gain range
+        QSignalBlocker b(gain_);
+        const bool none = gain_->value() <= gain_->minimum();
+        gain_->setRange(glo - 1.0, ghi);                                          // one step below = "no value"
+        if (none) gain_->setValue(gain_->minimum());
+    }
+    const QJsonArray arr = m.value("bands").toArray();
+    for (const QJsonValue& bv : arr) {
+        const QJsonObject b = bv.toObject();
+        const QString n = b.value("name").toString();
+        if (n.isEmpty() || row_.contains(n)) continue;
+        Band s;
+        s.name = n;
+        num(b, "cf", &s.cf);
+        num(b, "dwell", &s.dwell);
+        s.hasGain = num(b, "gain", &s.gain);
+        row_[n] = bands_.size();
+        bands_.push_back(s);
+        band_->addItem(n);
+    }
+    const int k = band_->findText(keep);
+    if (k >= 0) band_->setCurrentIndex(k);
+    table_->setRowCount(bands_.size());
+    for (int r = 0; r < bands_.size(); ++r) updateRow(r);
+    now_->setText("waiting for the first look " + DASH);
+    updateTitle();
+    updateEnabled();
+}
+
+void LaneCard::updateRow(int r) {
+    const Band& b = bands_[r];
+    const Qt::Alignment R = Qt::AlignRight | Qt::AlignVCenter;
+    table_->setItem(r, 0, cell(b.name));
+    table_->setItem(r, 1, cell(b.cf > 0 ? fv(b.cf / 1e6, 3) : DASH, R));
+    table_->setItem(r, 2, cell(b.dwell > 0 ? fv(b.dwell, 0) : DASH, R));
+    table_->setItem(r, 3, cell(b.hasLook && std::isfinite(b.peak) ? fv(b.peak, 1) : DASH, R));
+    table_->setItem(r, 4, cell(!b.hasLook ? DASH : std::isfinite(b.floor) ? fv(b.floor, 1) : QStringLiteral("FPGA"), R));
+    table_->setItem(r, 5, cell(!b.hasLook ? DASH : (b.active ? "ACTIVE" : "idle")));
+    table_->setItem(r, 6, cell(b.hasLook ? ageText(QDateTime::currentMSecsSinceEpoch() - b.lastMs) : DASH, R));
+    table_->setItem(r, 7, cell(b.hasGain ? fv(b.gain, 1) : DASH, R));
+    for (int c = 0; c < table_->columnCount(); ++c) {
+        QTableWidgetItem* it = table_->item(r, c);
+        if (b.hasLook && b.active) { it->setBackground(QColor(255, 205, 190)); it->setForeground(QColor(120, 20, 0)); }
+    }
+}
+
+void LaneCard::refreshAge() {
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    for (int r = 0; r < bands_.size(); ++r)
+        if (bands_[r].hasLook && table_->item(r, 6)) table_->item(r, 6)->setText(ageText(now - bands_[r].lastMs));
+}
+
+void LaneCard::setLook(const QJsonObject& m) {
+    const QString name = m.value("band").toString();
+    double cf = 0, span = 0, v;
+    const bool haveCf = num(m, "cf", &cf), haveSpan = num(m, "span_hz", &span);
+    // band table row (only for bands of the plan)
+    const auto it = row_.constFind(name);
+    if (it != row_.constEnd()) {
+        Band& b = bands_[*it];
+        b.hasLook = true;                       // MAIN_APP_V6: a look line arrived; peak only when the FPGA sent samples, no floor (FPGA)
+        b.peak = num(m, "peak", &v) ? v : NAN;
+        b.floor = num(m, "floor", &v) ? v : NAN;
+        b.active = m.value("active").toBool(false);
+        b.lastMs = QDateTime::currentMSecsSinceEpoch();
+        updateRow(*it);
+    }
+    // header line
+    QString lo = DASH;
+    if (m.value("lo_locked").isBool()) lo = m.value("lo_locked").toBool() ? "locked" : "<b style='color:#b00000'>NOT locked</b>";
+    QString idx = DASH, frame = DASH;
+    if (num(m, "idx", &v)) idx = QString::number(int(v));
+    if (num(m, "frame", &v)) frame = QString::number(qint64(v));
+    dfOn_ = false;   // a monitoring look: DF is over for this card
+    now_->setText(QString("Now: <b>%1</b> &nbsp; CF %2 MHz &nbsp; gain %3 dB &nbsp; LO %4 &nbsp; look %5 / frame %6")
+                      .arg(name.toHtmlEscaped(), haveCf ? fv(cf / 1e6, 3) : DASH, fnum(m, "gain", 1), lo, idx, frame));
+    // spectrum
+    const QJsonArray sa = m.value("spec").toArray();
+    QVector<float> spec;
+    spec.reserve(sa.size());
+    for (const QJsonValue& x : sa) spec.push_back(x.isDouble() ? float(x.toDouble()) : std::nanf(""));
+    double nb = std::nan("");
+    if (m.value("nb_active").toBool(false)) num(m, "nb_mhz", &nb);
+    if (spec.size() >= 2 && haveCf && haveSpan && span > 0) { spec_->setLook(spec, cf, span, nb); fall_->addRow(spec, name); }
+    else spec_->clear();
+}
+
+void LaneCard::setModules(const QJsonArray& clients) {
+    mods_->setRowCount(0);
+    if (clients.isEmpty()) {
+        mods_->setRowCount(1);
+        mods_->setItem(0, 0, cell("none connected"));
+        mods_->setItem(0, 1, cell(DASH, Qt::AlignRight | Qt::AlignVCenter));
+        mods_->setItem(0, 2, cell(DASH, Qt::AlignRight | Qt::AlignVCenter));
+        return;
+    }
+    mods_->setRowCount(clients.size());
+    int r = 0;
+    for (const QJsonValue& cv : clients) {
+        const QJsonObject c = cv.toObject();
+        mods_->setItem(r, 0, cell(c.value("name").toString(DASH)));
+        mods_->setItem(r, 1, cell(fnum(c, "sent", 0), Qt::AlignRight | Qt::AlignVCenter));
+        mods_->setItem(r, 2, cell(fnum(c, "drops", 0), Qt::AlignRight | Qt::AlignVCenter));
+        ++r;
+    }
+}
+
+void LaneCard::setStatus(double gain, bool haveGain, const QString& pin, double planGain, bool havePlanGain) {
+    pinLabel_->setText(pin.isEmpty() ? "Band: MON plan" : "Band: <b>LOCKED</b> on " + pin.toHtmlEscaped());
+    // the spinbox is only an input field: seed it once from the real plan gain (else the live gain), never over the user's edit
+    if (!gainEdited_ && gain_->value() <= gain_->minimum() && (havePlanGain || haveGain)) {
+        QSignalBlocker b(gain_);
+        gain_->setValue(havePlanGain ? planGain : gain);
+    }
+}
+
+void LaneCard::setDf(bool on, double cf_hz, double rate_hz) {
+    if (on) {
+        if (!dfOn_) nowSaved_ = now_->text();
+        dfOn_ = true;
+        now_->setText(cf_hz > 0 ? QString("<b style='color:#b06000'>DF: on %1 MHz with all 4 lanes</b> &nbsp; one shared LO, "
+                                          "%2 MS/s &nbsp; (monitoring paused)").arg(cf_hz / 1e6, 0, 'f', 3).arg(rate_hz / 1e6, 0, 'f', 3)
+                                : QString("<b style='color:#b06000'>DF has the radio</b> (monitoring paused)"));
+    } else if (dfOn_) {
+        dfOn_ = false;
+        now_->setText(nowSaved_);
+    }
+}
+
+// ---------------------------------------------------------------- Dashboard
+
+Dashboard::Dashboard(const QString& host, quint16 port, quint16 df_sub_port, quint16 df_module_port, QWidget* p)
+    : QMainWindow(p), host_(host), port_(port) {
+    setWindowTitle("MON dashboard");
+    auto* root = new QWidget;
+    auto* v = new QVBoxLayout(root);
+
+    auto* top = new QHBoxLayout;
+    conn_ = new QLabel;
+    uptime_ = new QLabel;
+    overflows_ = new QLabel;
+    rate_ = new QLabel;
+    skipped_ = new QLabel;
+    for (QLabel* l : {conn_, uptime_, overflows_, rate_, skipped_}) top->addWidget(l);
+    top->itemAt(0)->widget()->setMinimumWidth(300);
+    top->addStretch(1);
+    v->addLayout(top);
+
+    auto* grid = new QGridLayout;
+    for (int i = 0; i < mon::NLANES; ++i) {
+        cards_[i] = new LaneCard(i);
+        grid->addWidget(cards_[i], i / 2, i % 2);
+        connect(cards_[i], &LaneCard::command, this, &Dashboard::send);
+    }
+    v->addLayout(grid, 1);
+
+    df_ = new DfPanel(host, df_sub_port, df_module_port);   // DF results + operator request (DF inside the core)
+    v->addWidget(df_);
+
+    log_ = new QPlainTextEdit;
+    log_->setReadOnly(true);
+    log_->setMaximumBlockCount(500);
+    log_->setMaximumHeight(120);
+    log_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    log_->setPlaceholderText("ACTIVE detections appear here");
+    v->addWidget(new QLabel("Activity log (ACTIVE detections)"));
+    v->addWidget(log_);
+    // 2026-12-03 (user: bottom of the UI was cut off, lanes 2/3 not visible): put everything in a scroll area and give the
+    // content a minimum size, so on a shorter screen a vertical scrollbar appears instead of clipping the lower lane cards.
+    root->setMinimumSize(1100, 1040);
+    auto* scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(root);
+    setCentralWidget(scroll);
+    resize(1500, 940);
+
+    connect(&sock_, &QTcpSocket::readyRead, this, &Dashboard::onReadyRead);
+    connect(&sock_, &QTcpSocket::connected, this, &Dashboard::onConnected);
+    connect(&sock_, &QTcpSocket::disconnected, this, &Dashboard::onDisconnected);
+    connect(&reconnect_, &QTimer::timeout, this, &Dashboard::tryConnect);
+    connect(&tick_, &QTimer::timeout, this, &Dashboard::onTick);
+    reconnect_.start(2000);
+    tick_.start(500);
+    clearState();
+    tryConnect();
+}
+
+void Dashboard::setConn(const QString& text) { conn_->setText(text); }
+
+void Dashboard::clearState() {
+    for (LaneCard* c : cards_) c->reset();
+    uptime_->setText("Uptime " + DASH);
+    overflows_->setText("UHD overflows " + DASH);
+    rate_->setText("Rate " + DASH);
+    skipped_->setText(QString("Skipped lines %1").arg(skippedLines_));
+    buf_.clear();
+}
+
+void Dashboard::tryConnect() {
+    if (sock_.state() != QAbstractSocket::UnconnectedState) return;
+    setConn(QString("<b>Not connected</b> to %1:%2 (retrying)").arg(host_).arg(port_));
+    sock_.connectToHost(host_, port_);
+}
+
+void Dashboard::onConnected() {
+    buf_.clear();
+    setConn(QString("Connected to %1:%2 <b style='color:#007700'>(waiting for hello)</b>").arg(host_).arg(port_));
+    for (LaneCard* c : cards_) c->setConnected(true);
+}
+
+void Dashboard::onDisconnected() {
+    clearState();
+    df_->setMonPaused(false, false);
+    setConn(QString("<b>Not connected</b> to %1:%2 (retrying)").arg(host_).arg(port_));
+}
+
+void Dashboard::onTick() {
+    for (LaneCard* c : cards_) c->refreshAge();
+}
+
+void Dashboard::send(const QString& line) {
+    if (sock_.state() != QAbstractSocket::ConnectedState) return;
+    sock_.write(line.toUtf8() + "\n");
+}
+
+bool Dashboard::laneOf(const QJsonObject& o, int* lane) {
+    double v;
+    if (!num(o, "lane", &v) || v < 0 || v >= mon::NLANES || v != std::floor(v)) return false;
+    *lane = int(v);
+    return true;
+}
+
+void Dashboard::onReadyRead() {
+    buf_ += sock_.readAll();
+    int nl;
+    while ((nl = buf_.indexOf('\n')) >= 0) {
+        const QByteArray line = buf_.left(nl).trimmed();
+        buf_.remove(0, nl + 1);
+        if (!line.isEmpty()) handleLine(line);
+    }
+    if (buf_.size() > (4 << 20)) { buf_.clear(); ++skippedLines_; }   // no newline in 4 MB: not our feed
+    skipped_->setText(QString("Skipped lines %1").arg(skippedLines_));
+}
+
+void Dashboard::handleLine(const QByteArray& line) {
+    QJsonParseError err;
+    const QJsonDocument doc = QJsonDocument::fromJson(line, &err);
+    if (err.error != QJsonParseError::NoError || !doc.isObject()) { ++skippedLines_; return; }
+    const QJsonObject o = doc.object();
+    const QString type = o.value("type").toString();
+    int lane = 0;
+    double v;
+    if (type == "hello") {
+        setConn(QString("Connected to %1:%2 <b style='color:#007700'>(scheduler up)</b>").arg(host_).arg(port_));
+        QString r = DASH;
+        if (num(o, "samp_rate", &v)) r = fv(v / 1e6, 3) + " MS/s";
+        QString sw = num(o, "switch_ms", &v) ? fv(v, 0) + " ms" : DASH;
+        rate_->setText("Rate " + r + ", switch " + sw);
+    } else if (type == "plan") {
+        if (!laneOf(o, &lane)) { ++skippedLines_; return; }
+        cards_[lane]->setPlan(o);
+    } else if (type == "look") {
+        if (!laneOf(o, &lane)) { ++skippedLines_; return; }
+        cards_[lane]->setLook(o);
+        if (o.value("active").toBool(false)) {
+            double t;
+            const QDateTime when = num(o, "time", &t) ? QDateTime::fromMSecsSinceEpoch(qint64(t * 1000)) : QDateTime::currentDateTime();
+            QString s = QString("%1 lane %2 %3  %4 MHz  peak %5 dBFS  floor %6 dBFS")
+                            .arg(when.toString("HH:mm:ss"))
+                            .arg(lane)
+                            .arg(o.value("band").toString(), -20)
+                            .arg(num(o, "cf", &t) ? fv(t / 1e6, 3) : DASH)
+                            .arg(fnum(o, "peak", 1), fnum(o, "floor", 1));
+            if (o.value("nb_active").toBool(false))
+                s += QString("  NB line %1 MHz %2 dB bw %3 kHz").arg(fnum(o, "nb_mhz", 6), fnum(o, "nb_db", 1), fnum(o, "nb_bw_khz", 1));
+            log_->appendPlainText(s);
+        }
+    } else if (type == "modules") {
+        if (!laneOf(o, &lane)) { ++skippedLines_; return; }
+        cards_[lane]->setModules(o.value("clients").toArray());
+    } else if (type == "status") {
+        uptime_->setText(num(o, "uptime", &v) ? "Uptime " + fv(v, 0) + " s" : "Uptime " + DASH);
+        overflows_->setText(num(o, "overflows", &v) ? "UHD overflows " + fv(v, 0) : "UHD overflows " + DASH);
+        const QJsonArray g = o.value("gain").toArray(), pg = o.value("plan_gain").toArray(), pin = o.value("pin").toArray();
+        for (int i = 0; i < mon::NLANES; ++i) {
+            const bool hg = i < g.size() && g[i].isDouble(), hp = i < pg.size() && pg[i].isDouble();
+            cards_[i]->setStatus(hg ? g[i].toDouble() : 0, hg, i < pin.size() ? pin[i].toString() : QString(), hp ? pg[i].toDouble() : 0, hp);
+        }
+        const QJsonValue dfa = o.value("df_active");                   // only a core with DF inside sends it
+        df_->setMonPaused(dfa.toBool(false), dfa.isBool());
+        for (int i = 0; i < mon::NLANES; ++i)                              // while DF has the radio: all 4 cards show the DF CF
+            cards_[i]->setDf(dfa.toBool(false), o.value("df_cf").toDouble(0), o.value("df_rate").toDouble(0));
+    } else {
+        ++skippedLines_;   // unknown or missing type
+    }
+}

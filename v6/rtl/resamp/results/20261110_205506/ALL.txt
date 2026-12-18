@@ -1,0 +1,45 @@
+v6 block 5 gate 20261110_205506
+md5 v6_resampler.v 27d2e7832ac56e67944334118f7d365c
+md5 tb_resamp.v 43cf89b99ae4f8c659727c84be5fedf4
+md5 resamp_model.py aa503cd2c266e5c3dfc66d824bc23eb5
+md5 chk_resamp.py ea66edf76e54fa6eab23e30acebe1fe3
+PASS  compile: resampler + testbench + 13 mutants build, no warning in a v6 file
+PASS  bit-exact r 0.666667 (step 2147480427): lanes A and B == model and identical in all 3 rhythm / back-pressure pairs ( outputs); tw_cnt 8224 and tw_sum == host checksum 1136656384, tw_err 0
+PASS  bit-exact r 0.70 (step 1840700270): lanes A and B == model and identical in all 3 rhythm / back-pressure pairs ( outputs); tw_cnt 8224 and tw_sum == host checksum 2746220544, tw_err 0
+PASS  bit-exact r 0.765 (step 1319369039): lanes A and B == model and identical in all 3 rhythm / back-pressure pairs ( outputs); tw_cnt 8224 and tw_sum == host checksum 389021696, tw_err 0
+PASS  bit-exact r 0.80 (step 1073741824): lanes A and B == model and identical in all 3 rhythm / back-pressure pairs ( outputs); tw_cnt 8224 and tw_sum == host checksum 1154482176, tw_err 0
+PASS  bit-exact r 0.90 (step 477218588): lanes A and B == model and identical in all 3 rhythm / back-pressure pairs ( outputs); tw_cnt 8224 and tw_sum == host checksum 118489088, tw_err 0
+PASS  bit-exact r 0.95 (step 226050910): lanes A and B == model and identical in all 3 rhythm / back-pressure pairs ( outputs); tw_cnt 8224 and tw_sum == host checksum 1722810368, tw_err 0
+PASS  bit-exact r 0.99 (step 43383508): lanes A and B == model and identical in all 3 rhythm / back-pressure pairs ( outputs); tw_cnt 8224 and tw_sum == host checksum 1442840576, tw_err 0
+PASS  bit-exact r 1.0 (step 0): lanes A and B == model and identical in all 3 rhythm / back-pressure pairs ( outputs); tw_cnt 8224 and tw_sum == host checksum 2273312768, tw_err 0
+PASS  bit-exact r rnd (step 983343040): lanes A and B == model and identical in all 3 rhythm / back-pressure pairs ( outputs); tw_cnt 8224 and tw_sum == host checksum 1673527296, tw_err 0
+PASS  rhythm pairs really ran differently: 13 different clock counts in 27 runs
+PASS  r = 1 identity taps: out[m] == in[m - 16] sample for sample (8000 samples; the same 16-sample delay as every filter), both lanes
+PASS  rounding ties: 0.5 taps, odd inputs (every output a tie), == model (round half up), both lanes
+PASS  random full-range taps (no symmetry), +-300 input, random step: == model, unsaturated ( outputs)
+PASS  random full-range taps, full-range input (sums near the top bits): == model, sat_cnt 3058 == model on both lanes
+PASS  drained clear after 3,001 samples: the stream after it == a fresh model run from sample 3,001 (delay line, phase, FIFOs cleared; taps kept)
+PASS  hot clear (both lanes streaming; lane A had >= 3 words queued and ready forced high on the clear clocks -- the mvalid mutant shows a stale word would leak): clear after 3007 samples: 2091 old-stream words delivered = a prefix of the model (14 dropped from the queue), new stream 3496 words == the model on x[3007:]; lane B the same
+PASS  step input changed (r 0.70 -> 0.90) mid-stream without a clear: no effect, output == model with the latched step
+PASS  full-scale input, taps x 1.9: == model, saturates (2770 outputs; sat_cnt == model, sat set on both lanes), never wraps
+PASS  tap write while running (lane A, after 1,000 samples): ignored (output == model on both lanes), tw_err set on lane A only, tw_cnt still 8224
+PASS  throughput: 1 sample / 2 clocks (107 MS/s) never refused at r = 1 and r = 2/3; at 1 / clock (lane B) refused 2664 times, still bit-exact
+PASS  sustained 100 MS/s: bursts of 364 at 1 / clock every 779 clocks, output ready every other clock (the core's rate): source queue max 179 samples (bounded, < one burst), bit-exact
+PASS  quality on the RTL output, 50 % FS tones at 0.05 / 0.2 / 0.375 fout, r 2/3 .. 0.99: error 0.331 0.503  LSB rms per component (<= 0.55; output rounding alone 0.29), SNR 87.3 90.9  dB (>= 85), fitted gain -0.0197 -0.0000  dB (ripple, +-0.03); stopband tones at r 0.70: -200.0 -85.3  dBc (<= -76)
+PASS  mutant pbits caught: FAIL bitexact_A segment 0 output 2 (got (0, 4), model (1, 3); lengths 6510 / 6510)
+PASS  mutant nointp caught: FAIL bitexact_A segment 0 output 6 (got (39, 81), model (39, 82); lengths 6510 / 6510)
+PASS  mutant nocarry caught: FAIL bitexact_A segment 0 output 5 (got (7, 25), model (-19, -44); lengths 8000 / 6510)
+PASS  mutant nohold caught: FAIL bitexact_A segment 0 output 14 (got (7942, 13373), model (1817, 4366); lengths 6510 / 6510)
+PASS  mutant wrap caught: FAIL bitexact_A segment 0 output 11 (got (25485, -24806), model (-32768, 32767); lengths 2800 / 2800)
+PASS  mutant clrdl caught: FAIL bitexact_A segment 1 output 0 (got (1313, 2988), model (0, 0); lengths 4068 / 4068)
+PASS  mutant steplive caught: FAIL bitexact_A segment 0 output 2170 (got (-719, 36), model (-1395, -662); lengths 6970 / 6510)
+PASS  mutant rhd caught: FAIL bitexact_A segment 0 output 16 (got (5465, 9760), model (5466, 9761); lengths 4000 / 4000)
+PASS  mutant rowb caught: FAIL bitexact_A segment 0 output 6 (got (39, 81), model (39, 82); lengths 6510 / 6510)
+PASS  mutant rowwrap caught: FAIL bitexact_A segment 0 output 247 (got (1410, -2374), model (-319, 2492); lengths 3107 / 3107)
+PASS  mutant twany caught: FAIL bitexact_A segment 0 output 813 (got (-4267, -511), model (-4683, -1435); lengths 6510 / 6510)
+PASS  mutant clrin caught: FAIL hot_A clear after 3007 samples: 2091 old-stream words delivered = a prefix of the model (14 dropped from the queue), new stream 3495 wo
+PASS  mutant mvalid caught: FAIL hot_A clear after 3007 samples: 2091 old-stream words delivered = a prefix of the model (14 dropped from the queue), new stream 3497 wo
+FAIL  OOC: wns=-0.575 whs=0.090  (results/20261110_205506/ooc)
+----
+PASS 36  FAIL 1
+EXPECTATIONS NOT MET

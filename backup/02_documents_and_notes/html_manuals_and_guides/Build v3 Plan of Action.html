@@ -1,0 +1,757 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>Build v3 Plan of Action</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --paper:#F5F6F7;--surface:#FFFFFF;--surface-2:#EDF1F3;
+  --ink:#14181C;--ink-2:#4C555C;--ink-3:#79848B;
+  --rule:#D8DEE2;--rule-2:#C1CAD0;
+  --trace:#0B6E8F;--trace-soft:#E3F0F5;
+  --flag:#96500A;--flag-soft:#FBF0E1;
+  --ok:#2A6640;--ok-soft:#E5F1E9;
+  --bad:#A03028;--bad-soft:#FBE9E7;
+  --mono-bg:#ECF0F2;
+  --shadow:0 1px 2px rgba(20,24,28,.06),0 8px 24px -12px rgba(20,24,28,.14);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0E1214;--surface:#151A1D;--surface-2:#1C2327;
+  --ink:#E6ECEF;--ink-2:#A0ACB3;--ink-3:#758188;
+  --rule:#283136;--rule-2:#3A464C;
+  --trace:#5CBEDC;--trace-soft:#122A33;
+  --flag:#DFA452;--flag-soft:#291F12;
+  --ok:#79C48F;--ok-soft:#14291C;
+  --bad:#E8867C;--bad-soft:#2B1512;
+  --mono-bg:#1A2125;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+}}
+:root[data-theme="dark"]{
+  --paper:#0E1214;--surface:#151A1D;--surface-2:#1C2327;
+  --ink:#E6ECEF;--ink-2:#A0ACB3;--ink-3:#758188;
+  --rule:#283136;--rule-2:#3A464C;
+  --trace:#5CBEDC;--trace-soft:#122A33;
+  --flag:#DFA452;--flag-soft:#291F12;
+  --ok:#79C48F;--ok-soft:#14291C;
+  --bad:#E8867C;--bad-soft:#2B1512;
+  --mono-bg:#1A2125;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Source Serif 4",Georgia,serif;font-size:17px;line-height:1.6;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 100px}
+.col{max-width:70ch;margin:0 auto}
+code,kbd{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+
+header.mast{border-bottom:1px solid var(--rule);margin-bottom:48px;padding:58px 0 34px}
+.eyebrow{font-family:"Archivo",sans-serif;font-weight:600;font-size:11px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--trace);margin:0 0 15px}
+h1{font-family:"Archivo",sans-serif;font-weight:700;font-size:clamp(32px,5vw,48px);
+  line-height:1.05;letter-spacing:-.022em;margin:0 0 18px;text-wrap:balance}
+.standfirst{font-size:19px;line-height:1.5;color:var(--ink-2);margin:0;max-width:62ch}
+.meta{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-3);
+  margin-top:24px;display:flex;flex-wrap:wrap;gap:5px 20px}
+
+h2{font-family:"Archivo",sans-serif;font-weight:700;font-size:clamp(23px,3vw,30px);
+  line-height:1.15;letter-spacing:-.017em;margin:0 0 10px;text-wrap:balance}
+h3{font-family:"Archivo",sans-serif;font-weight:600;font-size:18.5px;margin:36px 0 10px}
+h4{font-family:"Archivo",sans-serif;font-weight:600;font-size:15.5px;margin:24px 0 8px}
+section{margin:0 0 74px}
+.secnum{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:500;
+  color:var(--trace);letter-spacing:.06em;display:block;margin-bottom:12px}
+p{margin:0 0 16px}
+.lead{font-size:19px;color:var(--ink-2)}
+strong{font-weight:600}
+a{color:var(--trace)}
+
+code{font-size:.86em;background:var(--mono-bg);color:var(--ink);padding:.11em .34em;
+  border-radius:3px;border:1px solid color-mix(in srgb,var(--rule) 70%,transparent)}
+pre{font-family:"IBM Plex Mono",monospace;background:var(--surface);border:1px solid var(--rule);
+  border-left:3px solid var(--trace);border-radius:4px;padding:15px 17px;margin:18px 0;
+  overflow-x:auto;font-size:13px;line-height:1.6}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+
+.note{border-radius:5px;padding:17px 19px;margin:22px 0;border:1px solid var(--rule);
+  background:var(--surface);box-shadow:var(--shadow)}
+.note>.tag{font-family:"Archivo",sans-serif;font-weight:600;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;display:block;margin-bottom:9px}
+.note p:last-child{margin-bottom:0}
+.note.flag{border-color:color-mix(in srgb,var(--flag) 42%,var(--rule));background:var(--flag-soft)}
+.note.flag>.tag{color:var(--flag)}
+.note.ok{border-color:color-mix(in srgb,var(--ok) 38%,var(--rule));background:var(--ok-soft)}
+.note.ok>.tag{color:var(--ok)}
+.note.bad{border-color:color-mix(in srgb,var(--bad) 40%,var(--rule));background:var(--bad-soft)}
+.note.bad>.tag{color:var(--bad)}
+.note.key{border-color:color-mix(in srgb,var(--trace) 42%,var(--rule));background:var(--trace-soft)}
+.note.key>.tag{color:var(--trace)}
+
+.wide{max-width:1180px;margin:32px auto}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+figure{margin:30px 0;padding:0}
+figure svg{display:block;max-width:100%;height:auto;margin:0 auto}
+figcaption{font-size:14.5px;color:var(--ink-2);margin-top:14px;border-left:2px solid var(--trace);padding-left:12px}
+.figbox{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:22px 18px;box-shadow:var(--shadow)}
+
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--surface);
+  border:1px solid var(--rule);border-radius:5px;box-shadow:var(--shadow)}
+th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:"Archivo",sans-serif;font-weight:600;font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink-3);border-bottom:1px solid var(--rule-2);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-family:"IBM Plex Mono",monospace;font-size:13px}
+caption{caption-side:top;text-align:left;font-family:"Archivo",sans-serif;font-weight:600;
+  font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--trace);padding-bottom:11px}
+.sev{font-family:"Archivo",sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;padding:2px 7px;border-radius:3px;white-space:nowrap}
+.sev.hi{background:var(--bad-soft);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.sev.md{background:var(--flag-soft);color:var(--flag);border:1px solid color-mix(in srgb,var(--flag) 35%,transparent)}
+.sev.lo{background:var(--ok-soft);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 32%,transparent)}
+
+/* phase rail */
+.rail{margin:30px 0;counter-reset:ph}
+.ph{display:grid;grid-template-columns:54px 1fr;gap:0 20px;position:relative;padding-bottom:24px}
+.ph:not(:last-child)::before{content:"";position:absolute;left:26px;top:46px;bottom:0;width:2px;background:var(--rule-2)}
+.badge{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+  background:var(--surface);border:2px solid var(--trace);color:var(--trace);
+  font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:13px;position:relative;z-index:1;line-height:1.1;text-align:center}
+.badge.gate{background:var(--trace);color:var(--paper)}
+.badge.you{border-color:var(--flag);color:var(--flag)}
+.ph-body{padding-top:4px;min-width:0}
+.ph-body h4{margin:0 0 3px;font-size:16.5px}
+.dur{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);margin:0 0 9px}
+.dur b{color:var(--trace);font-weight:500}
+.ph-body p{font-size:16px;margin:0 0 10px;color:var(--ink-2)}
+.who{font-family:"Archivo",sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;padding:2px 7px;border-radius:3px;margin-left:8px;vertical-align:2px}
+.who.me{background:var(--trace-soft);color:var(--trace)}
+.who.hemp{background:var(--flag-soft);color:var(--flag)}
+
+ul,ol{margin:0 0 16px;padding-left:1.35em}
+li{margin-bottom:7px}
+li::marker{color:var(--ink-3)}
+dl.kv{margin:20px 0;display:grid;grid-template-columns:auto 1fr;gap:0}
+dl.kv dt{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:500;
+  padding:9px 18px 9px 0;border-bottom:1px solid var(--rule);white-space:nowrap;color:var(--trace)}
+dl.kv dd{margin:0;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15.5px;color:var(--ink-2)}
+footer{border-top:1px solid var(--rule);padding-top:26px;margin-top:20px;
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink-3);line-height:1.75}
+@media (max-width:620px){
+  body{font-size:16.5px}.wrap{padding:0 16px 80px}
+  .ph{grid-template-columns:40px 1fr;gap:0 14px}
+  .badge{width:38px;height:38px;font-size:11px}
+  .ph:not(:last-child)::before{left:19px;top:34px}
+  dl.kv{grid-template-columns:1fr}dl.kv dt{border-bottom:0;padding-bottom:0}
+}
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <div class="col">
+    <p class="eyebrow">USRP-2942 &middot; X310 &middot; XC7K410T &middot; RFNoC 3 &middot; UHD 3.15</p>
+    <h1>Build v3 Plan of Action</h1>
+    <p class="standfirst">Four dedicated DDC blocks, four channelizers, no DUC. Every step, every
+    gate, every way it can go wrong and what to do about it &mdash; and an account of what we
+    changed our minds about along the way.</p>
+    <div class="meta">
+      <span>drafted 2026-09-23</span><span>25 days of licence left</span>
+      <span>97 G free</span><span>board on v1, healthy</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 0 : STATE ===== -->
+<section>
+<div class="col">
+  <span class="secnum">00 &mdash; STARTING STATE</span>
+  <h2>Where we are before anything begins</h2>
+  <dl class="kv">
+    <dt>board</dt><dd>serial 326CEFE, on <strong>v1</strong> (6 CE), enumerating cleanly, 400,109 rec/s single-stream, 0 overflows</dd>
+    <dt>link</dt><dd>1000 Mb/s, up, device free</dd>
+    <dt>v1 archive</dt><dd><code>optimized_1_16_version_1/</code> &mdash; 49 MB, md5 <code>d56b6ab1&hellip;</code></dd>
+    <dt>v2 archive</dt><dd><code>optimized_1_16_version_2_4xddc/</code> &mdash; 21 MB, md5 <code>86d2bef7&hellip;</code> &mdash; <strong>does not enumerate</strong></dd>
+    <dt>licence</dt><dd>expires 18-Oct-2026 &mdash; <strong>25 days</strong>. Enough for several builds, not unlimited.</dd>
+    <dt>open bug</dt><dd>two simultaneous streams lose ~50% each. Cause hypothesised, not yet proven.</dd>
+  </dl>
+</div>
+</section>
+
+<!-- ===== 1 : WHAT WE BUILD ===== -->
+<section>
+<div class="col">
+  <span class="secnum">01 &mdash; THE BUILD</span>
+  <h2>Exactly what goes into the image</h2>
+
+<pre><code>localparam NUM_CE = 8;
+
+noc_block_ddc           inst_ddc            // CE0  <- Radio_0:0   (antenna 0)
+noc_block_ddc           inst_ddc2           // CE1  <- Radio_0:1   (2945 only)
+noc_block_ddc           inst_ddc3           // CE2  <- Radio_1:0   (antenna 1)
+noc_block_ddc           inst_ddc4           // CE3  <- Radio_1:1   (2945 only)
+noc_block_channelizer   inst_channelizer    // CE4
+noc_block_channelizer   inst_channelizer2   // CE5
+noc_block_channelizer   inst_channelizer3   // CE6
+noc_block_channelizer   inst_channelizer4   // CE7
+                                            // DUC: not instantiated</code></pre>
+
+  <div class="note key">
+    <span class="tag">The most important line is the one that isn't there</span>
+    <p><strong>No parameter overrides anywhere.</strong> <code>NUM_CHAINS=2</code> is the module
+    default, so every block is stock-configured and the stock <code>ddc.xml</code> matches the
+    silicon exactly. v2 failed with <code>#(.NUM_CHAINS(1))</code>; removing that override is the
+    single change. If this build still fails, nothing is left to blame but the CE count.</p>
+  </div>
+
+  <h3>Why one DDC block per antenna &mdash; the rule, and its arithmetic</h3>
+  <p>The X310 radio has no decimation of its own. Every active radio channel pushes the full
+  master-clock rate into the crossbar, and the DDC decimates only after it has arrived:</p>
+<pre><code>200 MS/s x 4 B (sc16)                      =   800 MB/s per channel
+crossbar port: bus_clk 187.5 MHz x 64 bit  = 1,500 MB/s
+two channels through one block's port      = 1,600 MB/s  -> oversubscribed</code></pre>
+  <p>A <code>noc_shell</code> presents <strong>one</strong> 64-bit crossbar port regardless of
+  <code>NUM_CHAINS</code> (<code>noc_shell.v:33-35</code>). So two antennas can never share a DDC
+  block. Four antennas need four blocks. Chain 1 of each sits idle &mdash; wasteful, but it is
+  what the stock driver expects and it costs only resources we have spare.</p>
+</div>
+
+<div class="wide scrollx">
+<table>
+  <caption>Resource projection, measured from the v2 build</caption>
+  <thead><tr><th>Resource</th><th class="num">v1 (works)</th><th class="num">v2 (failed)</th><th class="num">v3 projected</th><th class="num">device</th><th>Headroom</th></tr></thead>
+  <tbody>
+    <tr><td>Slice LUTs</td><td class="num">124,244 &middot; 48.9%</td><td class="num">136,148 &middot; 53.6%</td><td class="num">~164,900 &middot; 64.9%</td><td class="num">254,200</td><td>comfortable</td></tr>
+    <tr><td>Slice Registers</td><td class="num">188,942 &middot; 37.2%</td><td class="num">200,748 &middot; 39.5%</td><td class="num">~244,000 &middot; 48.0%</td><td class="num">508,400</td><td>comfortable</td></tr>
+    <tr><td>Block RAM Tile</td><td class="num">516.5 &middot; 65.0%</td><td class="num">530 &middot; 66.7%</td><td class="num">577 &middot; 72.6%</td><td class="num">795</td><td>218 tiles spare</td></tr>
+    <tr><td>DSP48E1</td><td class="num">530 &middot; 34.4%</td><td class="num">567 &middot; 36.8%</td><td class="num">715 &middot; 46.4%</td><td class="num">1,540</td><td>comfortable</td></tr>
+    <tr><td>Crossbar ports</td><td class="num">12</td><td class="num">14</td><td class="num">14</td><td class="num">&mdash;</td><td><strong>the risk</strong></td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ===== 2 : TIMELINE ===== -->
+<section>
+<div class="col">
+  <span class="secnum">02 &mdash; TIMELINE</span>
+  <h2>Four and a half hours, three of them unattended</h2>
+</div>
+
+<div class="wide figbox scrollx">
+<figure>
+<svg viewBox="0 0 1060 300" role="img" aria-label="Timeline of the v3 build: fifteen minutes of preparation, two and a half hours of unattended Vivado build, ten minutes of offline verification, twenty five minutes of flash and power cycle, then three verification gates and the two stream experiment, totalling about four and a half hours.">
+  <defs>
+    <marker id="tk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <line x1="40" y1="150" x2="1020" y2="150" stroke="currentColor" stroke-width="1.5" marker-end="url(#tk)"/>
+
+  <!-- blocks: x, w, label, dur, who -->
+  <g font-family="IBM Plex Mono, monospace" font-size="11">
+    <!-- P0 prep -->
+    <rect x="44" y="120" width="70" height="30" rx="3" fill="none" stroke="#0B6E8F" stroke-width="1.6"/>
+    <text x="79" y="139" text-anchor="middle" fill="#0B6E8F" font-size="10.5">prep</text>
+    <text x="79" y="168" text-anchor="middle" fill="currentColor" font-size="10" opacity=".65">15 min</text>
+    <text x="79" y="106" text-anchor="middle" fill="currentColor" font-size="10" opacity=".8">P0</text>
+
+    <!-- P1 build (long) -->
+    <rect x="120" y="112" width="380" height="46" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <text x="310" y="134" text-anchor="middle" fill="currentColor" font-size="11.5">Vivado build</text>
+    <text x="310" y="149" text-anchor="middle" fill="currentColor" font-size="10" opacity=".6">unattended, background</text>
+    <text x="310" y="176" text-anchor="middle" fill="currentColor" font-size="10" opacity=".65">2 h 30 min</text>
+    <text x="310" y="106" text-anchor="middle" fill="currentColor" font-size="10" opacity=".8">P1</text>
+
+    <!-- P2 verify -->
+    <rect x="506" y="120" width="62" height="30" rx="3" fill="none" stroke="#0B6E8F" stroke-width="1.6"/>
+    <text x="537" y="139" text-anchor="middle" fill="#0B6E8F" font-size="10.5">verify</text>
+    <text x="537" y="168" text-anchor="middle" fill="currentColor" font-size="10" opacity=".65">10 min</text>
+    <text x="537" y="106" text-anchor="middle" fill="currentColor" font-size="10" opacity=".8">P2</text>
+
+    <!-- P3 flash -->
+    <rect x="574" y="120" width="96" height="30" rx="3" fill="none" stroke="#96500A" stroke-width="1.6"/>
+    <text x="622" y="139" text-anchor="middle" fill="#96500A" font-size="10.5">flash + cycle</text>
+    <text x="622" y="168" text-anchor="middle" fill="currentColor" font-size="10" opacity=".65">25 min</text>
+    <text x="622" y="106" text-anchor="middle" fill="currentColor" font-size="10" opacity=".8">P3</text>
+
+    <!-- P4 gate -->
+    <rect x="676" y="112" width="74" height="46" rx="3" fill="none" stroke="#A03028" stroke-width="2"/>
+    <text x="713" y="132" text-anchor="middle" fill="#A03028" font-size="10.5">GATE</text>
+    <text x="713" y="146" text-anchor="middle" fill="#A03028" font-size="9.5">enumerate</text>
+    <text x="713" y="176" text-anchor="middle" fill="currentColor" font-size="10" opacity=".65">2 min</text>
+    <text x="713" y="106" text-anchor="middle" fill="currentColor" font-size="10" opacity=".8">P4</text>
+
+    <!-- P5 regression -->
+    <rect x="756" y="120" width="80" height="30" rx="3" fill="none" stroke="#0B6E8F" stroke-width="1.6"/>
+    <text x="796" y="139" text-anchor="middle" fill="#0B6E8F" font-size="10.5">regression</text>
+    <text x="796" y="168" text-anchor="middle" fill="currentColor" font-size="10" opacity=".65">5 min</text>
+    <text x="796" y="106" text-anchor="middle" fill="currentColor" font-size="10" opacity=".8">P5</text>
+
+    <!-- P6 experiment -->
+    <rect x="842" y="112" width="112" height="46" rx="3" fill="none" stroke="#2A6640" stroke-width="2"/>
+    <text x="898" y="132" text-anchor="middle" fill="#2A6640" font-size="11">THE TEST</text>
+    <text x="898" y="146" text-anchor="middle" fill="#2A6640" font-size="9.5">2 streams</text>
+    <text x="898" y="176" text-anchor="middle" fill="currentColor" font-size="10" opacity=".65">15 min</text>
+    <text x="898" y="106" text-anchor="middle" fill="currentColor" font-size="10" opacity=".8">P6</text>
+
+    <!-- P7 record -->
+    <rect x="960" y="120" width="56" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="988" y="139" text-anchor="middle" fill="currentColor" font-size="10.5">record</text>
+    <text x="988" y="168" text-anchor="middle" fill="currentColor" font-size="10" opacity=".65">15 min</text>
+    <text x="988" y="106" text-anchor="middle" fill="currentColor" font-size="10" opacity=".8">P7</text>
+  </g>
+
+  <!-- who band -->
+  <text x="40" y="226" font-family="Archivo, sans-serif" font-size="11" font-weight="600" fill="currentColor" opacity=".55">HANDS ON HARDWARE</text>
+  <rect x="574" y="238" width="96" height="16" rx="3" fill="#96500A" opacity=".22"/>
+  <text x="622" y="250" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#96500A">power cycle</text>
+  <rect x="842" y="238" width="112" height="16" rx="3" fill="#96500A" opacity=".22"/>
+  <text x="898" y="250" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#96500A">key the walkie</text>
+
+  <text x="530" y="284" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="currentColor" opacity=".75">
+    total ~4 h 30 min &mdash; only two short windows need you physically present
+  </text>
+</svg>
+<figcaption><strong>The critical path is one Vivado run.</strong> Everything before it is minutes,
+everything after it is minutes. The two amber bands are the only moments that need hands on the
+hardware: the power cycle, and keying the walkie for the two-stream test.</figcaption>
+</figure>
+</div>
+</section>
+
+<!-- ===== 3 : PHASES ===== -->
+<section>
+<div class="col">
+  <span class="secnum">03 &mdash; PHASE BY PHASE</span>
+  <h2>Every step, and who does it</h2>
+</div>
+
+<div class="col">
+<div class="rail">
+
+  <div class="ph">
+    <div class="badge">P0</div>
+    <div class="ph-body">
+      <h4>Preparation <span class="who me">claude</span></h4>
+      <p class="dur"><b>15 min</b> &middot; before the build starts</p>
+      <ul>
+        <li>Generate <code>rfnoc_ce_auto_inst_x310_v3.v</code> &mdash; 8 CEs, no parameter overrides, header copied verbatim from the builder's own output</li>
+        <li>Verify all 8 crossbar slots used exactly once</li>
+        <li>Patch <code>rx_channelize_multi.cpp</code> &rarr; <code>Radio_0&rarr;DDC_0</code>, <code>Radio_1&rarr;DDC_2</code>, with a <code>.bak</code></li>
+        <li>Pre-flight: disk, licence days, no Vivado running, <code>check_device_free.sh</code></li>
+      </ul>
+      <p><strong>Why the host tool must change:</strong> it currently wires <code>Radio_k &rarr; DDC_0 chain k</code> &mdash; precisely the topology being eliminated. Without this, P6 cannot run at all.</p>
+    </div>
+  </div>
+
+  <div class="ph">
+    <div class="badge">P1</div>
+    <div class="ph-body">
+      <h4>Vivado build <span class="who me">claude</span></h4>
+      <p class="dur"><b>2 h 30 min</b> &middot; unattended, background</p>
+      <p>Launched with <code>--auto-inst-src</code> so no PyYAML dependency and every line is under our control. A watcher fires the moment it finishes.</p>
+      <p>Nothing else touches the USRP during this window. The board stays on v1 and remains usable.</p>
+    </div>
+  </div>
+
+  <div class="ph">
+    <div class="badge">P2</div>
+    <div class="ph-body">
+      <h4>Offline verification <span class="who me">claude</span></h4>
+      <p class="dur"><b>10 min</b> &middot; no hardware needed</p>
+      <p>Eight checks, all previously scripted and proven:</p>
+      <ul>
+        <li>Timing verdict and per-clock margins &mdash; <strong>this is where a failure shows first</strong></li>
+        <li>Block inventory: 4 DDC + 4 chan, no DUC</li>
+        <li>Device totals against projection</li>
+        <li><strong>Silicon proof:</strong> each DDC must read <code>RAMB36=22 DSP=74</code> &mdash; a 2-chain block. If it reads 11/37 the override leaked back in.</li>
+        <li>Bitstream header <code>ffffffff</code>, md5 recorded</li>
+        <li>No critical warning naming our blocks</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ph">
+    <div class="badge you">P3</div>
+    <div class="ph-body">
+      <h4>Flash and power cycle <span class="who me">claude</span> <span class="who hemp">hemp</span></h4>
+      <p class="dur"><b>25 min</b> &middot; one flash, one power cycle, nothing between</p>
+      <p><strong>The discipline that was learned the hard way:</strong> three back-to-back flashes without a reboot left the control path inconsistent and cost an evening. One write, then hands off.</p>
+      <ol>
+        <li>Link at 1000 Mb/s and <code>check_device_free.sh</code> reports free</li>
+        <li>Flash the archived v3 <code>.bin</code> once &mdash; never the <code>.bit</code></li>
+        <li>Wait for <code>Finalizing image load...successful.</code> then <strong>run nothing</strong></li>
+        <li><strong>HemP:</strong> mains off &rarr; 10 s &rarr; on &rarr; wait 45 s</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="ph">
+    <div class="badge gate">P4</div>
+    <div class="ph-body">
+      <h4>GATE &mdash; does it enumerate? <span class="who me">claude</span></h4>
+      <p class="dur"><b>2 min</b> &middot; go / no-go</p>
+      <p>Pass condition: <code>DDC_0 DDC_1 DDC_2 DDC_3</code>, <strong>no</strong> <code>DUC_0</code>, no <code>no response packet</code>.</p>
+      <p>This answers the question v2 left open. If it passes, <code>NUM_CHAINS=1</code> was the cause and the CE count was never the problem. If it fails the same way, the CE count is the culprit &mdash; see the fallback in section 05.</p>
+    </div>
+  </div>
+
+  <div class="ph">
+    <div class="badge">P5</div>
+    <div class="ph-body">
+      <h4>Regression <span class="who me">claude</span></h4>
+      <p class="dur"><b>5 min</b></p>
+      <p><code>chan_regs4</code> &rarr; 4/4 PASS. Single stream &rarr; <strong>400,109 rec/s, 0 overflows</strong> &mdash; the same number v1 produces, so any deviation is caused by this build and nothing else.</p>
+      <p>Run <strong>without</strong> <code>--taps</code> and <code>--mask</code>. See risk R5.</p>
+    </div>
+  </div>
+
+  <div class="ph">
+    <div class="badge gate">P6</div>
+    <div class="ph-body">
+      <h4>THE EXPERIMENT &mdash; two simultaneous streams <span class="who me">claude</span> <span class="who hemp">hemp</span></h4>
+      <p class="dur"><b>15 min</b> &middot; the entire point of this build</p>
+<pre><code>Radio_0 --> DDC_0 port 0 --> pfbchannelizer_0 --> host
+Radio_1 --> DDC_2 port 0 --> pfbchannelizer_1 --> host</code></pre>
+      <dl class="kv">
+        <dt>before</dt><dd>~100,000 rec/s each &mdash; 50% of expected, ~2,700 ovf/s</dd>
+        <dt>PASS</dt><dd><strong>~200,000 rec/s each, overflow near zero</strong></dd>
+        <dt>FAIL</dt><dd>still ~50% &rarr; the shared crossbar port was not the cause; the host-side stream-args hypothesis moves to the top</dd>
+      </dl>
+      <p>Either outcome is worth the build. A negative result eliminates the leading theory and redirects the whole investigation.</p>
+    </div>
+  </div>
+
+  <div class="ph">
+    <div class="badge">P7</div>
+    <div class="ph-body">
+      <h4>Archive and record <span class="who me">claude</span></h4>
+      <p class="dur"><b>15 min</b></p>
+      <p>Archive as <code>optimized_1_16_version_3_4xddc/</code> with manifest, checksums, reports and build log. Update <code>HANDOFF.md</code> and republish the snapshot page.</p>
+    </div>
+  </div>
+
+</div>
+</div>
+</section>
+
+<!-- ===== 4 : RISK REGISTER ===== -->
+<section>
+<div class="col">
+  <span class="secnum">04 &mdash; RISK REGISTER</span>
+  <h2>Everything that can go wrong, and what we do about it</h2>
+  <p class="lead">Ordered by how much damage each would cause, not how likely it is.</p>
+</div>
+
+<div class="wide scrollx">
+<table>
+  <caption>Build and hardware risks</caption>
+  <thead><tr><th>#</th><th>Risk</th><th>Severity</th><th>Why it might happen</th><th>Mitigation / fallback</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="num">R1</td><td><strong>Timing fails to close</strong></td><td><span class="sev hi">high</span></td>
+      <td><code>bus_clk</code> closed at <strong>+0.075 ns</strong> on v2 at 53.6% LUT. v3 goes to ~64.9% with the same 14 crossbar ports. That margin is 1.4% of a 5.333 ns period.</td>
+      <td>Apply <code>RAM_STYLE("distributed")</code> to the 64 shallow RAMs in <code>pfb_2x</code> &mdash; frees <strong>128 BRAM tiles</strong> and eases routing. Five parameter additions in one file. Vivado's own <code>methodology.rpt</code> already recommends it 152 times.</td>
+    </tr>
+    <tr>
+      <td class="num">R2</td><td><strong>Still will not enumerate at 8 CEs</strong></td><td><span class="sev hi">high</span></td>
+      <td>If the CE count, not <code>NUM_CHAINS</code>, was the real cause of the v2 failure.</td>
+      <td>Fall back to <strong>6 CEs</strong>: 2 DDC blocks + 4 channelizers, no DUC. Covers both real antennas on the 2942 today. The 4-antenna image then waits for a UHD-side investigation.</td>
+    </tr>
+    <tr>
+      <td class="num">R3</td><td>Flash-state corruption from repeated writes</td><td><span class="sev hi">high</span></td>
+      <td>Already happened once. Three flashes with no reboot left block control unreachable.</td>
+      <td><strong>One flash, one power cycle, nothing between.</strong> Non-negotiable. Verified free with <code>check_device_free.sh</code> first.</td>
+    </tr>
+    <tr>
+      <td class="num">R4</td><td>Ethernet link drops or negotiates 100 Mb/s</td><td><span class="sev md">med</span></td>
+      <td>8+ link transitions logged on this host; twice at 100 Mb/s. Went down again today.</td>
+      <td>Check speed before every session. <strong>Never flash over a 100 Mb/s or flapping link</strong> &mdash; an interrupted write is the one genuinely dangerous state. Reseat the SFP+ copper module if it recurs.</td>
+    </tr>
+    <tr>
+      <td class="num">R5</td><td><code>--taps</code> zeroes the filter coefficients</td><td><span class="sev md">med</span></td>
+      <td><code>M_16_taps.bin</code> is 65,536 words; the narrowed staging RAM is 512 with a 9-bit wrapping pointer. The last 512 words of the file are all zeros.</td>
+      <td><strong>Never pass <code>--taps</code> or <code>--mask</code>.</strong> The core self-configures from bitstream ROM &mdash; proven by a clean 400,109 rec/s run with neither flag. Arithmetic says the upload should be destructive; it has never been confirmed either way, which is reason enough to avoid it.</td>
+    </tr>
+    <tr>
+      <td class="num">R6</td><td>Two concurrent writers to SPI flash</td><td><span class="sev hi">high</span></td>
+      <td><code>pgrep -x uhd_image_loader</code> is a <strong>silent false negative</strong> &mdash; Linux truncates <code>comm</code> to 15 chars and the name is 16.</td>
+      <td>Use <code>check_device_free.sh</code>, which compares <code>argv[0]</code>'s basename. Tested against a live loader that <code>pgrep</code> missed.</td>
+    </tr>
+    <tr>
+      <td class="num">R7</td><td>Licence expiry mid-project</td><td><span class="sev md">med</span></td>
+      <td>Node-locked eval expires <strong>18-Oct-2026</strong> &mdash; 25 days.</td>
+      <td>Enough for several builds. Do not let builds queue up; if R1 or R2 forces a rebuild, start it the same day.</td>
+    </tr>
+    <tr>
+      <td class="num">R8</td><td>Build fills the disk</td><td><span class="sev lo">low</span></td>
+      <td>97 G free of 439 G. A full X310 build consumes a few GB.</td>
+      <td>Checked in P0. Old build directories can be pruned if it ever tightens.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="wide scrollx">
+<table>
+  <caption>Experiment and interpretation risks</caption>
+  <thead><tr><th>#</th><th>Risk</th><th>Severity</th><th>Why it matters</th><th>Mitigation</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="num">R9</td><td><strong>Dedicated ports do not fix the 50%</strong></td><td><span class="sev md">med</span></td>
+      <td>The shared-port theory is well supported by RTL and by the rate-independence of the loss, but it has never been measured.</td>
+      <td>This is not a failure of the plan &mdash; it is the plan working. A negative result eliminates the leading theory. Next suspect: <strong>host-side transport hints in <code>stream_args.args</code></strong>, still untested, needs no rebuild.</td>
+    </tr>
+    <tr>
+      <td class="num">R10</td><td>Only two antennas exist on this board</td><td><span class="sev lo">low</span></td>
+      <td>Confirmed from the board: <code>RX Dboard A/B &rarr; RX Frontend: 0</code>. SBX is one RX each. <code>Radio_0:1</code> and <code>Radio_1:1</code> have no RF path.</td>
+      <td>Expected and accepted. DDC_1 and DDC_3 sit idle until the 2945. Building them now avoids a second rebuild.</td>
+    </tr>
+    <tr>
+      <td class="num">R11</td><td>Absolute amplitude still unmeasurable</td><td><span class="sev lo">low</span></td>
+      <td>BFP block exponent lives in <code>m_axis_tuser</code>, unconnected at <code>noc_block_channelizer.v:342</code>.</td>
+      <td>Unchanged by this build. Channel-to-channel ratios stay valid; absolute levels do not. Do not quote absolute dBFS.</td>
+    </tr>
+    <tr>
+      <td class="num">R12</td><td>Qt segfault on the 16-channel display</td><td><span class="sev lo">low</span></td>
+      <td>NVIDIA Quadro K1000M on Wayland via XWayland, 16 OpenGL sinks.</td>
+      <td>Unrelated to this build. <code>QT_QPA_PLATFORM=offscreen</code> runs fine; try <code>xcb</code> + <code>LIBGL_ALWAYS_SOFTWARE=1</code> when it matters.</td>
+    </tr>
+    <tr>
+      <td class="num">R13</td><td>Misreading which image is running</td><td><span class="sev md">med</span></td>
+      <td>Both images report <code>FPGA Version 36.0</code> and git hash <code>9647d3c-dirty</code> &mdash; same source tree. The hash <strong>cannot</strong> distinguish them.</td>
+      <td>The block list is the only reliable discriminator. <code>DUC_0</code> present = old image. Four DDCs = new.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ===== 5 : DECISION TREE ===== -->
+<section>
+<div class="col">
+  <span class="secnum">05 &mdash; DECISION TREE</span>
+  <h2>What we do at each gate</h2>
+</div>
+
+<div class="wide figbox scrollx">
+<figure>
+<svg viewBox="0 0 980 420" role="img" aria-label="Decision tree. After the build, timing either closes or we apply the distributed RAM style fix and rebuild. After flashing, the image either enumerates or we fall back to a six CE build with two DDCs. After the two stream test, either the fifty percent loss is fixed and we scale, or it persists and we move to the host side transport hints.">
+  <defs>
+    <marker id="d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">
+
+    <!-- gate 1 -->
+    <rect x="30" y="20" width="150" height="40" rx="4" fill="none" stroke="#0B6E8F" stroke-width="1.8"/>
+    <text x="105" y="38" text-anchor="middle" fill="#0B6E8F" font-size="11">GATE 1</text>
+    <text x="105" y="52" text-anchor="middle" fill="#0B6E8F" font-size="10">timing closes?</text>
+
+    <line x1="180" y1="32" x2="250" y2="32" stroke="currentColor" stroke-width="1.3" marker-end="url(#d1)"/>
+    <text x="215" y="25" text-anchor="middle" font-size="10" fill="#2A6640">yes</text>
+    <rect x="252" y="16" width="120" height="32" rx="4" fill="none" stroke="#2A6640" stroke-width="1.5"/>
+    <text x="312" y="36" text-anchor="middle" fill="#2A6640" font-size="10">flash it</text>
+
+    <path d="M105 60 L 105 96 L 250 96" stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#d1)"/>
+    <text x="150" y="90" font-size="10" fill="#A03028">no</text>
+    <rect x="252" y="80" width="230" height="34" rx="4" fill="none" stroke="#96500A" stroke-width="1.5"/>
+    <text x="367" y="94" text-anchor="middle" fill="#96500A" font-size="10">apply RAM_STYLE("distributed")</text>
+    <text x="367" y="107" text-anchor="middle" fill="#96500A" font-size="9.5">frees 128 BRAM tiles, rebuild</text>
+
+    <!-- gate 2 -->
+    <rect x="30" y="160" width="150" height="40" rx="4" fill="none" stroke="#0B6E8F" stroke-width="1.8"/>
+    <text x="105" y="178" text-anchor="middle" fill="#0B6E8F" font-size="11">GATE 2</text>
+    <text x="105" y="192" text-anchor="middle" fill="#0B6E8F" font-size="10">enumerates?</text>
+
+    <line x1="180" y1="172" x2="250" y2="172" stroke="currentColor" stroke-width="1.3" marker-end="url(#d1)"/>
+    <text x="215" y="165" text-anchor="middle" font-size="10" fill="#2A6640">yes</text>
+    <rect x="252" y="156" width="230" height="32" rx="4" fill="none" stroke="#2A6640" stroke-width="1.5"/>
+    <text x="367" y="176" text-anchor="middle" fill="#2A6640" font-size="10">NUM_CHAINS=1 was the cause &mdash; proven</text>
+
+    <path d="M105 200 L 105 236 L 250 236" stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#d1)"/>
+    <text x="150" y="230" font-size="10" fill="#A03028">no</text>
+    <rect x="252" y="220" width="230" height="34" rx="4" fill="none" stroke="#A03028" stroke-width="1.5"/>
+    <text x="367" y="234" text-anchor="middle" fill="#A03028" font-size="10">CE count is the cause</text>
+    <text x="367" y="247" text-anchor="middle" fill="#A03028" font-size="9.5">fall back: 6 CE, 2 DDC + 4 chan</text>
+
+    <!-- gate 3 -->
+    <rect x="30" y="300" width="150" height="40" rx="4" fill="none" stroke="#0B6E8F" stroke-width="1.8"/>
+    <text x="105" y="318" text-anchor="middle" fill="#0B6E8F" font-size="11">GATE 3</text>
+    <text x="105" y="332" text-anchor="middle" fill="#0B6E8F" font-size="10">2 streams full rate?</text>
+
+    <line x1="180" y1="312" x2="250" y2="312" stroke="currentColor" stroke-width="1.3" marker-end="url(#d1)"/>
+    <text x="215" y="305" text-anchor="middle" font-size="10" fill="#2A6640">yes</text>
+    <rect x="252" y="296" width="230" height="32" rx="4" fill="none" stroke="#2A6640" stroke-width="1.8"/>
+    <text x="367" y="316" text-anchor="middle" fill="#2A6640" font-size="10">50% BUG SOLVED &mdash; scale to 4 on the 2945</text>
+
+    <path d="M105 340 L 105 376 L 250 376" stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#d1)"/>
+    <text x="150" y="370" font-size="10" fill="#96500A">no</text>
+    <rect x="252" y="360" width="290" height="34" rx="4" fill="none" stroke="#96500A" stroke-width="1.5"/>
+    <text x="397" y="374" text-anchor="middle" fill="#96500A" font-size="10">shared port was not the cause</text>
+    <text x="397" y="387" text-anchor="middle" fill="#96500A" font-size="9.5">next: stream_args transport hints &mdash; no rebuild needed</text>
+
+    <!-- flow arrows between gates -->
+    <path d="M312 48 L 312 60 L 600 60 L 600 140 L 105 140 L 105 158" stroke="currentColor" stroke-width="1.1" fill="none" stroke-dasharray="4 4" marker-end="url(#d1)" opacity=".6"/>
+    <path d="M367 188 L 367 200 L 700 200 L 700 280 L 105 280 L 105 298" stroke="currentColor" stroke-width="1.1" fill="none" stroke-dasharray="4 4" marker-end="url(#d1)" opacity=".6"/>
+    <text x="640" y="132" font-size="9.5" fill="currentColor" opacity=".6">flash + power cycle</text>
+    <text x="740" y="272" font-size="9.5" fill="currentColor" opacity=".6">regression, then the test</text>
+  </g>
+</svg>
+<figcaption><strong>Three gates, and a defined action at every branch.</strong> No branch ends in
+"investigate further" without a named next step. The board can be returned to the working v1 image
+at any point with one flash and one power cycle &mdash; demonstrated twice.</figcaption>
+</figure>
+</div>
+</section>
+
+<!-- ===== 6 : REVISITED ===== -->
+<section>
+<div class="col">
+  <span class="secnum">06 &mdash; WHAT WE CHANGED OUR MINDS ABOUT</span>
+  <h2>Decisions revisited, and why</h2>
+  <p class="lead">Each of these was believed, then tested, then corrected. They are recorded so
+  the same ground is not covered twice.</p>
+</div>
+
+<div class="wide scrollx">
+<table>
+  <thead><tr><th>Decision</th><th>What we first thought</th><th>What changed it</th><th>Where it stands</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>DDC <code>NUM_CHAINS</code></strong></td>
+      <td>1 chain per block is fine &mdash; the DUC already ships <code>NUM_CHAINS=1</code> against a 2-port <code>duc.xml</code> and works.</td>
+      <td>v2 built with 1 chain and <strong>would not enumerate</strong>. The DUC analogy was weak: its controller evidently does not interrogate its second port at init.</td>
+      <td><strong>Reverted to stock 2.</strong> The whole v3 build is v2 with that one override removed.</td>
+    </tr>
+    <tr>
+      <td><strong>Staging: 6 CE first?</strong></td>
+      <td>Build 6 CEs first to isolate the CE-count variable, then scale.</td>
+      <td>The failing endpoint is <code>CE_03</code> = <strong>DDC_0</strong>, the <em>first</em> DDC, at crossbar port 6 &mdash; the same port that works in v1. A CE-count overflow would fail the <em>last</em> block, not the first.</td>
+      <td><strong>Go straight to 8 CEs.</strong> Evidence points at <code>NUM_CHAINS</code>, not the count.</td>
+    </tr>
+    <tr>
+      <td><strong>Patching <code>ddc.xml</code></strong></td>
+      <td>UHD reads port counts from the blockdef, so declaring 1 port should stop it probing chain 1.</td>
+      <td>Tested. Port 1 probing <em>did</em> stop &mdash; and the endpoint <strong>still failed on port 0</strong>. The XML was a symptom, not the disease.</td>
+      <td><strong>Reverted to stock.</strong> Package cache never touched; backup at <code>uhd_xml_patch/</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>The DUC</strong></td>
+      <td>Keep it &mdash; it's stock, and TX loopback might be wanted.</td>
+      <td>TX was explicitly descoped; the 2945 is RX-only; <code>multi_usrp</code> is unusable on this image anyway, so it buys no compatibility.</td>
+      <td><strong>Dropped.</strong> Frees 6,344 LUT, 15,360 FF, 11.5 BRAM tiles, 37 DSP and one crossbar port.</td>
+    </tr>
+    <tr>
+      <td><strong><code>RAM_STYLE</code> BRAM fix</strong></td>
+      <td>Include it &mdash; 128 free BRAM tiles is a large win.</td>
+      <td>Stacking an unvalidated RTL change onto an architecture change makes any failure ambiguous. Resources already fit without it.</td>
+      <td><strong>Deliberately excluded</strong>, held in reserve as the mitigation for R1.</td>
+    </tr>
+    <tr>
+      <td><strong>Ethernet capacity</strong></td>
+      <td>Four streams would use ~93% of the 1 GbE link; jumbo frames or <code>sc8</code> needed.</td>
+      <td>Arithmetic error of <strong>16&times;</strong>: 400,000 rec/s is already the total across all 16 channels, and a record is 4 bytes, not 64.</td>
+      <td><strong>Four streams use 5.4%.</strong> No jumbo frames, no <code>sc8</code>, no 10 GbE needed.</td>
+    </tr>
+    <tr>
+      <td><strong>Where contention happens</strong></td>
+      <td>The crossbar lane is congested.</td>
+      <td>Read <code>axi_slave_mux.v</code>: one arbiter per output, round-robin, packet-atomic. The matrix is genuinely non-blocking.</td>
+      <td><strong>Contention is behind one output</strong> &mdash; the shared DDC port, then head-of-line blocking in <code>axi_demux.v:61</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>"Link/bandwidth" as a suspect</strong></td>
+      <td>Eliminated &mdash; 200 k rec/s total is 1/20th of proven capacity.</td>
+      <td>That eliminated the <em>output</em> bandwidth. The <em>input</em> side is 200 MS/s regardless of <code>--rate</code>, which is exactly why the measured loss fraction is flat across rates.</td>
+      <td><strong>Re-opened</strong> as the radio&rarr;DDC ingress hypothesis. This build tests it.</td>
+    </tr>
+    <tr>
+      <td><strong><code>blocks_selector</code> stalling</strong></td>
+      <td>The 16-way fan-out could deadlock.</td>
+      <td>GR 3.10.1.1 header: <em>"Samples from other input ports are consumed and dumped."</em></td>
+      <td><strong>Warning withdrawn.</strong> The design is sound.</td>
+    </tr>
+    <tr>
+      <td><strong>Process checks</strong></td>
+      <td><code>pgrep -x &lt;name&gt;</code> is the safe form.</td>
+      <td>It silently missed a live <code>uhd_image_loader</code> &mdash; <code>comm</code> truncates at 15 chars, the name is 16.</td>
+      <td><strong>Replaced</strong> by <code>check_device_free.sh</code>, which compares <code>argv[0]</code>.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ===== 7 : CAUTIONS ===== -->
+<section>
+<div class="col">
+  <span class="secnum">07 &mdash; STANDING CAUTIONS</span>
+  <h2>Rules that apply every session, not just this build</h2>
+
+  <div class="note bad">
+    <span class="tag">Hardware discipline</span>
+    <p><strong>One flash, one power cycle, nothing in between.</strong> Re-flashing without a
+    reboot is what corrupted the control path. The loader tells you on its last line; believe it.</p>
+    <p><strong>Never flash the <code>.bit</code>.</strong> It carries a 116-byte Xilinx header; the
+    FPGA will fail to configure and fall back to the factory image. Check: <code>.bin</code> starts
+    <code>ffffffff</code>, <code>.bit</code> starts <code>00090ff0</code>.</p>
+    <p><strong>Never flash over a 100 Mb/s or flapping link.</strong> A partial write is the only
+    genuinely dangerous state in the whole process.</p>
+  </div>
+
+  <div class="note flag">
+    <span class="tag">Environment</span>
+    <p><strong>Never <code>conda activate</code> one UHD env on top of the other.</strong> The
+    <code>rfnoc3</code> env is UHD 3.15 (FPGA compat 0x24); <code>sdr_env</code> is 4.1 (0x26).
+    Two libuhd variants in one process means two incompatible <code>uhd::rfnoc</code> namespaces.</p>
+    <p><strong>Never disable or MAC-spoof <code>enp0s25</code>.</strong> Its MAC
+    <code>d4:c9:ef:51:72:c9</code> is the Xilinx licence HOSTID.</p>
+    <p><strong>Never use <code>pkill -f</code> with a pattern in your own command line.</strong>
+    It matches the shell running it. Has killed the shell twice.</p>
+  </div>
+
+  <div class="note key">
+    <span class="tag">Interpretation</span>
+    <p><strong>Do not quote &minus;31 dBc as the channelizer's rejection</strong> without the
+    caveat that the float prototype achieves &minus;290 dB and the gap is unexplained.</p>
+    <p><strong>Do not quote absolute amplitude at all</strong> &mdash; the BFP exponent never
+    reaches the host. Channel-to-channel ratios only.</p>
+    <p><strong>A flat trace pinned at 0 dB means no data</strong>, not a signal. It is the sink's
+    uninitialised buffer.</p>
+  </div>
+</div>
+</section>
+
+<!-- ===== 8 : AFTER ===== -->
+<section>
+<div class="col">
+  <span class="secnum">08 &mdash; WHAT COMES AFTER</span>
+  <h2>Queued, once this build is settled</h2>
+  <ol>
+    <li><strong>The <code>RAM_STYLE</code> build.</strong> 128 BRAM tiles, five parameter additions, Vivado's own recommendation. Takes BRAM from ~72% to ~50%.</li>
+    <li><strong>Resolve the <code>--taps</code> question.</strong> One run with, one without, compare empty-channel levels. Two minutes, closes a real hazard.</li>
+    <li><strong>Strip the two <code>[INSTR]</code> <code>fprintf</code></strong> from <code>gr-dsd-ext</code> &mdash; ~50/s each, drowning DSD's own verbosity-2 output.</li>
+    <li><strong>DDC CORDIC to +1244 Hz</strong> &mdash; corrects the systematic LO offset for all 16 channels in the FPGA instead of leaving it to the DC blocker.</li>
+    <li><strong>Bypass-vs-channelized eye comparison</strong> &mdash; the one experiment that separates "the channelizer maps correctly" from "the channelizer is transparent", and bears on the &minus;31 dBc gap.</li>
+    <li><strong><code>volume</code> 3.0 &rarr; 1.0 and <code>gain_demod</code> 4.0 &rarr; 3.7</strong> &mdash; two slider moves, the cheapest audio-quality win available.</li>
+  </ol>
+</div>
+</section>
+
+<div class="col">
+<footer>
+  Verified for this plan, from source and from the board:<br>
+  noc_shell.v:33-35, 284, 444 &middot; axi_slave_mux.v:59-95 &middot; axi_demux.v:61<br>
+  x300_core.v:676,708 &middot; bus_int.v:507-508 &middot; noc_block_ddc.v &middot; mem_ctrl_pfb_2x:43<br>
+  post_route reports of v1 and v2 &middot; uhd_usrp_probe on serial 326CEFE<br><br>
+  Projections for v3 are extrapolated from measured v2 per-block figures, not estimates.
+</footer>
+</div>
+
+</div>
+
+</body></html>

@@ -22,6 +22,10 @@ struct V6Options {
     unsigned raw_mask = 0;                        // bit l: lane l is RAW in rx_channelize_v6 (--raw-lanes): DDC -> host, no
                                                   // channelizer; the lane's IQ comes at the lane rate itself (no decimation here,
                                                   // lane BW = rate) and the lane is not part of DF captures (own LO / rate)
+    unsigned mon_raw_mask = 0;                    // 2026-12-15, v6.1 image: bit l = lane l runs RAW in MON (host --mon-raw-lanes, the live
+                                                  // SR_MODE path): the lane rate given = the delivered raw rate = lane BW (no decimation),
+                                                  // channel 0 would be rate / 2 if the lane is switched to the channelizer; in DF the host
+                                                  // puts it on the channelizer (it IS in DF captures) and back to raw at "mode mon"
     std::string ant_mon, ant_df;                  // antenna switch selections ("" = never sent), e.g. "1,2,3,4" / "5,6,7"
 };
 

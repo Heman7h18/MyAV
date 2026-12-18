@@ -1,0 +1,893 @@
+<title>v5 Control Path</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (74ch prose) with figures allowed to run to 1120px; colour = clock domain. */
+:root {
+  --paper:#F3F6F9; --panel:#FFFFFF; --ink:#16202A; --muted:#566373; --rule:#D3DBE4; --code:#E8EDF3;
+  --host:#6A4C9C; --host-bg:#EEE9F7;
+  --bus:#1E66A8;  --bus-bg:#E3EEF8;
+  --ce:#0D7C61;   --ce-bg:#DFF2EB;
+  --radio:#A65A14; --radio-bg:#F7EBDD;
+  --wire:#3F4B59; --wire-bg:#ECEFF2;
+  --warn:#B3261E; --warn-bg:#FBE9E7;
+  --f-disp:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper:#0F141A; --panel:#161D25; --ink:#E2E8EF; --muted:#98A5B4; --rule:#2A3542; --code:#1C2530;
+  --host:#B39AE6; --host-bg:#241D35; --bus:#6FB0EC; --bus-bg:#132538; --ce:#4CCBA3; --ce-bg:#112E27;
+  --radio:#E6A061; --radio-bg:#32230F; --wire:#A9B6C4; --wire-bg:#1D252F; --warn:#FF8A80; --warn-bg:#3A1A18;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper:#0F141A; --panel:#161D25; --ink:#E2E8EF; --muted:#98A5B4; --rule:#2A3542; --code:#1C2530;
+  --host:#B39AE6; --host-bg:#241D35; --bus:#6FB0EC; --bus-bg:#132538; --ce:#4CCBA3; --ce-bg:#112E27;
+  --radio:#E6A061; --radio-bg:#32230F; --wire:#A9B6C4; --wire-bg:#1D252F; --warn:#FF8A80; --warn-bg:#3A1A18;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 15.5px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px; }
+main { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.prose { max-width: 74ch; }
+h1, h2, h3 { font-family: var(--f-disp); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(34px, 6vw, 52px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 28px; font-weight: 600; padding-top: 14px; border-top: 2px solid var(--ink); }
+h3 { font-size: 19px; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--bus); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--bus); outline-offset: 2px; border-radius: 3px; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.eyebrow { font: 600 12px/1.4 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 18px; max-width: 70ch; }
+header { display: flex; flex-direction: column; gap: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 13px/1.5 var(--f-mono); color: var(--muted); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; font: 500 12.5px/1 var(--f-mono); padding: 6px 10px;
+  border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.d-host { background: var(--host); } .d-bus { background: var(--bus); } .d-ce { background: var(--ce); }
+.d-radio { background: var(--radio); } .d-wire { background: var(--wire); }
+.tag { font: 600 10.5px/1 var(--f-mono); letter-spacing: 0.04em; padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+.tag-uhd { background: var(--warn-bg); color: var(--warn); }
+.tag-ok { background: var(--ce-bg); color: var(--ce); }
+.tag-timed { background: var(--radio-bg); color: var(--radio); }
+.tag-host { background: var(--host-bg); color: var(--host); }
+.tag-bus { background: var(--bus-bg); color: var(--bus); }
+
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px; }
+nav.toc a { font: 500 13px/1 var(--f-body); text-decoration: none; color: var(--ink); padding: 7px 11px;
+  border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+nav.toc a:hover { border-color: var(--bus); color: var(--bus); }
+
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+.scroll > svg { display: block; width: 100%; min-width: 900px; height: auto; }
+figcaption { font-size: 13.5px; color: var(--muted); max-width: 90ch; }
+
+/* SVG classes (theme tokens) */
+.sv-text { fill: var(--ink); font-family: var(--f-body); font-size: 13px; }
+.sv-b { font-weight: 600; }
+.sv-h { font-family: var(--f-disp); font-weight: 600; font-size: 15px; }
+.sv-m { fill: var(--muted); }
+.sv-mono { font-family: var(--f-mono); font-size: 11.5px; }
+.sv-band { font-family: var(--f-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; }
+.band-host { fill: var(--host-bg); stroke: var(--host); stroke-width: 1; }
+.band-wire { fill: var(--wire-bg); stroke: var(--wire); stroke-width: 1; stroke-dasharray: 5 4; }
+.band-fpga { fill: var(--paper); stroke: var(--rule); stroke-width: 1.2; }
+.box { fill: var(--panel); stroke-width: 1.4; }
+.bx-host { stroke: var(--host); } .bx-bus { stroke: var(--bus); fill: var(--bus-bg); }
+.bx-ce { stroke: var(--ce); } .bx-radio { stroke: var(--radio); } .bx-wire { stroke: var(--wire); }
+.c-host { fill: var(--host); } .c-bus { fill: var(--bus); } .c-ce { fill: var(--ce); } .c-radio { fill: var(--radio); }
+.c-wire { fill: var(--wire); } .c-warn { fill: var(--warn); }
+.ln { fill: none; stroke-width: 1.6; }
+.ln-ink { stroke: var(--wire); } .ln-host { stroke: var(--host); } .ln-bus { stroke: var(--bus); }
+.ln-ce { stroke: var(--ce); } .ln-radio { stroke: var(--radio); }
+.dash { stroke-dasharray: 5 4; }
+.ah-ink { fill: var(--wire); } .ah-host { fill: var(--host); } .ah-bus { fill: var(--bus); } .ah-ce { fill: var(--ce); } .ah-radio { fill: var(--radio); }
+.zone-bus { fill: var(--bus-bg); } .zone-ce { fill: var(--ce-bg); }
+.wv { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.wv-seg { fill: var(--panel); stroke: var(--ink); stroke-width: 1.2; }
+.wv-new { fill: var(--ce-bg); stroke: var(--ce); stroke-width: 1.6; }
+.wv-grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 3 4; }
+
+/* steps */
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; counter-reset: s; }
+ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 38px minmax(0,1fr); gap: 14px; }
+ol.steps > li::before { content: counter(s); font: 700 15px/38px var(--f-disp); text-align: center; width: 38px; height: 38px;
+  border-radius: 50%; border: 2px solid var(--ink); }
+.step { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-top: 6px; }
+.step ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.where { font: 12.5px/1.4 var(--f-mono); color: var(--muted); }
+
+.calc { font: 13.5px/1.7 var(--f-mono); background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--ce);
+  border-radius: 8px; padding: 12px 16px; overflow-x: auto; white-space: pre; }
+.calc b { color: var(--ce); font-weight: 600; }
+
+/* bit-field words */
+.bfwrap { overflow-x: auto; display: flex; flex-direction: column; gap: 6px; }
+.word { display: grid; grid-template-columns: 54px minmax(0,1fr); gap: 8px; align-items: stretch; min-width: 760px; }
+.wname { font: 600 12px/1.2 var(--f-mono); color: var(--muted); display: flex; align-items: center; }
+.bf { display: flex; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; background: var(--panel); }
+.bf > div { flex: var(--w) 1 0; min-width: 0; padding: 6px 8px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; }
+.bf > div:last-child { border-right: 0; }
+.bf .bits { font: 11px/1.2 var(--f-mono); color: var(--muted); }
+.bf .nm { font: 600 12.5px/1.25 var(--f-body); }
+.bf .v { font: 600 12.5px/1.25 var(--f-mono); color: var(--ce); overflow-wrap: anywhere; }
+.bf .v.r { color: var(--radio); } .bf .v.b { color: var(--bus); }
+.bf > div.hi { background: var(--ce-bg); } .bf > div.hr { background: var(--radio-bg); } .bf > div.dim { background: var(--code); }
+.note { font-size: 13px; color: var(--muted); }
+
+/* state chain */
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.st { font: 600 12px/1 var(--f-mono); padding: 8px 10px; border-radius: 6px; border: 1.5px solid var(--ce); background: var(--panel); }
+.st.opt { border-style: dashed; color: var(--muted); }
+.st.wait { border-color: var(--radio); background: var(--radio-bg); }
+.arr { color: var(--muted); font: 14px var(--f-mono); }
+
+/* tables */
+.tw { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
+th { font: 600 12px/1.3 var(--f-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--paper); position: sticky; top: 0; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+.t-params { min-width: 1020px; }
+.t-rb { min-width: 640px; }
+.t-cli { min-width: 560px; }
+.t-cyc { min-width: 760px; }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card h3 { font-size: 17px; }
+.rule-k { font: 600 12px/1 var(--f-mono); color: var(--radio); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.cmdbox { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 0; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.cmdbox pre { margin: 0; padding: 12px 14px; font: 13px/1.5 var(--f-mono); overflow-x: auto; white-space: pre; }
+.cmdbox button { font: 600 12.5px var(--f-body); border: 0; border-left: 1px solid var(--rule); background: var(--paper); color: var(--ink); padding: 0 16px; cursor: pointer; }
+.cmdbox button:hover { color: var(--bus); }
+
+ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.files { columns: 2 340px; column-gap: 32px; font: 12.5px/1.8 var(--f-mono); margin: 0; padding: 0; list-style: none; }
+.files li { break-inside: avoid; }
+.files span { color: var(--muted); font-family: var(--f-body); font-size: 12.5px; }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 14px; }
+@media (prefers-reduced-motion: no-preference) { nav.toc a { transition: border-color .15s, color .15s; } }
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">PFB channelizer v5 · NI USRP-2942 (X310) · UHD 3.15 RFNoC 3 · 10 GbE 192.168.40.2</div>
+  <h1>v5 Control Path</h1>
+  <p class="lede">What happens, step by step and bit by bit, between moving a control in the GUI (or calling the C++ host) and a register changing inside the X310's FPGA. Every FPGA step is cited to the RTL on disk.</p>
+  <div class="meta"><span>written 2026-10-30</span><span>host <code>rx_channelize_v5</code> (cycle-3 source)</span><span>GUI <code>chan16_v5_mondf.py</code></span><span>FPGA image v5 (4 DDC + 4 gated channelizers + fp_uart)</span></div>
+  <div class="legend" aria-label="Colour key">
+    <span class="chip"><span class="dot d-host"></span>Host PC</span>
+    <span class="chip"><span class="dot d-wire"></span>Cable</span>
+    <span class="chip"><span class="dot d-bus"></span>bus_clk 187.5 MHz</span>
+    <span class="chip"><span class="dot d-ce"></span>ce_clk 214.286 MHz</span>
+    <span class="chip"><span class="dot d-radio"></span>radio_clk 200 MHz · timed</span>
+    <span class="chip"><span class="tag tag-uhd">UHD internals</span>libuhd behaviour, source not on this PC</span>
+  </div>
+  <nav class="toc" aria-label="Contents">
+    <a href="#overview">Whole path</a><a href="#thr">Threshold end to end</a><a href="#packet">Command packet</a>
+    <a href="#shell">Inside noc_shell</a><a href="#cycles">Cycle by cycle</a><a href="#readback">Readback</a>
+    <a href="#params">Every parameter</a><a href="#restart">Coherent restart</a><a href="#regs">Register maps</a>
+    <a href="#rules">Rules</a><a href="#cpp">Without the GUI</a><a href="#unverified">Not read from source</a><a href="#files">Source index</a>
+  </nav>
+</header>
+
+<!-- ================================================================ OVERVIEW -->
+<section id="overview">
+  <h2>The whole path</h2>
+  <p class="prose">One chain carries every change: <b>GUI widget → text command on ZMQ port 5560 → <code>rx_channelize_v5</code> → a UHD call → a CHDR command packet on the 10G cable → <code>noc_shell</code> inside the target block → a strobe on that block's settings bus → a register.</b> A reply travels back along the same chain. Which block it lands in, and whether it waits for a time stamp, depends on the parameter.</p>
+  <figure>
+    <div class="scroll">
+<svg viewBox="0 0 1080 800" role="img" aria-label="Control path: GUI and host on the PC send a ZMQ text command to rx_channelize_v5, which calls libuhd; libuhd sends a CHDR command packet over 10 GbE to the X310, where the crossbar delivers it to the channelizer, DDC or radio block's noc_shell and settings registers.">
+  <defs>
+    <marker id="m-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-ink"/></marker>
+    <marker id="m-host" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-host"/></marker>
+    <marker id="m-bus" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bus"/></marker>
+    <marker id="m-ce" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-ce"/></marker>
+    <marker id="m-radio" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-radio"/></marker>
+  </defs>
+
+  <!-- HOST band -->
+  <rect x="8" y="8" width="1064" height="262" rx="10" class="band-host"/>
+  <text x="24" y="34" class="sv-band c-host">HOST PC</text>
+  <text x="104" y="34" class="sv-text sv-m">Ubuntu · system Python (GUI) · C++ host · libuhd 3.15 (rfnoc3)</text>
+
+  <rect x="24" y="52" width="190" height="114" rx="7" class="box bx-host"/>
+  <text x="36" y="74" class="sv-text sv-b">GUI widget</text>
+  <text x="36" y="95" class="sv-text">Qt slider / text box</text>
+  <text x="36" y="114" class="sv-text sv-mono">set_thr(12)</text>
+  <text x="36" y="133" class="sv-text sv-mono">v5link.thr = 12</text>
+  <text x="36" y="155" class="sv-text sv-mono sv-m">chan16_v5_mondf.py</text>
+
+  <rect x="250" y="52" width="208" height="114" rx="7" class="box bx-host"/>
+  <text x="262" y="74" class="sv-text sv-b">v5link block</text>
+  <text x="262" y="95" class="sv-text">setter → _post() queue</text>
+  <text x="262" y="114" class="sv-text">newest version only</text>
+  <text x="262" y="133" class="sv-text">_cmd_loop → ZMQ REQ</text>
+  <text x="262" y="155" class="sv-text sv-mono sv-m">v5_link_mondf_epy.py</text>
+
+  <rect x="538" y="52" width="230" height="114" rx="7" class="box bx-host"/>
+  <text x="550" y="74" class="sv-text sv-b">rx_channelize_v5</text>
+  <text x="550" y="95" class="sv-text sv-mono">serve → parse_cmd</text>
+  <text x="550" y="114" class="sv-text sv-mono">→ exec5 → reg_wr</text>
+  <text x="550" y="133" class="sv-text sv-mono">thr_raw(12) = 4057</text>
+  <text x="550" y="155" class="sv-text sv-mono sv-m">rx_channelize_v5.cpp</text>
+
+  <rect x="820" y="52" width="236" height="114" rx="7" class="box bx-host"/>
+  <text x="832" y="74" class="sv-text sv-b">libuhd 3.15</text>
+  <text x="832" y="95" class="sv-text sv-mono">sr_write(137, 4057)</text>
+  <text x="832" y="114" class="sv-text">builds a CHDR command</text>
+  <text x="832" y="133" class="sv-text">blocks until the ACK</text>
+  <text x="832" y="155" class="sv-text sv-mono c-warn">UHD internals</text>
+
+  <path d="M214,96 H246" class="ln ln-host" marker-end="url(#m-host)"/>
+  <path d="M458,92 H534" class="ln ln-host" marker-end="url(#m-host)"/>
+  <text x="496" y="84" text-anchor="middle" class="sv-text sv-mono c-host">REQ :5560</text>
+  <path d="M538,124 H462" class="ln ln-host dash" marker-end="url(#m-host)"/>
+  <text x="498" y="142" text-anchor="middle" class="sv-text sv-mono sv-m">"OK …"</text>
+  <path d="M768,96 H816" class="ln ln-host" marker-end="url(#m-host)"/>
+  <text x="792" y="88" text-anchor="middle" class="sv-text sv-mono sv-m">g_ctl</text>
+
+  <rect x="538" y="196" width="230" height="56" rx="7" class="box bx-host"/>
+  <text x="550" y="218" class="sv-text sv-b">your client or CLI flags</text>
+  <text x="550" y="238" class="sv-text sv-mono sv-m">ZMQ :5560 · --thresh-db …</text>
+  <path d="M653,196 V170" class="ln ln-host" marker-end="url(#m-host)"/>
+
+  <rect x="24" y="196" width="434" height="56" rx="7" class="box bx-host"/>
+  <text x="36" y="218" class="sv-text sv-b">metadata PUB :5561 → GUI status lines</text>
+  <text x="36" y="238" class="sv-text sv-mono sv-m">E (events) · S (status) · R (restart) · T (start telemetry)</text>
+  <path d="M590,166 V180 H500 V224 H462" class="ln ln-host dash" marker-end="url(#m-host)"/>
+
+  <!-- CABLE band -->
+  <rect x="8" y="284" width="1064" height="76" rx="10" class="band-wire"/>
+  <text x="24" y="310" class="sv-band c-wire">CABLE</text>
+  <text x="90" y="310" class="sv-text">10 GbE · SFP+ port 1 · enp3s0 → 192.168.40.2 · UDP 49153 (CHDR)</text>
+  <text x="90" y="331" class="sv-text sv-m">down: command packet, CHDR type 10, 16 bytes (24 when timed)</text>
+  <text x="90" y="350" class="sv-text sv-m">up: response packet, CHDR type 11, same seq, 64-bit readback</text>
+  <path d="M900,166 V406" class="ln ln-ink" marker-end="url(#m-ink)"/>
+  <path d="M990,406 V170" class="ln ln-ink dash" marker-end="url(#m-ink)"/>
+  <text x="908" y="300" class="sv-text sv-mono sv-m">cmd</text>
+  <text x="998" y="300" class="sv-text sv-mono sv-m">resp</text>
+
+  <!-- FPGA band -->
+  <rect x="8" y="374" width="1064" height="418" rx="10" class="band-fpga"/>
+  <text x="24" y="398" class="sv-band">X310 FPGA</text>
+  <text x="112" y="398" class="sv-text sv-m">Kintex-7 XC7K410T · image v5</text>
+
+  <rect x="24" y="410" width="1032" height="60" rx="7" class="box bx-bus"/>
+  <text x="40" y="435" class="sv-text sv-b">10 GbE MAC → axi_crossbar</text>
+  <text x="40" y="457" class="sv-text">bus_clk 187.5 MHz · each packet routed by its destination SID · one 64-bit port per block</text>
+
+  <path d="M189,472 V498" class="ln ln-bus" marker-start="url(#m-bus)" marker-end="url(#m-bus)"/>
+  <path d="M524,472 V498" class="ln ln-bus" marker-start="url(#m-bus)" marker-end="url(#m-bus)"/>
+  <path d="M875,472 V498" class="ln ln-bus" marker-start="url(#m-bus)" marker-end="url(#m-bus)"/>
+
+  <!-- channelizer -->
+  <rect x="24" y="502" width="330" height="276" rx="7" class="box bx-ce"/>
+  <text x="38" y="526" class="sv-h c-ce">noc_block_channelizer ×4</text>
+  <text x="38" y="546" class="sv-text">ce_clk 214.286 MHz</text>
+  <text x="38" y="566" class="sv-text sv-mono">noc_shell USE_TIMED_CMDS = 0</text>
+  <text x="38" y="584" class="sv-text sv-m">→ every write acts as soon as it arrives</text>
+  <line x1="38" y1="598" x2="340" y2="598" class="ln ln-ce" stroke-width="0.8"/>
+  <text x="38" y="620" class="sv-text sv-mono">SR 137 thr_t[15:0]  → detector</text>
+  <text x="38" y="642" class="sv-text sv-mono">SR 138 fcap[4:0]    → gate F</text>
+  <text x="38" y="664" class="sv-text sv-mono">SR 139 any write    → core reset</text>
+  <text x="38" y="682" class="sv-text sv-mono sv-m">                      epoch + 1</text>
+  <text x="38" y="704" class="sv-text sv-mono">SR 140 win_half[11:0] → floor</text>
+  <text x="38" y="726" class="sv-text sv-mono">RB 131 134 136 141  → readback</text>
+  <text x="38" y="760" class="sv-text sv-mono sv-m">noc_block_channelizer.v:157-280</text>
+
+  <!-- DDC -->
+  <rect x="374" y="502" width="300" height="276" rx="7" class="box bx-ce"/>
+  <text x="388" y="526" class="sv-h c-ce">noc_block_ddc ×4</text>
+  <text x="388" y="546" class="sv-text">ce_clk 214.286 MHz</text>
+  <text x="388" y="566" class="sv-text sv-mono">noc_shell (default: untimed)</text>
+  <text x="388" y="584" class="sv-text sv-m">→ written while streams are stopped</text>
+  <line x1="388" y1="598" x2="660" y2="598" class="ln ln-ce" stroke-width="0.8"/>
+  <text x="388" y="620" class="sv-text sv-mono">SR 134 {hb_rate[1:0],</text>
+  <text x="388" y="638" class="sv-text sv-mono">        cic_decim[7:0]}</text>
+  <text x="388" y="660" class="sv-text sv-mono">SR 128 N  axi_rate_change</text>
+  <text x="388" y="682" class="sv-text sv-mono">SR 133 scale · SR 132 CORDIC</text>
+  <text x="388" y="704" class="sv-text sv-mono">set_arg("output_rate")</text>
+  <text x="388" y="726" class="sv-text sv-m">cleared by end of burst on stop</text>
+  <text x="388" y="760" class="sv-text sv-mono sv-m">noc_block_ddc.v:88-95 · ddc.v:144</text>
+
+  <!-- radio -->
+  <rect x="694" y="502" width="362" height="276" rx="7" class="box bx-radio"/>
+  <text x="708" y="526" class="sv-h c-radio">noc_block_radio_core ×2</text>
+  <text x="708" y="546" class="sv-text">radio_clk 200 MHz · vita_time tick 5 ns</text>
+  <text x="708" y="566" class="sv-text sv-mono">noc_shell USE_TIMED_CMDS = 1</text>
+  <text x="708" y="584" class="sv-text sv-m">→ a timed write waits for vita_time</text>
+  <line x1="708" y1="598" x2="1042" y2="598" class="ln ln-radio" stroke-width="0.8"/>
+  <text x="708" y="620" class="sv-text sv-mono">SR 152-158 rx_control_gen3</text>
+  <text x="708" y="638" class="sv-text sv-m">          start / stop the stream at T</text>
+  <text x="708" y="660" class="sv-text sv-mono">SR 168-170 SPI → SBX synth (LO)</text>
+  <text x="708" y="682" class="sv-text sv-mono">SR 192+ DB GPIO → SBX gain</text>
+  <text x="708" y="704" class="sv-text sv-mono">SR 248-251 fp_uart → DB-15 pin 3</text>
+  <text x="708" y="722" class="sv-text sv-m">          → SN74LV8153 antennas</text>
+  <text x="708" y="742" class="sv-text sv-mono">RB 0 vita_time · RB 24 fp_uart</text>
+  <text x="708" y="764" class="sv-text sv-mono sv-m">radio_core_regs.vh · db_control.v · x300_core.v:677</text>
+</svg>
+    </div>
+    <figcaption>Figure 1. Control path for one parameter. Dashed arrows are replies. Sample data runs the other way through the same blocks (radio → DDC → channelizer → crossbar → host) and is not shown. Radio register numbers: <code>SR_DB_FE_BASE = 160</code>, so db_control's SPI is 160+8 = 168 (trigger 170), DB GPIO 160+32 = 192.</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ THRESHOLD -->
+<section id="thr">
+  <h2>One knob, end to end: threshold 9 dB → 12 dB</h2>
+  <p class="prose">The threshold is the cleanest example: one register, no restart, no timing. The other parameters follow the same chain and only differ in the block they reach (<a href="#params">table</a>).</p>
+  <ol class="steps">
+    <li><div class="step">
+      <h3>The GUI queues the text command</h3>
+      <ul>
+        <li>The GRC-generated <code>set_thr()</code> assigns <code>self.v5link.thr</code>. That runs a property setter; if the value changed it calls <code>_post("thr", "thr all 12.00")</code>.</li>
+        <li><code>_post</code> stamps the item with a per-key version. <code>_cmd_loop</code> skips any item whose version is no longer the newest, so a fast slider drag sends only its last value.</li>
+        <li>It appends <code>until=&lt;now + 20 s, unix ms&gt;</code>, sends on a ZMQ REQ socket to <code>tcp://127.0.0.1:5560</code> (<code>ZMQ_IMMEDIATE</code>, send timeout 2 s, reply timeout 4 s) and shows the reply as the last-command line.</li>
+      </ul>
+      <div class="where">v5/grc/v5_link_mondf_epy.py:86-95 (setter) · :165 _post · :483-522 _cmd_loop</div>
+    </div></li>
+    <li><div class="step">
+      <h3>The host checks it</h3>
+      <ul>
+        <li><code>serve()</code> receives the text. A message longer than its 8 kB buffer is drained and refused, never acted on half-read.</li>
+        <li><code>parse_cmd()</code>: <code>until=</code> must be the last token; the value must parse; <code>thr</code> must be 6..24 dB.</li>
+        <li><code>expired()</code> refuses a command read after its deadline (for example after the host was paused with Ctrl-Z).</li>
+      </ul>
+      <div class="where">v5/host/rx_channelize_v5.cpp:898 serve · v5/host/v5_cmd.hpp:60 parse_cmd, :94 range, :180 expired</div>
+    </div></li>
+    <li><div class="step">
+      <h3>dB becomes a register value</h3>
+      <p>SR 137 holds an 8.8 fixed-point linear power ratio. <code>v4::thr_raw</code> converts and clamps to 0..65535:</p>
+      <div class="calc">raw = round( 10^(dB/10) × 256 )
+
+12 dB : 10^1.2 = 15.8489   × 256 = 4057.33  → <b>4057 = 0x0FD9 = 0000 1111 1101 1001</b>
+ 9 dB : 10^0.9 =  7.9433   × 256 = 2033.48  → 2033 = 0x07F1   (the RTL reset value)
+ 6 dB : 10^0.6 =  3.9811   × 256 = 1019.17  → 1019 = 0x03FB   (T_MIN: the detector's floor)</div>
+      <p><code>exec5()</code> then calls <code>reg_wr(chain, SR_THRESH_T = 137, 4057)</code> for each chain. <code>reg_wr</code> takes the <code>g_ctl</code> mutex (one control transaction at a time leaves the program) and calls <code>C.chan->sr_write(137, 4057)</code>.</p>
+      <div class="where">v4_reconstruct.hpp:64 thr_raw · rx_channelize_v5.cpp:821-825 exec5 THR · :176 reg_wr · chan_activity_det.v:25 T_MIN = 1019</div>
+    </div></li>
+    <li><div class="step">
+      <h3>UHD sends a CHDR command packet <span class="tag tag-uhd">UHD internals</span></h3>
+      <p>Two 64-bit words, big-endian on the cable: a header and one <code>{24'h0, addr, data}</code> word (layout in <a href="#packet">the next section</a>). <code>sr_write</code> does not return until the response packet comes back, which is why <code>reg_wr</code> is synchronous.</p>
+      <div class="where">payload format: cmd_pkt_proc.v:8-12 (header comment)</div>
+    </div></li>
+    <li><div class="step">
+      <h3>The FPGA writes the register</h3>
+      <ul>
+        <li>Crossbar → the channelizer's <code>noc_shell</code>: <code>input_demux</code> sends command packets to output 2; <code>cmdin_2clk_i</code> crosses bus_clk → ce_clk; <code>axi_demux</code> picks the block port; <code>cmd_pkt_proc</code> parses it.</li>
+        <li>The channelizer's <code>noc_shell</code> takes the default <code>USE_TIMED_CMDS = 0</code>, so <code>go = 1'b1</code> always: the write happens as soon as the data word arrives.</li>
+        <li><code>setting_reg set_thresh_t</code> sees <code>strobe &amp; (my_addr == addr)</code> and loads <code>thr_t = 16'h0FD9</code>; the detector takes it into <code>t_eff</code> on the next edge.</li>
+        <li>From the data word to the detector using 12 dB: <b>3 ce_clk cycles = 14.0 ns</b> (<a href="#cycles">waveform</a>).</li>
+      </ul>
+      <div class="where">noc_shell.v:102, :154, :228, :243 · cmd_pkt_proc.v:104, :204-226 · noc_block_channelizer.v:52-55, :242-244 · setting_reg.v:30-33 · chan_activity_det.v:204</div>
+    </div></li>
+    <li><div class="step">
+      <h3>The reply comes back</h3>
+      <ul>
+        <li><code>cmd_pkt_proc</code> sends a response (type 11, same seq) through <code>ackout_2clk_i</code> and the crossbar; UHD returns from <code>sr_write</code>.</li>
+        <li><code>exec5</code> replies <code>OK thr all 12.00 raw 4057</code> on port 5560 and publishes <code>E all thr all 12.00 raw 4057</code> on port 5561. The GUI shows it and the run log keeps it.</li>
+        <li>The register does not survive a power cycle or <code>ce_rst</code>: it returns to <code>at_reset(2033)</code>, and the host rewrites it at every start.</li>
+      </ul>
+      <div class="where">noc_shell.v:109 ackout_2clk_i · rx_channelize_v5.cpp:824-825 reply, :1123 startup write</div>
+    </div></li>
+  </ol>
+</section>
+
+<!-- ================================================================ PACKET -->
+<section id="packet">
+  <h2>The command packet on the cable</h2>
+  <p class="prose">CHDR words are 64 bits, sent big-endian. Header bits are fixed by UHD 3.15 (the same header the wire decoder reads). Field widths below are drawn for legibility, not to bit scale.</p>
+
+  <h3>Request to the channelizer (untimed): <code>sr_write(137, 4057)</code></h3>
+  <div class="bfwrap">
+    <div class="word"><div class="wname">W0</div><div class="bf">
+      <div style="--w:3" class="hi"><span class="bits">[63:62]</span><span class="nm">type</span><span class="v">10 command</span></div>
+      <div style="--w:2.4"><span class="bits">[61]</span><span class="nm">has_time</span><span class="v">0</span></div>
+      <div style="--w:2"><span class="bits">[60]</span><span class="nm">EOB</span><span class="v">0</span></div>
+      <div style="--w:4"><span class="bits">[59:48]</span><span class="nm">seq</span><span class="v">12-bit, per SID</span></div>
+      <div style="--w:4"><span class="bits">[47:32]</span><span class="nm">length</span><span class="v">0x0010 = 16 B</span></div>
+      <div style="--w:7"><span class="bits">[31:0]</span><span class="nm">SID</span><span class="v">src.ep → dst.ep (channelizer)</span></div>
+    </div></div>
+    <div class="word"><div class="wname">W1</div><div class="bf">
+      <div style="--w:6" class="dim"><span class="bits">[63:40]</span><span class="nm">unused</span><span class="v">24'h0</span></div>
+      <div style="--w:4" class="hi"><span class="bits">[39:32]</span><span class="nm">set_addr</span><span class="v">0x89 = 137</span></div>
+      <div style="--w:10" class="hi"><span class="bits">[31:0]</span><span class="nm">set_data</span><span class="v">0x0000_0FD9 = 4057</span></div>
+    </div></div>
+    <p class="note mono">W0 top nibble = 1000 → 0x8 · W1 = 0x0000_0089_0000_0FD9 · <code>is_cmd_pkt = ({pkt_type, eob} == 3'b100)</code> cmd_pkt_proc.v:100</p>
+  </div>
+
+  <h3>Request to a radio (timed): antenna PAIR write at T0</h3>
+  <div class="bfwrap">
+    <div class="word"><div class="wname">W0</div><div class="bf">
+      <div style="--w:3" class="hi"><span class="bits">[63:62]</span><span class="nm">type</span><span class="v">10 command</span></div>
+      <div style="--w:2.4" class="hr"><span class="bits">[61]</span><span class="nm">has_time</span><span class="v r">1</span></div>
+      <div style="--w:2"><span class="bits">[60]</span><span class="nm">EOB</span><span class="v">0</span></div>
+      <div style="--w:4"><span class="bits">[59:48]</span><span class="nm">seq</span><span class="v">12-bit</span></div>
+      <div style="--w:4"><span class="bits">[47:32]</span><span class="nm">length</span><span class="v">0x0018 = 24 B</span></div>
+      <div style="--w:7"><span class="bits">[31:0]</span><span class="nm">SID</span><span class="v">src.ep → dst.ep (Radio_0)</span></div>
+    </div></div>
+    <div class="word"><div class="wname">W1</div><div class="bf">
+      <div style="--w:20" class="hr"><span class="bits">[63:0]</span><span class="nm">vita time T0, in 5 ns ticks</span><span class="v r">e.g. T0 = 12.345 s → 2,469,000,000 = 0x0000_0000_9329_F340</span></div>
+    </div></div>
+    <div class="word"><div class="wname">W2</div><div class="bf">
+      <div style="--w:6" class="dim"><span class="bits">[63:40]</span><span class="nm">unused</span><span class="v">24'h0</span></div>
+      <div style="--w:4" class="hi"><span class="bits">[39:32]</span><span class="nm">set_addr</span><span class="v">0xFA = 250 (PAIR)</span></div>
+      <div style="--w:10" class="hi"><span class="bits">[31:0]</span><span class="nm">set_data</span><span class="v">antenna byte frame</span></div>
+    </div></div>
+    <p class="note mono">W0 top nibble = 1010 → 0xA · the host sets the time with radio->set_command_time(T0) (rx_channelize_v5.cpp:362)</p>
+  </div>
+
+  <h3>Response from the block</h3>
+  <div class="bfwrap">
+    <div class="word"><div class="wname">W0</div><div class="bf">
+      <div style="--w:3" class="hi"><span class="bits">[63:62]</span><span class="nm">type</span><span class="v">11 response</span></div>
+      <div style="--w:2.4"><span class="bits">[61]</span><span class="nm">has_time</span><span class="v">= USE_TIME</span></div>
+      <div style="--w:2"><span class="bits">[60]</span><span class="nm">EOB</span><span class="v">0</span></div>
+      <div style="--w:4"><span class="bits">[59:48]</span><span class="nm">seq</span><span class="v">same as request</span></div>
+      <div style="--w:4"><span class="bits">[47:32]</span><span class="nm">length</span><span class="v">16 B (24 timed)</span></div>
+      <div style="--w:7"><span class="bits">[31:0]</span><span class="nm">SID</span><span class="v">src/dst swapped</span></div>
+    </div></div>
+    <div class="word"><div class="wname">(W1)</div><div class="bf">
+      <div style="--w:20" class="hr"><span class="bits">[63:0]</span><span class="nm">resp_time (radio only)</span><span class="v r">vita_time when the readback was taken</span></div>
+    </div></div>
+    <div class="word"><div class="wname">last</div><div class="bf">
+      <div style="--w:20" class="hi"><span class="bits">[63:0]</span><span class="nm">rb_data_hold</span><span class="v">64-bit readback at the current readback address</span></div>
+    </div></div>
+    <p class="note mono">built in S_READBACK → S_RESP_HEAD → (S_RESP_TIME) → S_RESP_DATA · cmd_pkt_proc.v:237-279</p>
+  </div>
+</section>
+
+<!-- ================================================================ NOC SHELL -->
+<section id="shell">
+  <h2>Inside noc_shell</h2>
+  <p class="prose">Every RFNoC block has the same front end. The command packet is split off from data and flow-control packets, crosses into the block's clock, and is turned into a one-cycle strobe on an 8-bit address / 32-bit data settings bus.</p>
+  <figure>
+    <div class="scroll">
+<svg viewBox="0 0 1080 340" role="img" aria-label="Inside noc_shell: crossbar port, input_demux, cmdin clock-crossing FIFO, axi_demux, cmd_pkt_proc, setting_reg; the response returns through ackout FIFO and the output mux.">
+  <defs>
+    <marker id="n-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-ink"/></marker>
+  </defs>
+  <rect x="8" y="8" width="416" height="296" rx="8" class="zone-bus"/>
+  <rect x="424" y="8" width="648" height="296" rx="8" class="zone-ce"/>
+  <text x="20" y="326" class="sv-text sv-mono c-bus">bus_clk 187.5 MHz</text>
+  <text x="436" y="326" class="sv-text sv-mono c-ce">block clock: ce_clk 214.286 MHz (channelizer, DDC) · radio_clk 200 MHz (radio)</text>
+
+  <rect x="20" y="30" width="128" height="96" rx="7" class="box bx-bus"/>
+  <text x="32" y="54" class="sv-text sv-b">crossbar port</text>
+  <text x="32" y="75" class="sv-text sv-mono">64-bit AXIS</text>
+  <text x="32" y="94" class="sv-text sv-m">all packet types</text>
+
+  <rect x="172" y="30" width="150" height="96" rx="7" class="box bx-bus"/>
+  <text x="184" y="54" class="sv-text sv-b">input_demux</text>
+  <text x="184" y="75" class="sv-text sv-mono">o2 = commands</text>
+  <text x="184" y="94" class="sv-text sv-m">by CHDR type</text>
+  <text x="184" y="114" class="sv-text sv-mono sv-m">noc_shell.v:154</text>
+
+  <rect x="346" y="30" width="156" height="96" rx="7" class="box bx-ce"/>
+  <text x="358" y="54" class="sv-text sv-b">cmdin_2clk_i</text>
+  <text x="358" y="75" class="sv-text sv-mono">axi_fifo_2clk 65 b</text>
+  <text x="358" y="94" class="sv-text sv-m">bus_clk → block clk</text>
+  <text x="358" y="114" class="sv-text sv-mono sv-m">noc_shell.v:102</text>
+
+  <rect x="526" y="30" width="128" height="96" rx="7" class="box bx-ce"/>
+  <text x="538" y="54" class="sv-text sv-b">axi_demux</text>
+  <text x="538" y="75" class="sv-text sv-mono">block port k</text>
+  <text x="538" y="114" class="sv-text sv-mono sv-m">:228</text>
+
+  <rect x="678" y="30" width="170" height="96" rx="7" class="box bx-ce"/>
+  <text x="690" y="54" class="sv-text sv-b">cmd_pkt_proc</text>
+  <text x="690" y="75" class="sv-text sv-mono">go = USE_TIME &amp;</text>
+  <text x="690" y="94" class="sv-text sv-mono">  has_time ? now|late : 1</text>
+  <text x="690" y="114" class="sv-text sv-mono sv-m">:243 · cmd_pkt_proc.v:104</text>
+
+  <rect x="872" y="30" width="188" height="96" rx="7" class="box bx-ce"/>
+  <text x="884" y="54" class="sv-text sv-b">setting_reg (one per SR)</text>
+  <text x="884" y="75" class="sv-text sv-mono">if (strobe &amp;</text>
+  <text x="884" y="94" class="sv-text sv-mono"> my_addr==addr) out&lt;=in</text>
+  <text x="884" y="114" class="sv-text sv-mono sv-m">setting_reg.v:30</text>
+
+  <path d="M148,78 H168" class="ln ln-ink" marker-end="url(#n-ink)"/>
+  <path d="M322,78 H342" class="ln ln-ink" marker-end="url(#n-ink)"/>
+  <path d="M502,78 H522" class="ln ln-ink" marker-end="url(#n-ink)"/>
+  <path d="M654,78 H674" class="ln ln-ink" marker-end="url(#n-ink)"/>
+  <path d="M848,78 H868" class="ln ln-ink" marker-end="url(#n-ink)"/>
+  <text x="860" y="150" text-anchor="middle" class="sv-text sv-mono c-ce">set_stb · set_addr[7:0] · set_data[31:0]</text>
+  <path d="M858,134 V128" class="ln ln-ce"/>
+
+  <!-- return row -->
+  <rect x="872" y="196" width="188" height="88" rx="7" class="box bx-ce"/>
+  <text x="884" y="220" class="sv-text sv-b">user readback mux</text>
+  <text x="884" y="240" class="sv-text sv-mono">case (rb_addr) on clk</text>
+  <text x="884" y="260" class="sv-text sv-m">wrapper :262-280</text>
+
+  <rect x="678" y="196" width="170" height="88" rx="7" class="box bx-ce"/>
+  <text x="690" y="220" class="sv-text sv-b">response packet</text>
+  <text x="690" y="240" class="sv-text sv-mono">type 11, same seq</text>
+  <text x="690" y="260" class="sv-text sv-mono">+ rb_data[63:0]</text>
+
+  <rect x="346" y="196" width="156" height="88" rx="7" class="box bx-ce"/>
+  <text x="358" y="220" class="sv-text sv-b">ackout_2clk_i</text>
+  <text x="358" y="240" class="sv-text sv-m">block clk → bus_clk</text>
+  <text x="358" y="260" class="sv-text sv-mono sv-m">noc_shell.v:109</text>
+
+  <rect x="20" y="196" width="302" height="88" rx="7" class="box bx-bus"/>
+  <text x="32" y="220" class="sv-text sv-b">output mux → crossbar → host</text>
+  <text x="32" y="240" class="sv-text sv-mono">i3 = acks</text>
+  <text x="32" y="260" class="sv-text sv-mono sv-m">noc_shell.v:131</text>
+
+  <path d="M763,126 V192" class="ln ln-ink" marker-end="url(#n-ink)"/>
+  <path d="M872,240 H852" class="ln ln-ink" marker-end="url(#n-ink)"/>
+  <path d="M678,240 H506" class="ln ln-ink" marker-end="url(#n-ink)"/>
+  <path d="M346,240 H326" class="ln ln-ink" marker-end="url(#n-ink)"/>
+</svg>
+    </div>
+    <figcaption>Figure 2. The same front end sits in every block. Only <code>USE_TIMED_CMDS</code> differs: 0 in the channelizer and DDC, 1 in the radio (<code>noc_block_radio_core.v:61</code>).</figcaption>
+  </figure>
+
+  <h3>cmd_pkt_proc states</h3>
+  <div class="chain" aria-label="cmd_pkt_proc state sequence">
+    <span class="st">S_CMD_HEAD</span><span class="arr">→</span>
+    <span class="st opt">S_CMD_TIME (has_time)</span><span class="arr">→</span>
+    <span class="st wait">S_CMD_DATA (waits for go)</span><span class="arr">→</span>
+    <span class="st">S_SET_WAIT</span><span class="arr">→</span>
+    <span class="st">S_READBACK (rb_stb)</span><span class="arr">→</span>
+    <span class="st">S_RESP_HEAD</span><span class="arr">→</span>
+    <span class="st opt">S_RESP_TIME (USE_TIME)</span><span class="arr">→</span>
+    <span class="st">S_RESP_DATA</span>
+  </div>
+  <p class="prose note">cmd_pkt_proc.v:110-118. A packet that is not a command goes to S_DROP. A long command packet (several addr/data words) stays in S_CMD_DATA, one strobe per word. In the radio, a timed packet sits in S_CMD_DATA until <code>vita_time</code> reaches its time, and <b>every later command to that radio waits behind it</b>.</p>
+</section>
+
+<!-- ================================================================ CYCLES -->
+<section id="cycles">
+  <h2>Cycle by cycle: SR 137 in the channelizer</h2>
+  <p class="prose">ce_clk = 214.286 MHz, one cycle = 4.667 ns. Cycle <i>n</i> is the cycle in which <code>cmd_pkt_proc</code> accepts the data word (S_CMD_DATA, <code>int_tvalid &amp; go</code>). Registered outputs appear in the following cycle.</p>
+  <figure>
+    <div class="scroll">
+<svg viewBox="0 0 900 380" role="img" aria-label="Waveform: set_stb high in cycle n+1, thr_t changes to 0x0FD9 in cycle n+2, t_eff changes in cycle n+3, resp_tvalid rises in n+3.">
+  <!-- grid -->
+  <g>
+    <line x1="160" y1="16" x2="160" y2="368" class="wv-grid"/><line x1="280" y1="16" x2="280" y2="368" class="wv-grid"/>
+    <line x1="400" y1="16" x2="400" y2="368" class="wv-grid"/><line x1="520" y1="16" x2="520" y2="368" class="wv-grid"/>
+    <line x1="640" y1="16" x2="640" y2="368" class="wv-grid"/><line x1="760" y1="16" x2="760" y2="368" class="wv-grid"/>
+    <line x1="880" y1="16" x2="880" y2="368" class="wv-grid"/>
+  </g>
+  <text x="220" y="26" text-anchor="middle" class="sv-text sv-mono sv-m">n−1</text>
+  <text x="340" y="26" text-anchor="middle" class="sv-text sv-mono sv-b">n</text>
+  <text x="460" y="26" text-anchor="middle" class="sv-text sv-mono">n+1</text>
+  <text x="580" y="26" text-anchor="middle" class="sv-text sv-mono">n+2</text>
+  <text x="700" y="26" text-anchor="middle" class="sv-text sv-mono">n+3</text>
+  <text x="820" y="26" text-anchor="middle" class="sv-text sv-mono">n+4</text>
+
+  <!-- labels -->
+  <text x="16" y="60" class="sv-text sv-mono">ce_clk</text>
+  <text x="16" y="104" class="sv-text sv-mono">state</text>
+  <text x="16" y="144" class="sv-text sv-mono">set_stb</text>
+  <text x="16" y="184" class="sv-text sv-mono">set_addr</text>
+  <text x="16" y="224" class="sv-text sv-mono">set_data</text>
+  <text x="16" y="264" class="sv-text sv-mono">thr_t</text>
+  <text x="16" y="304" class="sv-text sv-mono">t_eff</text>
+  <text x="16" y="344" class="sv-text sv-mono">resp_tvalid</text>
+
+  <!-- clock -->
+  <path class="wv" d="M160,70 V44 H220 V70 H280 V44 H340 V70 H400 V44 H460 V70 H520 V44 H580 V70 H640 V44 H700 V70 H760 V44 H820 V70 H880"/>
+
+  <!-- state -->
+  <polygon class="wv-seg" points="160,100 166,88 280,88 286,100 280,112 166,112"/>
+  <polygon class="wv-seg" points="286,100 292,88 400,88 406,100 400,112 292,112"/>
+  <polygon class="wv-seg" points="406,100 412,88 520,88 526,100 520,112 412,112"/>
+  <polygon class="wv-seg" points="526,100 532,88 640,88 646,100 640,112 532,112"/>
+  <polygon class="wv-seg" points="646,100 652,88 874,88 880,100 874,112 652,112"/>
+  <text x="223" y="104" text-anchor="middle" class="sv-text sv-mono">CMD_HEAD</text>
+  <text x="346" y="104" text-anchor="middle" class="sv-text sv-mono">CMD_DATA</text>
+  <text x="466" y="104" text-anchor="middle" class="sv-text sv-mono">SET_WAIT</text>
+  <text x="586" y="104" text-anchor="middle" class="sv-text sv-mono">READBACK</text>
+  <text x="763" y="104" text-anchor="middle" class="sv-text sv-mono">RESP_HEAD …</text>
+
+  <!-- set_stb -->
+  <path class="wv" d="M160,152 H406 V128 H526 V152 H880"/>
+
+  <!-- set_addr -->
+  <polygon class="wv-seg" points="160,180 166,168 400,168 406,180 400,192 166,192"/>
+  <polygon class="wv-new" points="406,180 412,168 874,168 880,180 874,192 412,192"/>
+  <text x="283" y="184" text-anchor="middle" class="sv-text sv-mono sv-m">previous</text>
+  <text x="643" y="184" text-anchor="middle" class="sv-text sv-mono">0x89 (137)</text>
+
+  <!-- set_data -->
+  <polygon class="wv-seg" points="160,220 166,208 400,208 406,220 400,232 166,232"/>
+  <polygon class="wv-new" points="406,220 412,208 874,208 880,220 874,232 412,232"/>
+  <text x="283" y="224" text-anchor="middle" class="sv-text sv-mono sv-m">previous</text>
+  <text x="643" y="224" text-anchor="middle" class="sv-text sv-mono">0x0000_0FD9</text>
+
+  <!-- thr_t -->
+  <polygon class="wv-seg" points="160,260 166,248 520,248 526,260 520,272 166,272"/>
+  <polygon class="wv-new" points="526,260 532,248 874,248 880,260 874,272 532,272"/>
+  <text x="343" y="264" text-anchor="middle" class="sv-text sv-mono">0x07F1 (2033 · 9 dB)</text>
+  <text x="703" y="264" text-anchor="middle" class="sv-text sv-mono">0x0FD9 (4057 · 12 dB)</text>
+
+  <!-- t_eff -->
+  <polygon class="wv-seg" points="160,300 166,288 640,288 646,300 640,312 166,312"/>
+  <polygon class="wv-new" points="646,300 652,288 874,288 880,300 874,312 652,312"/>
+  <text x="403" y="304" text-anchor="middle" class="sv-text sv-mono">0x07F1</text>
+  <text x="763" y="304" text-anchor="middle" class="sv-text sv-mono">0x0FD9</text>
+
+  <!-- resp_tvalid -->
+  <path class="wv" d="M160,352 H646 V328 H880"/>
+</svg>
+    </div>
+    <figcaption>Figure 3. Drawn from the RTL, not from a simulation capture. Green segments are the new value.</figcaption>
+  </figure>
+  <div class="tw"><table class="t-cyc">
+    <thead><tr><th>cycle</th><th>cmd_pkt_proc</th><th>what happens</th><th>source</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">n−1</td><td class="mono">S_CMD_HEAD</td><td>Header accepted. <code>{pkt_type, eob} = 3'b100</code> → command; <code>has_time = 0</code> → next state S_CMD_DATA.</td><td class="mono">cmd_pkt_proc.v:159-176</td></tr>
+      <tr><td class="mono">n</td><td class="mono">S_CMD_DATA</td><td><code>int_tvalid &amp; go</code> (go = 1): registers <code>set_addr &lt;= 8'd137</code>, <code>set_data &lt;= 32'h00000FD9</code>, <code>set_stb &lt;= 1</code>, <code>rb_addr &lt;= DEFAULT_RB_ADDR</code>.</td><td class="mono">:204-226</td></tr>
+      <tr><td class="mono">n+1</td><td class="mono">S_SET_WAIT</td><td><code>set_stb = 1</code> is visible. <code>set_thresh_t</code> sees <code>strobe &amp; (137 == addr)</code> and loads <code>out &lt;= in[15:0]</code> at the end of the cycle. <code>set_stb &lt;= 0</code>.</td><td class="mono">setting_reg.v:30-33 · wrapper :242</td></tr>
+      <tr><td class="mono">n+2</td><td class="mono">S_READBACK</td><td><b><code>thr_t = 16'h0FD9</code> reaches the detector.</b> <code>t_eff &lt;= (thr_t &lt; 1019) ? 1019 : thr_t</code>. <code>rb_stb</code> is tied 1 in the wrapper, so the readback is taken now.</td><td class="mono">chan_activity_det.v:204 · wrapper :63</td></tr>
+      <tr><td class="mono">n+3</td><td class="mono">S_RESP_HEAD</td><td><code>t_eff = 0x0FD9</code>: every comparison from here uses 12 dB. Response header goes out (<code>resp_tvalid = 1</code>).</td><td class="mono">:237-259</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose note">The 14 ns are the FPGA's own part. The full GUI-to-register time is dominated by the host side and the round trip: ZMQ, the <code>g_ctl</code> lock (shared with every other control call), one UDP request and its response.</p>
+</section>
+
+<!-- ================================================================ READBACK -->
+<section id="readback">
+  <h2>Reading a value back</h2>
+  <div class="prose" style="display:flex;flex-direction:column;gap:10px">
+    <p>A readback is also a settings-bus write. Writing the register number to <code>SR_RB_ADDR_USER = 124</code> sets <code>rb_addr_user</code> and returns <code>rb_addr</code> to <code>DEFAULT_RB_ADDR</code>, which this <code>noc_shell</code> sets to <code>RB_USER_RB_DATA</code> (noc_shell.v:252). So the response to that one write already carries the block's register: the wrapper's <code>case (rb_addr)</code> selects it on ce_clk, and S_READBACK copies it into the reply.</p>
+    <p>The host does this with <code>user_reg_read64(a)</code> (<code>reg_rd</code>, rx_channelize_v5.cpp:175). How many transactions UHD itself sends for that call is <span class="tag tag-uhd">UHD internals</span>; the FPGA needs only the one.</p>
+  </div>
+  <div class="tw"><table class="t-rb">
+    <thead><tr><th>RB</th><th>64-bit value</th><th>the host uses it for</th></tr></thead>
+    <tbody>
+      <tr><td class="mono num">131</td><td>STATUS (bit map below)</td><td>Confirming a soft reset: epoch must become old + 1 (rx_channelize_v5.cpp:403)</td></tr>
+      <tr><td class="mono num">134</td><td><code>{32'd0, frame_count}</code></td><td>Liveness and silence pacing; must read 0 straight after a soft reset</td></tr>
+      <tr><td class="mono num">136</td><td><code>INST_ID</code> (0..3)</td><td>Startup check that the antenna reaches the right channelizer (:1117)</td></tr>
+      <tr><td class="mono num">141</td><td><code>{63'd0, overflow_sticky | gate_flags[3] | gate_flags[4]}</code></td><td>S lines and the final summary; must stay 0</td></tr>
+      <tr><td class="mono num">128 / 137</td><td>NUM_TAPS / FFT_MAX</td><td>Startup identity check (:1116)</td></tr>
+      <tr><td class="mono">other</td><td><code>0x0BADC0DE0BADC0DE</code></td><td>Wrong address</td></tr>
+    </tbody>
+  </table></div>
+  <h3>RB 131 STATUS</h3>
+  <div class="bfwrap">
+    <div class="word"><div class="wname">RB 131</div><div class="bf">
+      <div style="--w:4" class="hi"><span class="bits">[63:56]</span><span class="nm">epoch</span><span class="v">+1 per SR 139</span></div>
+      <div style="--w:4"><span class="bits">[55:48]</span><span class="nm">gate_seq</span><span class="v">packets sent</span></div>
+      <div style="--w:4"><span class="bits">[47:40]</span><span class="nm">gate_flags</span><span class="v">C O D X stall</span></div>
+      <div style="--w:2.4" class="dim"><span class="bits">[39:37]</span><span class="nm">0</span><span class="v">3'd0</span></div>
+      <div style="--w:3.4"><span class="bits">[36:32]</span><span class="nm">occupancy</span><span class="v">0..16</span></div>
+      <div style="--w:5"><span class="bits">[31:16]</span><span class="nm">gate_mask_open</span><span class="v">16 ch</span></div>
+      <div style="--w:5"><span class="bits">[15:0]</span><span class="nm">det_mask</span><span class="v">16 ch</span></div>
+    </div></div>
+    <p class="note mono">noc_block_channelizer.v:275-276 · widths from the declarations at :233-240</p>
+  </div>
+</section>
+
+<!-- ================================================================ PARAMS -->
+<section id="params">
+  <h2>Every parameter, and what it touches</h2>
+  <div class="tw"><table class="t-params">
+    <thead><tr><th>you change</th><th>text sent to :5560</th><th>host action</th><th>FPGA block · register</th><th>timed</th><th>restart</th></tr></thead>
+    <tbody>
+      <tr><td><b>Threshold</b></td><td><code>thr all 12.00</code></td><td><code>reg_wr(137)</code> per chain (:821)</td><td>channelizer SR 137 <code>thr_t[15:0]</code> → detector <code>t_eff</code></td><td><span class="tag tag-ok">no</span> 14 ns after arrival</td><td>no</td></tr>
+      <tr><td><b>Gain</b></td><td><code>gain all 20.0</code></td><td><code>radio->set_rx_gain()</code> (:829)</td><td>radio db_control DB GPIO (SR 192+) → SBX attenuator bits <span class="tag tag-uhd">UHD internals</span></td><td><span class="tag tag-ok">no</span></td><td>no</td></tr>
+      <tr><td><b>LO</b></td><td><code>freq 0 446106250</code> / <code>freq all …</code></td><td>coherent restart → <code>tune()</code> → <code>set_rx_frequency()</code> (:437), then wait for LO lock</td><td>radio db_control SPI (SR 168, trigger 170) → SBX synthesizer <span class="tag tag-uhd">UHD internals</span></td><td>the start at T</td><td>COH/DF: all · MON: that chain</td></tr>
+      <tr><td><b>Bandwidth</b></td><td><code>bw 0 40000000</code></td><td>coherent restart → <code>set_rate()</code>: d = round(200e6 / rate), at least 3 → <code>set_arg("output_rate", 200e6/d)</code> (:444)</td><td>DDC SR 134 <code>{hb_rate[1:0], cic[7:0]}</code>, SR 128 N, SR 133 scale <span class="tag tag-uhd">split of d</span></td><td>the start at T</td><td>COH/DF: all · MON: that chain</td></tr>
+      <tr><td><b>Antennas</b></td><td><code>ant 2,3</code></td><td>coherent restart → <code>timed_pair(T0)</code> → <code>set_command_time(T0)</code> + <code>sr_write(250)</code> (:360-364)</td><td>Radio_0 <code>fp_uart_x300</code> SR 248 CTRL · 249 RAW · 250 PAIR · 251 CLEAR · RB 24 → DB-15 pin 3</td><td><span class="tag tag-timed">yes, at T0</span></td><td>all</td></tr>
+      <tr><td><b>Start / Resync</b></td><td><code>start</code>, <code>resync</code></td><td>coherent restart</td><td>channelizer SR 139 · radio SR 152-154</td><td><span class="tag tag-timed">start at T</span></td><td>all</td></tr>
+      <tr><td><b>Stop</b></td><td><code>stop</code></td><td><code>STREAM_MODE_STOP_CONTINUOUS</code>, stream_now</td><td>radio SR 152 (stop bit)</td><td>no</td><td>stops</td></tr>
+      <tr><td><b>fcap, win_half</b></td><td>not live</td><td>startup only: <code>--fcap</code>, <code>--win-half</code> (:1123-1124)</td><td>channelizer SR 138 → gate <code>fc</code>; SR 140 → detector <code>win_eff</code></td><td>no</td><td>no</td></tr>
+      <tr><td><b>Mode, look list, xch</b></td><td><code>mode mon</code>, <code>look 0 …</code>, <code>xch 5</code></td><td>host state only. Mode picks which restart a later change uses; a look list sends freq/bw hops on a timer; xch picks the A-B pair channel in the host</td><td>nothing directly</td><td>–</td><td>–</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================================================================ RESTART -->
+<section id="restart">
+  <h2>The coherent restart: LO, bandwidth, antennas, start</h2>
+  <p class="prose">These four changes all end in <code>v5::restart()</code> (coherent.hpp). Every chain stops, the setting is applied while nothing streams, every channelizer is soft-reset, and every radio starts on one device-time tick T. Times are device seconds; ticks are 5 ns.</p>
+  <ol class="steps">
+    <li><div class="step"><h3>Stop and drain <span class="tag tag-host">host</span> <span class="tag tag-timed">radio</span></h3>
+      <p><code>halt_all()</code>: each chain thread sends <code>STREAM_MODE_STOP_CONTINUOUS</code> and drains its socket (3 s timeout). The radio's end of burst also clears each DDC, so all DDCs restart from the same state.</p>
+      <div class="where">coherent.hpp:96-99 · rx_channelize_v5.cpp:383-400 · noc_block_ddc.v:267 · axi_rate_change.v:100</div></div></li>
+    <li><div class="step"><h3>Rate (bw only) <span class="tag tag-ok">DDC</span></h3>
+      <p>DDC registers written untimed; the streams are stopped, so they take effect at once. The host refuses any rate the DDC reports above 71.43 MS/s (the channelizer core's limit).</p>
+      <div class="where">coherent.hpp:103-106 · rx_channelize_v5.cpp:444-456</div></div></li>
+    <li><div class="step"><h3>Tune (freq only) <span class="tag tag-timed">radio</span></h3>
+      <p>The synthesizer is programmed over SPI; the device time is read; the host polls the LO-lock sensor every 0.2 ms, up to 200 ms. T must be at least tune + 7 ms and lock + 0.5 ms.</p>
+      <div class="where">coherent.hpp:107-128 · Timing: lo_min_s 0.007, lock_guard_s 0.0005, lock_timeout_s 0.2</div></div></li>
+    <li><div class="step"><h3>Antenna switch (ant only) <span class="tag tag-timed">timed at T0</span></h3>
+      <p>T0 = now + 5 ms. The PAIR write waits in Radio_0's <code>cmd_pkt_proc</code> until <code>vita_time</code> = T0, then <code>fp_uart</code> sends two 9600-baud frames: 3 + 20 × 20833 = 416,663 radio clocks = <b>2.0833 ms</b>. The host polls RB 24 until both frames have left. T must be at least T0 + 2.0833 ms + 1 ms switch settle.</p>
+      <div class="where">coherent.hpp:129-145, :148-149 · Timing: pair_s 416663/200e6, sw_settle_s 0.001 (a guess: the RF switch is not wired yet)</div></div></li>
+    <li><div class="step"><h3>Soft-reset every channelizer <span class="tag tag-ok">SR 139</span></h3>
+      <p>Any write to SR 139 pulses <code>changed</code> for one cycle → <code>soft_reset</code> → <code>epoch &lt;= epoch + 1</code> and <code>core_rst &lt;= sync_reset | soft_reset</code> (core, detector and gate; frame counter to 0). The host reads RB 131 / RB 134 until epoch = old + 1 and frame_count = 0 (20 tries, 250 µs apart).</p>
+      <div class="where">noc_block_channelizer.v:252-261 · chan_top_2x_gated.v:90 · rx_channelize_v5.cpp:401-414</div></div></li>
+    <li><div class="step"><h3>Timed start at T <span class="tag tag-timed">radio</span></h3>
+      <p>T = device time + 5 ms (or the floor from steps 3-4), rounded to a 5 ns tick. <code>issue_stream_cmd(START_CONTINUOUS, stream_now = false, time = T)</code> on every chain; UHD forwards it upstream to the radio <span class="tag tag-uhd">UHD internals</span>, which receives three writes: SR 152 command word, SR 153 time high, SR 154 time low. <b>The write to SR 154 pushes {command, time} into the command FIFO</b> (<code>sr_time_l .changed(store_command)</code>). <code>time_compare</code> then checks the FIFO's time against <code>vita_time</code>: at <code>now</code> samples flow; if <code>late</code> the command is refused with <code>ERR_LATECMD</code>.</p>
+      <div class="where">coherent.hpp:162-170 · rx_channelize_v5.cpp:459-463 · rx_control_gen3.v:67-111, :169-184</div></div></li>
+    <li><div class="step"><h3>Late check <span class="tag tag-host">host</span></h3>
+      <p>The device time is read back through every radio that got a start. That read queues behind the earlier commands on the same radio, so if it still reads earlier than T − 50 µs, every start arrived in time. Otherwise everything stops and the restart repeats with twice the margin (up to 200 ms), at most 3 tries.</p>
+      <div class="where">coherent.hpp:171-186 · Timing: late_guard_s 50e-6, margin_max_s 0.2, max_tries 3</div></div></li>
+    <li><div class="step"><h3>Report</h3>
+      <p>R and T lines (command→T, slack, epochs, each radio's tick read-back) go to the run log and to the GUI's start-telemetry tab. On hardware, 2026-10-27: slack 4.53–6.22 ms, 1 try every time, all restarts on the same frame.</p>
+      <div class="where">rx_channelize_v5.cpp:537 observe · v5/docs/coherence_hw_20261027/report.html</div></div></li>
+  </ol>
+</section>
+
+<!-- ================================================================ REG MAPS -->
+<section id="regs">
+  <h2>Register maps</h2>
+  <p class="prose">Each settings write carries 32 data bits; a register keeps only its low <code>width</code> bits (<code>out &lt;= in[width-1:0]</code>). Grey = ignored.</p>
+
+  <h3>Channelizer (each of 4, ce_clk, untimed)</h3>
+  <div class="bfwrap">
+    <div class="word"><div class="wname">SR 137</div><div class="bf">
+      <div style="--w:8" class="dim"><span class="bits">[31:16]</span><span class="nm">ignored</span><span class="v">–</span></div>
+      <div style="--w:12" class="hi"><span class="bits">[15:0]</span><span class="nm">THRESH_T · 8.8 linear power ratio</span><span class="v">reset 2033 (9 dB) · clamped ≥ 1019 (6 dB)</span></div>
+    </div></div>
+    <div class="word"><div class="wname">SR 138</div><div class="bf">
+      <div style="--w:14" class="dim"><span class="bits">[31:5]</span><span class="nm">ignored</span><span class="v">–</span></div>
+      <div style="--w:6" class="hi"><span class="bits">[4:0]</span><span class="nm">FCAP</span><span class="v">reset 22 · gate uses clamp(1, 22)</span></div>
+    </div></div>
+    <div class="word"><div class="wname">SR 139</div><div class="bf">
+      <div style="--w:14" class="dim"><span class="bits">[31:1]</span><span class="nm">ignored</span><span class="v">–</span></div>
+      <div style="--w:6" class="hi"><span class="bits">[0]</span><span class="nm">SOFT_RESET</span><span class="v">any write pulses; epoch + 1</span></div>
+    </div></div>
+    <div class="word"><div class="wname">SR 140</div><div class="bf">
+      <div style="--w:10" class="dim"><span class="bits">[31:12]</span><span class="nm">ignored</span><span class="v">–</span></div>
+      <div style="--w:10" class="hi"><span class="bits">[11:0]</span><span class="nm">WIN_HALF · ticks of 2^18 ce_clk (1.2233 ms)</span><span class="v">reset 818 = 1.0 s · 0 → 1</span></div>
+    </div></div>
+    <p class="note mono">noc_block_channelizer.v:157-160, :242-257 · chan_pkt_gate.v:73 · chan_activity_det.v:11, :141. Never write --taps/--mask (SR 131-134): the core configures itself.</p>
+  </div>
+
+  <h3>DDC (each of 4, ce_clk)</h3>
+  <div class="bfwrap">
+    <div class="word"><div class="wname">SR 134</div><div class="bf">
+      <div style="--w:12" class="dim"><span class="bits">[31:10]</span><span class="nm">ignored</span><span class="v">–</span></div>
+      <div style="--w:4" class="hi"><span class="bits">[9:8]</span><span class="nm">hb_rate</span><span class="v">halfbands, ×2 each</span></div>
+      <div style="--w:6" class="hi"><span class="bits">[7:0]</span><span class="nm">cic_decim_rate</span><span class="v">CIC</span></div>
+    </div></div>
+    <p class="note">ddc.v:144-146, reset 1 (no decimation). Decimation = cic × 2^hb_rate. For 40 MS/s the divider is 200/40 = 5, which is odd, so it can only be hb 0 and CIC 5: <code>10'b00_0000_0101</code>. For an even divider (50 MS/s → 4) more than one split exists; which one UHD picks is <span class="tag tag-uhd">UHD internals</span>.</p>
+  </div>
+
+  <h3>Radio stream command (rx_control_gen3, radio_clk)</h3>
+  <div class="bfwrap">
+    <div class="word"><div class="wname">SR 152</div><div class="bf">
+      <div style="--w:3" class="hr"><span class="bits">[31]</span><span class="nm">send_imm</span><span class="v r">0 = timed</span></div>
+      <div style="--w:3"><span class="bits">[30]</span><span class="nm">chain</span><span class="v r">cont.</span></div>
+      <div style="--w:3"><span class="bits">[29]</span><span class="nm">reload</span><span class="v r">cont.</span></div>
+      <div style="--w:3" class="hr"><span class="bits">[28]</span><span class="nm">stop</span><span class="v r">1 = stop</span></div>
+      <div style="--w:12"><span class="bits">[27:0]</span><span class="nm">numlines</span><span class="v r">samples per burst</span></div>
+    </div></div>
+    <div class="word"><div class="wname">SR 153</div><div class="bf"><div style="--w:20"><span class="bits">[31:0]</span><span class="nm">time[63:32]</span><span class="v r">T in 5 ns ticks, high half</span></div></div></div>
+    <div class="word"><div class="wname">SR 154</div><div class="bf"><div style="--w:20" class="hr"><span class="bits">[31:0]</span><span class="nm">time[31:0] · writing it pushes {command, time} into the FIFO</span><span class="v r">T low half</span></div></div></div>
+    <p class="note">rx_control_gen3.v:45-50, :67-105. The bit order is from the RTL; the values UHD puts in chain, reload and numlines for a continuous start are <span class="tag tag-uhd">UHD internals</span>. Other radio registers: 155 HALT, 156 MAXLEN, 157 CLEAR_CMDS, 158 OUTPUT_FORMAT (radio_core_regs.vh:14-20).</p>
+  </div>
+
+  <h3>Radio daughterboard and front panel (radio_clk)</h3>
+  <div class="tw"><table class="t-rb">
+    <thead><tr><th>SR</th><th>block</th><th>drives</th><th>source</th></tr></thead>
+    <tbody>
+      <tr><td class="mono num">160</td><td>db_control MISC_OUTS</td><td>misc outputs</td><td class="mono">db_control.v:29 · SR_DB_FE_BASE 160</td></tr>
+      <tr><td class="mono num">168-170</td><td>simple_spi_core (170 = trigger)</td><td>SBX synthesizer (LO)</td><td class="mono">db_control.v:30, :130, :141</td></tr>
+      <tr><td class="mono num">176+</td><td>gpio_atr LEDS</td><td>front-panel LEDs</td><td class="mono">db_control.v:31, :69</td></tr>
+      <tr><td class="mono num">184+</td><td>gpio_atr FP_GPIO</td><td>stock front-panel GPIO (fp_uart takes Data[1])</td><td class="mono">db_control.v:32, :76</td></tr>
+      <tr><td class="mono num">192+</td><td>gpio_atr DB_GPIO</td><td>daughterboard pins (SBX gain and switches)</td><td class="mono">db_control.v:33, :83</td></tr>
+      <tr><td class="mono num">232+</td><td>RX frontend</td><td>IQ correction, DC offset</td><td class="mono">x300_db_fe_core.v:32, :64-65</td></tr>
+      <tr><td class="mono num">248-251</td><td>fp_uart_x300 (Radio_0 only)</td><td>CTRL, RAW, PAIR, CLEAR → DB-15 pin 3 → LV8153</td><td class="mono">x300_core.v:677 · fp_uart_x300.v:10</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================================================================ RULES -->
+<section id="rules">
+  <h2>Rules that come from this path</h2>
+  <div class="grid2">
+    <div class="card"><span class="rule-k">Two kinds of late</span><h3>A late write runs; a late start is refused</h3>
+      <p>A timed register write that arrives after its time runs at once (<code>go = now | late</code>, cmd_pkt_proc.v:104). A stream start that arrives late is refused with <code>ERR_LATECMD</code> (rx_control_gen3.v:173-176). So the start is checked by read-back, and the antenna switch by its confirmed send time.</p></div>
+    <div class="card"><span class="rule-k">Blocking</span><h3>A timed command holds up its radio</h3>
+      <p>While Radio_0's <code>cmd_pkt_proc</code> waits for T0 in S_CMD_DATA, every later command to Radio_0 waits too. The late check relies on exactly this ordering.</p></div>
+    <div class="card"><span class="rule-k">Untimed</span><h3>Channelizer settings are not coherent</h3>
+      <p>Threshold and fcap land a few nanoseconds after their packet, not on a vita tick, so each chain changes on a different frame. Harmless for detection; do not rely on it for anything frame-exact.</p></div>
+    <div class="card"><span class="rule-k">Restart</span><h3>Gain and threshold never restart streams</h3>
+      <p>LO, bandwidth, antennas and start always do: all chains in COH and DF, only the changed chain in MON.</p></div>
+    <div class="card"><span class="rule-k">Volatile</span><h3>Nothing survives a power cycle</h3>
+      <p>Every register returns to its <code>at_reset</code> value. The host writes threshold, fcap, win_half, rate, antenna, LO and gain at every start (rx_channelize_v5.cpp:1116-1130).</p></div>
+    <div class="card"><span class="rule-k">One at a time</span><h3>All control goes through g_ctl</h3>
+      <p>Every UHD control call in the host holds one mutex, so a slow call (an LO tune, a 3 s halt) delays a threshold change sent at the same moment.</p></div>
+  </div>
+</section>
+
+<!-- ================================================================ CPP -->
+<section id="cpp">
+  <h2>Driving it without the GUI</h2>
+  <p class="prose">At start, use command-line options (parsed at rx_channelize_v5.cpp:945-971). While it runs, send the GUI's text to port 5560 from any program; the reply line is the same one the GUI shows.</p>
+  <div class="tw"><table class="t-cli">
+    <thead><tr><th>option</th><th>sets</th><th>live command</th></tr></thead>
+    <tbody>
+      <tr><td><code>--thresh-db</code></td><td>SR 137 at start</td><td><code>thr &lt;rx|all&gt; &lt;dB&gt;</code> (6..24)</td></tr>
+      <tr><td><code>--gain</code></td><td>SBX gain</td><td><code>gain &lt;rx|all&gt; &lt;dB&gt;</code> (0..31.5)</td></tr>
+      <tr><td><code>--freq</code></td><td>LO</td><td><code>freq [rx|all] &lt;Hz&gt;</code> (10e6..6e9)</td></tr>
+      <tr><td><code>--rate</code></td><td>DDC output rate</td><td><code>bw [rx|all] &lt;Hz&gt;</code> (100e3..66.67e6, sum capped by the link)</td></tr>
+      <tr><td><code>--fcap</code>, <code>--win-half</code></td><td>SR 138, SR 140</td><td>none</td></tr>
+      <tr><td><code>--ant</code>, <code>--addr</code>, <code>--link</code></td><td>chains, device, 1G/10G budget</td><td><code>ant &lt;1..8 list | all | none&gt;</code></td></tr>
+      <tr><td><code>--mode</code></td><td>COH / MON / DF</td><td><code>mode coh | mon | df [lo bw]</code>, <code>look &lt;rx&gt; …</code></td></tr>
+      <tr><td><code>--margin-ms</code>, <code>--lo-min-ms</code>, <code>--sw-settle-ms</code></td><td>restart timing</td><td>none</td></tr>
+      <tr><td>–</td><td>–</td><td><code>ping</code>, <code>status</code>, <code>start</code>, <code>stop</code>, <code>resync</code>, <code>xch 0..15</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="cmdbox">
+    <pre id="zmqcmd">/usr/bin/python3 -c "import zmq; s=zmq.Context().socket(zmq.REQ); s.connect('tcp://127.0.0.1:5560'); s.send_string('thr all 12'); print(s.recv_string())"</pre>
+    <button type="button" id="copybtn">Copy</button>
+  </div>
+  <p class="note">Expected reply: <code>OK thr all 12.00 raw 4057</code>. Run it only while <code>rx_channelize_v5</code> is running.</p>
+</section>
+
+<!-- ================================================================ UNVERIFIED -->
+<section id="unverified">
+  <h2>Not read from source</h2>
+  <p class="prose">libuhd 3.15 is installed as a binary in the rfnoc3 environment; its C++ source is not on this PC. These steps are UHD's behaviour as documented and as the RTL implies, not lines I have read:</p>
+  <ul class="plain prose">
+    <li>How UHD assembles the CHDR command packet and its SID, and that it uses UDP 49153.</li>
+    <li>How the SBX driver turns a frequency into synthesizer SPI words and a gain into daughterboard GPIO bits.</li>
+    <li>How UHD splits a DDC divider into halfbands and CIC, and what it writes to SR 128 and SR 133.</li>
+    <li>The chain, reload and numlines values in a continuous start, and how the stream command is forwarded from the channelizer's streamer up to the radio.</li>
+    <li>How many transactions <code>user_reg_read64</code> sends (the FPGA needs one).</li>
+  </ul>
+  <p class="prose note">Figure 3 is drawn from the RTL, not captured from a simulation. To confirm it, a short xsim of the channelizer wrapper with one SR 137 command packet would show it directly.</p>
+</section>
+
+<!-- ================================================================ FILES -->
+<section id="files">
+  <h2>Source index</h2>
+  <ul class="files">
+    <li>v5/grc/v5_link_mondf_epy.py <span>GUI → command text, ZMQ REQ</span></li>
+    <li>v5/host/v5_cmd.hpp <span>command grammar and ranges</span></li>
+    <li>v5/host/rx_channelize_v5.cpp <span>serve, exec5, reg_wr, Io (UHD calls)</span></li>
+    <li>v5/host/coherent.hpp <span>restart sequence and timing</span></li>
+    <li>v4_reconstruct.hpp:64 <span>thr_raw</span></li>
+    <li>fpga-uhd-3.15/usrp3/lib/rfnoc/noc_shell.v <span>demux, clock crossing, cmd_pkt_proc per port</span></li>
+    <li>fpga-uhd-3.15/usrp3/lib/rfnoc/cmd_pkt_proc.v <span>command state machine</span></li>
+    <li>fpga-uhd-3.15/usrp3/lib/rfnoc/noc_shell_regs.vh <span>SR 124, 127, RB 5</span></li>
+    <li>fpga-uhd-3.15/usrp3/lib/control/setting_reg.v <span>the register itself</span></li>
+    <li>fpga-uhd-3.15/usrp3/lib/rfnoc/noc_block_ddc.v, ddc.v <span>DDC registers</span></li>
+    <li>fpga-uhd-3.15/usrp3/lib/radio/radio_core_regs.vh <span>radio register map</span></li>
+    <li>fpga-uhd-3.15/usrp3/lib/radio/rx_control_gen3.v <span>timed stream commands</span></li>
+    <li>fpga-uhd-3.15/usrp3/lib/radio/db_control.v <span>SPI, GPIO</span></li>
+    <li>fpga-uhd-3.15/usrp3/top/x300/x300_core.v:677 <span>fp_uart hookup</span></li>
+    <li>theseus …/fpga-rfnoc/m2_channelizer/noc_block_channelizer.v <span>SR 137-140, RB map</span></li>
+    <li>theseus …/src/verilog/chan_activity_det.v, chan_pkt_gate.v, chan_top_2x_gated.v <span>where the values are used</span></li>
+  </ul>
+</section>
+
+<footer>Prepared for HemP (Avgarde Systems), PFB 1:16 channelizer project. Local work, image v5. FPGA line numbers checked against the files on 2026-10-30.</footer>
+</main>
+
+<script>
+(function () {
+  var btn = document.getElementById('copybtn'), pre = document.getElementById('zmqcmd');
+  if (!btn || !pre) return;
+  btn.addEventListener('click', function () {
+    var text = pre.textContent;
+    var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+    var fallback = function () {
+      try { var r = document.createRange(); r.selectNodeContents(pre); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = 'Selected'; } catch (e) {}
+    };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  });
+})();
+</script>

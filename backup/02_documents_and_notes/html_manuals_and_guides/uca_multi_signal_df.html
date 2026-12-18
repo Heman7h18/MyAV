@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UCA · Multi-Signal DF Simulator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+:root {
+  --bg:    #07090c;
+  --bg2:   #0d1117;
+  --bg3:   #131920;
+  --bg4:   #1a2330;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.14);
+  --text:  #c8d8e8;
+  --muted: #3d5468;
+  --mono:  'JetBrains Mono', monospace;
+  --sans:  'DM Sans', sans-serif;
+  --c0: #00e5a0; --c0a: rgba(0,229,160,0.15);
+  --c1: #ff6040; --c1a: rgba(255,96,64,0.15);
+  --c2: #5b9fff; --c2a: rgba(91,159,255,0.15);
+  --c3: #d97bff; --c3a: rgba(217,123,255,0.15);
+  --ok:  #00e5a0; --warn: #ffbe3a; --err: #ff4e4e;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+body {
+  background:var(--bg); color:var(--text);
+  font-family:var(--sans); font-size:13px;
+  height:100vh; overflow:hidden;
+  display:grid; grid-template-rows:44px 1fr 28px;
+}
+
+header {
+  background:var(--bg2); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 18px; gap:14px;
+}
+.hd-title { font-family:var(--mono); font-size:13px; font-weight:700; color:var(--c0); letter-spacing:-.3px; }
+.hd-sep { width:1px; height:18px; background:var(--border2); }
+.hd-tag {
+  font-family:var(--mono); font-size:9px; letter-spacing:1.1px; text-transform:uppercase;
+  color:var(--muted); padding:2px 7px; border:1px solid var(--border2); border-radius:3px;
+}
+.hd-run {
+  margin-left:auto; font-family:var(--mono); font-size:10px; font-weight:700;
+  letter-spacing:.8px; text-transform:uppercase; padding:4px 14px;
+  border:1px solid var(--c0); border-radius:4px; background:transparent;
+  color:var(--c0); cursor:pointer; transition:background .15s;
+}
+.hd-run:hover { background:var(--c0a); }
+.hd-run.auto { background:var(--c0a); }
+
+main {
+  display:grid; grid-template-columns:340px 1fr;
+  min-height:0; overflow:hidden;
+}
+
+.left {
+  background:var(--bg2); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+
+.tabs {
+  display:grid; grid-template-columns:1fr 1fr 1fr;
+  border-bottom:1px solid var(--border); flex-shrink:0;
+}
+.tab {
+  font-family:var(--mono); font-size:10px; font-weight:700;
+  letter-spacing:.8px; text-transform:uppercase;
+  padding:10px 0; text-align:center; cursor:pointer;
+  color:var(--muted); border-bottom:2px solid transparent;
+  transition:color .15s, border-color .15s; background:none; border-top:none; border-left:none; border-right:none;
+}
+.tab.active { color:var(--c0); border-bottom-color:var(--c0); }
+.tab:hover:not(.active) { color:var(--text); }
+
+.tab-body { flex:1; overflow-y:auto; padding:14px; display:none; }
+.tab-body.active { display:block; }
+.tab-body::-webkit-scrollbar { width:3px; }
+.tab-body::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+.sec {
+  font-family:var(--mono); font-size:9px; font-weight:700;
+  letter-spacing:1.4px; text-transform:uppercase; color:var(--muted);
+  padding-bottom:6px; border-bottom:1px solid var(--border); margin-bottom:12px;
+}
+
+.c-row { margin-bottom:11px; }
+.c-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+.c-name { font-size:11px; color:var(--muted); }
+.c-val  { font-family:var(--mono); font-size:12px; font-weight:700; color:var(--text); }
+
+input[type=range] {
+  -webkit-appearance:none; width:100%; height:3px;
+  background:var(--bg4); border-radius:2px; outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:13px; height:13px; border-radius:50%;
+  background:var(--c0); cursor:pointer; transition:transform .1s;
+}
+input[type=range].c1::-webkit-slider-thumb{background:var(--c1);}
+input[type=range].c2::-webkit-slider-thumb{background:var(--c2);}
+input[type=range].c3::-webkit-slider-thumb{background:var(--c3);}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3);}
+
+input[type=number] {
+  -moz-appearance:textfield;
+}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  opacity:1;
+}
+input[type=number]:focus {
+  outline:none;
+  border-color:var(--c0) !important;
+  box-shadow:0 0 0 2px rgba(0,229,160,0.15);
+}
+
+select {
+  width:100%; background:var(--bg4); border:1px solid var(--border2);
+  border-radius:5px; color:var(--text); font-family:var(--mono);
+  font-size:11px; padding:6px 9px; cursor:pointer; outline:none;
+}
+
+.sig-card {
+  border:1px solid var(--border); border-radius:7px; margin-bottom:9px; overflow:hidden;
+}
+.sig-hd {
+  display:flex; align-items:center; gap:8px; padding:9px 11px;
+  background:var(--bg3); cursor:pointer; user-select:none;
+}
+.sig-pip { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.sig-label { font-family:var(--mono); font-size:11px; font-weight:700; flex:1; }
+.sig-modbadge {
+  font-family:var(--mono); font-size:9px; letter-spacing:.5px;
+  padding:2px 7px; border-radius:3px;
+}
+.sig-sw {
+  width:30px; height:16px; border-radius:8px; background:var(--bg4);
+  border:1px solid var(--border2); position:relative; cursor:pointer;
+  transition:background .15s; flex-shrink:0;
+}
+.sig-sw::after {
+  content:''; position:absolute; top:2px; left:2px;
+  width:10px; height:10px; border-radius:50%; background:#aaa;
+  transition:transform .15s, background .15s;
+}
+.sig-sw.on::after { transform:translateX(14px); background:#fff; }
+.sig-body { display:none; padding:11px; background:var(--bg2); }
+.sig-card.open .sig-body { display:block; }
+.sig-card:not(.on) .sig-hd { opacity:.5; }
+
+.shape-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; }
+.shape-btn {
+  font-family:var(--mono); font-size:10px; padding:7px; border-radius:5px;
+  border:1px solid var(--border2); background:transparent; color:var(--muted);
+  cursor:pointer; text-align:center; transition:all .12s;
+}
+.shape-btn.sel { border-color:var(--c0); color:var(--c0); background:var(--c0a); }
+
+.chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }
+.chip {
+  font-family:var(--mono); font-size:10px; padding:3px 9px;
+  border-radius:4px; border:1px solid var(--border2);
+  cursor:pointer; transition:all .12s; background:transparent; color:var(--muted);
+}
+.chip.sel { color:var(--text); border-color:var(--border2); background:var(--bg4); }
+
+.info-box {
+  background:var(--bg3); border:1px solid var(--border); border-radius:5px;
+  padding:9px 11px; margin-bottom:11px;
+  font-family:var(--mono); font-size:10px; color:var(--muted); line-height:1.7;
+}
+.info-box b { color:var(--text); font-weight:500; }
+
+.right {
+  display:grid; grid-template-rows:auto 1fr auto;
+  background:var(--bg); overflow:hidden;
+}
+
+.mstrip {
+  display:flex; gap:1px; background:var(--border); border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.mcard { background:var(--bg2); flex:1; padding:8px 14px; }
+.ml { font-family:var(--mono); font-size:9px; letter-spacing:.8px; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+.mv { font-family:var(--mono); font-size:17px; font-weight:700; }
+.mv.ok{color:var(--ok);} .mv.warn{color:var(--warn);} .mv.err{color:var(--err);}
+
+.cgrid {
+  display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr;
+  gap:1px; background:var(--border); min-height:0; overflow:hidden;
+}
+.cell {
+  background:var(--bg); padding:10px; display:flex; flex-direction:column; overflow:hidden;
+}
+.clbl {
+  font-family:var(--mono); font-size:9px; letter-spacing:.9px; text-transform:uppercase;
+  color:var(--muted); margin-bottom:6px; flex-shrink:0;
+}
+canvas { display:block; width:100% !important; flex:1; min-height:0; }
+
+.rbar {
+  border-top:1px solid var(--border); background:var(--bg2);
+  padding:6px 16px; display:flex; gap:16px; align-items:center;
+  overflow-x:auto; flex-shrink:0; min-height:32px;
+}
+.ri { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.rdot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+.rt { font-size:10px; color:var(--muted); font-family:var(--mono); }
+.rv { font-family:var(--mono); font-size:11px; font-weight:700; }
+
+footer {
+  background:var(--bg2); border-top:1px solid var(--border);
+  display:flex; align-items:center; padding:0 18px; gap:20px;
+  font-family:var(--mono); font-size:9px; color:var(--muted); letter-spacing:.3px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="hd-title">UCA·DF</span>
+  <div class="hd-sep"></div>
+  <span class="hd-tag">Multi-Source</span>
+  <span class="hd-tag">Covariance R̂</span>
+  <span class="hd-tag">Modulation-Agnostic</span>
+  <button class="hd-run auto" id="btn-auto">AUTO ●</button>
+</header>
+
+<main>
+<div class="left">
+  <div class="tabs">
+    <button class="tab active" data-tab="array">Array</button>
+    <button class="tab"        data-tab="signals">Signals</button>
+    <button class="tab"        data-tab="estimator">Estimator</button>
+  </div>
+
+  <!-- TAB: Array -->
+  <div class="tab-body active" id="tab-array">
+    <div class="sec">Geometry</div>
+
+    <div class="c-row">
+      <div class="c-top"><span class="c-name">Array type</span></div>
+      <div class="shape-grid" id="shape-grid">
+        <div class="shape-btn sel" data-shape="uca">UCA<br><span style="font-size:8px;opacity:.6">Uniform Circular</span></div>
+        <div class="shape-btn"    data-shape="ula">ULA<br><span style="font-size:8px;opacity:.6">Uniform Linear</span></div>
+        <div class="shape-btn"    data-shape="sparse">Sparse<br><span style="font-size:8px;opacity:.6">Non-uniform circular</span></div>
+        <div class="shape-btn"    data-shape="l">L-Shape<br><span style="font-size:8px;opacity:.6">Two arms</span></div>
+      </div>
+    </div>
+
+    <!-- Physical unit mode toggle -->
+    <div style="display:flex;gap:6px;margin-bottom:10px;" id="unit-chips">
+      <div class="chip sel" data-unit="lambda" style="color:var(--c0);border-color:var(--c0)">Wavelength (λ)</div>
+      <div class="chip"     data-unit="metres">Metres (m)</div>
+    </div>
+
+    <!-- λ mode controls (default visible) -->
+    <div id="pane-lambda">
+      <div class="c-row">
+        <div class="c-top"><span class="c-name">Elements (N)</span><span class="c-val" id="vN">8</span></div>
+        <input type="range" id="sN" min="4" max="16" value="8" step="1"
+          oninput="upd('vN',this.value,'',''); if(autoMode)run()">
+      </div>
+      <div class="c-row">
+        <div class="c-top"><span class="c-name">Radius / half-length (λ)</span><span class="c-val" id="vR">1.00 λ</span></div>
+        <input type="range" id="sR" min="0.3" max="3.0" value="1.0" step="0.05"
+          oninput="upd('vR',parseFloat(this.value).toFixed(2),' λ',''); physFromLambda(); if(autoMode)run()">
+      </div>
+      <div class="c-row">
+        <div class="c-top"><span class="c-name">Element spacing jitter (sparse)</span><span class="c-val" id="vJitter">0.00 λ</span></div>
+        <input type="range" id="sJitter" min="0" max="0.5" value="0" step="0.02"
+          oninput="upd('vJitter',parseFloat(this.value).toFixed(2),' λ',''); if(autoMode)run()">
+      </div>
+    </div>
+
+    <!-- Physical metres mode controls (hidden by default) -->
+    <div id="pane-metres" style="display:none;">
+      <div class="c-row">
+        <div class="c-top"><span class="c-name">Elements (N)</span><span class="c-val" id="vNm">8</span></div>
+        <input type="range" id="sNm" min="4" max="16" value="8" step="1"
+          oninput="upd('vNm',this.value,'',''); syncNFromMetres(); if(autoMode)run()">
+      </div>
+
+      <div class="c-row">
+        <div class="c-top"><span class="c-name">Array radius / half-length (m)</span></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+        <input type="number" id="nRadius" min="0.01" max="50" value="0.333" step="0.001"
+          style="width:100px;background:var(--bg4);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:12px;padding:5px 8px;outline:none;"
+          oninput="physToLambda()">
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">m</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:4px;">→</span>
+        <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--c0)" id="vRderived">1.00 λ</span>
+      </div>
+
+      <div class="c-row">
+        <div class="c-top"><span class="c-name">Reference frequency (MHz)</span></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+        <input type="number" id="nFreqRef" min="10" max="30000" value="900" step="1"
+          style="width:100px;background:var(--bg4);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:12px;padding:5px 8px;outline:none;"
+          oninput="physToLambda()">
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">MHz</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:4px;">λ =</span>
+        <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--c2)" id="vLambda">0.333 m</span>
+      </div>
+
+      <div class="c-row">
+        <div class="c-top"><span class="c-name">Element spacing jitter (m)</span></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
+        <input type="number" id="nJitter" min="0" max="5" value="0" step="0.001"
+          style="width:100px;background:var(--bg4);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:12px;padding:5px 8px;outline:none;"
+          oninput="physToLambda()">
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">m</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:4px;">→</span>
+        <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--muted)" id="vJitterDerived">0.00 λ</span>
+      </div>
+
+      <!-- Summary derived row -->
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:9px 12px;font-family:var(--mono);font-size:10px;line-height:1.9;color:var(--muted)">
+        λ = c / f &nbsp;·&nbsp; R(λ) = R(m) / λ(m)<br>
+        <span id="physSummary" style="color:var(--text)">—</span>
+      </div>
+    </div>
+
+    <div class="sec" style="margin-top:6px">Channel</div>
+    <div class="c-row">
+      <div class="c-top"><span class="c-name">Array noise floor (dB)</span><span class="c-val" id="vNoise">−∞ dB</span></div>
+      <input type="range" id="sNoise" min="-60" max="20" value="-60" step="1"
+        oninput="upd('vNoise',this.value,' dB',''); if(autoMode)run()">
+    </div>
+    <div class="c-row">
+      <div class="c-top"><span class="c-name">Mutual coupling (α)</span><span class="c-val" id="vCoupling">0.00</span></div>
+      <input type="range" id="sCoupling" min="0" max="0.5" value="0" step="0.02"
+        oninput="upd('vCoupling',parseFloat(this.value).toFixed(2),'',''); if(autoMode)run()">
+    </div>
+
+    <div class="info-box">
+      <b>Resolution</b> ≈ λ/(2πR) · <b>Max sources</b> = N−1<br>
+      Larger R → sharper peaks but grating lobes above R≈0.5λ.<br>
+      Sparse/L-shape arrays break circular symmetry → asymmetric spectrum.<br><br>
+      <b>Reference frequency</b>: array radius R is in λ at 900 MHz.<br>
+      Each signal's frequency scales its electrical path length:<br>
+      d_elec = d_physical × (f_signal / 900 MHz).<br>
+      Higher freq → larger electrical array → finer resolution.
+    </div>
+
+    <div class="sec" style="margin-top:6px">Elevation &amp; Bearing Validity</div>
+    <div class="info-box" style="margin-bottom:8px">
+      A planar array cannot determine elevation directly. As elevation θ rises, the
+      projected baseline shrinks by cos(θ) — the array appears <b>electrically smaller</b>.
+      Three limits matter:<br><br>
+      <b>Unambiguous bearing limit</b>: highest θ before phase wraps and a false azimuth
+      peak appears. Occurs when the max electrical path difference = 0.5λ, giving
+      θ_max = arccos(λ / (2·R_elec)) = arccos(1/(2·R·f/f_ref)).<br><br>
+      <b>Grating lobe onset</b>: for R &gt; 0.5λ_elec, spatial aliasing creates
+      secondary peaks. θ_gl = arccos(0.5 / R_elec).<br><br>
+      <b>3 dB resolution</b> at elevation θ: Δφ ≈ λ/(2π·R·cos(θ)) in radians.
+    </div>
+    <canvas id="cElev" height="200" style="display:block;width:100%;border-radius:6px;margin-bottom:8px;"></canvas>
+    <div id="elev-table" style="font-family:var(--mono);font-size:10px;"></div>
+  </div>
+
+  <!-- TAB: Signals -->
+  <div class="tab-body" id="tab-signals">
+    <div class="sec">Active Sources (up to 4)</div>
+    <div id="sig-cards"></div>
+  </div>
+
+  <!-- TAB: Estimator -->
+  <div class="tab-body" id="tab-estimator">
+    <div class="sec">Covariance &amp; Sweep</div>
+    <div class="c-row">
+      <div class="c-top"><span class="c-name">Snapshots (L)</span><span class="c-val" id="vL">400</span></div>
+      <input type="range" id="sL" min="50" max="3000" value="400" step="50"
+        oninput="upd('vL',this.value,'',''); if(autoMode)run()">
+    </div>
+    <div class="c-row">
+      <div class="c-top"><span class="c-name">Bearing scan steps</span><span class="c-val" id="vSteps">720</span></div>
+      <input type="range" id="sSteps" min="180" max="1440" value="720" step="180"
+        oninput="upd('vSteps',this.value,'',''); if(autoMode)run()">
+    </div>
+    <div class="c-row">
+      <div class="c-top"><span class="c-name">Peak min separation (°)</span><span class="c-val" id="vSep">15°</span></div>
+      <input type="range" id="sSep" min="3" max="60" value="15" step="1"
+        oninput="upd('vSep',this.value,'°',''); if(autoMode)run()">
+    </div>
+
+    <div class="sec" style="margin-top:6px">Algorithm</div>
+    <div class="chips" id="algo-chips" style="margin-bottom:10px;">
+      <div class="chip sel" data-algo="corr">Correlative</div>
+      <div class="chip"     data-algo="music">MUSIC</div>
+      <div class="chip"     data-algo="both">Both</div>
+    </div>
+
+    <div class="c-row" id="row-nsrc">
+      <div class="c-top">
+        <span class="c-name">Number of sources (MUSIC)</span>
+        <span class="c-val" id="vNsrc">auto</span>
+      </div>
+      <input type="range" id="sNsrc" min="0" max="6" value="0" step="1"
+        oninput="updNsrc(this.value); if(autoMode)run()">
+    </div>
+    <div class="info-box" style="margin-bottom:6px;">
+      <b>MUSIC</b>: eigendecompose R̂ into signal subspace (d largest eigenvectors) and noise subspace (N−d smallest). Pseudospectrum = 1 / ‖E_n^H · a(φ)‖². Peaks are <i>sharper</i> than correlative but requires knowing d (number of sources). Set to <b>0 for auto-detect</b> via AIC/MDL criterion.<br><br>
+      <b>Correlative</b>: C(φ) = a^H R̂ a. No eigendecomposition needed. Works even when d is unknown. More robust at low SNR.
+    </div>
+    <div class="c-row">
+      <div class="c-top"><span class="c-name">Diagonal loading (ε)</span><span class="c-val" id="vDL">0.00</span></div>
+      <input type="range" id="sDL" min="0" max="0.5" value="0" step="0.01"
+        oninput="upd('vDL',parseFloat(this.value).toFixed(2),'',''); if(autoMode)run()">
+    </div>
+
+    <div class="sec" style="margin-top:6px">Spatial Smoothing</div>
+    <div class="c-row">
+      <div class="c-top"><span class="c-name">Sub-array count (M)</span><span class="c-val" id="vSmooth">1 (off)</span></div>
+      <input type="range" id="sSmooth" min="1" max="6" value="1" step="1"
+        oninput="updSmooth(this.value); if(autoMode)run()">
+    </div>
+
+    <div class="info-box">
+      <b>Spatial smoothing</b> restores rank of R̂ for correlated sources (multipath). Uses M overlapping sub-arrays of size (N−M+1). Reduces effective aperture.<br><br>
+      <b>Diagonal loading</b> adds εI to R̂ for numerical stability and model-mismatch robustness.
+    </div>
+
+    <div class="sec" style="margin-top:2px">Colour map</div>
+    <div class="chips" id="cmap-chips">
+      <div class="chip sel" data-cmap="teal">Teal</div>
+      <div class="chip"     data-cmap="heat">Heat</div>
+      <div class="chip"     data-cmap="phase">Phase</div>
+      <div class="chip"     data-cmap="grey">Grey</div>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT -->
+<div class="right">
+  <div class="mstrip">
+    <div class="mcard"><div class="ml">Active signals</div><div class="mv ok" id="mSig">0</div></div>
+    <div class="mcard"><div class="ml">Array N</div><div class="mv" id="mN">8</div></div>
+    <div class="mcard"><div class="ml">Max resolvable</div><div class="mv" id="mMax">7</div></div>
+    <div class="mcard"><div class="ml">Snapshots L</div><div class="mv" id="mL">400</div></div>
+    <div class="mcard"><div class="ml">Resolution</div><div class="mv" id="mRes">—</div></div>
+    <div class="mcard"><div class="ml">Max elevation</div><div class="mv ok" id="mElMax">—</div></div>
+  </div>
+
+  <div class="cgrid">
+    <div class="cell"><div class="clbl">UCA layout — element phases &amp; source directions</div><canvas id="cUCA"></canvas></div>
+    <div class="cell"><div class="clbl" id="lblCorr">Bearing spectrum — C(φ) = a^H R̂ a</div><canvas id="cCorr"></canvas></div>
+    <div class="cell"><div class="clbl">Covariance |R̂| magnitude heatmap (N×N)</div><canvas id="cCov"></canvas></div>
+    <div class="cell"><div class="clbl">Off-diagonal phase ∠R̂[k,k+1] — spatial coherence</div><canvas id="cPhase"></canvas></div>
+  </div>
+
+  <div class="rbar" id="rbar"><span class="rt">Initialising…</span></div>
+</div>
+</main>
+
+<footer>
+  <span>x(t) = Σ a(φ_i)·s_i(t) + n(t)  ·  R̂ = (1/L) Σ x·x^H  ·  C(φ) = Re[a^H R̂ a]</span>
+  <span id="fInfo">—</span>
+</footer>
+
+<script>
+const TWO_PI=2*Math.PI, DEG=Math.PI/180;
+const COLS=['#00e5a0','#ff6040','#5b9fff','#d97bff'];
+const MODN={cw:'CW',bpsk:'BPSK',qpsk:'QPSK',qam16:'16-QAM',am:'AM',fm:'FM',ofdm:'OFDM'};
+
+let autoMode=true, arrayShape='uca', cmapMode='teal', jitterSeeds=null;
+const fmPh=[0,0,0,0];
+
+const SIGS=[
+  {az:50,  el:0, snr:20, mod:'bpsk',  pow:1.0, wt:'nb', freq:900,  on:true,  open:true },
+  {az:140, el:0, snr:15, mod:'qpsk',  pow:1.0, wt:'nb', freq:1200, on:true,  open:false},
+  {az:240, el:0, snr:12, mod:'qam16', pow:1.0, wt:'nb', freq:2400, on:false, open:false},
+  {az:310, el:0, snr:18, mod:'fm',    pow:1.0, wt:'nb', freq:433,  on:false, open:false},
+];
+// Reference frequency: array physical positions stored in λ at F_REF_MHZ
+// A signal at freq f sees the array as (f/F_REF) times larger in electrical size
+const F_REF_MHZ = 900;
+
+const $=id=>document.getElementById(id);
+const fv=id=>parseFloat($(id).value);
+const iv=id=>parseInt($(id).value);
+
+function upd(vid,val,suf,pre){$(vid).textContent=(pre||'')+val+(suf||'');}
+function updSmooth(v){$('vSmooth').textContent=v==1?'1 (off)':v;}
+
+// ── Physical unit conversion ──────────────────────────────
+// c = 3e8 m/s; λ(m) = c / (f_MHz * 1e6)
+const C_LIGHT = 299792458;
+let unitMode = 'lambda'; // 'lambda' or 'metres'
+
+function lambdaMetres(freqMHz){
+  return C_LIGHT / (freqMHz * 1e6);
+}
+
+function physToLambda(){
+  const fRef = parseFloat(document.getElementById('nFreqRef').value) || 900;
+  const rM   = parseFloat(document.getElementById('nRadius').value)  || 0;
+  const jM   = parseFloat(document.getElementById('nJitter').value)  || 0;
+  const lam  = lambdaMetres(fRef);
+  const rLam = rM / lam;
+  const jLam = jM / lam;
+
+  // Update derived display
+  document.getElementById('vLambda').textContent    = lam.toFixed(4)+' m';
+  document.getElementById('vRderived').textContent  = rLam.toFixed(3)+' λ';
+  document.getElementById('vJitterDerived').textContent = jLam.toFixed(3)+' λ';
+  document.getElementById('physSummary').textContent =
+    'f='+fRef+'MHz  λ='+lam.toFixed(4)+'m  R='+rM.toFixed(3)+'m → '+rLam.toFixed(3)+'λ';
+
+  // Clamp R to slider range and push into hidden sR slider
+  const rClamped = Math.min(Math.max(rLam, 0.3), 3.0);
+  document.getElementById('sR').value = rClamped;
+  upd('vR', rClamped.toFixed(2), ' λ', '');
+
+  const jClamped = Math.min(Math.max(jLam, 0), 0.5);
+  document.getElementById('sJitter').value = jClamped;
+  upd('vJitter', jClamped.toFixed(2), ' λ', '');
+
+  // Also update F_REF_MHZ so steering vectors use new reference
+  window.F_REF_MHZ_OVERRIDE = fRef;
+
+  if(autoMode) run();
+}
+
+function physFromLambda(){
+  // When λ-mode slider moves, update the metres pane to stay in sync
+  const fRef = parseFloat(document.getElementById('nFreqRef').value) || 900;
+  const lam  = lambdaMetres(fRef);
+  const rLam = parseFloat(document.getElementById('sR').value);
+  const jLam = parseFloat(document.getElementById('sJitter').value);
+  document.getElementById('nRadius').value  = (rLam * lam).toFixed(4);
+  document.getElementById('nJitter').value  = (jLam * lam).toFixed(4);
+  document.getElementById('vRderived').textContent  = rLam.toFixed(3)+' λ';
+  document.getElementById('vJitterDerived').textContent = jLam.toFixed(3)+' λ';
+  document.getElementById('physSummary').textContent =
+    'f='+fRef+'MHz  λ='+lam.toFixed(4)+'m  R='+(rLam*lam).toFixed(3)+'m = '+rLam.toFixed(3)+'λ';
+}
+
+function syncNFromMetres(){
+  // Mirror sNm → sN so run() always reads from sN
+  document.getElementById('sN').value = document.getElementById('sNm').value;
+  upd('vN', document.getElementById('sNm').value, '', '');
+}
+
+function selUnit(u, el){
+  unitMode = u;
+  document.querySelectorAll('#unit-chips .chip').forEach(c=>{
+    c.classList.remove('sel');
+    c.style.color=''; c.style.borderColor='';
+  });
+  el.classList.add('sel');
+  el.style.color='var(--c0)'; el.style.borderColor='var(--c0)';
+  document.getElementById('pane-lambda').style.display = u==='lambda'?'block':'none';
+  document.getElementById('pane-metres').style.display = u==='metres'?'block':'none';
+  if(u==='metres') physFromLambda();
+}
+
+function updNsrc(v){$('vNsrc').textContent = v=='0'?'auto':v;}
+
+let algoMode = 'corr'; // 'corr' | 'music' | 'both'
+function selAlgo(a, el){
+  algoMode = a;
+  document.querySelectorAll('#algo-chips .chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  // Show nsrc control only for MUSIC modes
+  const show = a==='music'||a==='both';
+  const row = $('row-nsrc'); if(row) row.style.display = show?'block':'none';
+  if(autoMode) run();
+}
+
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-body').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); $('tab-'+name).classList.add('active');
+  // Re-render elevation diagram when its tab becomes visible (canvas needs correct width)
+  if(name==='array'){ const sigs=SIGS.filter(s=>s.on); drawElevation(sigs,fv('sR')); updateElevTable(sigs,fv('sR')); }
+}
+
+function toggleAuto(){
+  autoMode=!autoMode;
+  $('btn-auto').textContent=autoMode?'AUTO ●':'AUTO ○';
+  $('btn-auto').classList.toggle('auto',autoMode);
+  if(autoMode)run();
+}
+
+function selShape(s,el){
+  arrayShape=s; jitterSeeds=null;
+  document.querySelectorAll('.shape-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel'); if(autoMode)run();
+}
+
+function selCmap(c,el){
+  cmapMode=c;
+  document.querySelectorAll('#cmap-chips .chip').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel'); if(autoMode)run();
+}
+
+// ── Signal cards ──────────────────────────────────────────
+function buildCards(){
+  const cont=$('sig-cards'); cont.innerHTML='';
+  SIGS.forEach((s,i)=>{
+    const col=COLS[i];
+    const rr=parseInt(col.slice(1,3),16),gg=parseInt(col.slice(3,5),16),bb=parseInt(col.slice(5,7),16);
+    const bga=`rgba(${rr},${gg},${bb},.14)`;
+    const mods=Object.entries(MODN).map(([v,l])=>`<option value="${v}"${v===s.mod?' selected':''}>${l}</option>`).join('');
+    const card=document.createElement('div');
+    card.className=`sig-card${s.open?' open':''}${s.on?' on':''}`;
+    card.id=`card${i}`;
+    card.innerHTML=`
+      <div class="sig-hd" onclick="toggleOpen(${i})">
+        <div class="sig-pip" style="background:${col}"></div>
+        <span class="sig-label" style="color:${col}">Signal ${i+1}</span>
+        <span class="sig-modbadge" id="mb${i}" style="background:${bga};color:${col}">${MODN[s.mod]}</span>
+        <span class="sig-modbadge" id="mf${i}" style="background:${bga};color:${col};margin-left:2px">${s.freq}M</span>
+        <div class="sig-sw${s.on?' on':''}" id="sw${i}" onclick="event.stopPropagation();toggleOn(${i})"></div>
+      </div>
+      <div class="sig-body">
+        <div class="c-row">
+          <div class="c-top"><span class="c-name">Azimuth (°)</span>
+            <span class="c-val" style="color:${col}" id="vAz${i}">${s.az}°</span></div>
+          <input type="range" class="c${i}" id="sAz${i}" min="0" max="359" value="${s.az}" step="1"
+            oninput="SIGS[${i}].az=parseFloat(this.value);upd('vAz${i}',this.value,'°','');if(autoMode)run()">
+        </div>
+        <div class="c-row">
+          <div class="c-top"><span class="c-name">Frequency (MHz)</span>
+            <span class="c-val" style="color:${col}" id="vFreq${i}">${s.freq} MHz</span></div>
+          <input type="range" class="c${i}" id="sFreq${i}" min="100" max="6000" value="${s.freq}" step="10"
+            oninput="SIGS[${i}].freq=parseFloat(this.value);upd('vFreq${i}',this.value,' MHz','');$('mf${i}').textContent=this.value+'M';if(autoMode)run()">
+        </div>
+        <div class="c-row">
+          <div class="c-top"><span class="c-name">Elevation (°)</span>
+            <span class="c-val" style="color:${col}" id="vEl${i}">${s.el}°</span></div>
+          <input type="range" class="c${i}" id="sEl${i}" min="0" max="90" value="${s.el}" step="1"
+            oninput="SIGS[${i}].el=parseFloat(this.value);upd('vEl${i}',this.value,'°','');if(autoMode)run()">
+        </div>
+        <div class="c-row">
+          <div class="c-top"><span class="c-name">Per-signal SNR (dB)</span>
+            <span class="c-val" style="color:${col}" id="vSNR${i}">${s.snr} dB</span></div>
+          <input type="range" class="c${i}" id="sSNR${i}" min="-10" max="40" value="${s.snr}" step="1"
+            oninput="SIGS[${i}].snr=parseFloat(this.value);upd('vSNR${i}',this.value,' dB','');if(autoMode)run()">
+        </div>
+        <div class="c-row">
+          <div class="c-top"><span class="c-name">Relative power</span>
+            <span class="c-val" style="color:${col}" id="vPow${i}">${s.pow.toFixed(1)}</span></div>
+          <input type="range" class="c${i}" id="sPow${i}" min="0.1" max="3.0" value="${s.pow}" step="0.1"
+            oninput="SIGS[${i}].pow=parseFloat(this.value);upd('vPow${i}',parseFloat(this.value).toFixed(1),'','');if(autoMode)run()">
+        </div>
+        <div class="c-row">
+          <div class="c-top"><span class="c-name">Modulation</span></div>
+          <select id="mod${i}" onchange="SIGS[${i}].mod=this.value;$('mb${i}').textContent=MODN[this.value];if(autoMode)run()">${mods}</select>
+        </div>
+        <div class="c-row">
+          <div class="c-top"><span class="c-name">Waveform type</span></div>
+          <div class="chips">
+            <div class="chip sel" onclick="selWT(${i},'nb',this)">Narrowband</div>
+            <div class="chip"     onclick="selWT(${i},'wb',this)">Wideband</div>
+            <div class="chip"     onclick="selWT(${i},'pulsed',this)">Pulsed</div>
+          </div>
+        </div>
+      </div>`;
+    cont.appendChild(card);
+  });
+}
+
+function toggleOpen(i){SIGS[i].open=!SIGS[i].open;$(`card${i}`).classList.toggle('open',SIGS[i].open);}
+function toggleOn(i){
+  SIGS[i].on=!SIGS[i].on;
+  $(`sw${i}`).classList.toggle('on',SIGS[i].on);
+  $(`card${i}`).classList.toggle('on',SIGS[i].on);
+  if(autoMode)run();
+}
+function selWT(i,wt,el){
+  SIGS[i].wt=wt;
+  el.closest('.chips').querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel'); if(autoMode)run();
+}
+
+// ── Array geometry ────────────────────────────────────────
+function getPos(N,R,shape,jitter){
+  const pos=[];
+  if(shape==='ula'){
+    const d=R*2/(N-1||1);
+    for(let k=0;k<N;k++) pos.push({x:(k-(N-1)/2)*d,y:0});
+  } else if(shape==='l'){
+    const h=Math.ceil(N/2),v=N-h;
+    const dh=R*2/(h-1||1),dv=R*2/(v-1||1);
+    for(let k=0;k<h;k++) pos.push({x:(k-(h-1)/2)*dh,y:-R});
+    for(let k=0;k<v;k++) pos.push({x:R,y:(k-(v-1)/2)*dv});
+  } else {
+    if(!jitterSeeds||jitterSeeds.length!==N) jitterSeeds=Array.from({length:N},()=>Math.random()*2-1);
+    for(let k=0;k<N;k++){
+      const phi=TWO_PI*k/N;
+      const r2=R+(shape==='sparse'?jitter*jitterSeeds[k]:0);
+      pos.push({x:r2*Math.cos(phi-Math.PI/2),y:r2*Math.sin(phi-Math.PI/2)});
+    }
+  }
+  return pos;
+}
+
+// freqScale = f_signal / F_REF_MHZ  — scales electrical path length
+// positions are stored in λ at F_REF, so a higher-freq signal sees the array
+// as electrically larger: d_elec = d_physical * freqScale
+function sv(pos,azDeg,elDeg,freqScale){
+  const az=azDeg*DEG,el=elDeg*DEG,fs=freqScale||1;
+  const ux=Math.cos(el)*Math.cos(az),uy=Math.cos(el)*Math.sin(az);
+  return pos.map(p=>{const d=(p.x*ux+p.y*uy)*fs;return[Math.cos(TWO_PI*d),Math.sin(TWO_PI*d)];});
+}
+
+// ── Symbol generators ─────────────────────────────────────
+function genSym(mod,si,wt){
+  let re=0,im=0;
+  switch(mod){
+    case 'cw':   re=1;im=0;break;
+    case 'bpsk': re=Math.random()<.5?1:-1;im=0;break;
+    case 'qpsk':{const p=Math.floor(Math.random()*4),ph=Math.PI/4+p*Math.PI/2;re=Math.cos(ph);im=Math.sin(ph);break;}
+    case 'qam16':{const l=[-3,-1,1,3],n=1/Math.sqrt(10);re=l[Math.floor(Math.random()*4)]*n;im=l[Math.floor(Math.random()*4)]*n;break;}
+    case 'am':{const env=Math.max(0,1+0.8*(Math.random()*2-1))/1.8;re=env;break;}
+    case 'fm':fmPh[si]+=0.4*(Math.random()*2-1);re=Math.cos(fmPh[si]);im=Math.sin(fmPh[si]);break;
+    case 'ofdm':for(let k=0;k<8;k++){const p=Math.floor(Math.random()*4),ph=Math.PI/4+p*Math.PI/2,fc=Math.random()*TWO_PI;re+=(Math.cos(ph)*Math.cos(fc)-Math.sin(ph)*Math.sin(fc))/8;im+=(Math.cos(ph)*Math.sin(fc)+Math.sin(ph)*Math.cos(fc))/8;}break;
+  }
+  if(wt==='wb'){re*=1+.3*(Math.random()*2-1);im*=1+.3*(Math.random()*2-1);}
+  if(wt==='pulsed'&&Math.random()>.3){re=0;im=0;}
+  return[re,im];
+}
+
+// ── Covariance builder ────────────────────────────────────
+function buildCov(pos,sigs,L,noiseLin,coupling,diagLoad){
+  const N=pos.length;
+  const _fref=window.F_REF_MHZ_OVERRIDE||F_REF_MHZ;
+  const SVs=sigs.map(s=>sv(pos,s.az,s.el,(s.freq||_fref)/_fref));
+  const nAmps=sigs.map(s=>Math.pow(10,-s.snr/20));
+  const Rre=new Float64Array(N*N),Rim=new Float64Array(N*N);
+  for(let t=0;t<L;t++){
+    const xre=new Float64Array(N),xim=new Float64Array(N);
+    sigs.forEach((sig,si)=>{
+      const[sRe,sIm]=genSym(sig.mod,SIGS.indexOf(sig),sig.wt||'nb');
+      const amp=Math.sqrt(sig.pow||1),a=SVs[si],nA=nAmps[si];
+      for(let k=0;k<N;k++){
+        xre[k]+=amp*(a[k][0]*sRe-a[k][1]*sIm);
+        xim[k]+=amp*(a[k][0]*sIm+a[k][1]*sRe);
+        xre[k]+=nA*(Math.random()*2-1);
+        xim[k]+=nA*(Math.random()*2-1);
+      }
+    });
+    for(let k=0;k<N;k++){xre[k]+=noiseLin*(Math.random()*2-1);xim[k]+=noiseLin*(Math.random()*2-1);}
+    if(coupling>0){
+      const cre=xre.slice(),cim=xim.slice();
+      for(let k=0;k<N;k++){const kp=(k+1)%N,km=(k-1+N)%N;xre[k]=cre[k]+coupling*(cre[kp]+cre[km]);xim[k]=cim[k]+coupling*(cim[kp]+cim[km]);}
+    }
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const idx=i*N+j;Rre[idx]+=(xre[i]*xre[j]+xim[i]*xim[j])/L;Rim[idx]+=(xim[i]*xre[j]-xre[i]*xim[j])/L;}
+  }
+  if(diagLoad>0)for(let k=0;k<N;k++)Rre[k*N+k]+=diagLoad;
+  return{Rre,Rim,N};
+}
+
+function spatialSmooth(rhat,M){
+  const{Rre,Rim,N}=rhat,Ns=N-M+1;
+  const oRre=new Float64Array(Ns*Ns),oRim=new Float64Array(Ns*Ns);
+  for(let m=0;m<M;m++)for(let i=0;i<Ns;i++)for(let j=0;j<Ns;j++){
+    oRre[i*Ns+j]+=Rre[(i+m)*N+(j+m)]/M;
+    oRim[i*Ns+j]+=Rim[(i+m)*N+(j+m)]/M;
+  }
+  return{Rre:oRre,Rim:oRim,N:Ns};
+}
+
+// ═══════════════════════════════════════════════════
+// MUSIC ALGORITHM
+// ═══════════════════════════════════════════════════
+
+// ── Complex Hermitian eigendecomposition via Jacobi iterations ──
+// Input: N×N complex Hermitian matrix stored as {Rre, Rim, N}
+// Output: {vals: Float64[N], vecsRe: Float64[N*N], vecsIm: Float64[N*N]}
+//   vals[k] = k-th eigenvalue (ascending order)
+//   vecs[:,k] = k-th eigenvector column
+function eigenHermitian(Rre, Rim, N) {
+  const MAX_ITER = 100 * N * N;
+  // Work on copies
+  const Hre = Rre.slice(), Him = Rim.slice();
+  // Eigenvector matrix starts as identity (complex)
+  const Vre = new Float64Array(N*N), Vim = new Float64Array(N*N);
+  for(let i=0;i<N;i++) Vre[i*N+i]=1;
+
+  // Jacobi sweeps for complex Hermitian matrices
+  for(let iter=0; iter<MAX_ITER; iter++){
+    // Find off-diagonal element with largest magnitude
+    let maxMag=0, p=0, q=1;
+    for(let i=0;i<N;i++) for(let j=i+1;j<N;j++){
+      const m=Math.sqrt(Hre[i*N+j]**2+Him[i*N+j]**2);
+      if(m>maxMag){maxMag=m;p=i;q=j;}
+    }
+    if(maxMag<1e-12) break;
+
+    // Compute 2x2 Hermitian Jacobi rotation to zero H[p,q]
+    const Hpp=Hre[p*N+p], Hqq=Hre[q*N+q];
+    const Hpqr=Hre[p*N+q], Hpqi=Him[p*N+q];
+    const tau=(Hqq-Hpp)/(2*maxMag);
+    const t=Math.sign(tau||1)/(Math.abs(tau)+Math.sqrt(1+tau*tau));
+    const c=1/Math.sqrt(1+t*t), s=t*c;
+    // phase of H[p,q]
+    const phi=Math.atan2(Hpqi,Hpqr);
+    const cr=c, ci=0, sr=s*Math.cos(phi), si=-s*Math.sin(phi);
+
+    // Apply rotation G to H: H = G^H H G
+    // Update column p and q of H, then rows
+    for(let r=0;r<N;r++){
+      if(r===p||r===q) continue;
+      const hrp_r=Hre[r*N+p], hrp_i=Him[r*N+p];
+      const hrq_r=Hre[r*N+q], hrq_i=Him[r*N+q];
+      // new H[r,p] = conj(cr)*hrp + conj(sr)*hrq
+      Hre[r*N+p]=cr*hrp_r+ci*hrp_i+sr*hrq_r+si*hrq_i;
+      Him[r*N+p]=cr*hrp_i-ci*hrp_r+sr*hrq_i-si*hrq_r;
+      // new H[r,q] = -sr*hrp + cr*hrq
+      Hre[r*N+q]=-sr*hrp_r-si*hrp_i+cr*hrq_r-ci*hrq_i;
+      Him[r*N+q]=-sr*hrp_i+si*hrp_r+cr*hrq_i+ci*hrq_r;
+      // Hermitian symmetry
+      Hre[p*N+r]=Hre[r*N+p]; Him[p*N+r]=-Him[r*N+p];
+      Hre[q*N+r]=Hre[r*N+q]; Him[q*N+r]=-Him[r*N+q];
+    }
+    // Update H[p,p], H[q,q], H[p,q]
+    const hpp2=Hpp+t*maxMag, hqq2=Hqq-t*maxMag;
+    Hre[p*N+p]=hpp2; Him[p*N+p]=0;
+    Hre[q*N+q]=hqq2; Him[q*N+q]=0;
+    Hre[p*N+q]=0; Him[p*N+q]=0;
+    Hre[q*N+p]=0; Him[q*N+p]=0;
+
+    // Update eigenvector matrix V: V = V * G
+    for(let r=0;r<N;r++){
+      const vrp_r=Vre[r*N+p], vrp_i=Vim[r*N+p];
+      const vrq_r=Vre[r*N+q], vrq_i=Vim[r*N+q];
+      Vre[r*N+p]=cr*vrp_r-ci*vrp_i+sr*vrq_r-si*vrq_i;
+      Vim[r*N+p]=cr*vrp_i+ci*vrp_r+sr*vrq_i+si*vrq_r;
+      Vre[r*N+q]=-sr*vrp_r+si*vrp_i+cr*vrq_r-ci*vrq_i;
+      Vim[r*N+q]=-sr*vrp_i-si*vrp_r+cr*vrq_i+ci*vrq_r;
+    }
+  }
+
+  // Extract eigenvalues (diagonal of H after convergence) and sort ascending
+  const vals = Array.from({length:N}, (_,i)=>({v:Hre[i*N+i], i}));
+  vals.sort((a,b)=>a.v-b.v);
+  const sortedVals = new Float64Array(N);
+  const sortedVre  = new Float64Array(N*N), sortedVim = new Float64Array(N*N);
+  vals.forEach(({v,i},k)=>{
+    sortedVals[k]=v;
+    for(let r=0;r<N;r++){
+      sortedVre[r*N+k]=Vre[r*N+i];
+      sortedVim[r*N+k]=Vim[r*N+i];
+    }
+  });
+  return {vals:sortedVals, vecsRe:sortedVre, vecsIm:sortedVim};
+}
+
+// ── AIC/MDL model order selection ──────────────────────────────
+// Estimates number of sources d from eigenvalues using MDL criterion
+function estimateSourcesMDL(vals, N, L){
+  // vals: ascending eigenvalues
+  // MDL(d) = -L*(N-d)*log(geom_mean/arith_mean of N-d smallest) + 0.5*d*(2N-d)*log(L)
+  let best=0, bestMDL=Infinity;
+  for(let d=0; d<N-1; d++){
+    const k=N-d;
+    let logSum=0, sum=0;
+    for(let i=0;i<k;i++){logSum+=Math.log(Math.max(vals[i],1e-10)); sum+=vals[i];}
+    const gm=Math.exp(logSum/k), am=sum/k;
+    const ratio=am>0?gm/am:0;
+    const mdl=-L*k*Math.log(Math.max(ratio,1e-10))+0.5*d*(2*N-d)*Math.log(L);
+    if(mdl<bestMDL){bestMDL=mdl; best=d;}
+  }
+  return Math.max(best,1);
+}
+
+// ── MUSIC pseudospectrum ─────────────────────────────────────────
+// En = noise subspace eigenvectors (columns d..N-1)
+// P_MUSIC(φ) = 1 / (a^H En En^H a) = 1 / ||En^H a||^2
+function musicSpectrum(rhat, pos, elDeg, steps, freqScale, dSources){
+  const {Rre,Rim,N} = rhat;
+
+  // Eigendecompose
+  const {vals, vecsRe, vecsIm} = eigenHermitian(Rre, Rim, N);
+
+  // Determine signal subspace size
+  const d = dSources > 0 ? Math.min(dSources, N-1)
+                          : estimateSourcesMDL(vals, N, 400); // use fixed L=400 approx
+
+  // Noise subspace: columns d .. N-1
+  const nn = N - d; // number of noise eigenvectors
+
+  const scores = new Float64Array(steps);
+  for(let si=0; si<steps; si++){
+    const az  = si*360/steps;
+    const a   = sv(pos.slice(0,N), az, elDeg, freqScale||1);
+
+    // Compute En^H * a  (nn × 1 complex vector)
+    // En[:,k] = vecsRe[:,d+k], vecsIm[:,d+k]  for k=0..nn-1
+    let denom = 0;
+    for(let k=0; k<nn; k++){
+      let re=0, im=0;
+      for(let r=0; r<N; r++){
+        // (En^H)_{k,r} = conj(En_{r,k}) = vecsRe[r,d+k] - j*vecsIm[r,d+k]
+        re += vecsRe[r*N+(d+k)]*a[r][0] + vecsIm[r*N+(d+k)]*a[r][1];
+        im += vecsRe[r*N+(d+k)]*a[r][1] - vecsIm[r*N+(d+k)]*a[r][0];
+      }
+      denom += re*re + im*im;
+    }
+    scores[si] = denom < 1e-14 ? 1e14 : 1/denom;
+  }
+  return {scores, d, vals};
+}
+
+// ── Bearing spectrum ──────────────────────────────────────
+// freqScale: use mean frequency of active sources for the scan manifold
+function bearingSpec(rhat,pos,elDeg,steps,freqScale){
+  const{Rre,Rim,N}=rhat,scores=new Float64Array(steps);
+  for(let si=0;si<steps;si++){
+    const a=sv(pos.slice(0,N),si*360/steps,elDeg,freqScale||1);
+    let score=0;
+    for(let i=0;i<N;i++){
+      let vRe=0,vIm=0;
+      for(let j=0;j<N;j++){vRe+=Rre[i*N+j]*a[j][0]-Rim[i*N+j]*a[j][1];vIm+=Rre[i*N+j]*a[j][1]+Rim[i*N+j]*a[j][0];}
+      score+=a[i][0]*vRe+a[i][1]*vIm;
+    }
+    scores[si]=score/(N*N);
+  }
+  return scores;
+}
+
+// ── Peak finder ───────────────────────────────────────────
+function findPeaks(scores,steps,maxP,minSepDeg){
+  const minB=Math.round(minSepDeg/(360/steps));
+  const cands=[];
+  for(let i=0;i<steps;i++)
+    if(scores[i]>scores[(i-1+steps)%steps]&&scores[i]>scores[(i+1)%steps])
+      cands.push({idx:i,az:i*360/steps,score:scores[i]});
+  cands.sort((a,b)=>b.score-a.score);
+  const out=[];
+  for(const p of cands){
+    if(out.length>=maxP)break;
+    if(!out.some(s=>Math.min(Math.abs(s.idx-p.idx),steps-Math.abs(s.idx-p.idx))<minB))out.push(p);
+  }
+  return out;
+}
+
+// ── Canvas util ───────────────────────────────────────────
+function sz(id){const c=$(id),w=c.parentElement.clientWidth-20;c.width=w;return{c,ctx:c.getContext('2d'),w,h:c.height};}
+
+// ── Elevation limit calculations ──────────────────────────
+// R_elec = R * (freq/F_REF_MHZ)  — electrical radius in wavelengths
+// Unambiguous bearing limit: cos(θ_max) = 1/(2·R_elec) → θ_max = arccos(1/(2·R_elec))
+//   (max path diff = 2·R_elec·cos(θ) must be < 1λ to avoid 2π wrap)
+// Grating lobe onset: cos(θ_gl) = 0.5/R_elec → θ_gl = arccos(0.5/R_elec)
+//   (only exists when R_elec > 0.5)
+// 3dB bearing resolution at elevation θ: Δφ ≈ 1/(2π·R_elec·cos(θ)) radians → degrees
+function elevLimits(R, freqMHz){
+  const Re = R * freqMHz / F_REF_MHZ;   // electrical radius in λ
+  const arg = 1/(2*Re);
+  const thetaMax = arg <= 1 ? Math.acos(arg)*180/Math.PI : 90;
+  const argGL = 0.5/Re;
+  const thetaGL = (Re > 0.5 && argGL <= 1) ? Math.acos(argGL)*180/Math.PI : null;
+  return { Re, thetaMax, thetaGL };
+}
+
+function resAtElev(R, freqMHz, elevDeg){
+  const Re = R * freqMHz / F_REF_MHZ;
+  const cosEl = Math.cos(elevDeg * Math.PI/180);
+  const radRad = 1/(2*Math.PI*Re*Math.max(cosEl,0.01));
+  return (radRad * 180/Math.PI).toFixed(1);
+}
+
+// ── Draw elevation cone diagram ────────────────────────────
+function drawElevation(activeSigs, R){
+  const cv = $('cElev');
+  if(!cv) return;
+  const rawW = cv.parentElement.clientWidth - 2;
+  const W = Math.max(rawW, 60);   // never let canvas go to zero/negative
+  cv.width = W; cv.height = 200;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,W,200);
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const tc  = isDark ? 'rgba(200,215,230,0.55)' : 'rgba(30,50,70,0.55)';
+  const tc2 = isDark ? 'rgba(200,215,230,0.25)' : 'rgba(30,50,70,0.25)';
+
+  // Safe geometry — all values guaranteed positive
+  const cx = W/2;
+  const cy = 170;
+  const rx = Math.max(Math.min(W*0.38, 130), 4);  // min 4px so ellipse never errors
+  const ry = Math.max(rx*0.18, 1);                  // minor axis min 1px
+
+  // Ground plane ellipse (UCA footprint)
+  ctx.strokeStyle = isDark?'rgba(255,255,255,0.2)':'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2); ctx.stroke();
+
+  // Array radius label
+  ctx.fillStyle = tc; ctx.font = '9px JetBrains Mono,monospace'; ctx.textAlign='center';
+  ctx.fillText('UCA  R = '+(R.toFixed(2))+'λ@900MHz', cx, cy+20);
+
+  // Zenith dashed line
+  ctx.strokeStyle = tc2; ctx.lineWidth = 0.5; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, 18); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = tc2; ctx.fillText('zenith 90°', cx, 13);
+
+  // Elevation cones — one per active signal
+  activeSigs.forEach((sig, si)=>{
+    const col = COLS[SIGS.indexOf(sig)];
+    const {Re, thetaMax, thetaGL} = elevLimits(R, sig.freq||F_REF_MHZ);
+    const xoff = (si - (activeSigs.length-1)/2) * 4;
+
+    if(thetaMax < 89.9){
+      const tmRad  = thetaMax * Math.PI/180;
+      const coneH  = Math.max(cy * Math.sin(tmRad), 0);
+      const coneW  = Math.max(rx * Math.cos(tmRad), 0);
+
+      // Solid cone edges (valid bearing zone boundary)
+      ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.75;
+      ctx.beginPath(); ctx.moveTo(cx+xoff, cy); ctx.lineTo(cx+xoff-coneW, cy-coneH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx+xoff, cy); ctx.lineTo(cx+xoff+coneW, cy-coneH); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Angle arc near the base
+      const arcR = Math.max(Math.min(coneH*0.35, 40), 5);
+      ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.globalAlpha = 0.4;
+      ctx.beginPath();
+      ctx.arc(cx+xoff, cy, arcR,
+        -Math.PI/2 - tmRad,
+        -Math.PI/2 + tmRad);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Label
+      ctx.fillStyle = col; ctx.font = 'bold 9px JetBrains Mono,monospace';
+      const onRight = si >= activeSigs.length/2;
+      ctx.textAlign = onRight ? 'left' : 'right';
+      const lx = cx + xoff + (onRight ? coneW+5 : -coneW-5);
+      const ly = Math.max(cy - coneH - 2, 16);
+      ctx.fillText(`S${SIGS.indexOf(sig)+1} θ=${thetaMax.toFixed(1)}°`, lx, ly);
+
+      // Grating lobe dashed cone
+      if(thetaGL !== null){
+        const glRad = thetaGL * Math.PI/180;
+        const glH = Math.max(cy * Math.sin(glRad), 0);
+        const glW = Math.max(rx * Math.cos(glRad), 0);
+        ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([4,3]); ctx.globalAlpha=0.35;
+        ctx.beginPath(); ctx.moveTo(cx+xoff,cy); ctx.lineTo(cx+xoff-glW,cy-glH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx+xoff,cy); ctx.lineTo(cx+xoff+glW,cy-glH); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha=1;
+        ctx.fillStyle=col; ctx.font='8px JetBrains Mono,monospace'; ctx.textAlign='center';
+        ctx.fillText(`GL ${thetaGL.toFixed(1)}°`, cx+xoff, Math.max(cy-glH-3,16));
+      }
+    } else {
+      // No ambiguity all the way to zenith
+      ctx.fillStyle=col; ctx.font='9px JetBrains Mono,monospace'; ctx.textAlign='center';
+      ctx.fillText(`S${SIGS.indexOf(sig)+1}: valid to zenith (R_elec≤0.5λ)`, cx, 38+si*14);
+    }
+  });
+
+  // Current elevation position dots
+  activeSigs.forEach((sig,si)=>{
+    if(sig.el <= 0) return;
+    const col = COLS[SIGS.indexOf(sig)];
+    const elRad = sig.el * Math.PI/180;
+    const dotH  = Math.max(cy * Math.sin(elRad), 0);
+    const dotW  = Math.max(rx * Math.cos(elRad), 0);
+    const {thetaMax} = elevLimits(R, sig.freq||F_REF_MHZ);
+    const outside = sig.el > thetaMax;
+    ctx.fillStyle = outside ? '#ff4e4e' : col;
+    ctx.strokeStyle = outside ? '#ff4e4e' : col;
+    ctx.lineWidth = 1.5;
+    [-dotW, dotW].forEach(dx=>{
+      if(outside){
+        // Draw X marker for out-of-cone elevation
+        const px=cx+dx, py=cy-dotH;
+        ctx.beginPath(); ctx.moveTo(px-4,py-4); ctx.lineTo(px+4,py+4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px+4,py-4); ctx.lineTo(px-4,py+4); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(cx+dx, cy-dotH, 3.5, 0, Math.PI*2); ctx.fill();
+      }
+    });
+  });
+
+  // Elevation tick marks on the zenith axis
+  ctx.fillStyle=tc2; ctx.font='8px JetBrains Mono,monospace'; ctx.textAlign='right';
+  [15,30,45,60,75].forEach(deg=>{
+    const y = cy - Math.max(cy * Math.sin(deg*Math.PI/180) * 0.9, 0);
+    ctx.fillText(deg+'°', cx-3, y+3);
+    ctx.strokeStyle=tc2; ctx.lineWidth=0.4;
+    ctx.beginPath(); ctx.moveTo(cx-2, y); ctx.lineTo(cx+2, y); ctx.stroke();
+  });
+}
+
+// ── Update elevation table ─────────────────────────────────
+function updateElevTable(activeSigs, R){
+  const tbl = $('elev-table');
+  if(!tbl) return;
+  if(!activeSigs.length){ tbl.innerHTML=''; return; }
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const rows = activeSigs.map(sig=>{
+    const col = COLS[SIGS.indexOf(sig)];
+    const {Re, thetaMax, thetaGL} = elevLimits(R, sig.freq||F_REF_MHZ);
+    const res0  = resAtElev(R, sig.freq||F_REF_MHZ, 0);
+    const resEl = resAtElev(R, sig.freq||F_REF_MHZ, sig.el);
+    const withinLimit = sig.el <= thetaMax;
+    const glStr = thetaGL !== null ? thetaGL.toFixed(1)+'°' : 'none (R<0.5λ)';
+    return `<tr>
+      <td style="color:${col};padding:3px 8px 3px 0">S${SIGS.indexOf(sig)+1}</td>
+      <td style="padding:3px 8px">${(sig.freq||F_REF_MHZ).toFixed(0)} MHz</td>
+      <td style="padding:3px 8px">${Re.toFixed(2)} λ</td>
+      <td style="padding:3px 8px;color:${withinLimit?'var(--ok)':'var(--err)'}">${thetaMax.toFixed(1)}°</td>
+      <td style="padding:3px 8px">${glStr}</td>
+      <td style="padding:3px 8px">${res0}° (0°el) → ${resEl}° (${sig.el.toFixed(0)}°el)</td>
+      <td style="padding:3px 8px;color:${withinLimit?'var(--ok)':'var(--err)'}">
+        ${withinLimit ? '✓ valid' : '⚠ el='+sig.el.toFixed(0)+'° > θ_max'}
+      </td>
+    </tr>`;
+  }).join('');
+
+  const hStyle = 'padding:3px 8px;color:var(--muted);border-bottom:1px solid var(--border);';
+  tbl.innerHTML = `<table style="width:100%;border-collapse:collapse;">
+    <thead><tr>
+      <th style="${hStyle}">Sig</th>
+      <th style="${hStyle}">Freq</th>
+      <th style="${hStyle}">R_elec</th>
+      <th style="${hStyle}">θ_max</th>
+      <th style="${hStyle}">Grating lobe</th>
+      <th style="${hStyle}">Bearing res.</th>
+      <th style="${hStyle}">Status</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// ── Draw UCA ──────────────────────────────────────────────
+function drawUCA(pos,sigs,Rre,N){
+  const{ctx,w,h}=sz('cUCA');
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2,cy=h/2;
+  const maxR=Math.max(...pos.map(p=>Math.sqrt(p.x**2+p.y**2)))||1;
+  const sc=Math.min(cx,cy)*.72/maxR;
+  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=.5;
+  [.33,.66,1].forEach(f=>{ctx.beginPath();ctx.arc(cx,cy,Math.min(cx,cy)*.72*f,0,TWO_PI);ctx.stroke();});
+  ctx.beginPath();ctx.moveTo(cx-Math.min(cx,cy)*.82,cy);ctx.lineTo(cx+Math.min(cx,cy)*.82,cy);
+  ctx.moveTo(cx,cy-Math.min(cx,cy)*.82);ctx.lineTo(cx,cy+Math.min(cx,cy)*.82);ctx.stroke();
+  ctx.fillStyle='rgba(160,185,200,.4)';ctx.font='10px JetBrains Mono,monospace';
+  const rr=Math.min(cx,cy)*.78;
+  ctx.textAlign='center';ctx.fillText('N',cx,cy-rr-8);ctx.fillText('S',cx,cy+rr+14);
+  ctx.textAlign='left';ctx.fillText('E',cx+rr+4,cy+4);ctx.textAlign='right';ctx.fillText('W',cx-rr-4,cy+4);
+  sigs.forEach(sig=>{
+    const azR=sig.az*DEG,col=COLS[SIGS.indexOf(sig)];
+    const len=Math.min(cx,cy)*.78;
+    const tx=cx+len*Math.sin(azR),ty=cy-len*Math.cos(azR);
+    ctx.strokeStyle=col;ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
+    const ang=Math.atan2(tx-cx,-(ty-cy));
+    ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(tx,ty);
+    ctx.lineTo(tx-9*Math.sin(ang-.4),ty+9*Math.cos(ang-.4));
+    ctx.lineTo(tx-9*Math.sin(ang+.4),ty+9*Math.cos(ang+.4));
+    ctx.closePath();ctx.fill();
+    ctx.font='bold 9px JetBrains Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(`S${SIGS.indexOf(sig)+1} ${sig.az.toFixed(0)}°`,tx+14*Math.sin(azR),ty-14*Math.cos(azR));
+  });
+  pos.forEach((p,k)=>{
+    const ex=cx+p.x*sc,ey=cy-p.y*sc;
+    const dp=Rre?Math.sqrt(Math.max(Rre[k*N+k],0)):0.5;
+    const norm=Math.min(dp,2.5)/2.5;
+    const hue=170+norm*60;
+    ctx.strokeStyle=`hsla(${hue},65%,52%,.28)`;ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(ex,ey,9,0,TWO_PI);ctx.stroke();
+    ctx.fillStyle=`hsl(${hue},65%,52%)`;
+    ctx.beginPath();ctx.arc(ex,ey,6,0,TWO_PI);ctx.fill();
+    ctx.fillStyle='#07090c';ctx.font='bold 7px JetBrains Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(k+1,ex,ey+2.5);
+  });
+  ctx.fillStyle='rgba(200,220,235,.5)';ctx.beginPath();ctx.arc(cx,cy,2.5,0,TWO_PI);ctx.fill();
+}
+
+// ── Draw spectrum ─────────────────────────────────────────
+// scores2/peaks2/label2 optional for MUSIC overlay
+function drawCorr(scores,peaks,sigs,steps,scores2,peaks2,label1,label2){
+  const{ctx,w,h}=sz('cCorr');
+  ctx.clearRect(0,0,w,h);
+  const pad={l:44,r:12,t:14,b:26},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b,n=scores.length;
+  let mn=Infinity,mx=-Infinity;
+  for(let i=0;i<n;i++){if(scores[i]<mn)mn=scores[i];if(scores[i]>mx)mx=scores[i];}
+  const rng=mx-mn||1;
+  const sx=i=>pad.l+i/n*pw,sy=v=>pad.t+ph-(v-mn)/rng*ph;
+  ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=.5;
+  [0,.25,.5,.75,1].forEach(f=>{ctx.beginPath();ctx.moveTo(pad.l,pad.t+ph-f*ph);ctx.lineTo(pad.l+pw,pad.t+ph-f*ph);ctx.stroke();});
+  [0,90,180,270,360].forEach(d=>{ctx.beginPath();ctx.moveTo(pad.l+d/360*pw,pad.t);ctx.lineTo(pad.l+d/360*pw,pad.t+ph);ctx.stroke();});
+  ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=.5;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ph);ctx.lineTo(pad.l+pw,pad.t+ph);ctx.stroke();
+  ctx.fillStyle='rgba(160,185,200,.5)';ctx.font='9px JetBrains Mono,monospace';
+  [0,90,180,270,360].forEach(d=>{ctx.textAlign='center';ctx.fillText(d+'°',pad.l+d/360*pw,pad.t+ph+14);});
+  [0,.5,1].forEach(f=>{ctx.textAlign='right';ctx.fillText((mn+f*rng).toFixed(2),pad.l-3,pad.t+ph-f*ph+3);});
+  const grd=ctx.createLinearGradient(0,pad.t,0,pad.t+ph);
+  grd.addColorStop(0,'rgba(91,159,255,.15)');grd.addColorStop(1,'rgba(91,159,255,0)');
+  ctx.beginPath();ctx.moveTo(sx(0),pad.t+ph);
+  for(let i=0;i<n;i++)ctx.lineTo(sx(i),sy(scores[i]));
+  ctx.lineTo(sx(n-1),pad.t+ph);ctx.closePath();ctx.fillStyle=grd;ctx.fill();
+  ctx.strokeStyle='#5b9fff';ctx.lineWidth=1.5;
+  ctx.beginPath();for(let i=0;i<n;i++)i===0?ctx.moveTo(sx(i),sy(scores[i])):ctx.lineTo(sx(i),sy(scores[i]));ctx.stroke();
+  sigs.forEach(sig=>{
+    const col=COLS[SIGS.indexOf(sig)],tx=pad.l+sig.az/360*pw;
+    ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+    ctx.beginPath();ctx.moveTo(tx,pad.t);ctx.lineTo(tx,pad.t+ph);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=col;ctx.font='bold 9px JetBrains Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(`S${SIGS.indexOf(sig)+1}`,tx,pad.t+8);
+  });
+  peaks.forEach(pk=>{
+    const px=sx(pk.idx),py=sy(pk.score);
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py,4,0,TWO_PI);ctx.fill();
+    ctx.fillStyle='#07090c';ctx.beginPath();ctx.arc(px,py,2,0,TWO_PI);ctx.fill();
+  });
+
+  // Overlay second spectrum (MUSIC) if provided — normalised to same y-range
+  if(scores2 && scores2.length){
+    let mn2=Infinity,mx2=-Infinity;
+    for(let i=0;i<scores2.length;i++){if(scores2[i]<mn2)mn2=scores2[i];if(scores2[i]>mx2)mx2=scores2[i];}
+    const rng2=mx2-mn2||1;
+    const sy2=v=>pad.t+ph-(v-mn2)/rng2*ph;
+    // MUSIC line — amber/orange
+    ctx.strokeStyle='#ff9944';ctx.lineWidth=1.5;ctx.globalAlpha=0.85;
+    ctx.beginPath();
+    for(let i=0;i<scores2.length;i++)
+      i===0?ctx.moveTo(sx(i),sy2(scores2[i])):ctx.lineTo(sx(i),sy2(scores2[i]));
+    ctx.stroke();ctx.globalAlpha=1;
+    // MUSIC peaks
+    if(peaks2) peaks2.forEach(pk=>{
+      const px=sx(pk.idx),py=sy2(pk.score);
+      ctx.fillStyle='#ff9944';ctx.beginPath();ctx.arc(px,py,5,0,TWO_PI);ctx.fill();
+      ctx.fillStyle='#07090c';ctx.beginPath();ctx.arc(px,py,2.5,0,TWO_PI);ctx.fill();
+    });
+    // Legend
+    ctx.globalAlpha=1;
+    ctx.strokeStyle='#5b9fff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(pad.l+4,pad.t+6);ctx.lineTo(pad.l+22,pad.t+6);ctx.stroke();
+    ctx.fillStyle='rgba(160,185,200,.7)';ctx.font='9px JetBrains Mono,monospace';ctx.textAlign='left';
+    ctx.fillText(label1||'Correlative',pad.l+25,pad.t+10);
+    ctx.strokeStyle='#ff9944';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(pad.l+4,pad.t+20);ctx.lineTo(pad.l+22,pad.t+20);ctx.stroke();
+    ctx.fillText(label2||'MUSIC',pad.l+25,pad.t+24);
+  } else if(label1){
+    // Single spectrum label
+    ctx.strokeStyle='#5b9fff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(pad.l+4,pad.t+6);ctx.lineTo(pad.l+22,pad.t+6);ctx.stroke();
+    ctx.fillStyle='rgba(160,185,200,.7)';ctx.font='9px JetBrains Mono,monospace';ctx.textAlign='left';
+    ctx.fillText(label1,pad.l+25,pad.t+10);
+  }
+}
+
+// ── Heatmap ───────────────────────────────────────────────
+function hsl2rgb(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return[Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)];}
+
+function drawCov(Rre,Rim,N){
+  const{ctx,w,h}=sz('cCov');
+  ctx.clearRect(0,0,w,h);
+  let mx=0;for(let i=0;i<N*N;i++){const m=Math.sqrt(Rre[i]**2+Rim[i]**2);if(m>mx)mx=m;}
+  const cell=Math.min((w-60)/N,(h-30)/N),ox=(w-N*cell)/2,oy=8;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    const mag=Math.sqrt(Rre[i*N+j]**2+Rim[i*N+j]**2)/(mx||1);
+    const phase=(Math.atan2(Rim[i*N+j],Rre[i*N+j])+Math.PI)/TWO_PI;
+    let r,g,b;
+    if(cmapMode==='teal'){r=0;g=Math.round(229*mag);b=Math.round(160*mag);}
+    else if(cmapMode==='heat'){r=Math.round(255*mag);g=Math.round(40*mag);b=0;}
+    else if(cmapMode==='phase'){[r,g,b]=hsl2rgb(phase*360,70,15+mag*45);}
+    else{const v=Math.round(mag*180);r=g=b=v;}
+    ctx.fillStyle=`rgb(${r},${g},${b})`;
+    ctx.fillRect(ox+j*cell,oy+i*cell,cell-.5,cell-.5);
+  }
+  ctx.strokeStyle='rgba(0,229,160,.4)';ctx.lineWidth=1;
+  for(let k=0;k<N;k++)ctx.strokeRect(ox+k*cell,oy+k*cell,cell-.5,cell-.5);
+  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=.5;ctx.strokeRect(ox,oy,cell*N,cell*N);
+  ctx.fillStyle='rgba(74,96,112,.8)';ctx.font='8px JetBrains Mono,monospace';ctx.textAlign='center';
+  for(let k=0;k<N;k++){ctx.fillText(k+1,ox+(k+.5)*cell,oy+N*cell+12);ctx.fillText(k+1,ox-7,oy+(k+.5)*cell+3);}
+}
+
+// ── Phase chart ───────────────────────────────────────────
+function drawPhase(pos,sigs,Rre,Rim,N){
+  const{ctx,w,h}=sz('cPhase');
+  ctx.clearRect(0,0,w,h);
+  const pad={l:42,r:12,t:14,b:24},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
+  ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=.5;
+  [-180,-90,0,90,180].forEach(d=>{const y=pad.t+ph-(d+180)/360*ph;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+pw,y);ctx.stroke();});
+  const zy=pad.t+ph*.5;ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=.8;
+  ctx.beginPath();ctx.moveTo(pad.l,zy);ctx.lineTo(pad.l+pw,zy);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=.5;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,pad.t+ph);ctx.lineTo(pad.l+pw,pad.t+ph);ctx.stroke();
+  ctx.fillStyle='rgba(160,185,200,.5)';ctx.font='9px JetBrains Mono,monospace';
+  [-180,-90,0,90,180].forEach(d=>{ctx.textAlign='right';ctx.fillText(d+'°',pad.l-3,pad.t+ph-(d+180)/360*ph+3);});
+  const bw=Math.max(2,(pw/N)*.38/Math.max(sigs.length,1));
+  sigs.forEach((sig,si)=>{
+    const col=COLS[SIGS.indexOf(sig)],a=sv(pos,sig.az,sig.el);
+    for(let k=0;k<N;k++){
+      const kn=(k+1)%N,xc=pad.l+(k+.5)*pw/N;
+      const measPhase=Math.atan2(Rim[k*N+kn],Rre[k*N+kn])*180/Math.PI;
+      const refPhase=Math.atan2(a[k][1]*a[kn][0]-a[k][0]*a[kn][1],a[k][0]*a[kn][0]+a[k][1]*a[kn][1])*180/Math.PI;
+      const yM=pad.t+ph-(((measPhase%360)+540)%360)/360*ph;
+      const yR=pad.t+ph-(((refPhase%360)+540)%360)/360*ph;
+      const xo=(si-(sigs.length-1)/2)*(bw+2);
+      ctx.globalAlpha=.5;ctx.fillStyle=col;
+      ctx.fillRect(xc+xo-bw/2,Math.min(yM,zy),bw,Math.max(Math.abs(yM-zy),1));
+      ctx.globalAlpha=1;ctx.strokeStyle=col;ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.moveTo(xc+xo-bw/2-2,yR);ctx.lineTo(xc+xo+bw/2+2,yR);ctx.stroke();
+    }
+    if(si===0){ctx.fillStyle='rgba(160,185,200,.5)';ctx.font='8px JetBrains Mono,monospace';
+      for(let k=0;k<N;k++){const kn=(k+1)%N,xc=pad.l+(k+.5)*pw/N;ctx.textAlign='center';ctx.fillText(`${k+1}↔${kn+1}`,xc,pad.t+ph+16);}
+    }
+  });
+  sigs.forEach((sig,si)=>{
+    const col=COLS[SIGS.indexOf(sig)];ctx.fillStyle=col;ctx.globalAlpha=.7;
+    ctx.fillRect(pad.l+4+si*68,pad.t+1,8,8);ctx.globalAlpha=1;
+    ctx.fillStyle='rgba(200,215,225,.7)';ctx.font='8px JetBrains Mono,monospace';ctx.textAlign='left';
+    ctx.fillText(`S${SIGS.indexOf(sig)+1} ${MODN[sig.mod]}`,pad.l+14+si*68,pad.t+9);
+  });
+}
+
+// ── Results ───────────────────────────────────────────────
+function showResults(sigs,peaks){
+  const bar=$('rbar');bar.innerHTML='';
+  if(!peaks.length){bar.innerHTML='<span class="rt">No peaks — increase L, raise SNR, or separate sources</span>';return;}
+  peaks.forEach((pk,pi)=>{
+    let best=null,bestE=Infinity;
+    sigs.forEach(s=>{let e=Math.abs(pk.az-s.az);if(e>180)e=360-e;if(e<bestE){bestE=e;best=s;}});
+    const col=best?COLS[SIGS.indexOf(best)]:'#fff';
+    const cls=bestE<3?'ok':bestE<12?'warn':'err';
+    const d=document.createElement('div');d.className='ri';
+    d.innerHTML=`<div class="rdot" style="background:${col}"></div>
+      <span class="rt">Peak ${pi+1}</span><span class="rv">${pk.az.toFixed(1)}°</span>
+      <span class="rt" style="color:var(--${cls})">Δ${bestE.toFixed(1)}°</span>
+      <span class="rt">score ${pk.score.toFixed(3)}</span>
+      ${best?`<span class="rt">→ ${MODN[best.mod]}</span>`:''}`;
+    bar.appendChild(d);
+  });
+  sigs.forEach(sig=>{
+    const found=peaks.some(pk=>{let e=Math.abs(pk.az-sig.az);if(e>180)e=360-e;return e<20;});
+    if(!found){const d=document.createElement('div');d.className='ri';
+      d.innerHTML=`<div class="rdot" style="background:${COLS[SIGS.indexOf(sig)]};opacity:.35"></div>
+        <span class="rt" style="color:var(--err)">S${SIGS.indexOf(sig)+1} ${sig.az}° — undetected</span>`;
+      bar.appendChild(d);}
+  });
+}
+
+// ── Main run ──────────────────────────────────────────────
+function run(){
+  const N=iv('sN'),R=fv('sR'),L=iv('sL'),steps=iv('sSteps');
+  const minSep=fv('sSep'),coupling=fv('sCoupling'),diagLoad=fv('sDL'),smoothM=iv('sSmooth');
+  const noiseDb=fv('sNoise'),jitter=fv('sJitter');
+  const noiseLin=noiseDb<=-59?0:Math.pow(10,noiseDb/20);
+  const sigs=SIGS.filter(s=>s.on);
+
+  $('mSig').textContent=sigs.length;$('mSig').className='mv '+(sigs.length<N?'ok':'err');
+  $('mN').textContent=N;$('mMax').textContent=N-1;
+  $('mMax').className='mv '+(sigs.length<=N-1?'ok':'err');
+  $('mL').textContent=L;$('mRes').textContent=(360/N).toFixed(1)+'°';
+  if(!sigs.length){$('rbar').innerHTML='<span class="rt">Enable at least one signal</span>';return;}
+
+  // Use override ref freq if set by metres pane
+  const F_REF_EFF = window.F_REF_MHZ_OVERRIDE || F_REF_MHZ;
+  // Mean frequency scale for the correlator scan manifold
+  const meanFreq=sigs.reduce((a,s)=>a+(s.freq||F_REF_MHZ),0)/sigs.length;
+  const meanScale=meanFreq/F_REF_EFF;
+  const freqInfo=sigs.map(s=>`S${SIGS.indexOf(s)+1}:${(s.freq||F_REF_MHZ).toFixed(0)}MHz`).join('  ');
+
+  $('fInfo').textContent=`shape=${arrayShape}  N=${N}  L=${L}  R=${R.toFixed(2)}λ@${F_REF_MHZ}MHz  scan@${meanFreq.toFixed(0)}MHz  ${freqInfo}`;
+
+  const pos=getPos(N,R,arrayShape,jitter);
+  let rhat=buildCov(pos,sigs,L,noiseLin,coupling,diagLoad);
+  if(smoothM>1&&rhat.N>=smoothM+1)rhat=spatialSmooth(rhat,smoothM);
+  const spos=pos.slice(0,rhat.N);
+
+  const dSrc = iv('sNsrc'); // 0 = auto
+
+  // Correlative spectrum
+  let scores=null, peaks=null;
+  if(algoMode==='corr'||algoMode==='both'){
+    scores=bearingSpec(rhat,spos,sigs[0].el,steps,meanScale);
+    peaks=findPeaks(scores,steps,sigs.length+1,minSep);
+  }
+
+  // MUSIC spectrum
+  let scoresM=null, peaksM=null, musicD=null, musicVals=null;
+  if(algoMode==='music'||algoMode==='both'){
+    const mResult=musicSpectrum(rhat,spos,sigs[0].el,steps,meanScale,dSrc);
+    scoresM=mResult.scores; musicD=mResult.d; musicVals=mResult.vals;
+    peaksM=findPeaks(scoresM,steps,sigs.length+1,minSep);
+  }
+
+  // For results bar — prefer MUSIC peaks if available, else correlative
+  const displayPeaks = peaksM || peaks || [];
+  // For spectrum label
+  const corrLabel='Correlative  C(φ)=a^H R̂ a';
+  const musicLabel='MUSIC  d='+(musicD!==null?musicD:'?')+' sources';
+  const lbl=$('lblCorr');
+  if(lbl){
+    if(algoMode==='corr')   lbl.textContent='Bearing spectrum — Correlative  C(φ) = a^H R̂ a';
+    else if(algoMode==='music') lbl.textContent='Bearing spectrum — MUSIC pseudospectrum  (d='+musicD+')';
+    else lbl.textContent='Bearing spectrum — Correlative (blue) vs MUSIC (orange)  d='+musicD;
+  }
+
+  // Use whichever spectrum exists for the primary display
+  const primaryScores = scores || scoresM;
+  const primaryPeaks  = peaks  || peaksM || [];
+
+  drawUCA(pos,sigs,rhat.Rre,rhat.N);
+  if(algoMode==='both')
+    drawCorr(scores,peaks,sigs,steps,scoresM,peaksM,corrLabel,musicLabel);
+  else if(algoMode==='music')
+    drawCorr(scoresM,peaksM,sigs,steps,null,null,musicLabel,null);
+  else
+    drawCorr(scores,peaks,sigs,steps,null,null,corrLabel,null);
+  drawCov(rhat.Rre,rhat.Rim,rhat.N);
+  drawPhase(spos,sigs,rhat.Rre,rhat.Rim,rhat.N);
+  drawElevation(sigs, R);
+  updateElevTable(sigs, R);
+  showResults(sigs, displayPeaks);
+
+  // Update max elevation metric (worst case = lowest θ_max across active signals)
+  const elLims = sigs.map(s=>elevLimits(R, s.freq||F_REF_MHZ).thetaMax);
+  const worstEl = elLims.length ? Math.min(...elLims) : null;
+  const elMaxEl = $('mElMax');
+  if(elMaxEl){
+    elMaxEl.textContent = worstEl!==null ? worstEl.toFixed(1)+'°' : '—';
+    const anyExceeded = sigs.some(s=> s.el > elevLimits(R, s.freq||F_REF_MHZ).thetaMax);
+    elMaxEl.className = 'mv ' + (anyExceeded ? 'err' : worstEl < 20 ? 'warn' : 'ok');
+  }
+}
+
+// ── Expose functions used in dynamic card template-literal onclicks ──────────
+window.toggleOpen = toggleOpen;
+window.selAlgo     = selAlgo;
+window.updNsrc     = updNsrc;
+window.selUnit     = selUnit;
+window.F_REF_MHZ   = F_REF_MHZ;
+window.toggleOn   = toggleOn;
+window.selWT      = selWT;
+window.upd        = upd;
+window.updSmooth  = updSmooth;
+window.SIGS       = SIGS;
+window.MODN       = MODN;
+window.$          = $;
+// keep window.autoMode in sync with the local let
+Object.defineProperty(window,'autoMode',{get:()=>autoMode,set:v=>{autoMode=v;}});
+
+// ── Wire all static HTML elements via addEventListener ────────────────────────
+document.getElementById('btn-auto').addEventListener('click', toggleAuto);
+
+document.querySelectorAll('.tab[data-tab]').forEach(btn=>{
+  btn.addEventListener('click', ()=>switchTab(btn.dataset.tab, btn));
+});
+
+document.querySelectorAll('#unit-chips .chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>selUnit(chip.dataset.unit, chip));
+});
+
+document.querySelectorAll('#shape-grid .shape-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>selShape(btn.dataset.shape, btn));
+});
+
+document.querySelectorAll('#algo-chips .chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>selAlgo(chip.dataset.algo, chip));
+});
+
+document.querySelectorAll('#cmap-chips .chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>selCmap(chip.dataset.cmap, chip));
+});
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+buildCards();
+physFromLambda();
+const ro=new ResizeObserver(()=>run());
+ro.observe(document.querySelector('.cgrid'));
+run();
+</script>
+</body>
+</html>

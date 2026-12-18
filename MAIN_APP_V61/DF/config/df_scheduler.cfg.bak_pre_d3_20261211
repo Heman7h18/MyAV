@@ -1,0 +1,52 @@
+# DF Freq Scheduler settings (key = value). Values marked "until set" are placeholders
+# until the open points are decided.
+
+# Ports - DF's own, so the MON core (5301-5304) and the module tools (5402/5403) are untouched.
+bind_addr   = 127.0.0.1
+module_port = 5801     # modules: module request in, P4 (AZ/EL) out
+aoa_port    = 5802     # AoA: P2 / P4 (null) out, P3 / P4 (filled) in
+sub_port    = 5803     # sub: P4 (AZ/EL) out to the Dashboard UI and other listeners
+
+# P1 to the radio part
+bw_hz        = 5e6     # until set
+gain_db      = 30      # until set
+scan_cycles  = 3       # scan frames per frequency per cycle: must be 3 (AoA guide)
+threshold_db = 10      # until set (unit open: dB over noise floor or dBFS)
+ant_mask     = 0xF     # antennas 1-4
+
+# Samples per antenna in one P2 (scanning) and one P4 (tracking)
+scan_samples  = 524288   # MAIN_APP_V6: the DF stream rate is now 2 x bw_hz (v6 channel 0 of every lane), so 2x the samples keep 52 ms
+track_samples = 524288   # 52 ms at 10 MS/s (bw 5 MHz): always holds >= 22 ms of a DMR burst (30 ms in 60 ms); a power of two for the channel filter
+
+# Cycles, as the AoA module expects them (AOA/original/SCHEDULER_INTEGRATION.md):
+# CycleStart, scan period (frames 1-3 over all frequencies), track period (each ID once), repeat.
+request_cycles = 0     # user's DF plan 2026-11-30: a request runs until End (approval page) / its module leaves, or request_max_s
+request_max_s  = 300   # safety: a request ends after 5 min, so monitoring is never paused for good
+request_track_answers = 10   # user 2026-11-30: "after 10 cycles it should go back to monitoring" = 10 track answers (misses do not count)
+track_repeats  = 0     # user 2026-11-30: scan ONCE, then keep tracking (no periodic rescan) until 10 answers / lost / End / request_max_s
+lost_after     = 3     # 3 'not found' / no-signal track looks in a row = the source is lost (what follows: lost_rescan)
+lost_rescan    = 0     # user 2026-11-30: "don't do rescan, back to monitor": a lost source ends its request (no new scan)
+end_on_no_source = 1   # user: "not detected in scanning -> go back to monitoring or the next request"
+lost_drop_db   = 10    # signal check: a track look 10 dB below the scan = no signal (not sent to the AoA, counts as not found)
+channel_bw_terrestrial = 12500   # stage 2 (user's DF plan, P1 BW): only the requested radio's 12.5 kHz channel goes to the AoA
+min_snr_db     = 10    # channel SNR: a scan below this = no source (request ends); a track look below = not found (3 = lost)
+t_track_s      = 1     # track rounds 1 s apart (each chosen source tracked once per round)
+max_freqs      = 3     # frequencies per cycle (user 2026-11-27: 3, as the AoA team view and their simulation); further requests wait
+t_revisit_s    = 2     # frames at least this far apart (s): frame k starts at (k-1) x 2 s (user 2026-11-27: "2 sec means 2000 ms"); 0 = back-to-back
+
+# Waiting for AoA
+p3_timeout_s = 10
+p4_timeout_s = 5
+
+# A request is dropped after this many stopped cycles in a row (AoA disconnect or radio error)
+max_attempts = 3
+
+# Drop a client whose unsent data grows beyond this many bytes (it stopped reading)
+max_out_bytes = 536870912
+
+# Radio: USRP-2945 (X310 + 2x TwinRX) on 1 GbE
+radio_args       = addr=192.168.10.2
+max_samp_rate_hz = 32e6   # MAIN_APP_V6: channel 0 rate of every lane; 4 lanes at BW 64 MS/s stay under rx_channelize_v6's 90 % link budget (2 x 10 GbE)
+cmd_lead_s       = 0.05     # timed tune scheduled this far ahead
+lock_check_s     = 0.007    # lo_locked read this long after the tune time (verified value)
+capture_lead_s   = 0.02     # each capture is a timed burst starting this far ahead

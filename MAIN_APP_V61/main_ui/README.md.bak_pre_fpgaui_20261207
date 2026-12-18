@@ -1,0 +1,42 @@
+# Main UI (MAIN_APP, 2026-11-27)
+
+One window with a side menu. Every module's **own** UI is shown inside it, unchanged — the programs keep running as their own
+processes; the main UI only hosts their windows (X11).
+
+| Entry | UI | Started by |
+|---|---|---|
+| MON + DF (core) | `mon_dashboard` (Qt5) — lanes, band lock, DF panel with **Request DF** | the core (`mon_supervisor --with-dashboard`); not stopped from here (its watchdog would restart it) |
+| Drone (lane 0) | `rf_monitor_gui` (GLFW/ImGui) — the drone module itself | `run_all.sh` / Start (`modules/drone/run_drone.sh`) |
+| Terrestrial (lane 1) | `terr_ui` (Qt5) console | opened by the main UI by itself (`autostart`) |
+| Air-Maritime (lane 1) | `air_ui` (Qt5) console | opened by the main UI by itself (`autostart`) |
+| Cellular / IMSI (lane 3) | `imsi_dashboard_qt` (Qt6) | `list_monitor` opens it (must run with `QT_QPA_PLATFORM=xcb`, as `run_all.sh` does) |
+| GNSS | `gnss_desktop` (Qt6) | Start |
+| AoA (AoA team UI) | `df_desktop` (Qt6), the AoA team's app unchanged (their simulation) | opened by the main UI by itself (`autostart`); built out of source from `AOA/original` into `AOA/df_desktop_build/` (own `config/` copy there, so *Save settings* never writes into `AOA/original`; original verified unchanged, 640 files) |
+
+Run: `./run.sh [--select Terrestrial]` (or `../run_all.sh start` for the whole system). Entries, commands and window matching:
+`config/main_ui.json` (no rebuild needed).
+
+Per entry: a status dot (green = shown here, yellow = running in its own window / starting, grey = not running), **Start**,
+**Stop** (SIGTERM to that UI, after a question), **Pop out / Embed** (own window / back in here).
+
+How it works (`src/x11_windows.cpp`): the program's window is found by WM_CLASS / title, withdrawn from the window manager, put in
+the X server's save-set, and reparented into one of our native widgets (inside a scroll area that honours the program's minimum
+size; since 2026-12-04 the MON dashboard fits a 1080 screen and scrolls by itself only below its own minimum). Keyboard focus goes to an embedded UI while the mouse
+is over it. **Closing the main UI (window, Ctrl-C or SIGTERM) gives every UI back to the desktop as a normal window; nothing is
+killed. If the main UI crashes, the save-set makes the X server give the windows back as well.**
+
+Window frames (2026-12-04): this GNOME draws frames in a separate X client ("mutter-x11-frames") whose frame windows carry a
+WM_CLASS and the client's title; the window search looks through them (before, nothing with a match_class was found and the
+drone's title-only match took its empty frame). Every UI must run under XWayland: `QT_QPA_PLATFORM=xcb` (the core starts the
+MON dashboard with it; the terrestrial / air entries set it, as the main UI strips it for what it starts), and the drone's GLFW
+needs `XDG_SESSION_TYPE=x11` with no `WAYLAND_DISPLAY` (`modules/drone/run_drone.sh`).
+
+Limits: X11 only (the desktop session is Wayland; all our UIs run through XWayland with `QT_QPA_PLATFORM=xcb`). A UI opened as a
+native Wayland window cannot be embedded (its entry stays grey/yellow).
+
+## Verified (2026-11-27, X310 running, all modules)
+* MON dashboard, Drone, Terrestrial, Air-Maritime and IMSI dashboard embedded at once (X server: parent = main_ui).
+* SIGTERM to the main UI: all 5 back on the desktop, viewable, in window-manager frames, all 5 programs still running; main UI started
+  again: all 5 embedded again.
+* AoA team UI built (3 % CPU) and embedded: 6 UIs in the main window, core overflows 0.
+* Not yet: GNSS entry (not running), mouse/keyboard use by the user.

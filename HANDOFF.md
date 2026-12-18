@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-12-16 evening (terrestrial Dec-16 radio-ID module on lane 1 + air-maritime cycle + Receive via core; earlier 12-16: terrestrial Search: live walkie identified DMR + DF request; earlier 12-15: new downstream modules swapped in: IMSI v2, GNSS v3, drone final_v1, terrestrial search-decoder in receive mode; earlier: v6.1 image built, timing MET, deltas accepted, FLASHED on the 2945 + verified v6.1 on all 4 lanes; both links 10 Gb/s; earlier 12-11: DF integration verified on the 2945: LO-share proof, D2 priority, D3 track until lost; earlier 12-08: all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-12-17 evening (drone live runs 1-4: decoders get IQ reliably; earlier 12-17: X310 radio time end to end + stale-data fixes, OFFLINE-verified; earlier 12-16 evening: terrestrial Dec-16 radio-ID module on lane 1 + air-maritime cycle + Receive via core; earlier 12-16: terrestrial Search: live walkie identified DMR + DF request; earlier 12-15: new downstream modules swapped in: IMSI v2, GNSS v3, drone final_v1, terrestrial search-decoder in receive mode; earlier: v6.1 image built, timing MET, deltas accepted, FLASHED on the 2945 + verified v6.1 on all 4 lanes; both links 10 Gb/s; earlier 12-11: DF integration verified on the 2945: LO-share proof, D2 priority, D3 track until lost; earlier 12-08: all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,49 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-12-17 (afternoon/evening) -- DRONE LIVE RUNS 1-4 on the 2945: IQ now reaches the decoders reliably (HW)
+- Runs of 10 min each, DF gate MANUAL (df_demo.sh:84 resets it to AUTO at every start; set via control port 5812 "mode manual").
+  Run 1 lost its end to an IMSI DF request (AUTO). Fixes between runs (all HW-tested): host indexed XPUB 64 -> 512 msgs + XPUB_NODROP
+  (drops counted in zdrop), 4 ZMQ IO threads host + core; CPU split host 12-15,28-31 / core 9-11,25-27 / modules 0,5-8,16,21-24;
+  drone E1 (decoders get IQ before the Wi-Fi work + of lane-dropped visits), credits per capture need (+2), [decoders] log line,
+  GPU rendering (run_drone.sh LIBGL_ALWAYS_SOFTWARE=0: T1000 frames 0.7 ms vs llvmpipe 80-200 ms), RFMON_DECODER_NICE=0.
+- **Run 2 -> run 4:** usable captures 58 % -> 96 %; gapped 41 % -> 1.8 %; host zdrop 12,782 (run 3) -> 0; core [ovf] 10,904 -> 122 (lane 1 =
+  its own BW switches); radio time 100 %; DIY offered 844 processed 554 (busy 40); Lightbridge 421 visits decoded, 502 packets, row seen.
+- **Open:** native DroneID decodes only ~3.4 MS/s of ~13 MS/s offered (1,316 queue-full chunks, queue age 23 s; mostly 2.4 GHz where
+  the DG1 gate stays open, ~312 ms CPU per M samples = ~4 cores needed; PC at load 52/32) -> options A recent-first, B less input,
+  C free CPU (IMSI buffer_streamer, terrestrial python), D accept (SBC sizing). **FPV camera** (5733.8 MHz) reaches the DIY decoder but
+  is only ~7 dB over the floor in lane 0 (rule F needs 10 dB): no row in run 4 (one marginal row in run 3 at 10.3 dB) -> camera /
+  antenna closer on RF0 RX1. Wi-Fi lane still drops ~65 % of visits (E1 hands them to the decoders).
+
+## 2026-12-17 -- DRONE: why it decoded nothing + X310 RADIO TIME end to end + stale-data fixes (OFFLINE-verified; USRP off, links down)
+- **Root cause (code + data):** the core never sent a radio time on lane 0 (`v6_radio.cpp` recv `TIME_UNKNOWN`; 12-15 measurement
+  0 of 8,161 entries time-valid) -> every drone capture = HostOnly clock -> native DroneID (`addon.hpp:66`), legacy, Lightbridge
+  (`lightbridge_monitor.cpp:183`), DIY (`diy_monitor.cpp:122`), evidence REFUSE it: 0 live IQ decoded. Data: team's X310-UHD runs
+  (`modules/drone/data`, 12-07..12-10, 50 MS/s) 0.80-1.77 analysed captures/s + 182 DroneID; ours (12-15/16) 0.43/s, 0 DroneID.
+  Baseline from the team's doc: cycle 1.19 s, native sees 99.95 % of offered IQ.
+- **Radio time (HemP: real radio time now, no FPGA change):** host `v61/host` (md5 **9f593fe4**; v6_stream.hpp / rx_channelize_v6.cpp):
+  indexed header **v2** (40 B: + flags, t_first_ns) = X310 timekeeper: tick(i) = vita_first + (i - 16) x N (raw W3 index 16 = x[0],
+  DESIGN 2), set at each timed start, cleared if that run's start proof fails, 64-bit index unwrap via the host clock; **raw at r = 1
+  only** (lane BW = 100 / N MHz: 50 ok; 40 MHz would be untimed again) and not yet for the channelizer (A5, optional). Core
+  (MAIN_APP_V61 cpp, md5 **fd57a4f1**): V6Radio reads v1 + v2, marks per message, recv() returns the time of its first sample and
+  never reads across an index gap (gap = overflow at the exact sample), `Radio::time_per_read()`; scheduler takes t0 per read and no
+  overflow carry in that mode -> entries `ENTRY_TIME_VALID` with exact t0.
+- **Visit timing / stale data:** `lane0_entry_ms=40` (lanes.conf, run_all passes `--entry-ms 0:40`). A module-driven lane kept
+  streaming its module's last CF for module_idle_s, so the drone read stale 100 MB entries: now a release (`U`) from the owner parks
+  the lane until its next hold (opt-in: only modules that release); module server drops a module's queued entries at another CF on
+  a new hold (credits given back, `stale` in the feed). Drone `buffer_capture`: hold = capture + 0.4 s, release at the end, drains
+  waiting entries, wrong band through one reused buffer, reads straight into the capture; `[buffer]` line per capture, `[drone]`
+  line every 10 s (visits / lane drops / native offered-omitted-unhealthy-queue-decoded), link-loss cause logged.
+- **Tests:** host gate 92/1 (the known disk bench), unit 175/0 incl. 7 new radio-time checks; core `tests/v6/test_radio_time.py`
+  PASS (every entry time-valid, steps exactly n x 2500 ns, gaps flagged with an exact 1000-sample jump, parked after release, new run
+  at B, v1 host still works); `test_v61_switch` PASS, module_queue ALL PASS, ctest only the known pipeline 8; `test_short_bursts` B is
+  a pre-existing flake (old core fails it too, 1 of 3). Drone `tests_main_app/test_buffer_capture_rt.py` (real BufferCapture + real
+  core + v2 fake host) PASS: 24 captures complete, radio time yes, gaps -> overflow, 0 stale, hold -> first entry 46-93 ms (fake 20 ms
+  tune). Drone patch `MAIN_APP_V61/module_integration/20261217/` (dry-run 0 failed hunks). Backups `*.bak_pre_radiotime_20261217`.
+  NOT committed (MyAV / MAIN_APP_V61), NOT on hardware.
+- **NEXT (USRP on):** stack start (new host + core + drone) -> entry times exact + monotonic, native "unhealthy" 100 % -> 0; 10-min run
+  vs the team's 0.80-1.77 captures/s; then a drone in the air (HemP). Then decide E1 (DroneID before the Wi-Fi work) / E2 (GL renderer).
 
 ## 2026-12-16 (evening) -- TERRESTRIAL Dec-16 RADIO-ID MODULE + LANE 1 CYCLE (terrestrial <-> air-maritime) + RECEIVE via the core (HW, live)
 - New zip `Terrestrial_Search_RadioID_2026-12-16.zip` (sha256 32b7ff32...bcc1bb; `~/module_drops_20261216/`): radio ID / talkgroup (DMR per timeslot,

@@ -21,22 +21,23 @@ struct B { const char* name; double cf; double dwell; };
 // module-driven). The old Replay/DoS, DroneID-listen-2442 and FPV/433 MHz bands of the previous drone are gone.
 // Wi-Fi centres are the channel + 1.5 MHz (WIFI_CHANNEL_CAPTURE_OFFSET_HZ, keeps the channel clear of the DC guard); DroneID 2401.0 /
 // 5758.0 / 5778.0 and the "gap" centres are the drone's own (DroneID + gap fill to cover the whole band at 20 MS/s: +/-8.8 MHz usable).
+// 2026-12-15 (HemP, drone final_v1 at 50 MS/s): the new detector's 11 wideband windows (coverage_windows + the sub-GHz LoRa centre of
+// modules/drone/src/four_band_schedule.hpp), each visited with the lane at 50 MS/s raw. The module drives lane 0 (any frequency it asks for);
+// this list is the MON dashboard table, the fallback plan after module_idle_s and the nearest-band gain lookup (air_gain.csv). Dwell here is
+// the plan's 256 ms; the module's own dwells are 512 ms sub-GHz and 160 ms (+ 20 ms settle) per window. The old 38 per-channel centres
+// (20 MS/s, Wi-Fi channel + 1.5 MHz, DroneID and gap centres) are gone.
 const B LANE0_DRONE[] = {
     {"Sub-GHz ISM 865.5", 865.5e6, 256.0},            // the module's sub-GHz (LoRa IN865) centre
-    {"DroneID 2401.0", 2401.0e6, 256.0},
-    {"WiFi2.4 ch1 2413.5", 2413.5e6, 256.0},  {"WiFi2.4 ch2 2418.5", 2418.5e6, 256.0},  {"WiFi2.4 ch3 2423.5", 2423.5e6, 256.0},
-    {"WiFi2.4 ch4 2428.5", 2428.5e6, 256.0},  {"WiFi2.4 ch5 2433.5", 2433.5e6, 256.0},  {"WiFi2.4 ch6 2438.5", 2438.5e6, 256.0},
-    {"WiFi2.4 ch7 2443.5", 2443.5e6, 256.0},  {"WiFi2.4 ch8 2448.5", 2448.5e6, 256.0},  {"WiFi2.4 ch9 2453.5", 2453.5e6, 256.0},
-    {"WiFi2.4 ch10 2458.5", 2458.5e6, 256.0}, {"WiFi2.4 ch11 2463.5", 2463.5e6, 256.0}, {"WiFi2.4 ch12 2468.5", 2468.5e6, 256.0},
-    {"WiFi2.4 ch13 2473.5", 2473.5e6, 256.0}, {"Gap 2482.3", 2482.3e6, 256.0},
-    {"Gap 5156.0", 5155.975e6, 256.0},        {"Gap 5167.9", 5167.925e6, 256.0},
-    {"WiFi5 ch36 5181.5", 5181.5e6, 256.0},   {"Gap 5191.5", 5191.5e6, 256.0},        {"WiFi5 ch40 5201.5", 5201.5e6, 256.0},
-    {"Gap 5211.5", 5211.5e6, 256.0},          {"WiFi5 ch44 5221.5", 5221.5e6, 256.0},  {"Gap 5231.5", 5231.5e6, 256.0},
-    {"WiFi5 ch48 5241.5", 5241.5e6, 256.0},   {"Gap 5249.6", 5249.55e6, 256.0},
-    {"Gap 5731.9", 5731.95e6, 256.0},         {"WiFi5 ch149 5746.5", 5746.5e6, 256.0}, {"DroneID 5758.0", 5758.0e6, 256.0},
-    {"WiFi5 ch153 5766.5", 5766.5e6, 256.0},  {"DroneID 5778.0", 5778.0e6, 256.0},     {"WiFi5 ch157 5786.5", 5786.5e6, 256.0},
-    {"Gap 5796.5", 5796.5e6, 256.0},          {"WiFi5 ch161 5806.5", 5806.5e6, 256.0}, {"Gap 5816.5", 5816.5e6, 256.0},
-    {"WiFi5 ch165 5826.5", 5826.5e6, 256.0},  {"Gap 5838.1", 5838.075e6, 256.0},       {"Gap 5846.0", 5846.025e6, 256.0},
+    {"2.4 GHz 2418.5", 2418.5e6, 256.0},
+    {"2.4 GHz 2442.5", 2442.5e6, 256.0},
+    {"2.4 GHz 2465.5", 2465.5e6, 256.0},
+    {"5.1 GHz 5172.0", 5172.0e6, 256.0},
+    {"5.1 GHz 5208.0", 5208.0e6, 256.0},
+    {"5.1 GHz 5242.0", 5242.0e6, 256.0},
+    {"5.8 GHz 5743.0", 5743.0e6, 256.0},
+    {"5.8 GHz 5775.0", 5775.0e6, 256.0},
+    {"5.8 GHz 5806.0", 5806.0e6, 256.0},
+    {"5.8 GHz 5832.0", 5832.0e6, 256.0},
 };
 
 // ---- lane 1 Terrestrial + Air/Maritime (A/RX2; old name CH2) ----

@@ -1,0 +1,24 @@
+Exception in thread Thread-9 (_ev_probe):
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/avgarde-imsi-2/MyAV/v6/grc/quad_v6_operator.py", line 1039, in _ev_probe
+    self.doc.add_next_tick_callback(functools.partial(self.set_ev,val))
+    ^^^^^^^^
+RuntimeError: wrapped C/C++ object of type quad_v6_operator has been deleted
+Exception in thread Thread-7 (_pl_probe):
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.14/threading.py", line 1024, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/avgarde-imsi-2/MyAV/v6/grc/quad_v6_operator.py", line 798, in _pl_probe
+    self.doc.add_next_tick_callback(functools.partial(self.set_pl,val))
+    ^^^^^^^^
+RuntimeError: wrapped C/C++ object of type quad_v6_operator has been deleted

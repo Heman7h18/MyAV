@@ -12,7 +12,7 @@ PKT_HDR   := include/df_packets.hpp
 SCHED_SRC := src/df_scheduler.cpp
 SCHED_HDR := src/df_scheduler.hpp src/df_config.hpp src/df_radio.hpp src/df_channel.hpp $(PKT_HDR)
 
-all: $(BUILD)/test_packets $(BUILD)/df_samples $(BUILD)/df_decode $(BUILD)/df_scheduler_test
+all: $(BUILD)/test_packets $(BUILD)/df_samples $(BUILD)/df_decode $(BUILD)/df_scheduler_test $(BUILD)/gnss_df_req $(BUILD)/imsi_df_req
 
 # stage 1: packets
 $(BUILD)/test_packets: tests/test_packets.cpp tests/sample_set.hpp $(PKT_HDR) | $(BUILD)
@@ -20,6 +20,14 @@ $(BUILD)/test_packets: tests/test_packets.cpp tests/sample_set.hpp $(PKT_HDR) | 
 $(BUILD)/df_samples: tools/df_samples.cpp tests/sample_set.hpp $(PKT_HDR) | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(INC) $< -o $@
 $(BUILD)/df_decode: tools/df_decode.cpp $(PKT_HDR) | $(BUILD)
+	$(CXX) $(CXXFLAGS) $(INC) $< -o $@
+
+# 2026-12-15: GNSS jamming / spoofing DF requests -> df_gate (src 1), bearings back to the GNSS window
+$(BUILD)/gnss_df_req: gnss_df_req/main.cpp $(PKT_HDR) | $(BUILD)
+	$(CXX) $(CXXFLAGS) $(INC) $< -o $@
+
+# 2026-12-15: IMSI module alerts (JSON lines) -> df_gate (src 7)
+$(BUILD)/imsi_df_req: imsi_df_req/main.cpp $(PKT_HDR) | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(INC) $< -o $@
 
 # stage 2: scheduler test bench (test-pattern radio, tests only)

@@ -1,0 +1,14 @@
+# run .: scn df neg 1 retune 0 nrun 4000
+FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line ['FATAL_ERROR: Vivado Simulator kernel has discovered an exceptional condition from which it cannot recover. Process will terminate. For technical support on this issue, please open a WebCase with this project attached at http://www.xilinx.com/support.']
+FAIL no_x no X in any core input / output word on lanes [0, 2]
+FAIL tk_sync no TK line
+FAIL run1_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: (17080, 1006592, 'xxxxxxxx'), 2: (17081, 1006593, 'xxxxxxxx')}; commanded T [1006591, 1006592]; every packet time == previous + its length (no gap): [True, True]; packets / samples [(48, 17472), (49, 17836)]
+FAIL run1_release_edge release (v6_rel) on ce_clk counter {0: 20248, 2: 20248}; RB_T_REL {0: None, 2: None}: one edge for lanes [0, 2]
+FAIL run1_vita_first RB_VITA_FIRST {0: None, 2: None} == the first DDC packet time >= T at each lane input {0: 1006592, 2: 1006593}
+PASS run1_core_in core input of run 1 identical on lanes [0, 2] over the common 4496 words (>= 4000; lengths [4496, 4587], they end at the untimed stops)
+FAIL run1_core_out core output of run 1 identical on lanes [0, 2] over the common 0 words (lengths [0, 0])
+FAIL run1_packets testbench packets of run 1 identical on lanes [0, 2] except W0[23:16] / W1 (0 common, counts [0, 0]; antenna bytes {0: [], 2: []}, W1 [[], []])
+FAIL run1_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+FAIL run1_proof_0 no proof readback
+FAIL run1_proof_2 no proof readback
+RESULT FAIL (1 PASS, 11 FAIL)

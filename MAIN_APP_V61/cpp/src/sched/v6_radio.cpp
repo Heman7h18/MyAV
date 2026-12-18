@@ -82,6 +82,43 @@ constexpr double DF_GAP_S = 0.030;    // DF: no message from a lane this long = 
 constexpr double DF_WAIT_S = 3.0;     // DF: longest wait for every lane to deliver a contiguous capture
 constexpr size_t DF_ZGAP = 16;        // v6.1 DF: this many exact zeros in a row = channel 0 closed (the host pads it): a gap
 
+// 2026-12-15 (HemP, step 2): the lane queue as a ring of cf32 copied in blocks (at most 2 memcpy per push / pop). The std::deque copied
+// element by element under L.mu: at lane 0 50 MS/s the copy-out took ~17 % of the core's reading thread and the reader waited ~10 % for
+// the lock; the queue grew to ~0.5 s during a drone visit and was flushed at the retune (the drone got 60 % of real time).
+class IqRing {
+public:
+    size_t size() const { return n_; }
+    bool empty() const { return n_ == 0; }
+    void clear() { head_ = n_ = 0; }
+    void push(const cf32* x, size_t m) {
+        if (n_ + m > b_.size()) grow(n_ + m);
+        size_t tail = (head_ + n_) % b_.size();
+        const size_t k = std::min(m, b_.size() - tail);
+        std::memcpy(b_.data() + tail, x, k * sizeof(cf32));
+        if (m > k) std::memcpy(b_.data(), x + k, (m - k) * sizeof(cf32));
+        n_ += m;
+    }
+    void pop(cf32* out, size_t m) {                       // m <= size()
+        const size_t k = std::min(m, b_.size() - head_);
+        std::memcpy(out, b_.data() + head_, k * sizeof(cf32));
+        if (m > k) std::memcpy(out + k, b_.data(), (m - k) * sizeof(cf32));
+        head_ = (head_ + m) % b_.size();
+        n_ -= m;
+        if (n_ == 0) head_ = 0;
+    }
+private:
+    void grow(size_t need) {                              // keeps the order; never shrinks (sized by the lane's 1 s cap)
+        std::vector<cf32> nb(std::max<size_t>({need, 2 * b_.size(), (size_t)1 << 20}));
+        const size_t n = n_;
+        if (n) pop(nb.data(), n);                         // the old contents, in order, to nb[0 .. n)
+        b_.swap(nb);
+        head_ = 0;
+        n_ = n;
+    }
+    std::vector<cf32> b_;
+    size_t head_ = 0, n_ = 0;
+};
+
 struct Lane {
     int l = 0;
     std::string tune_txt;             // look info: settle times of the last retune (host reply + the core's round trip)
@@ -89,13 +126,22 @@ struct Lane {
     double rate_out = 0;              // IQ rate given to the core (MON)
     double bw_mon = 0;                // lane bandwidth in MON = 2 x decim x rate_out (raw lane: rate_out)
     bool raw = false;                 // V6Options::raw_mask: DDC -> host, IQ at rate_out, no decimation, not in DF
+    bool mon_raw = false;             // V6Options::mon_raw_mask (v6.1): raw in MON at rate_out = lane BW, channelizer in DF
     int decim = 1;                    // host samples per delivered sample (drop accounting)
     double gain = NAN;                // last gain set by the core (MON)
     void* sub = nullptr;
     std::thread th;
     std::mutex mu;
     std::condition_variable cv;
-    std::deque<cf32> q;               // MON samples at rate_out
+    IqRing q;                         // MON samples at rate_out (2026-12-15: ring, block copies)
+    // 2026-12-17 radio time (indexed stream v2): one mark per message pushed into q = {position in q's sample count, radio time of
+    // that sample or TIME_UNKNOWN, gap before it}; recv() stamps a read from the last mark at or before it and never reads across a
+    // gap mark. q_in / q_out = samples pushed / popped since the start (qclear() empties q and the marks together).
+    struct Mark { uint64_t pos; int64_t t; bool gap; };
+    std::deque<Mark> marks;
+    uint64_t q_in = 0, q_out = 0;
+    uint32_t ix_run = 0, ix_next = 0; bool ix_have = false;   // raw index continuity of the MON stream (reader thread)
+    std::atomic<uint64_t> ix_gaps{0}, ix_timed{0}, ix_untimed{0};   // raw messages after an index gap / with / without radio time
     size_t cap = 0;
     std::unique_ptr<FirDecimator> dec;
     std::vector<cf32> decbuf;
@@ -134,11 +180,14 @@ struct Lane {
     std::atomic<int> tuned{-1};                   // 1 the last tune was accepted (start proof PASS), 0 refused, -1 unknown
 };
 
+static void qclear(Lane& L) { L.q.clear(); L.marks.clear(); L.q_out = L.q_in; L.ix_have = false; }   // under L.mu
+
 class V6Radio : public Radio {
 public:
     V6Radio(const V6Options& o, const double* rates, const bool* off) : o_(o) {
         if (o_.decim < 1 || o_.decim > 8) throw std::runtime_error("--v6-decim 1..8");
         ctx_ = zmq_ctx_new();
+        zmq_ctx_set(ctx_, ZMQ_IO_THREADS, 4);                          // 2026-12-17: 4 (was 1): all 4 lanes (~1.6 GB/s) came in through ONE thread
         for (int l = 0; l < NLANE; l++) lane_[l].l = l;
         open_ctl();
         // rx_channelize_v6 may still be starting (device open, lane starts): wait for its control port
@@ -172,8 +221,18 @@ public:
             L.mon = true;
             L.rate_chan = L.rate_out;
             L.raw = (o_.raw_mask >> lane) & 1u;
-            L.decim = L.raw ? 1 : o_.decim;
-            L.bw_mon = L.raw ? rates[lane] : 2.0 * o_.decim * rates[lane];
+            L.mon_raw = !L.raw && ((o_.mon_raw_mask >> lane) & 1u);
+            if (L.mon_raw && !v61_) {
+                std::printf("[v6] lane %d: --v6-mon-raw-lanes needs the v6.1 image/host (this is v6.0): the lane runs on the channelizer\n", lane);
+                L.mon_raw = false;
+            }
+            L.decim = (L.raw || L.mon_raw) ? 1 : o_.decim;
+            L.bw_mon = (L.raw || L.mon_raw) ? rates[lane] : 2.0 * o_.decim * rates[lane];
+            if (L.mon_raw) {                                             // 2026-12-15: starts raw (the host's --mon-raw-lanes): the first
+                L.rate_chan = rates[lane] / 2.0;                         // message is kind 1, so no rate flip / re-announce at the start
+                L.kind = 1;
+                L.rate_now = rates[lane];
+            }
             L.cap = (size_t)(L.rate_out * 1.0) + 65536;               // 1 s of IQ
             if (L.decim > 1) L.dec.reset(new FirDecimator(lowpass_taps(o_.decim * L.rate_out, 0.40 * L.rate_out, 0.20 * L.rate_out), o_.decim));
             r = cmd(bwcmd(L, L.bw_mon), RESTART_MS);
@@ -181,6 +240,8 @@ public:
             groups_.push_back(lane);
             if (L.raw) std::printf("[v6] lane %d (%s): RAW, channelizer bypassed, DDC output continuous, no decimation here, delivered %.3f MS/s\n",
                                    lane, lane_port(lane), L.rate_out / 1e6);
+            else if (L.mon_raw) std::printf("[v6] lane %d (%s): MON RAW (v6.1 live bypass, whole lane band) lane BW %.3f MS/s, delivered %.3f MS/s; DF: channelizer\n",
+                                   lane, lane_port(lane), L.bw_mon / 1e6, L.rate_out / 1e6);
             else std::printf("[v6] lane %d (%s): lane BW %.3f MS/s, channel 0 at %.3f MS/s, delivered %.3f MS/s\n",
                         lane, lane_port(lane), L.bw_mon / 1e6, o_.decim * L.rate_out / 1e6, L.rate_out / 1e6);
         }
@@ -296,14 +357,26 @@ public:
         L.cv.wait_for(lk, std::chrono::milliseconds(PARTIAL_MS), [&] { return L.q.size() >= n || fatal_ || !run_; });
         if (fatal_) return -1;
         if (L.q.empty() || L.rate_flag) return 0;                      // a retune flushed it meanwhile / a kind change emptied it
-        const size_t m = std::min(n, L.q.size());
-        std::copy(L.q.begin(), L.q.begin() + (long)m, bufs[0]);
-        L.q.erase(L.q.begin(), L.q.begin() + (long)m);
+        size_t m = std::min(n, L.q.size());
+        // 2026-12-17 radio time: the read starts at q_out; the last mark at or before it gives the time, a gap mark AT it is reported
+        // once as an overflow (the scheduler ends the entry), and the read stops before the next gap mark (never across a gap)
+        while (L.marks.size() >= 2 && L.marks[1].pos <= L.q_out) L.marks.pop_front();
+        if (!L.marks.empty() && L.marks.front().pos <= L.q_out) {
+            Lane::Mark& b = L.marks.front();
+            if (b.gap && b.pos == L.q_out) { *overflow = true; b.gap = false; }
+            const double r = L.rate_now > 0 ? L.rate_now.load() : L.rate_out;
+            if (b.t != TIME_UNKNOWN && r > 0) *t0_ns = b.t + (int64_t)std::llround((double)(L.q_out - b.pos) * 1e9 / r);
+            for (size_t i = 1; i < L.marks.size(); ++i)
+                if (L.marks[i].gap) { if (L.marks[i].pos > L.q_out) m = std::min<size_t>(m, (size_t)(L.marks[i].pos - L.q_out)); break; }
+        }
+        L.q.pop(bufs[0], m);
+        L.q_out += m;
         return (long)m;
     }
     int lo_locked(int lane) override { return lane_[lane].tuned.load(); }
-    void drain_streams() override { for (auto& L : lane_) { std::lock_guard<std::mutex> g(L.mu); L.q.clear(); } }
-    bool has_time() const override { return false; }
+    void drain_streams() override { for (auto& L : lane_) { std::lock_guard<std::mutex> g(L.mu); qclear(L); } }
+    bool has_time() const override { return false; }   // nothing to re-anchor: the v6.1 stream stamps every read (time_per_read)
+    bool time_per_read() const override { return v61_; }
     bool alive(int lane) override {
         const Lane& L = lane_[lane];
         return !fatal_ && steady_s() - L.s_time < ALIVE_S && L.running == 1;
@@ -315,12 +388,49 @@ public:
         return cmd(b, CMD_MS);
     }
     std::string set_antennas(const std::string& sel) override { return cmd("ant " + sel, CMD_MS); }
+    // 2026-12-15: live lane BW (MON). One host "bw" (one lane restart, ~70-90 ms); then the lane's MON bandwidth, the rate it
+    // delivers now (raw path: = BW; channelizer: channel 0 = BW / 2 / decim) and the queue are reset, and rate_changed() makes
+    // the scheduler re-announce the module ports. DF keeps the radio: refused there (the host restores the new MON BW after DF).
+    std::string set_lane_bw(int lane, double bw_hz) override {
+        if (lane < 0 || lane >= NLANES) return "ERR lane";
+        Lane& L = lane_[lane];
+        if (df_mode_) return "ERR DF has the radio: try again in MON";
+        if (!L.mon) return "ERR lane " + std::to_string(lane) + " is off";
+        if (!(bw_hz >= 50e3 && bw_hz <= 100e6)) return "ERR BW 50 kHz .. 100 MS/s";
+        const std::string r = cmd(bwcmd(L, bw_hz), RESTART_MS);
+        if (r.compare(0, 2, "OK") != 0) return r;
+        {
+            std::lock_guard<std::mutex> g(L.mu);
+            L.bw_mon = bw_hz;
+            L.rate_chan = (L.raw || L.mon_raw) ? bw_hz / 2.0 : bw_hz / (2.0 * L.decim);
+            if (L.raw) L.rate_chan = bw_hz;                          // --raw-lanes bypass: always the DDC rate
+            L.rate_out = (L.raw || L.mon_raw) ? bw_hz : L.rate_chan;
+            const double nr = (L.raw || L.kind == 1) ? bw_hz : L.rate_chan;
+            if (L.decim > 1 && !L.raw && !L.mon_raw)
+                L.dec.reset(new FirDecimator(lowpass_taps(L.decim * L.rate_chan, 0.40 * L.rate_chan, 0.20 * L.rate_chan), L.decim));
+            L.drop_residue += (uint64_t)L.q.size() * (uint64_t)std::max(1, L.decim);
+            qclear(L);
+            if (L.dec) L.dec->reset();
+            L.rate_now = nr;
+            L.cap = (size_t)nr + 65536;
+            L.rate_flag = true;
+            L.cv.notify_all();
+        }
+        std::printf("[v6] lane %d: live BW %.3f MS/s (%s), delivered %.3f MS/s: module ports re-announce the rate\n", lane, bw_hz / 1e6,
+                    (L.raw || L.kind == 1) ? "raw path" : "channelizer", rate(lane) / 1e6);
+        std::fflush(stdout);
+        return "OK lane " + std::to_string(lane) + " bw " + std::to_string((long long)bw_hz) + " delivered " + std::to_string((long long)rate(lane));
+    }
 
     // ---------------------------------------------------------------- DF (all 4 lanes, one shared LO in rx_channelize_v6 --mainapp)
     bool df_supported() const override { return true; }
     bool v61_ = false;                                           // the host reported image=v6.1 (indexed stream)
     std::atomic<uint32_t> df_epoch_{0};                          // DF: host group starts seen (meta "G start") + run changes
+    std::atomic<bool> df_mode_{false};                           // 2026-12-15: between df_enter and the end of df_exit: samples not
+                                                                 // taken by a DF capture are dropped (no MON queue, no kind flip,
+                                                                 // so a MON-raw lane is not re-announced twice per DF visit)
     void df_enter() override {
+        df_mode_ = true;
         if (!o_.ant_df.empty()) {
             const std::string r = cmd("ant " + o_.ant_df, CMD_MS);
             std::printf("[v6] antennas (DF) %s: %s\n", o_.ant_df.c_str(), r.c_str());
@@ -335,11 +445,15 @@ public:
         std::snprintf(b, sizeof b, "gain %.2f", gain_db);
         check("DF gain", cmd(b, CMD_MS));
         std::snprintf(b, sizeof b, "mode df %.3f %.3f", cf, 2.0 * rate_hz);
+        const double t0 = steady_s();
         const std::string r = cmd(b, RESTART_MS);
         if (r.compare(0, 2, "OK") != 0) throw std::runtime_error("DF tune: " + r);
-        // the host answers OK also without LO sharing (no --mainapp, or not 4 TwinRX lanes): then the phases are not coherent
-        for (int i = 0; i < 30 && !all_lo_shared(); i++) std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        if (!all_lo_shared()) throw std::runtime_error("DF: rx_channelize_v6 did not report lo_share=1 on every lane (run it with --mainapp, 4 TwinRX lanes)");
+        // the host answers OK also without LO sharing (no --mainapp, or not 4 TwinRX lanes): then the phases are not coherent.
+        // 2026-12-15: the v6.1 host says "lo_share=1" in the reply: no wait for the next status line (up to 1 s)
+        const bool said = r.find(" lo_share=1") != std::string::npos;
+        if (!said) for (int i = 0; i < 30 && !all_lo_shared(); i++) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        if (said) std::printf("[v6] DF tune: host '%s' (%.0f ms here)\n", r.c_str(), (steady_s() - t0) * 1e3);
+        else if (!all_lo_shared()) throw std::runtime_error("DF: rx_channelize_v6 did not report lo_share=1 on every lane (run it with --mainapp, 4 TwinRX lanes)");
         df_rate_ = rate_hz;
         df_bw_ = 2.0 * rate_hz;
         std::printf("[v6] DF: 4 lanes on one shared LO at %.6f MHz, lane BW %.3f MS/s, channel 0 at %.3f MS/s\n",
@@ -465,12 +579,27 @@ public:
             const std::string r = cmd("ant " + o_.ant_mon, CMD_MS);
             if (r.compare(0, 2, "OK") != 0) err += " antennas: " + r;
         }
+        struct DfModeOff { std::atomic<bool>& f; ~DfModeOff() { f = false; } } df_off{df_mode_};
+        const double t0 = steady_s();
         std::string r = cmd("mode mon", RESTART_MS);
         if (r.compare(0, 2, "OK") != 0) err += " mode mon: " + r;
+        // 2026-12-15: the v6.1 host restores every lane's MON LO / BW / gain / path in that one restart and lists the bandwidths
+        // ("OK mode mon restored 0:20000000r 1:200000r ..."): when each equals this radio's target, no per-lane bw (a restart each)
+        // and no wait for fresh status lines (>= 1.1 s) are needed
+        bool restored = r.compare(0, 20, "OK mode mon restored") == 0;
+        for (auto& L : lane_) {
+            if (!restored) break;
+            const std::string key = " " + std::to_string(L.l) + ":";
+            const size_t p = r.find(key);
+            const double got = p == std::string::npos ? -1 : std::atof(r.c_str() + p + key.size());
+            const double want = target_bw(L);
+            if (std::fabs(got - want) > 1e-3 * want + 1.0) restored = false;
+        }
+        if (restored) std::printf("[v6] back to MON: host restored every lane in one restart (%s; %.0f ms here)\n", r.c_str(), (steady_s() - t0) * 1e3);
         std::vector<Lane*> order;
         for (auto& L : lane_) order.push_back(&L);
         std::sort(order.begin(), order.end(), [this](Lane* a, Lane* b) { return target_bw(*a) - df_bw_ < target_bw(*b) - df_bw_; });
-        for (Lane* L : order) {
+        if (!restored) for (Lane* L : order) {
             r = cmd(bwcmd(*L, target_bw(*L)), RESTART_MS);
             if (r.compare(0, 2, "OK") != 0) err += " lane " + std::to_string(L->l) + " bw: " + r;
         }
@@ -482,7 +611,7 @@ public:
             if (r.compare(0, 2, "OK") != 0) err += " lane " + std::to_string(L.l) + " gain: " + r;
         }
         df_rate_ = 0;
-        const std::string bad = bw_check();
+        const std::string bad = restored ? std::string() : bw_check();
         if (!bad.empty()) {
             std::printf("[v6] leaving DF: lane bandwidth wrong (%s): the core stops and is restarted\n", bad.c_str());
             std::fflush(stdout);
@@ -539,7 +668,7 @@ private:
         if (L.flush_ack >= want) return;
         std::lock_guard<std::mutex> g(L.mu);
         L.drop_residue += (uint64_t)L.q.size() * (uint64_t)std::max(1, L.decim);     // in host samples (before the / 2)
-        L.q.clear();
+        qclear(L);
         if (L.dec) L.dec->reset();
     }
 
@@ -587,7 +716,7 @@ private:
                 {
                     std::lock_guard<std::mutex> g(L.mu);                 // old-look samples still queued for the core
                     L.drop_residue += (uint64_t)L.q.size() * (uint64_t)std::max(1, L.decim);    // in host samples (before the / 2)
-                    L.q.clear();
+                    qclear(L);
                     if (L.dec) L.dec->reset();
                     L.cv.notify_all();
                 }
@@ -599,11 +728,14 @@ private:
             size_t k = zmq_msg_size(&msg) / sizeof(cf32);
             const cf32* x = static_cast<const cf32*>(zmq_msg_data(&msg));
             uint32_t kind = 0, first = 0, run = 0;
-            if (ix) {                                                  // {magic "V6IX", version 1, kind, first, run, n} + n fc32
+            int64_t t_first = TIME_UNKNOWN;                            // v2: radio time of x[0] of this message
+            if (ix) {   // {magic "V6IX", version 1, kind, first, run, n} + n fc32; version 2 (2026-12-17): + flags, pad, t_first_ns (40 bytes)
                 const size_t sz = zmq_msg_size(&msg);
-                uint32_t h[6] = {0, 0, 0, 0, 0, 0};
-                if (sz >= sizeof h) std::memcpy(h, zmq_msg_data(&msg), sizeof h);
-                if (sz < sizeof h || h[0] != 0x58493656u || h[1] != 1u || h[2] > 1u || sz != sizeof h + (size_t)h[5] * sizeof(cf32)) {
+                uint32_t h[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+                if (sz >= 24) std::memcpy(h, zmq_msg_data(&msg), 24);
+                const size_t hs = h[1] == 2u ? 40 : 24;
+                if (hs == 40 && sz >= 40) std::memcpy(h, zmq_msg_data(&msg), 32);
+                if (sz < hs || h[0] != 0x58493656u || (h[1] != 1u && h[1] != 2u) || h[2] > 1u || sz != hs + (size_t)h[5] * sizeof(cf32)) {
                     const uint64_t nb = ++L.ix_bad;                    // e.g. the host runs --zfmt sc16 (this reader needs fc32)
                     if (nb == 1 || nb % 10000 == 0)
                         std::printf("[v6] lane %d: %llu indexed messages refused (bad header: magic %08x version %u kind %u n %u, %zu bytes; the host must run --zfmt fc32)\n",
@@ -611,7 +743,8 @@ private:
                     continue;
                 }
                 kind = h[2]; first = h[3]; run = h[4]; k = h[5];
-                x = reinterpret_cast<const cf32*>(static_cast<const char*>(zmq_msg_data(&msg)) + sizeof h);
+                if (hs == 40 && (h[6] & 1u)) std::memcpy(&t_first, static_cast<const char*>(zmq_msg_data(&msg)) + 32, 8);   // IX_TIME_VALID
+                x = reinterpret_cast<const cf32*>(static_cast<const char*>(zmq_msg_data(&msg)) + hs);
             }
             std::lock_guard<std::mutex> g(L.mu);
             if (L.df_on && ix) {
@@ -667,11 +800,11 @@ private:
                 L.df_buf.insert(L.df_buf.end(), x + s, x + s + std::min(k - s, room));
                 continue;
             }
-            if (!L.mon) continue;
+            if (!L.mon || df_mode_) continue;                         // DF: only a DF capture takes samples (2026-12-15)
             if (ix && (int)kind != L.kind) {                           // v6.1 live switch: channel 0 changed path = rate
                 L.kind = (int)kind; L.kind_switches++;
                 L.drop_residue += (uint64_t)L.q.size() * (uint64_t)std::max(1, L.decim);
-                L.q.clear();
+                qclear(L);
                 if (L.dec) L.dec->reset();
                 const double nr = kind ? L.bw_mon : L.rate_chan;       // raw: the whole lane band at the lane rate, no decimation
                 L.rate_now = nr;
@@ -685,8 +818,17 @@ private:
             const cf32* y = x;
             size_t m = k;
             if (L.dec && L.kind == 0) { L.decbuf.clear(); L.dec->process(x, k, L.decbuf); y = L.decbuf.data(); m = L.decbuf.size(); }
-            if (L.q.size() + m > L.cap) { L.q.clear(); L.lost = true; }   // the core fell more than 1 s behind
-            L.q.insert(L.q.end(), y, y + m);
+            if (L.q.size() + m > L.cap) { qclear(L); L.lost = true; }   // the core fell more than 1 s behind
+            int64_t tm = TIME_UNKNOWN; bool gp = false;
+            if (ix && kind == 1) {                                     // raw: index continuous inside a run, else a gap (discarded raw packet)
+                gp = L.ix_have && (run != L.ix_run || first != L.ix_next);
+                L.ix_run = run; L.ix_next = first + (uint32_t)k; L.ix_have = true;
+                tm = t_first;
+                if (gp) L.ix_gaps++;
+                (tm != TIME_UNKNOWN ? L.ix_timed : L.ix_untimed)++;
+            }
+            if (m) { L.marks.push_back({L.q_in, tm, gp}); L.q_in += m; }
+            L.q.push(y, m);
             L.cv.notify_all();
         }
         zmq_msg_close(&msg);

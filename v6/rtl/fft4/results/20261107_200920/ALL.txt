@@ -1,0 +1,23 @@
+fft4 unit gate 20261107_200920
+fft4.v md5 d1be4e10bd06a805c0e09f7a53969e72  tb md5 1cdfb97aaf99614eba99cb2de3d12725  model md5 4ce4b7d09713430d7ca1ebce0a9b3558
+PASS  model selftest
+PASS  compile fft4.v + tb (xvlog/xelab clean)
+PASS  case full_ready (VMODE 0 RMODE 0): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 0, latency 6..6 clk
+PASS  case full_randstall (VMODE 0 RMODE 1): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 34356, latency 6..30 clk
+PASS  case full_stall37 (VMODE 0 RMODE 2): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 46977, latency 10..47 clk
+PASS  case rand_ready (VMODE 1 RMODE 0): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 0, latency 6..6 clk
+PASS  case rand_randstall (VMODE 1 RMODE 1): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 29, latency 6..23 clk
+PASS  case half_ready (VMODE 2 RMODE 0): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 0, latency 6..6 clk
+PASS  case half_stall37 (VMODE 2 RMODE 2): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 39987, latency 6..39 clk
+PASS  case burst_ready (VMODE 3 RMODE 0): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 0, latency 6..6 clk
+PASS  case burst_randstall (VMODE 3 RMODE 1): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 32297, latency 6..35 clk
+PASS  case sparse_stall37 (VMODE 4 RMODE 2): compared 80000 words, 0 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]; in_stall 854, latency 6..43 clk
+PASS  case tlast_error: word 1003 tlast dropped -> ev_missing 1, ev_unexpected 0, data still bit-exact
+PASS  case tlast_extra: tlast on word 1001 -> ev_unexpected 1, ev_missing 0, data still bit-exact
+PASS  negative control halfup caught: compared 80000 words, 17734 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]
+PASS  negative control forward caught: compared 80000 words, 24609 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]
+PASS  negative control expmin caught: compared 80000 words, 21232 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]
+PASS  negative control slots caught: compared 80000 words, 3150 differ; BLK_EXP histogram (expected) e0..e3 = [5029, 5308, 8465, 1198]
+----
+PASS 18  FAIL 0
+ALL EXPECTATIONS MET

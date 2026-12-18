@@ -1,0 +1,10 @@
+# run .: scn tmo neg 0 retune 0 nrun 8000
+FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line ['FATAL_ERROR: Vivado Simulator kernel has discovered an exceptional condition from which it cannot recover. Process will terminate. For technical support on this issue, please open a WebCase with this project attached at http://www.xilinx.com/support.']
+FAIL no_x no X in any core input / output word on lanes [0, 2]
+FAIL tk_sync no TK line
+PASS tmo_release lanes 0 / 2 released on [23309] / [23309]; lane 0 first ready 20309 + TMO 3000 = 23309; lane 2 never ready (None)
+FAIL tmo_radio_refused radio channel 2 (command time in the past) sent 1 packets; channel 0 sent 87
+FAIL tmo_lane2_no_input core input words: lane 0 7772 (>= 8000), lane 2 128 (must be 0)
+FAIL run1_proof_0 no proof readback
+FAIL run1_proof_2 no proof readback
+RESULT FAIL (1 PASS, 7 FAIL)

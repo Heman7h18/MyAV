@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USRP DMA → Channelizer → Freq Scheduler → Modules (Visual Pipeline)</title>
+<style>
+  :root {
+    --bg: #070b17;
+    --panel: #0f162d;
+    --panel2: #162040;
+    --border: #273566;
+    --text: #eaf0ff;
+    --muted: #93a3d1;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --pink: #f472b6;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #101b3d 0%, var(--bg) 60%);
+    color: var(--text);
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  .header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; margin-bottom: 16px;
+  }
+  h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+    transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--cyan); }
+  .btn.active { background: var(--cyan); color: #051020; border-color: var(--cyan); }
+  .btn.df.active { background: var(--pink); color: #fff; border-color: var(--pink); }
+  .stage-wrap {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+  }
+  svg { width: 100%; height: auto; display: block; }
+  .node { cursor: pointer; transition: opacity 0.2s; }
+  .node rect { transition: stroke-width 0.15s, filter 0.15s; }
+  .node:hover rect { filter: brightness(1.15); }
+  .node.selected rect { stroke-width: 2.8 !important; filter: drop-shadow(0 0 10px rgba(56,189,248,0.45)); }
+  .flow-line { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+  .flow-dash { stroke-dasharray: 6 6; animation: dash 1.2s linear infinite; }
+  .paused .flow-dash { animation-play-state: paused; }
+  @keyframes dash { to { stroke-dashoffset: -24; } }
+  .rev-line { fill: none; stroke-width: 1.8; stroke-dasharray: 4 5; opacity: 0.78; }
+  .inspector {
+    margin-top: 16px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px;
+  }
+  @media (max-width: 850px) { .inspector { grid-template-columns: 1fr; } }
+  .inspector h2 { margin: 0 0 8px; font-size: 1.15rem; color: var(--cyan); }
+  .inspector p { margin: 0 0 10px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+  .kv { display: grid; grid-template-columns: 155px 1fr; gap: 6px 10px; font-size: 0.86rem; }
+  .kv div:nth-child(odd) { color: var(--muted); font-weight: 600; }
+  code {
+    background: #0a1024; padding: 2px 6px; border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; color: #bae6fd;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 0.8rem; color: var(--muted);
+  }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>DMA Radio &rarr; Channelizer &rarr; Freq Scheduler &rarr; Downstream Modules</h1>
+      <div class="sub">Click any block in the diagram to inspect exact ports, threads, CPU cores, and data formats (<code>MAIN_APP_V6</code> + <code>rx_channelize_v6 --mainapp</code>).</div>
+    </div>
+    <div class="controls">
+      <button class="btn active" id="btn-mon" onclick="setView('mon')">MON Streaming Path</button>
+      <button class="btn df" id="btn-df" onclick="setView('df')">DF / AoA Path</button>
+      <button class="btn" id="btn-anim" onclick="toggleAnim()">Pause Flow</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap">
+    <svg viewBox="0 0 1180 560" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+        </marker>
+        <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+        </marker>
+        <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+        </marker>
+        <marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#f472b6"/>
+        </marker>
+      </defs>
+
+      <!-- Zone Backgrounds -->
+      <rect x="12" y="14" width="1156" height="162" rx="12" fill="#0b132b" stroke="#1d2b53"/>
+      <text x="26" y="34" fill="#64748b" font-size="11" font-weight="700" letter-spacing="1">HARDWARE + KERNEL DMA LAYER (CORES 1-8)</text>
+
+      <rect x="12" y="190" width="1156" height="156" rx="12" fill="#0c1530" stroke="#1d2b53"/>
+      <text x="26" y="210" fill="#64748b" font-size="11" font-weight="700" letter-spacing="1">CHANNELIZER HOST + POSTMAN TRANSLATOR (CORES 9-15 ISOLATED)</text>
+
+      <rect x="12" y="360" width="1156" height="186" rx="12" fill="#0b1228" stroke="#1d2b53"/>
+      <text x="26" y="380" fill="#64748b" font-size="11" font-weight="700" letter-spacing="1">FREQUENCY SCHEDULER &amp; DOWNSTREAM MODULES (MAIN_APP_V6)</text>
+
+      <!-- Connections -->
+      <!-- 1 -> 2 -->
+      <path d="M 320 98 L 415 98" class="flow-line flow-dash" stroke="#38bdf8" marker-end="url(#arr-cyan)"/>
+      <text x="368" y="88" fill="#38bdf8" font-size="11" font-weight="600" text-anchor="middle">Dual 10GbE</text>
+      <text x="368" y="114" fill="#94a3b8" font-size="10" text-anchor="middle">CHDR sc16</text>
+
+      <!-- 2 -> 3 -->
+      <path d="M 730 98 L 820 98" class="flow-line flow-dash" stroke="#38bdf8" marker-end="url(#arr-cyan)"/>
+      <text x="775" y="88" fill="#38bdf8" font-size="11" font-weight="600" text-anchor="middle">100 MB</text>
+      <text x="775" y="114" fill="#94a3b8" font-size="10" text-anchor="middle">UDP Socket</text>
+
+      <!-- 3 -> 4 (in middle row, right to left: 3 is on right, 4 is on left!) -->
+      <path d="M 820 140 L 820 268 L 745 268" class="flow-line flow-dash" stroke="#34d399" marker-end="url(#arr-green)"/>
+      <path d="M 415 268 L 325 268" class="flow-line flow-dash" stroke="#34d399" marker-end="url(#arr-green)"/>
+      <text x="370" y="256" fill="#34d399" font-size="11" font-weight="600" text-anchor="middle">ZMQ :5600+</text>
+      <text x="370" y="284" fill="#94a3b8" font-size="10" text-anchor="middle">fc32 + :5591 S</text>
+
+      <!-- Reverse Control 4 -> 3 -->
+      <path d="M 325 294 L 415 294" class="rev-line" stroke="#fbbf24" marker-end="url(#arr-amber)"/>
+      <text x="370" y="310" fill="#fbbf24" font-size="10" text-anchor="middle">REQ :5590 (freq/bw/ant/df)</text>
+
+      <!-- 4 -> 5 -->
+      <path d="M 170 326 L 170 400" class="flow-line flow-dash" stroke="#34d399" marker-end="url(#arr-green)"/>
+      <text x="178" y="366" fill="#34d399" font-size="10" font-weight="600">2 ms fc32 chunks</text>
+
+      <!-- 5 -> UI (:5310) -->
+      <path d="M 435 430 L 535 430" class="flow-line flow-dash" stroke="#a78bfa" marker-end="url(#arr-cyan)"/>
+      <text x="485" y="421" fill="#a78bfa" font-size="10" font-weight="600" text-anchor="middle">:5310 JSON</text>
+
+      <!-- 5 -> ModuleServer (:5301..5304) -->
+      <path d="M 435 488 L 535 488" class="flow-line flow-dash" stroke="#34d399" marker-end="url(#arr-green)"/>
+      <text x="485" y="479" fill="#34d399" font-size="10" font-weight="600" text-anchor="middle">250ms 'R' TCP</text>
+
+      <!-- ModuleServer -> 4 Modules -->
+      <path d="M 795 452 L 870 412" class="flow-line flow-dash" stroke="#34d399" marker-end="url(#arr-green)"/>
+      <path d="M 795 470 L 870 450" class="flow-line flow-dash" stroke="#34d399" marker-end="url(#arr-green)"/>
+      <path d="M 795 492 L 870 488" class="flow-line flow-dash" stroke="#34d399" marker-end="url(#arr-green)"/>
+      <path d="M 795 512 L 870 524" class="flow-line flow-dash" stroke="#34d399" marker-end="url(#arr-green)"/>
+
+      <!-- DF Path (Pink, highlighted in DF view) -->
+      <path id="df-path-1" d="M 325 240 L 870 240" class="flow-line flow-dash" stroke="#f472b6" opacity="0.25" marker-end="url(#arr-pink)"/>
+
+      <!-- NODES -->
+      <!-- Node 1: USRP + FPGA -->
+      <g class="node selected" id="n-fpga" onclick="selectNode('fpga')">
+        <rect x="30" y="48" width="290" height="106" rx="10" fill="#16224a" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="46" y="72" fill="#38bdf8" font-size="13" font-weight="700">1. USRP-2945 + v6 FPGA</text>
+        <text x="46" y="92" fill="#cbd5e1" font-size="11">TwinRX 100 MS/s &bull; b3fc398a (compat 36)</text>
+        <text x="46" y="110" fill="#94a3b8" font-size="11">DDC_0..3 &rarr; Resampler &rarr; pfbquad_0..3</text>
+        <text x="46" y="128" fill="#fbbf24" font-size="11">fp_uart (DB-15 pin 3) &rarr; Ant Switch 1..7</text>
+      </g>
+
+      <!-- Node 2: NIC DMA -->
+      <g class="node" id="n-dma" onclick="selectNode('dma')">
+        <rect x="415" y="48" width="315" height="106" rx="10" fill="#16224a" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="431" y="72" fill="#38bdf8" font-size="13" font-weight="700">2. Dual 10GbE NIC DMA &amp; Kernel</text>
+        <text x="431" y="92" fill="#cbd5e1" font-size="11">Link A: enp101s0 (192.168.40.2) &rarr; L0, L2</text>
+        <text x="431" y="110" fill="#cbd5e1" font-size="11">Link B: enp180s0 (192.168.30.2) &rarr; L1, L3</text>
+        <text x="431" y="128" fill="#94a3b8" font-size="11">8184 RX rings &bull; IRQs pinned to Cores 1-8</text>
+      </g>
+
+      <!-- Node 3: rx_channelize_v6 -->
+      <g class="node" id="n-v6host" onclick="selectNode('v6host')">
+        <rect x="820" y="48" width="325" height="106" rx="10" fill="#142942" stroke="#34d399" stroke-width="1.6"/>
+        <text x="836" y="72" fill="#34d399" font-size="13" font-weight="700">3. rx_channelize_v6 --mainapp</text>
+        <text x="836" y="92" fill="#cbd5e1" font-size="11">Sole USRP Owner &bull; Auto-pinned Cores 9-15</text>
+        <text x="836" y="110" fill="#94a3b8" font-size="11">rx_thread &rarr; 65k SPSC ring &rarr; work_thread</text>
+        <text x="836" y="128" fill="#94a3b8" font-size="11">Demux CHDR &rarr; ZMQ :5600+ | :5591 S | :5590</text>
+      </g>
+
+      <!-- Node 4: V6Radio -->
+      <g class="node" id="n-v6radio" onclick="selectNode('v6radio')">
+        <rect x="30" y="224" width="295" height="102" rx="10" fill="#16224a" stroke="#34d399" stroke-width="1.6"/>
+        <text x="46" y="248" fill="#34d399" font-size="13" font-weight="700">4. V6Radio (v6_radio.cpp)</text>
+        <text x="46" y="268" fill="#cbd5e1" font-size="11">Implements mon::Radio inside MAIN_APP_V6</text>
+        <text x="46" y="286" fill="#94a3b8" font-size="11">Reads ch 0 IQ (:5600 + 4*lane) &amp; :5591 open=</text>
+        <text x="46" y="304" fill="#fbbf24" font-size="11">Sends freq/bw/gain/thr/ant/df on :5590</text>
+      </g>
+
+      <!-- Node DF: DF + AoA Bridge -->
+      <g class="node" id="n-df" onclick="selectNode('df')">
+        <rect x="415" y="224" width="330" height="102" rx="10" fill="#271433" stroke="#f472b6" stroke-width="1.6"/>
+        <text x="431" y="248" fill="#f472b6" font-size="13" font-weight="700">DF &amp; AoA Engine (DfLink + aoa_bridge)</text>
+        <text x="431" y="268" fill="#cbd5e1" font-size="11">df_gate (:5811) Approve &rarr; pause_mon()</text>
+        <text x="431" y="286" fill="#94a3b8" font-size="11">mode df: lo_share=1, 2-pass tune, ant_df</text>
+        <text x="431" y="304" fill="#94a3b8" font-size="11">FFT xcorr lag check &rarr; MUSIC AZ/EL (:5803)</text>
+      </g>
+
+      <!-- Node 5: MonScheduler -->
+      <g class="node" id="n-sched" onclick="selectNode('sched')">
+        <rect x="30" y="400" width="405" height="126" rx="10" fill="#16224a" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="46" y="424" fill="#38bdf8" font-size="13" font-weight="700">5. MonScheduler (Freq Scheduler)</text>
+        <text x="46" y="444" fill="#cbd5e1" font-size="11">4 scan_ threads + DcBlocker + FirDecimator</text>
+        <text x="46" y="462" fill="#94a3b8" font-size="11">Old CPU detector REMOVED &rarr; FPGA non-zero = ACTIVE</text>
+        <text x="46" y="480" fill="#94a3b8" font-size="11">Handles 'H' band holds &amp; --module-driven (lane 0)</text>
+        <text x="46" y="498" fill="#a78bfa" font-size="11">Emits 'look' JSON (floor="FPGA") + THR/ANT cmds</text>
+      </g>
+
+      <!-- Node 5b: UI -->
+      <g class="node" id="n-ui" onclick="selectNode('ui')">
+        <rect x="535" y="394" width="260" height="58" rx="10" fill="#1c193d" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="550" y="418" fill="#a78bfa" font-size="12" font-weight="700">ops_console &amp; mon_dashboard</text>
+        <text x="550" y="436" fill="#cbd5e1" font-size="11">:5310 Feed &bull; THR / ANT / Approve UI</text>
+      </g>
+
+      <!-- Node 6: ModuleServer -->
+      <g class="node" id="n-modsrv" onclick="selectNode('modsrv')">
+        <rect x="535" y="464" width="260" height="66" rx="10" fill="#142b38" stroke="#34d399" stroke-width="1.5"/>
+        <text x="550" y="488" fill="#34d399" font-size="12" font-weight="700">6. ModuleServer (:5301..5304)</text>
+        <text x="550" y="506" fill="#cbd5e1" font-size="11">250 ms entries (MONB / MONT)</text>
+        <text x="550" y="522" fill="#94a3b8" font-size="10">Non-blocking 'R' credit + 'H'/'U' holds</text>
+      </g>
+
+      <!-- Downstream Modules -->
+      <g class="node" id="n-mods" onclick="selectNode('mods')">
+        <rect x="870" y="394" width="275" height="34" rx="7" fill="#18264a" stroke="#34d399" stroke-width="1.2"/>
+        <text x="884" y="416" fill="#e2e8f0" font-size="11" font-weight="600">:5301 lane 0 &rarr; Drone (Wi-Fi/LoRa/DroneID)</text>
+
+        <rect x="870" y="433" width="275" height="34" rx="7" fill="#18264a" stroke="#34d399" stroke-width="1.2"/>
+        <text x="884" y="455" fill="#e2e8f0" font-size="11" font-weight="600">:5302 lane 1 &rarr; Terr (DMR) &amp; Air (AIS/ADS-B)</text>
+
+        <rect x="870" y="472" width="275" height="34" rx="7" fill="#18264a" stroke="#34d399" stroke-width="1.2"/>
+        <text x="884" y="494" fill="#e2e8f0" font-size="11" font-weight="600">:5303 lane 3 &rarr; Cellular (LTESniffer / gr-gsm)</text>
+
+        <rect x="870" y="511" width="275" height="34" rx="7" fill="#18264a" stroke="#34d399" stroke-width="1.2"/>
+        <text x="884" y="533" fill="#e2e8f0" font-size="11" font-weight="600">:5304 lane 2 &rarr; Radar</text>
+      </g>
+    </svg>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--cyan)"></span>10GbE / DMA Raw CHDR</span>
+      <span><span class="dot" style="background:var(--green)"></span>Demuxed IQ Stream (ZMQ &rarr; TCP)</span>
+      <span><span class="dot" style="background:var(--amber)"></span>Control / Tuning / Antenna Switch</span>
+      <span><span class="dot" style="background:var(--pink)"></span>Coherent DF / AoA Path</span>
+      <span><span class="dot" style="background:var(--purple)"></span>UI Telemetry (:5310)</span>
+    </div>
+  </div>
+
+  <!-- Inspector Panel -->
+  <div class="inspector" id="inspector"></div>
+</div>
+
+<script>
+const INFO = {
+  fpga: {
+    title: "1. USRP-2945 + Frozen v6 FPGA (b3fc398a)",
+    desc: "All 4 TwinRX inputs run at 100 MS/s through DDC_0..3, the fractional resampler, and 1:4 PFB quad channelizers (pfbquad_0..3). Only open sub-channels are packed into CHDR UDP packets. Front-panel UART (DB-15 pin 3) drives the 1-7 antenna switch.",
+    kvs: [
+      ["Radio Clock", "100 MHz (TwinRX, T+0, 2N DDC step)"],
+      ["Channelizers", "pfbquad_0..3 (4x 1:4 PFB, max 107.14 MS/s/lane)"],
+      ["Packet Header", "W0=0xA5+ant, W1=LO/2, W2=open slots"],
+      ["Antenna Switch", "fp_uart (DB-15 pin 3), elements 1..7"]
+    ]
+  },
+  dma: {
+    title: "2. Dual 10GbE NIC DMA & Linux Kernel",
+    desc: "Traffic splits across two 10GbE SFP+ optical links (max ~19.6 Gb/s aggregate). NIC hardware interrupts and RPS are confined to Cores 1-8 (CPUs 1-8, 17-24) so they never preempt user-space worker threads.",
+    kvs: [
+      ["Link A (enp101s0)", "192.168.40.2 -> carries Lanes 0 & 2"],
+      ["Link B (enp180s0)", "192.168.30.2 -> carries Lanes 1 & 3"],
+      ["NIC / Kernel Buffers", "8184 RX ring descriptors, 100 MB socket buffer"],
+      ["IRQ Affinity", "Cores 1-8 (isolated from host worker cores)"]
+    ]
+  },
+  v6host: {
+    title: "3. rx_channelize_v6 --mainapp (Sole USRP Owner)",
+    desc: "Auto-isolates all its threads onto quiet Cores 9-15 (CPUs 9-15, 25-31). Pulls UDP frames via rx_thread into a 65,536-packet SPSC ring, validates CHDR sequence numbers, demuxes open sub-channels, and publishes fc32 IQ on ZMQ.",
+    kvs: [
+      ["CPU Isolation", "Cores 9-15 (automatic --net-cpus avoid)"],
+      ["Data Output", "ZMQ XPUB :5600 + 4*lane + ch (fc32, BW/2)"],
+      ["Status Stream", "ZMQ PUB :5591 (S lines: open=, lo_share=, ant)"],
+      ["Control Port", "ZMQ REP :5590 (freq, bw, gain, thr, ant, mode)"]
+    ]
+  },
+  v6radio: {
+    title: "4. V6Radio (MAIN_APP_V6/cpp/src/sched/v6_radio.cpp)",
+    desc: "Replaces uhd_radio.cpp behind the mon::Radio interface. Translates MonScheduler and DfLink calls into :5590 commands and reads channel 0 IQ from :5600 + 4*lane. Never opens the USRP directly.",
+    kvs: [
+      ["Old names", "CH1 = lane 0, CH2 = lane 1, CH4 = lane 2, CH3 = lane 3"],
+      ["ACTIVE Rule", "Non-zero samples received + :5591 open= check"],
+      ["Timestamps", "t0_ns = TIME_UNKNOWN (v6 CHDR has no stamp)"],
+      ["New Controls", "THR <dB> and ANT <1..7> forwarded to :5590"]
+    ]
+  },
+  df: {
+    title: "DF & AoA Path (DfLink + aoa_bridge)",
+    desc: "Triggered by Drone/Terrestrial and approved in df_gate (:5811). Pauses monitoring, switches antennas to ant_df, enters coherent mode df (lane 2 LO export, lo_share=1), checks sample lag via FFT cross-correlation, and computes MUSIC AZ/EL.",
+    kvs: [
+      ["LO Sharing", "Lane 2 (B/RX1) exports; 0,1 external; 3 companion"],
+      ["Tune Safety", "2-pass timed tune (+3 ms), command time cleared"],
+      ["Lag Check", "FFT xcorr across capture (CW/NB returns zeros)"],
+      ["Exit Restore", "Shrinks narrower lanes first, verifies BW on :5591"]
+    ]
+  },
+  sched: {
+    title: "5. MonScheduler (Frequency Scheduler)",
+    desc: "Drives 4 scan_ threads across each channel's look plan (or module-driven frequencies on lane 0). Runs DcBlocker and lane 1 FirDecimator (ADS-B bypasses decimation), emits :5310 JSON to the UI, and batches 250 ms entries for ModuleServer.",
+    kvs: [
+      ["CPU Detector", "Removed (replaced by FPGA open/non-zero IQ)"],
+      ["Host DSP", "DcBlocker (alpha=0.001), FirDecimator (lane 1 200k)"],
+      ["Reverse Holds", "Accepts 'H'/'U' band holds from modules"],
+      ["UI Feed", ":5310 JSON (floor shows 'FPGA')"]
+    ]
+  },
+  ui: {
+    title: "ops_console & mon_dashboard (:5310 / :5812 / :5803)",
+    desc: "Displays live channel states, spectrum/waterfall, FPGA threshold (THR) and antenna switch (ANT) controls, DF approval queue (Approve/Reject/End), and AoA compass.",
+    kvs: [
+      ["Core Feed", "127.0.0.1:5310 JSON lines"],
+      ["Gate Control", "127.0.0.1:5812 (list/approve/reject/end)"],
+      ["DF Results", "127.0.0.1:5803 (P4 AZ/EL)"],
+      ["New Controls", "THR and ANT live controls"]
+    ]
+  },
+  modsrv: {
+    title: "6. ModuleServer (127.0.0.1:5301..5304)",
+    desc: "Publishes 250 ms contiguous IQ blocks (MONB or MONT) over TCP to downstream modules. Uses non-blocking 1-byte 'R' credits so a slow decoder never stalls the FPGA/radio pipeline.",
+    kvs: [
+      ["Ports", ":5301 (lane 0), :5302 (lane 1), :5303 (lane 3), :5304 (lane 2)"],
+      ["Handshake", "MODH/MODT -> MONS (rate) -> 'R' credits"],
+      ["Backpressure", "Drops entry for slow module only; radio never stalls"],
+      ["Module Holds", "Receives 'H' + cf_hz + hold_ms on same socket"]
+    ]
+  },
+  mods: {
+    title: "Downstream Modules (Untouched)",
+    desc: "All downstream detector and decoder modules remain untouched in MAIN_APP_V6. They connect to :5301-5304 over the exact same TCP buffer protocol.",
+    kvs: [
+      [":5301 lane 0", "Drone (Wi-Fi, LoRa, DJI DroneID)"],
+      [":5302 lane 1", "Terrestrial (DMR/TETRA) + Air/Maritime (AIS/ADS-B)"],
+      [":5303 lane 3", "Cellular / IMSI (LTESniffer + gr-gsm)"],
+      [":5304 lane 2", "Radar"]
+    ]
+  }
+};
+
+let animOn = true;
+function selectNode(key) {
+  document.querySelectorAll('.node').forEach(n => n.classList.remove('selected'));
+  const el = document.getElementById('n-' + key);
+  if (el) el.classList.add('selected');
+  const d = INFO[key];
+  document.getElementById('inspector').innerHTML = `
+    <div>
+      <h2>${d.title}</h2>
+      <p>${d.desc}</p>
+    </div>
+    <div class="kv">
+      ${d.kvs.map(([k, v]) => `<div>${k}</div><div><code>${v}</code></div>`).join('')}
+    </div>
+  `;
+}
+
+function setView(v) {
+  document.getElementById('btn-mon').classList.toggle('active', v === 'mon');
+  document.getElementById('btn-df').classList.toggle('active', v === 'df');
+  const dfp = document.getElementById('df-path-1');
+  if (v === 'df') {
+    dfp.setAttribute('opacity', '0.95');
+    selectNode('df');
+  } else {
+    dfp.setAttribute('opacity', '0.25');
+    selectNode('fpga');
+  }
+}
+
+function toggleAnim() {
+  animOn = !animOn;
+  document.getElementById('stage-wrap').classList.toggle('paused', !animOn);
+  document.getElementById('btn-anim').textContent = animOn ? 'Pause Flow' : 'Resume Flow';
+}
+
+selectNode('fpga');
+</script>
+</body>
+</html>
+

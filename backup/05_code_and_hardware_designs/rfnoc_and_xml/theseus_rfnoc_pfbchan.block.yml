@@ -1,0 +1,57 @@
+id: theseus_rfnoc_pfbchan
+label: 'RFNoC: PFB Channelizer'
+flags: [ show_id, python ]
+
+templates:
+  imports: |-
+    import theseus
+  make: |-
+    theseus.pfbchan(
+        self.rfnoc_graph,
+        ${block_index},
+        ${device_index},
+        ${num_chan},
+        ${chan_idx}
+    )
+
+parameters:
+- id: num_chan
+  label: Number of Channels
+  dtype: int
+  default: 8
+- id: chan_idx
+  label: Channel Indices
+  dtype: int_vector
+  default: [0, 1]
+- id: vec_len_in
+  label: Input Vector Length
+  dtype: int
+  default: 1
+- id: block_index
+  label: Block Select
+  dtype: int
+  default: -1
+  hide: ${ 'none' if block_index >= 0 else 'part' }
+- id: device_index
+  label: Device Select
+  dtype: int
+  default: -1
+  hide: ${ 'none' if device_index >= 0 else 'part' }
+- id: fpga_module_name
+  label: FPGA Module Name
+  dtype: string
+  default: noc_block_pfbchan
+  hide: all
+
+inputs:
+- domain: rfnoc
+  dtype: sc16
+  vlen: 1
+
+outputs:
+- domain: stream
+  dtype: complex
+  vlen: 1
+  multiplicity: ${ len(chan_idx) }
+
+file_format: 1

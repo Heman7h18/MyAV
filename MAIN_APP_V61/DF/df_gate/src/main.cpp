@@ -159,6 +159,16 @@ public:
         hold_ = new QPushButton("Hold", this);
         pin_ = new QPushButton("Pin", this);
         tomon_ = new QPushButton("Back to MON (AUTO off)", this);
+        // 2026-12-15 (HemP: Reject / Hold / Pin / End "not working"): the Approve / Hold / Pin texts follow the selection and
+        // shifted the whole row ~95 px, so a click aimed at Reject landed on Hold (or on a disabled neighbour): widths fixed
+        // to each button's longest text, the row never moves
+        for (auto [b, texts] : std::initializer_list<std::pair<QPushButton*, QStringList>>{
+                 {approve_, {"Approve #0000: switch to DF"}}, {reject_, {"Reject #0000"}}, {hold_, {"Release #0000"}},
+                 {pin_, {"Unpin #0000"}}, {end_, {"End DF of #0000"}}}) {
+            int w = 0;
+            for (const QString& t : texts) w = std::max(w, b->fontMetrics().horizontalAdvance(t));
+            b->setFixedWidth(w + 24);
+        }
         for (auto* b : {approve_, reject_, hold_, pin_, end_, tomon_, clear_}) row->addWidget(b);
         row->addStretch(1);
         lay->addLayout(row);
@@ -168,11 +178,14 @@ public:
 
         // 2026-12-11 (HemP: "approve button is not working" - no row was selected): with no row selected, Approve takes the
         // highest-priority waiting request (held ones included: the user's click is explicit)
-        connect(approve_, &QPushButton::clicked, this, [this] { Req* r = selected(); if (!r || r->state != "WAITING") r = best_waiting(true); if (r) user_approve(*r); });
-        connect(reject_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) { reject(*r); auto_step(); } });
-        connect(end_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) { end(*r, "ENDED"); auto_step(); } });
-        connect(hold_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) set_hold(*r, !r->held); });
-        connect(pin_, &QPushButton::clicked, this, [this] { if (Req* r = selected()) set_pin(*r, !r->pinned); });
+        // 2026-12-15 (HemP: Reject / Hold / Pin / End still "not working" in the main UI: no REJECTED / HELD / PINNED ever reached
+        // the gate, only Approve, which never needed a row): every button acts on the selected row when there is one, else on
+        // the obvious one -- Approve / Reject / Hold: the best waiting request, Pin / End: the running one -- and names it
+        connect(approve_, &QPushButton::clicked, this, [this] { if (Req* r = target_waiting()) user_approve(*r); });
+        connect(reject_, &QPushButton::clicked, this, [this] { if (Req* r = target_waiting()) { reject(*r); auto_step(); } });
+        connect(end_, &QPushButton::clicked, this, [this] { if (Req* r = target_running()) { end(*r, "ENDED"); auto_step(); } });
+        connect(hold_, &QPushButton::clicked, this, [this] { if (Req* r = target_waiting()) set_hold(*r, !r->held); });
+        connect(pin_, &QPushButton::clicked, this, [this] { if (Req* r = target_running()) set_pin(*r, !r->pinned); });
         connect(tomon_, &QPushButton::clicked, this, [this] { to_mon("the user (button)"); });
         connect(clear_, &QPushButton::clicked, this, [this] { clear_finished(); });
         connect(table_, &QTableWidget::itemSelectionChanged, this, [this] { update_buttons(); });
@@ -567,18 +580,17 @@ private:
         auto it = reqs_.find(table_->item(rows[0].row(), 0)->text().toInt());
         return it == reqs_.end() ? nullptr : &it->second;
     }
+    Req* target_waiting() { Req* r = selected(); return r && r->state == "WAITING" ? r : best_waiting(true); }
+    Req* target_running() { Req* r = selected(); return r && (r->state == "DF RUNNING" || r->state == "CONNECTING") ? r : running(); }
     void update_buttons() {
-        Req* r = selected();
-        const bool run = r && (r->state == "DF RUNNING" || r->state == "CONNECTING");
-        bool any_waiting = false; for (auto& [id, q] : reqs_) any_waiting = any_waiting || q.state == "WAITING";
-        approve_->setEnabled((r && r->state == "WAITING") || (!r && any_waiting));
-        approve_->setText(r && r->state == "WAITING" ? "Approve: switch to DF" : "Approve best waiting: switch to DF");
-        reject_->setEnabled(r && r->state == "WAITING");
-        end_->setEnabled(run);
-        hold_->setEnabled(r && r->state == "WAITING");
-        hold_->setText(r && r->held ? "Release" : "Hold");
-        pin_->setEnabled(run);
-        pin_->setText(r && r->pinned ? "Unpin" : "Pin");
+        Req* w = target_waiting();
+        Req* run = target_running();
+        const QString wn = w ? QString(" #%1").arg(w->id) : QString(), rn = run ? QString(" #%1").arg(run->id) : QString();
+        approve_->setEnabled(w); approve_->setText("Approve" + wn + ": switch to DF");
+        reject_->setEnabled(w); reject_->setText("Reject" + wn);
+        hold_->setEnabled(w); hold_->setText((w && w->held ? "Release" : "Hold") + wn);
+        pin_->setEnabled(run); pin_->setText((run && run->pinned ? "Unpin" : "Pin") + rn);
+        end_->setEnabled(run); end_->setText(run ? "End DF of" + rn : QString("End DF"));
     }
     void refresh() {
         const int keep = selected() ? selected()->id : -1;

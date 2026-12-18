@@ -62,6 +62,10 @@ public:
     // ---- MAIN_APP_V6 (2026-12-02): the v6 channelizer radio. The defaults are the old behaviour. ----
     // false: recv() never gives a radio time (the core's re-anchor after an overflow is then useless and stays off)
     virtual bool has_time() const { return true; }
+    // 2026-12-17: true = recv() returns in *t0_ns the radio time of ITS first sample, exact for every read (v6.1 indexed stream v2:
+    // the X310 timekeeper via the host), so the scheduler takes it per read instead of anchoring once and counting samples (samples
+    // dropped at a retune or a gap would make the count wrong). A gap is reported as *overflow on the read that starts after it.
+    virtual bool time_per_read() const { return false; }
     // true while the lane's stream is healthy although it delivers nothing (the FPGA sends a lane only while its
     // detector has it open): the core's liveness tick and "no samples" log follow this instead of the sample flow
     virtual bool alive(int lane) { (void)lane; return false; }
@@ -71,6 +75,9 @@ public:
     virtual std::string set_threshold(double db) { (void)db; return ""; }
     // antenna switch: selection "1,2,3" / "all" / "none"; returns the radio's reply ("" = not supported)
     virtual std::string set_antennas(const std::string& sel) { (void)sel; return ""; }
+    // live lane bandwidth (2026-12-15, HemP: "BW should change in real time, no restarts"): the lane's MON bandwidth from now on;
+    // the radio flags rate_changed() so the scheduler re-announces the lane's rate to its modules; "" = not supported
+    virtual std::string set_lane_bw(int lane, double bw_hz) { (void)lane; (void)bw_hz; return ""; }
     // look info (2026-12-03, HemP: per look the dBFS of the lane's open channels and the CF / BW settle times): text for the
     // core's look log line about the look that just ended on this lane ("" = not supported); *other_open = a channel other
     // than channel 0 (the one the core reads) was open in it; *ch0_open = the radio saw channel 0 samples in it

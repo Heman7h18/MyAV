@@ -79,19 +79,57 @@ struct LaneStats {                              // written by the work thread on
 enum ZFmt { Z_FC32 = 0, Z_SC16 = 1 };
 
 // v6.1 indexed IQ stream (2026-12-14, MAIN_APP_V61): per (lane, channel) a second XPUB (zbase + 16 + 4 lane + ch). Every
-// message = this 24-byte header + n samples (the --zfmt format) that are CONTIGUOUS in index: a new message starts at every
+// message = this header + n samples (the --zfmt format) that are CONTIGUOUS in index: a new message starts at every
 // index gap, kind change (channelizer <-> raw) or new start. kind 0: index = channelizer frame index (one sample of the
 // channel per frame, rate = lane BW / 2); kind 1: index = raw sample index (whole band on channel 0, rate = lane BW). The
 // index restarts at 0 on every arm (run changes). Old consumers keep the header-less ports zbase + 4 lane + ch.
-struct IxHdr {                                  // little-endian, 24 bytes
+// Version 2 (2026-12-17, radio time): + flags and t_first_ns = the X310 timekeeper time of sample 0 of this message in ns
+// (IX_TIME_VALID). Raw only for now (kind 1 at resampler r = 1): tick(i) = vita_first + (i - 16) x N (DESIGN 2: raw index 16
+// = x[0], whose radio time is vita_first = T + FIRST_OFS; N = DDC decimation = radio ticks per sample). Not valid when the
+// run's start proof failed, at r < 1 or for the channelizer (frame index -> sample time not wired yet).
+struct IxHdr {                                  // little-endian, 40 bytes
     uint32_t magic;                             // 0x58493656 = "V6IX"
-    uint32_t version;                           // 1
+    uint32_t version;                           // 2
     uint32_t kind;                              // 0 channelizer frame index, 1 raw sample index
-    uint32_t first;                             // index of sample 0 of this message
+    uint32_t first;                             // index of sample 0 of this message (32-bit W3)
     uint32_t run;                               // host start number of the lane (changes at every arm)
     uint32_t n;                                 // samples that follow
+    uint32_t flags;                             // IX_TIME_VALID
+    uint32_t pad;                               // 0 (keeps t_first_ns and the samples 8-byte aligned)
+    int64_t t_first_ns;                         // radio time of sample 0 (valid only with IX_TIME_VALID)
 };
-static_assert(sizeof(IxHdr) == 24, "indexed header is 24 bytes");
+static_assert(sizeof(IxHdr) == 40, "indexed header is 40 bytes");
+static const uint32_t IX_VERSION = 2u, IX_TIME_VALID = 1u;
+// A lane's radio time base for one run (set by the host at the timed start, cleared if that run's start proof fails)
+struct TimeBase {
+    uint32_t run = 0; bool ok = false;
+    int64_t x0_ticks = 0;                       // radio tick of x[0] (= vita_first)
+    uint32_t n_ticks = 0;                       // radio ticks per raw sample (DDC N; raw at r = 1)
+    double tick_hz = 0;                         // the radio timekeeper rate (TICK_HZ)
+    uint64_t host_start_ns = 0;                 // host time of the start (to unwrap the 32-bit index)
+};
+// Radio time in ns of raw sample ext (64-bit index) of a valid time base
+inline int64_t raw_time_ns(const TimeBase& tb, uint64_t ext) {
+    const long double ticks = (long double)tb.x0_ticks + ((long double)ext - 16.0L) * (long double)tb.n_ticks;
+    return (int64_t)llroundl(ticks * 1e9L / (long double)tb.tick_hz);
+}
+// 64-bit raw index from the 32-bit W3: the number of 2^32 wraps since the anchor (ext_prev at host time t_prev) is taken
+// from the host clock (wrap = 2^32 / rate, >= 42.9 s at 100 MS/s; host clock error << that)
+inline uint64_t unwrap_index(uint32_t idx, uint64_t ext_prev, uint64_t t_prev_ns, uint64_t t_ns, double rate) {
+    const long double expect = (long double)ext_prev + (t_ns > t_prev_ns ? (long double)(t_ns - t_prev_ns) * 1e-9L * rate : 0.0L);
+    const long long w = llroundl((expect - (long double)idx) / 4294967296.0L);
+    uint64_t best = 0; long double best_d = -1;
+    for (long long k = w - 1; k <= w + 1; ++k) {    // the candidate nearest the expected index, never before the anchor
+        if (k < 0) continue;
+        const uint64_t c = (uint64_t(k) << 32) | idx;
+        if (c < ext_prev) continue;
+        const long double d = (long double)c > expect ? (long double)c - expect : expect - (long double)c;
+        if (best_d < 0 || d < best_d) { best_d = d; best = c; }
+    }
+    if (best_d >= 0) return best;
+    const uint64_t c = (ext_prev & ~0xFFFFFFFFull) | idx;   // all three behind the anchor: the next one at or after it
+    return c >= ext_prev ? c : c + 0x100000000ull;
+}
 static const uint32_t IX_MAGIC = 0x58493656u;
 
 // Per-channel output buffer: samples accumulate until msg_samples, then publish(ch, bytes, len).
@@ -106,6 +144,9 @@ public:
     bool subscribed(int c) const { return sub_[c]; }
     // v6.1 indexed stream: its own publisher (header + samples in one message) and subscriptions
     void set_ix_publish(Publish p) { pubx_ = std::move(p); }
+    // v6.1 indexed stream v2: the lane's radio time base of a run (false = none for that run); called once per message start
+    using TbGet = std::function<bool(uint32_t run, TimeBase& tb)>;
+    void set_time_base(TbGet g) { tbget_ = std::move(g); }
     void set_subscribed_ix(int c, bool on) { if (!on) { ix_[c].f.clear(); ix_[c].s.clear(); ix_[c].n = 0; } subx_[c] = on; }
     bool subscribed_ix(int c) const { return subx_[c]; }
     void set_lo_half(uint32_t v) { lo_half_ = v; }
@@ -142,7 +183,7 @@ public:
                     codes = (codes & ~(0xFFu << (8 * c))) | (uint32_t(p.code[s]) << (8 * c));
                 }
             }
-            if (pfmt_ == FMT_V61 && subx_[c] && !(p.raw && c > 0)) ix_append(c, p, s, flags >> 8);
+            if (pfmt_ == FMT_V61 && subx_[c] && !(p.raw && c > 0)) ix_append(c, p, s, flags >> 8, t_ns);
             if (!sub_[c]) continue;
             if (p.raw && c > 0) continue;                         // raw: the whole band on channel 0 only, nothing on 1..3
             append(c, p, s);
@@ -159,13 +200,14 @@ private:
     struct Ix {                                 // one channel's indexed message being built (header space first)
         std::vector<float> f; std::vector<int16_t> s;
         uint32_t kind = 0, first = 0, run = 0, next = 0; size_t n = 0;
+        uint32_t flags = 0; int64_t t_first_ns = 0;
     };
     static const size_t IXF = sizeof(IxHdr) / sizeof(float), IXS = sizeof(IxHdr) / sizeof(int16_t);
-    void ix_append(int c, const Pkt& p, int s, uint32_t run) {
+    void ix_append(int c, const Pkt& p, int s, uint32_t run, uint64_t t_ns) {
         Ix& x = ix_[c];
         const uint32_t kind = p.raw ? 1u : 0u;
         if (x.n && (kind != x.kind || run != x.run || p.idx != x.next)) ix_flush(c);   // contiguous messages only
-        if (!x.n) { x.kind = kind; x.run = run; x.first = p.idx; }
+        if (!x.n) { x.kind = kind; x.run = run; x.first = p.idx; ix_time(x, p.idx, t_ns); }
         const size_t nf = size_t(p.frames), k = size_t(p.k);
         if (fmt_ == Z_FC32) {
             if (x.f.empty()) x.f.resize(IXF);
@@ -182,10 +224,24 @@ private:
         x.n += nf; x.next = p.idx + uint32_t(p.frames);
         if (x.n >= msg_) ix_flush(c);
     }
+    // radio time of a message's first sample (raw only: kind 1 on channel 0, the time base of its run valid, r = 1)
+    void ix_time(Ix& x, uint32_t idx, uint64_t t_ns) {
+        x.flags = 0; x.t_first_ns = 0;
+        if (x.kind != 1 || !tbget_) return;
+        if (u_run_ != x.run) { u_run_ = x.run; u_have_ = false; }   // a new arm: the raw counter starts again at 0
+        TimeBase tb;                                               // asked at every message: a failed start proof clears it
+        if (!tbget_(x.run, tb) || tb.run != x.run || !tb.ok || !(tb.tick_hz > 0) || tb.n_ticks == 0) return;
+        const double rate = tb.tick_hz / double(tb.n_ticks);
+        if (!u_have_) { u_ext_ = 0; u_t_ = tb.host_start_ns; u_have_ = true; }  // the raw counter is 0 at the arm
+        u_ext_ = unwrap_index(idx, u_ext_, u_t_, t_ns ? t_ns : u_t_, rate);
+        if (t_ns) u_t_ = t_ns;
+        x.t_first_ns = raw_time_ns(tb, u_ext_);
+        x.flags = IX_TIME_VALID;
+    }
     void ix_flush(int c) {
         Ix& x = ix_[c];
         if (!x.n || !pubx_) { x.n = 0; x.f.clear(); x.s.clear(); return; }
-        const IxHdr h{ IX_MAGIC, 1u, x.kind, x.first, x.run, uint32_t(x.n) };
+        const IxHdr h{ IX_MAGIC, IX_VERSION, x.kind, x.first, x.run, uint32_t(x.n), x.flags, 0u, x.t_first_ns };
         if (fmt_ == Z_FC32) { std::memcpy(x.f.data(), &h, sizeof h); pubx_(c, x.f.data(), x.f.size() * sizeof(float)); }
         else                { std::memcpy(x.s.data(), &h, sizeof h); pubx_(c, x.s.data(), x.s.size() * sizeof(int16_t)); }
         x.f.clear(); x.s.clear(); x.n = 0;
@@ -248,6 +304,8 @@ private:
     int ant_, fcap_; ZFmt fmt_; size_t msg_; Publish pub_;
     int pfmt_;                                  // FMT_V60 / FMT_V61
     Publish pubx_; bool subx_[4] = { false, false, false, false }; Ix ix_[4];
+    TbGet tbget_;
+    uint64_t u_ext_ = 0, u_t_ = 0; uint32_t u_run_ = 0xFFFFFFFFu; bool u_have_ = false;   // raw index unwrap anchor (run, 64-bit index, host time)
     uint32_t run_ = 0xFFFFFFFFu, next_[2] = { 0, 0 }; bool have_[2] = { false, false };
     uint64_t t_[2] = { 0, 0 }; int last_kind_ = -1; double idx_rate_ = 0;
     uint32_t lo_half_ = 0;

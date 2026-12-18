@@ -1,0 +1,843 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Detector and Gate, From Zero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --ground:#F4F6F2; --panel:#FFFFFF; --ink:#1A1F1C; --muted:#56615A; --rule:#D3D9D2;
+  --code:#E9EDE7; --accent:#0B7A69; --accent-soft:#D6EDE7; --amber:#A65A12; --amber-soft:#F6E6D3;
+  --bad:#A33A2E; --bad-soft:#F5DEDA; --hi:#FFF3B8;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --cond:"Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "DejaVu Sans Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#0F1412; --panel:#161D1A; --ink:#E1E7E2; --muted:#9AA79F; --rule:#2C3631;
+    --code:#1C2521; --accent:#43C3A7; --accent-soft:#163A33; --amber:#E39B55; --amber-soft:#3A2A19;
+    --bad:#EE8A7C; --bad-soft:#3B201C; --hi:#4A4214;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0F1412; --panel:#161D1A; --ink:#E1E7E2; --muted:#9AA79F; --rule:#2C3631;
+  --code:#1C2521; --accent:#43C3A7; --accent-soft:#163A33; --amber:#E39B55; --amber-soft:#3A2A19;
+  --bad:#EE8A7C; --bad-soft:#3B201C; --hi:#4A4214;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.62;margin:0;padding-inline:16px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:48px;padding-block:32px 96px}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-family:var(--cond);font-size:15px;line-height:1.35;padding-right:8px}
+nav.toc .part{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px;color:var(--muted);margin:18px 0 6px}
+nav.toc a{display:block;color:var(--ink);text-decoration:none;padding:3px 0 3px 10px;border-left:2px solid transparent}
+nav.toc a:hover,nav.toc a:focus-visible{border-left-color:var(--accent);color:var(--accent);outline:none}
+main{min-width:0}
+header.top{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:8px}
+.eyebrow{font-family:var(--cond);font-weight:600;text-transform:uppercase;letter-spacing:.09em;font-size:13px;color:var(--accent)}
+h1{font-family:var(--cond);font-weight:700;font-size:44px;line-height:1.05;margin:8px 0 12px;text-wrap:balance}
+.lede{font-size:19px;max-width:66ch;color:var(--ink)}
+h2{font-family:var(--cond);font-weight:700;font-size:30px;line-height:1.15;margin:64px 0 6px;text-wrap:balance;scroll-margin-top:16px}
+h2 .num{color:var(--accent);margin-right:10px;font-variant-numeric:tabular-nums}
+h3{font-family:var(--cond);font-weight:600;font-size:21px;margin:30px 0 4px;text-wrap:balance}
+.partbreak{margin-top:80px;border-top:1px solid var(--rule);padding-top:18px;font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:14px;color:var(--muted)}
+p,ul,ol{max-width:68ch}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.84em;background:var(--code);padding:1px 5px;border-radius:3px}
+pre{font-family:var(--mono);font-size:13.5px;line-height:1.5;background:var(--code);padding:14px 16px;border-radius:4px;overflow-x:auto;margin:14px 0;max-width:100%}
+pre code{background:none;padding:0;font-size:inherit}
+.src{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin:-6px 0 14px}
+.note,.trap,.why{border:1px solid var(--rule);background:var(--panel);padding:12px 16px;margin:18px 0;max-width:72ch;border-radius:4px}
+.note b:first-child,.trap b:first-child,.why b:first-child{font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em;font-size:13px;margin-right:6px}
+.why{border-left:4px solid var(--accent)} .why b:first-child{color:var(--accent)}
+.trap{border-left:4px solid var(--amber);background:var(--amber-soft)} .trap b:first-child{color:var(--amber)}
+.note b:first-child{color:var(--muted)}
+.scroll{overflow-x:auto;margin:16px 0;max-width:100%}
+table{border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--rule);padding:5px 9px;text-align:left;vertical-align:top}
+th{font-family:var(--cond);font-weight:600;background:var(--code);font-size:14px}
+td code,th code{background:none;padding:0}
+table.wave td{font-family:var(--mono);font-size:12.5px;text-align:center;white-space:nowrap}
+table.wave td:first-child,table.wave th:first-child{text-align:left;font-family:var(--cond);font-size:13.5px;position:sticky;left:0;background:var(--panel)}
+table.wave td.on{background:var(--accent-soft);color:var(--ink);font-weight:600}
+table.wave td.ev{background:var(--hi)}
+.bits{display:grid;grid-template-columns:repeat(32,minmax(18px,1fr));min-width:720px;font-family:var(--mono);font-size:11.5px;border:1px solid var(--ink)}
+.bits div{border-right:1px solid var(--rule);padding:6px 2px;text-align:center;background:var(--panel)}
+.bits .h{background:var(--code);color:var(--muted);font-size:10px;padding:2px}
+.bits .f{font-family:var(--cond);font-size:13px;font-weight:600}
+.bits .a{background:var(--accent-soft)} .bits .b{background:var(--amber-soft)} .bits .c{background:var(--code)}
+figure{margin:22px 0}
+figcaption{font-family:var(--cond);font-size:14.5px;color:var(--muted);max-width:72ch;margin-top:6px}
+svg text{font-family:var(--cond)}
+details{border:1px solid var(--rule);background:var(--panel);border-radius:4px;margin:10px 0;max-width:72ch}
+summary{cursor:pointer;padding:10px 14px;font-weight:600}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details > div{padding:0 14px 12px}
+.check{list-style:none;padding-left:0}
+.check li{padding-left:26px;position:relative}
+.check li::before{content:"";position:absolute;left:2px;top:8px;width:12px;height:12px;border:2px solid var(--accent);border-radius:2px}
+dl.gloss{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr);gap:6px 18px;max-width:80ch}
+dl.gloss dt{font-family:var(--mono);font-size:14px;font-weight:600}
+dl.gloss dd{margin:0}
+a{color:var(--accent)}
+@media (max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.toc{position:static;max-height:none;border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:12px;columns:2;column-gap:20px}
+  h1{font-size:34px}
+  dl.gloss{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Lessons">
+  <div class="part">Start</div>
+  <a href="#how">How to use this</a>
+  <div class="part">A. Foundations</div>
+  <a href="#l1">1 What an FPGA is</a>
+  <a href="#l2">2 Reading Verilog</a>
+  <a href="#l3">3 Clocks and pipelines</a>
+  <a href="#l4">4 AXI-Stream handshake</a>
+  <a href="#l5">5 Numbers in hardware</a>
+  <a href="#l6">6 The channelizer in one page</a>
+  <div class="part">B. The detector</div>
+  <a href="#l7">7 What it must do</a>
+  <a href="#l8">8 Ports and parameters</a>
+  <a href="#l9">9 Ingest: sample to power</a>
+  <a href="#l10">10 Smoothing (leaky integrator)</a>
+  <a href="#l11">11 Learning the noise floor</a>
+  <a href="#l12">12 The evaluator, two passes</a>
+  <a href="#l13">13 Deciding: on, keep, guards, hang</a>
+  <a href="#l14">14 Warm-up and trade-offs</a>
+  <div class="part">C. The gate</div>
+  <a href="#l15">15 What it must do</a>
+  <a href="#l16">16 The packet format</a>
+  <a href="#l17">17 Building a packet</a>
+  <a href="#l18">18 Buffer and commit</a>
+  <a href="#l19">19 The reader</a>
+  <a href="#l20">20 Errors, flags, seq, epoch</a>
+  <a href="#l21">21 backlog_hold and the deadlock</a>
+  <a href="#l22">22 Resets</a>
+  <div class="part">D. Around them</div>
+  <a href="#l23">23 Wiring inside chan_top</a>
+  <a href="#l24">24 The gated wrapper</a>
+  <a href="#l25">25 Registers the host sees</a>
+  <a href="#l26">26 What the host does</a>
+  <div class="part">E. How it was made</div>
+  <a href="#l27">27 The method and its bugs</a>
+  <a href="#l28">28 Proven and not proven</a>
+  <div class="part">F. Be equal</div>
+  <a href="#l29">29 Exercises</a>
+  <a href="#l30">30 Reading plan</a>
+  <a href="#l31">31 Glossary</a>
+</nav>
+
+<main>
+<header class="top">
+  <div class="eyebrow">PFB channelizer v4.5 · USRP-2942 · Kintex-7 XC7K410T · ce_clk 214.286 MHz</div>
+  <h1>Your detector and gate, from zero to the last bit</h1>
+  <p class="lede">This page teaches <code>chan_activity_det.v</code> (the detector, md5 <code>ba4d70ad</code>) and <code>chan_pkt_gate.v</code> (the gate, md5 <code>895c3b33</code>) the way I know them. Every number comes from the source on disk or a simulation result. Every line reference points at the real file. It starts with what a flip-flop is and ends with you tracing a packet through the RAM one clock edge at a time.</p>
+</header>
+
+<h2 id="how">How to use this</h2>
+<p>Read Part A even if parts of it feel slow: the rest of the page uses its words exactly. Keep the two Verilog files open beside this page (Vivado project <code>manual_sim/v45_complete/v45_complete.xpr</code>, or any editor). When a paragraph cites <code>chan_activity_det.v:93</code>, look at that line. Do the exercises in lesson 29 without peeking; they are the test for "equal".</p>
+<p>When you finish, you should be able to tick every one of these:</p>
+<ul class="check">
+  <li>Explain what happens on each clock edge in the detector's ingest pipeline, and compute the power word for any I, Q and BLK_EXP.</li>
+  <li>Say exactly when a channel turns on, stays on, and turns off, in frames and milliseconds, and which register decides each.</li>
+  <li>Write the three header words of any packet in hex, from the antenna, mask, frame counter, seq, epoch and flags.</li>
+  <li>Trace a packet from the first ch0 record, through the RAM write, the commit, the header queue and the reader, to tlast.</li>
+  <li>Explain why the gate never says "not ready", and why backlog_hold counts only committed packets.</li>
+  <li>Say what a soft reset clears and what it leaves alone, and why.</li>
+  <li>List what the simulations prove and what only hardware can prove.</li>
+</ul>
+
+<div class="partbreak">Part A · Foundations</div>
+
+<h2 id="l1"><span class="num">1</span>What an FPGA is, in this project</h2>
+<p>An FPGA is a chip full of small configurable parts plus programmable wiring between them. The bitstream (the <code>.bin</code> you flash) sets every part and every wire. Your XC7K410T has these parts, and your design uses all four kinds:</p>
+<div class="scroll"><table>
+<tr><th>Part</th><th>What it is</th><th>On the chip</th><th>Where you use it</th></tr>
+<tr><td>LUT (look-up table)</td><td>A tiny truth table with 6 inputs and 1 output. Any logic function of 6 bits fits in one. Wider logic chains several.</td><td>254,200</td><td>All comparisons, adders, multiplexers, the gate's state machine</td></tr>
+<tr><td>FF (flip-flop)</td><td>Stores one bit. Copies its input to its output only at the rising edge of the clock.</td><td>508,400</td><td>Every <code>reg</code> written in an <code>always @(posedge clk)</code> block</td></tr>
+<tr><td>Block RAM (RAMB36)</td><td>A 36-kilobit memory with registered ports.</td><td>795</td><td>The gate's 1024 x 33 payload buffer (1 RAMB36), the 512-word output FIFO</td></tr>
+<tr><td>DSP48E1</td><td>A hard multiplier (25 x 18 bits) with an adder.</td><td>1,540</td><td>The detector's squares I x I, Q x Q and the 62 x 16 floor-times-threshold product (6 DSP per detector)</td></tr>
+</table></div>
+<p>A LUT can also be used as a small memory ("distributed RAM", or LUTRAM). The gate's header queue (64 entries of 68 bits) is built that way: <code>(* ram_style = "distributed" *)</code> at <code>chan_pkt_gate.v:95</code>.</p>
+<p><b>The clock.</b> Every part in your detector and gate runs on one clock, <code>ce_clk</code>, at 214.286 MHz. One period is 1 / 214,285,714 = <b>4.667 ns</b>. On every rising edge, every flip-flop in the design copies its input at the same instant. Between edges, the new values ripple through LUTs and wires toward the next flip-flops. They must arrive before the next edge, or the design fails timing. That is the whole meaning of "WNS" (worst negative slack): the time to spare on the slowest path. Build 2 has ce_clk WNS +0.022 ns: the slowest ce_clk path arrives 22 picoseconds early.</p>
+
+<h2 id="l2"><span class="num">2</span>Reading Verilog, with your own lines</h2>
+<p>Verilog describes hardware, not steps a processor runs one after another. Each statement becomes wires and flip-flops that all exist and work at the same time. Here is every construct your two files use, each shown with a real line.</p>
+
+<h3>Modules and ports</h3>
+<pre><code>module chan_activity_det #( parameter A_SHIFT = 6, ... )(
+    input             clk,
+    input      [31:0] s_data,       // {I[15:0], Q[15:0]}
+    output reg [15:0] mask,
+    ...</code></pre>
+<p class="src">chan_activity_det.v:17-38</p>
+<p>A module is one block of hardware with named pins. <code>[31:0]</code> means 32 wires numbered 31 (most significant) down to 0. A <code>parameter</code> is a constant chosen when the block is built, never at run time: <code>A_SHIFT = 6</code> is baked into the bitstream. Changing it means a new build.</p>
+
+<h3>wire, reg, assign</h3>
+<pre><code>wire [4:0] exp_in = s_user[20:16];        // a wire: pure connection, no memory
+assign s_ready = 1'b1;                    // the gate's ready pin is tied to logic 1</code></pre>
+<p class="src">chan_activity_det.v:72 · chan_pkt_gate.v:53</p>
+<p>A <code>wire</code> is a connection: its value is whatever drives it, right now. <code>s_user[20:16]</code> picks bits 20 down to 16 (5 bits). <code>1'b1</code> means "1 bit wide, binary, value 1". <code>16'hFFFF</code> means 16 bits, hexadecimal FFFF. A <code>reg</code> is a variable written inside an <code>always</code> block. When that block runs on a clock edge, the <code>reg</code> becomes a flip-flop.</p>
+
+<h3>always @(posedge clk) and the non-blocking &lt;=</h3>
+<pre><code>always @(posedge clk) begin
+    v0 &lt;= s_valid; v1 &lt;= v0; v2 &lt;= v1; v3 &lt;= v2; v4 &lt;= v3;</code></pre>
+<p class="src">chan_activity_det.v:84-89</p>
+<p>This is the most important rule in the language. On each rising edge, <b>every right-hand side is read first, using the values from before the edge, and then every left-hand side is written at once</b>. So <code>v1 &lt;= v0</code> gets the old <code>v0</code>, not the one written on this same edge. These five lines are a 5-stage shift register: a <code>1</code> on <code>s_valid</code> appears on <code>v0</code> one edge later, on <code>v4</code> five edges later. If a block assigns the same <code>reg</code> twice on one edge, the <b>last</b> assignment wins. The gate relies on this rule; see lesson 17.</p>
+
+<h3>always @* (combinational)</h3>
+<pre><code>always @* begin
+    act_n = e2act; hang_n = e2hang; deb_n = e2deb;
+    if (!e2act) begin ...</code></pre>
+<p class="src">chan_activity_det.v:166-186</p>
+<p><code>always @*</code> with blocking <code>=</code> describes logic with no clock: the outputs follow the inputs continuously, like a long <code>assign</code>. It builds LUTs, not flip-flops.</p>
+
+<h3>Concatenation, replication, arrays, functions</h3>
+<pre><code>ob_d &lt;= {8'hA5, ANT, 2'b00, 2'b01, hq_top[67:52]};   // glue fields into 32 bits
+localparam [W-1:0] ONES = {W{1'b1}};                  // 62 copies of 1
+reg [W-1:0] P [0:15];                                  // 16 registers of 62 bits each
+function [27:0] qnoise; input [2:0] e; case (e) ...    // a lookup that becomes LUTs</code></pre>
+<p class="src">chan_pkt_gate.v:303 · chan_activity_det.v:41, 48, 74</p>
+<p><code>{a, b, c}</code> joins fields left to right, the first one being the most significant. <code>{W{1'b1}}</code> repeats <code>1'b1</code> W times. <code>reg [61:0] P [0:15]</code> is an array: 16 entries, each 62 bits. A <code>function</code> is a piece of combinational logic you can call; it is copied into hardware wherever it is used.</p>
+
+<h3>Signed arithmetic</h3>
+<pre><code>wire signed [W+1:0] diff5 = $signed({2'b00, x4}) - $signed({2'b00, pold4});
+wire signed [W+1:0] step5 = diff5 &gt;&gt;&gt; A_SHIFT;</code></pre>
+<p class="src">chan_activity_det.v:107-108</p>
+<p><code>$signed</code> treats the bits as a two's-complement number (lesson 5). <code>&gt;&gt;&gt;</code> is an arithmetic right shift: it copies the sign bit in from the left, so a negative number stays negative. <code>&gt;&gt;</code> would fill with zeros. The two padding bits <code>2'b00</code> make room for the sign and for the subtraction's extra bit.</p>
+
+<h3>generate</h3>
+<pre><code>generate if (GATING) begin : g_gate
+    chan_pkt_gate #(.INST_ID(INST_ID)) u_gate ( ... );
+end else begin : g_v3
+    count_cycle_cw16_65 ... u_final_cnt ( ... );
+end endgenerate</code></pre>
+<p class="src">chan_top_2x_2048M_16iw_16ow_32tps.v:495-558</p>
+<p><code>generate if</code> picks, at build time, which hardware exists. With <code>GATING=1</code> the gate is built and the v3 <code>count_cycle</code> does not exist in the chip at all.</p>
+
+<h2 id="l3"><span class="num">3</span>Clocks, latency and pipelines</h2>
+<p>4.667 ns is short. The longest path the gate had in an early version went through 11 levels of LUTs, and out-of-context timing reported only +0.373 ns to spare (<code>chan_pkt_gate.v:114-115</code>). The fix in hardware design is always the same: <b>cut long logic into stages with flip-flops in between</b>. Each stage gets a whole clock period. The result arrives some edges later (that delay is called <b>latency</b>), but a new input can still enter on every edge (that rate is called <b>throughput</b>).</p>
+<p>Think of a car wash with five bays. Each car spends five minutes inside, but a clean car comes out every minute. The detector's ingest path is exactly that: 5 stages, one new sample accepted per clock, each result ready 5 edges after its sample (lesson 9).</p>
+<div class="why"><b>Why this matters</b>When a design uses a value computed in an earlier stage, it must also carry every other value it needs through the same number of stages. That is why the detector's code is full of lines like <code>c1 &lt;= c0; c2 &lt;= c1;</code>: the channel number travels alongside the power it belongs to.</div>
+
+<h2 id="l4"><span class="num">4</span>The AXI-Stream handshake</h2>
+<p>Blocks in this design pass data with AXI-Stream, a convention of a few wires:</p>
+<div class="scroll"><table>
+<tr><th>Wire</th><th>Direction</th><th>Meaning</th></tr>
+<tr><td><code>tvalid</code></td><td>sender to receiver</td><td>"The data on tdata is real this cycle."</td></tr>
+<tr><td><code>tready</code></td><td>receiver to sender</td><td>"I can take it this cycle."</td></tr>
+<tr><td><code>tdata</code></td><td>sender to receiver</td><td>The payload (32 bits here: I in [31:16], Q in [15:0]).</td></tr>
+<tr><td><code>tlast</code></td><td>sender to receiver</td><td>"This word ends the packet."</td></tr>
+<tr><td><code>tuser</code></td><td>sender to receiver</td><td>Extra info. Here [3:0] = channel number, [20:16] = FFT block exponent.</td></tr>
+</table></div>
+<p><b>A word moves only on a clock edge where tvalid and tready are both 1.</b> If tvalid is 1 and tready is 0, the sender must hold the same word and wait. That waiting is called <b>back-pressure</b>.</p>
+<div class="trap"><b>The defect everything is built around</b>The theseus <code>circ_buffer</code> silently drops samples when its output is back-pressured in short bursts (measured 2026-09-17: 8 cycles ready, 8 not ready gave out/in 1.538 instead of 2.0 and moved tones to wrong frequencies). Your whole v4.5 design obeys one rule because of it: <b>nothing after circ_buffer may ever say "not ready"</b>. The gate's <code>s_ready</code> is wired to constant 1, and a monitor called <code>up_stall</code> latches if the rule is ever broken (lesson 23).</div>
+
+<h2 id="l5"><span class="num">5</span>Numbers in hardware</h2>
+<h3>Two's complement</h3>
+<p>I and Q are 16-bit signed numbers from -32,768 to +32,767. The top bit carries a negative weight: <code>16'hFFFF</code> = -1, <code>16'h8000</code> = -32,768. Squaring always gives a positive result: (-5000) x (-5000) = 25,000,000.</p>
+<h3>Power from I and Q</h3>
+<p>Each record is one complex sample of one channel. Its power is I x I + Q x Q. For I = 3, Q = 4 that is 9 + 16 = 25. Power is what the detector measures, because it does not depend on the phase of the signal.</p>
+<h3>Decibels</h3>
+<p>A power ratio R in decibels is 10 x log10(R). A ratio of 2 is 3.01 dB, 4 is 6.02 dB, 7.94 is 9.0 dB, 10 is 10 dB, 512 is 27.1 dB. The detector never computes a logarithm: it compares ratios directly, and the dB values are only how we talk about them.</p>
+<h3>Fixed point</h3>
+<p>Hardware has no decimal point. You agree that some of the bits are a fraction. The detector's power words are 62 bits: the top 46 bits are the whole number and the low 16 bits are the fraction, written <b>46.16</b>. To read one, divide by 65,536 (2 to the 16th). The value 1,649,323 means 1,649,323 / 65,536 = 25.1667.</p>
+<p>The threshold register is <b>8.8</b>: 8 whole bits, 8 fraction bits, read by dividing by 256. The reset value 2033 means 2033 / 256 = 7.941, which is 8.999 dB. The minimum <code>T_MIN</code> = 1019 means 3.980, which is 5.999 dB.</p>
+<h3>Block floating point (BLK_EXP)</h3>
+<p>The 16-point FFT can produce numbers too big for 16 bits. So when a frame grows too large, the Xilinx FFT core divides the whole frame by 2, 4, 8 and so on, and reports how many times it halved in a 5-bit field called the block exponent, <code>BLK_EXP</code>. The true amplitude is the output x 2 to the power BLK_EXP. The true power is the output power x 2 to the power (2 x BLK_EXP). The detector undoes the halving, so it measures absolute power. In your core the exponent sits at <code>fft_tuser[20:16]</code>, taken from the raw FFT bits <code>[12:8]</code> (<code>chan_top_2x_2048M_16iw_16ow_32tps.v:210</code>). The old <code>[8:4]</code> was the bug that only ever gave 0 or 16.</p>
+
+<h2 id="l6"><span class="num">6</span>The channelizer in one page</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 980 330" width="980" role="img" aria-label="Data path: radio and DDC feed the channelizer core; the detector watches the FFT output and sends a mask to the gate; the gate's packets go through a FIFO to Ethernet and the host; hold signals return to the core input.">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.4" style="color:var(--ink)">
+    <rect x="10" y="40" width="90" height="46"/><rect x="125" y="40" width="90" height="46"/>
+    <rect x="245" y="20" width="560" height="96" stroke-dasharray="5 4"/>
+    <rect x="260" y="40" width="88" height="46"/><rect x="368" y="40" width="88" height="46"/>
+    <rect x="476" y="40" width="88" height="46"/><rect x="584" y="40" width="88" height="46"/>
+    <rect x="692" y="40" width="98" height="46"/>
+    <rect x="584" y="190" width="120" height="50" style="color:var(--accent)" stroke="currentColor" stroke-width="2.2"/>
+    <rect x="820" y="40" width="150" height="46" style="color:var(--accent)" stroke="currentColor" stroke-width="2.2"/>
+    <rect x="820" y="130" width="150" height="46"/><rect x="820" y="220" width="150" height="46"/>
+  </g>
+  <g fill="currentColor" style="color:var(--ink)" font-size="13" text-anchor="middle">
+    <text x="55" y="60">Radio</text><text x="55" y="77" font-size="11">200 MS/s</text>
+    <text x="170" y="60">DDC</text><text x="170" y="77" font-size="11">to 200 kS/s</text>
+    <text x="525" y="34" font-size="11" fill="var(--muted)">chan_top (the core)</text>
+    <text x="304" y="60">input_buffer</text><text x="304" y="77" font-size="11">+ pfb_2x</text>
+    <text x="412" y="60">circ_buffer</text><text x="412" y="77" font-size="11">must never stall</text>
+    <text x="520" y="60">xfft</text><text x="520" y="77" font-size="11">16 bins</text>
+    <text x="628" y="60">exp_shifter</text><text x="628" y="77" font-size="11">avg_len 0</text>
+    <text x="741" y="60">downselect</text><text x="741" y="77" font-size="11">all 16 pass</text>
+    <text x="644" y="212" font-weight="600">chan_activity_det</text><text x="644" y="229" font-size="11">the detector</text>
+    <text x="895" y="60" font-weight="600">chan_pkt_gate</text><text x="895" y="77" font-size="11">the gate, ready = 1</text>
+    <text x="895" y="150">512-word FIFO</text><text x="895" y="167" font-size="11">chan_top_2x_gated</text>
+    <text x="895" y="240">CHDR, 1 GbE</text><text x="895" y="257" font-size="11">to the host</text>
+  </g>
+  <g stroke="currentColor" stroke-width="1.4" fill="none" style="color:var(--ink)" marker-end="url(#ar)">
+    <line x1="100" y1="63" x2="123" y2="63"/><line x1="215" y1="63" x2="258" y2="63"/>
+    <line x1="348" y1="63" x2="366" y2="63"/><line x1="456" y1="63" x2="474" y2="63"/>
+    <line x1="564" y1="63" x2="582" y2="63"/><line x1="672" y1="63" x2="690" y2="63"/>
+    <line x1="790" y1="63" x2="818" y2="63"/>
+    <line x1="895" y1="86" x2="895" y2="128"/><line x1="895" y1="176" x2="895" y2="218"/>
+    <polyline points="540,86 540,215 582,215"/>
+    <polyline points="704,215 805,215 805,74 818,74" style="color:var(--accent)"/>
+  </g>
+  <g stroke="currentColor" stroke-width="1.4" fill="none" stroke-dasharray="4 3" style="color:var(--amber)" marker-end="url(#ar)">
+    <polyline points="820,160 230,160 230,92 258,92"/>
+  </g>
+  <g font-size="11.5" fill="currentColor">
+    <text x="548" y="140" style="fill:var(--muted)">watches every FFT beat</text>
+    <text x="712" y="208" style="fill:var(--accent)">mask[15:0]</text>
+    <text x="300" y="176" style="fill:var(--amber)">hold: FIFO 256 words or gate backlog_hold, stops the INPUT only</text>
+    <text x="905" y="110" style="fill:var(--muted)">m_ready = room</text>
+  </g>
+</svg>
+</div>
+<figcaption>The path one antenna's data takes. The detector only listens; the gate is the only block that decides what leaves. Back-pressure is allowed in two places only: the gate's reader (from FIFO room) and the core input (the amber hold).</figcaption>
+</figure>
+<p><b>What a channelizer does.</b> It splits a band into 16 equal channels at once. Your DDC delivers <code>fs</code> = 200,000 complex samples per second. The polyphase filter bank (pfb_2x) and a 16-point FFT turn those into 16 channels, each 12.5 kHz wide.</p>
+<p><b>Records and frames.</b> Each FFT output is a <b>frame</b> of 16 <b>records</b>, one per channel, always in order ch0, ch1, ... ch15 (the channel number rides in <code>tuser[3:0]</code>). Your PFB is 2x oversampled, so it emits 2 records per input sample:</p>
+<pre><code>records per second  = 2 x 200,000           = 400,000
+frames per second   = 400,000 / 16          = 25,000      (one frame every 40 us)
+clock cycles between records = 214,285,714 / 400,000 = 535.7</code></pre>
+<p>So at your normal rate the core is idle more than 99 % of the time. The detector and gate are designed for the worst case (a record every clock, 71.4 MS/s input), but in daily use they work on one record every ~536 cycles.</p>
+<p><b>Channel to frequency</b> (at 200 kS/s, LO = 446.105006 MHz achieved): ch k for k = 0..7 sits at LO + k x 12.5 kHz; ch k for k = 8..15 sits at LO - (16 - k) x 12.5 kHz. The <b>mirror</b> of channel k (its IQ image, minus the same offset) is channel (16 - k) mod 16: ch3 and ch13, ch5 and ch11, while ch0 and ch8 mirror themselves.</p>
+
+<div class="partbreak">Part B · The detector · chan_activity_det.v</div>
+
+<h2 id="l7"><span class="num">7</span>What the detector must do</h2>
+<p>Its job: for each of the 16 channels, decide on its own whether a real signal is present, and give that answer as a 16-bit <code>mask</code> (bit k = 1 means "channel k is active"). It must:</p>
+<ol>
+<li>measure absolute power, ignoring the FFT's halving (lesson 9);</li>
+<li>smooth that power so noise spikes do not flicker the decision (lesson 10);</li>
+<li>learn each channel's own noise level, because channels differ: ch0 has the DC spur, others do not (lesson 11);</li>
+<li>call a channel active when its power is a set ratio above its noise level (lesson 13);</li>
+<li>not be fooled by two kinds of fake signals: <b>leakage</b> (a strong signal shows up about 31 dB down in other channels, the -31 dBc floor of this filter) and the <b>IQ image</b> (the SBX shows a copy about 19.9 dB down in the mirror channel);</li>
+<li>hold a channel on through short gaps (DMR bursts, speech pauses) for 350 ms;</li>
+<li>never slow the data down: it only watches. It has no <code>tready</code> output at all.</li>
+</ol>
+<p>The tap point is the xfft output, before exp_shifter. That matters: exp_shifter's left shift wraps on strong signals (defect C19), but the detector reads the raw FFT words plus the exponent, so it never sees wrapped data.</p>
+
+<h2 id="l8"><span class="num">8</span>Ports and parameters</h2>
+<div class="scroll"><table>
+<tr><th>Port</th><th>Width</th><th>Connected to (chan_top:462-478)</th><th>Meaning</th></tr>
+<tr><td><code>clk</code></td><td>1</td><td>ce_clk</td><td>214.286 MHz</td></tr>
+<tr><td><code>rst</code></td><td>1</td><td><code>reset_int</code></td><td>core reset: ce_rst or a soft reset</td></tr>
+<tr><td><code>tick</code></td><td>1</td><td><code>det_tick</code></td><td>one-cycle pulse every 2^18 = 262,144 cycles = 1.2233 ms</td></tr>
+<tr><td><code>s_valid</code></td><td>1</td><td><code>fft_tvalid &amp; fft_tready</code></td><td>a real FFT transfer happened this cycle</td></tr>
+<tr><td><code>s_data</code></td><td>32</td><td><code>fft_tdata</code></td><td>I in [31:16], Q in [15:0]</td></tr>
+<tr><td><code>s_user</code></td><td>24</td><td><code>fft_tuser</code></td><td>[3:0] channel, [20:16] BLK_EXP</td></tr>
+<tr><td><code>thr_t</code></td><td>16</td><td>SR 137</td><td>threshold, 8.8 power ratio, reset 2033 (9.0 dB)</td></tr>
+<tr><td><code>win_half</code></td><td>12</td><td>SR 140</td><td>noise-window half length in ticks, reset 818 (1.0007 s)</td></tr>
+<tr><td><code>mask</code></td><td>16</td><td>gate <code>mask_in</code>, RB 131 [15:0]</td><td>the decision</td></tr>
+<tr><td><code>occupancy</code></td><td>5</td><td>RB 131 [36:32]</td><td>how many channels were above "on" in the last evaluation (before guards)</td></tr>
+<tr><td><code>mask_update</code></td><td>1</td><td>(unused outside)</td><td>pulse when mask is committed</td></tr>
+</table></div>
+<div class="scroll"><table>
+<tr><th>Parameter</th><th>Value</th><th>Meaning in real units</th></tr>
+<tr><td><code>A_SHIFT</code></td><td>6</td><td>smoothing weight 1/64: each new sample moves the average 1/64 of the way</td></tr>
+<tr><td><code>G_LEAK</code></td><td>9</td><td>leakage guard: a channel must be within 2^9 = 512 = 27.1 dB of the strongest channel to turn on</td></tr>
+<tr><td><code>I_IMG</code></td><td>4</td><td>image guard: a channel must be within 2^4 = 16 = 12.0 dB of its mirror to turn on</td></tr>
+<tr><td><code>HANG_TICKS</code></td><td>286</td><td>286 x 1.2233 ms = 349.9 ms hold-on time</td></tr>
+<tr><td><code>DEBOUNCE</code></td><td>2</td><td>two evaluations in a row above "on" before turning on</td></tr>
+<tr><td><code>FLOOR_MIN</code></td><td>1</td><td>noise floor never below 1.0 (power units of LSB squared)</td></tr>
+<tr><td><code>WARM_FRAMES</code></td><td>256</td><td>no decisions for 256 frames after reset (10.24 ms at 25,000 frames/s)</td></tr>
+<tr><td><code>T_MIN</code></td><td>1019</td><td>the threshold can never be set below 6.0 dB</td></tr>
+</table></div>
+
+<h2 id="l9"><span class="num">9</span>Ingest: from one FFT record to a power word</h2>
+<p>Lines 84-105 are a 5-stage pipeline. Here is what each stage computes, with the bit widths and why they never overflow:</p>
+<div class="scroll"><table>
+<tr><th>Edge</th><th>Registers written</th><th>Computation</th><th>Width and bound</th></tr>
+<tr><td>1</td><td><code>v0 i0 q0 c0 e0</code></td><td>capture I, Q, channel; clamp the exponent: <code>e0 = (exp_in &gt; 7) ? 7 : exp_in</code></td><td>16-bit signed; e is 3 bits (0..7)</td></tr>
+<tr><td>2</td><td><code>v1 ii1 qq1</code></td><td><code>ii1 = i0 * i0</code>, <code>qq1 = q0 * q0</code> (2 DSP48)</td><td>each at most 32,768 squared = 2^30</td></tr>
+<tr><td>3</td><td><code>v2 p2</code></td><td><code>p2 = ii1 + qq1</code></td><td>at most 2^31, fits 32 bits unsigned</td></tr>
+<tr><td>4</td><td><code>v3 pabs3</code></td><td><code>pabs3 = p2 &lt;&lt; (2 x e)</code>, undoing the FFT halving</td><td>shift at most 14: at most 2^45, 46 bits</td></tr>
+<tr><td>5</td><td><code>v4 x4 pold4 first4</code></td><td><code>x4 = (pabs3 &lt;&lt; 16) + qnoise(e)</code>; read the old average <code>pold4 = P[c3]</code></td><td>62 bits, format 46.16</td></tr>
+<tr><td>6</td><td><code>P[c4]</code></td><td>write the new smoothed value (lesson 10)</td><td>62 bits</td></tr>
+</table></div>
+<p><b>The <code>qnoise</code> term</b> (lines 74-82) adds round(2^(16 + 2e) / 6) to every sample. When the FFT halves a frame e times, it rounds every output to a step of 2^e. Rounding error on each of I and Q is spread evenly over one step, with power step^2 / 12, so the pair adds step^2 / 6. Adding this expected error means a quiet channel in a loud frame (big e) reads at its true rounding floor, instead of collapsing toward zero. Without it, a strong signal in ch5 would push the quiet channels' measured power to 0, the floors would follow, and any channel would look "infinitely" above its floor.</p>
+<h3>Worked example 1: an idle channel</h3>
+<pre><code>I = 3, Q = 4, BLK_EXP = 0
+ii1 = 9, qq1 = 16
+p2    = 25
+pabs3 = 25 &lt;&lt; 0 = 25
+x4    = 25 x 65,536 + qnoise(0) = 1,638,400 + 10,923 = 1,649,323
+      = 25.1667 in power units (divide by 65,536)</code></pre>
+<h3>Worked example 2: a strong signal</h3>
+<pre><code>I = 12,000, Q = -5,000, BLK_EXP = 3
+ii1 = 144,000,000, qq1 = 25,000,000
+p2    = 169,000,000
+pabs3 = 169,000,000 &lt;&lt; 6 = 10,816,000,000          (x 4^3 = x 64)
+x4    = 10,816,000,000 x 65,536 + 699,051
+      = 708,837,376,699,051                          (= 10,816,000,010.67 units)
+ratio to the idle channel: 10,816,000,010.67 / 25.1667 = 4.30 x 10^8 = 86.3 dB</code></pre>
+<h3>Cycle by cycle</h3>
+<p>One record for ch5 arrives at edge 1. The table shows when each value exists. A new record of a different channel can enter on the next edge; nothing waits.</p>
+<div class="scroll"><table class="wave">
+<tr><th>signal</th><th>before 1</th><th>after 1</th><th>after 2</th><th>after 3</th><th>after 4</th><th>after 5</th><th>after 6</th></tr>
+<tr><td>s_valid (in)</td><td class="on">1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>v0 .. v4</td><td>-</td><td class="on">v0=1</td><td class="on">v1=1</td><td class="on">v2=1</td><td class="on">v3=1</td><td class="on">v4=1</td><td>0</td></tr>
+<tr><td>channel c0..c4</td><td>-</td><td>c0=5</td><td>c1=5</td><td>c2=5</td><td>c3=5</td><td>c4=5</td><td>-</td></tr>
+<tr><td>data</td><td>I,Q in</td><td>i0,q0</td><td>ii1,qq1</td><td>p2</td><td>pabs3</td><td>x4, pold4 = P[5]</td><td class="ev">P[5] updated</td></tr>
+</table></div>
+<div class="why"><b>Why there is no read-after-write hazard</b><code>pold4</code> reads <code>P[c3]</code> at edge 5 while some older sample may be writing P at edge 6. Could the same channel be read before its previous update lands? No: the same channel comes back only every 16 records, so at least 16 cycles apart, far more than the 1-edge gap. The design relies on the strict ch0..ch15 order.</div>
+
+<h2 id="l10"><span class="num">10</span>Smoothing: the leaky integrator</h2>
+<pre><code>diff5  = x4 - pold4                      (signed: can be negative)
+step5  = diff5 &gt;&gt;&gt; 6                     (divide by 64, keep the sign)
+pnew5  = first4 ? x4 : pold4 + step5     (first sample after reset: take it directly)</code></pre>
+<p class="src">chan_activity_det.v:107-111, written at 120-123</p>
+<p>In words: <b>new average = old average + (new sample - old average) / 64</b>. Each sample pulls the average 1/64 of the way toward itself. After n samples of a constant input, the remaining distance is (63/64)^n of the start. That is a running average with a memory of about 64 samples of that channel. At 25,000 frames per second, 64 samples is 2.56 ms.</p>
+<p>The shift by 6 is free: no multiplier, just wiring. That is why the weight is a power of two.</p>
+<h3>How fast a signal crosses the threshold</h3>
+<ul>
+<li><b>Strong signal (86 dB above the floor):</b> after the first sample the average is already about x/64 = 1.69 x 10^8 units, millions of times above the 9 dB threshold. It is "on" at the first evaluation, active at the second (debounce, lesson 13). About 2 frames: 80 us.</li>
+<li><b>Weak steady signal (exactly 10 dB above the floor):</b> the average must climb from 1 x floor to 7.94 x floor on its way to 10 x floor. That needs 1 + 9 x (1 - (63/64)^n) &gt; 7.94, so (63/64)^n &lt; 0.2288, so n = 94 samples. Plus one more for debounce: about 95 frames = 3.8 ms. This is the "onset loss 2-5 ms" noted in the design.</li>
+</ul>
+
+<h2 id="l11"><span class="num">11</span>Learning the noise floor (windowed minimum)</h2>
+<p>The floor for channel k is the <b>lowest smoothed power seen recently</b>. Real signals come and go; noise is always there, so the minimum over a long enough window is the noise. Two registers per channel hold it:</p>
+<ul>
+<li><code>minc[k]</code>: the minimum in the current half-window. In every pass-2 evaluation, <code>if (e2p &lt; e2mc) minc[e2k] &lt;= e2p</code> (line 277).</li>
+<li><code>minp[k]</code>: the minimum of the previous half-window.</li>
+</ul>
+<p>Every <code>win_half</code> ticks (818 x 1.2233 ms = 1.0007 s), the window <b>rolls</b> (lines 207-214): <code>minp &lt;= minc</code> and <code>minc &lt;= all ones</code> (the largest number, so the next value seen becomes the new minimum). The roll is held back (<code>roll_pend</code>) until the evaluator is idle, so no evaluation ever sees a half-rolled window.</p>
+<p>The floor is <code>min(minc, minp)</code>, then clamped to at least <code>FMIN</code> = 1.0 (lines 240-241). So the floor always covers between 1 and 2 seconds of history: just after a roll, minp holds a full second and minc is starting fresh.</p>
+<div class="scroll"><table class="wave">
+<tr><th>time</th><th>0.0 s</th><th>0.5 s</th><th>1.0 s roll</th><th>1.5 s</th><th>2.0 s roll</th><th>2.5 s</th></tr>
+<tr><td>minc covers</td><td>0 to now</td><td>0 to 0.5</td><td class="ev">reset</td><td>1.0 to 1.5</td><td class="ev">reset</td><td>2.0 to 2.5</td></tr>
+<tr><td>minp covers</td><td>nothing (all ones)</td><td>nothing</td><td>0 to 1.0</td><td>0 to 1.0</td><td>1.0 to 2.0</td><td>1.0 to 2.0</td></tr>
+<tr><td>floor covers</td><td>0 to now</td><td>0 to 0.5</td><td>0 to 1.0</td><td>0 to 1.5</td><td>1.0 to 2.0</td><td>1.0 to 2.5</td></tr>
+</table></div>
+<div class="trap"><b>The trade-off you must remember</b>A signal with no gaps at all (analog FM, CW, a repeater, dual-slot DMR) becomes the minimum after one to two windows. The floor rises to the signal, it is no longer 9 dB above its floor, and after the 350 ms hang the channel turns off: 1.35 to 2.35 s after the carrier starts. This is open item 8 in HANDOFF. A longer <code>win_half</code> (SR 140, up to 4095 ticks = 5.0 s) holds such signals longer, at the cost of a floor that adapts more slowly. Single-slot DMR survives because its 27.5 ms bursts in every 60 ms leave gaps, and the 2.56 ms average falls into them.</div>
+
+<h2 id="l12"><span class="num">12</span>The evaluator: a state machine with two passes</h2>
+<p>Ingest updates P on every record. Decisions happen in a separate machine (lines 128-281) that runs once per frame: when the last record of a frame (ch15) leaves the ingest pipe, <code>frame_done = v4 &amp; (c4 == 15)</code> (line 111).</p>
+<pre><code>ST_IDLE --frame_done &amp; warm_done &amp; !roll_pend--&gt; ST_P1 (16 issue cycles)
+  --&gt; ST_D1 (6 drain cycles) --&gt; ST_P2 (16 issue cycles) --&gt; ST_D2 (8 drain cycles)
+  --&gt; ST_IDLE, commit: mask &lt;= act; occupancy &lt;= occ_acc; mask_update &lt;= 1</code></pre>
+<p class="src">chan_activity_det.v:221-236</p>
+<p>Counting edges from the edge X0 that leaves IDLE: pass 1 issues channels 0..15 on edges X1..X16 and moves to D1 at X17. D1 runs to X23, where <code>emax</code> is latched and P2 starts. Pass 2 issues on X24..X39 and moves to D2 at X40. D2 ends at X48 with the commit. So <b>the new mask appears 48 edges (224 ns) after the frame's last record</b>. At 200 kS/s a new frame comes every 8,571 cycles, so every frame is evaluated. At the absolute maximum input rate (a frame every 16 cycles), roughly every fourth frame is evaluated.</p>
+<h3>Pass 1: excess power and the strongest channel</h3>
+<p>A 5-stage pipeline (lines 238-247). For each channel k:</p>
+<pre><code>A: read P[k], minc[k], minp[k]
+B: F = min(minc, minp)
+C: F = max(F, FMIN)
+D: E = (P &gt; F) ? P - F : 0          excess power above the floor
+write: Ereg[k] = E, Freg[k] = F, emax_acc = max(emax_acc, E)</code></pre>
+<h3>Pass 2: the decisions</h3>
+<pre><code>A: read P[k], Freg[k], Ereg[k], Ereg[mirror of k], minc[k], act[k], hang[k], deb[k], tick pending
+B: prod = F x T                     (62 x 16 = 78 bits, DSP48)
+C: leak = E &gt; (emax &gt;&gt; 9)           img = E &gt; (E_mirror &gt;&gt; 4)
+D: (register stage for timing)
+E: on   = P x 256 &gt; F x T           keep = P x 512 &gt; F x T
+write: act[k], hang[k], deb[k] from the decision; minc[k] update; occ_acc += on</code></pre>
+<p class="src">chan_activity_det.v:249-279. mirror: <code>m0 = (16 - k) &amp; 15</code>, line 136</p>
+<div class="why"><b>Why two passes and not one</b>The leakage guard needs the strongest channel's excess, <code>emax</code>. In a single pass, channel 4 might be judged before channel 5 has been read in that same pass, against the previous frame's emax. At the very first frame of a strong burst in ch5, the old emax is still small, so ch4's leakage would pass the guard and switch on falsely. Pass 1 finds this frame's emax for all 16 channels first, and pass 2 decides with it. The design calls it "no one-pass-old race at onset".</div>
+
+<h2 id="l13"><span class="num">13</span>Deciding: on, keep, guards, debounce, hang</h2>
+<h3>The two thresholds, in exact fixed point</h3>
+<p>T is 8.8, so the real ratio is T / 256. "P &gt; F x T / 256" is computed without division as <code>P x 256 &gt; F x T</code> (line 268, the <code>{8'd0, d2p, 8'd0}</code> is P shifted left 8). Keep uses half the ratio: <code>P x 512 &gt; F x T</code>, 3 dB below on (line 269).</p>
+<pre><code>Floor F = 1,649,323  (25.1667, the idle channel from lesson 9)
+T = 2033             (7.941 = 9.0 dB)
+F x T  = 1,649,323 x 2033 = 3,353,073,659
+on   needs P x 256 &gt; 3,353,073,659  -&gt;  P &gt; 13,097,944  = 199.86 units  (7.941 x floor, 9.0 dB)
+keep needs P x 512 &gt; 3,353,073,659  -&gt;  P &gt;  6,548,972  =  99.93 units  (3.97 x floor, 6.0 dB)</code></pre>
+<p>The threshold is clamped every cycle: <code>t_eff = (thr_t &lt; 1019) ? 1019 : thr_t</code> (line 204). Even if someone writes 0 to SR 137, the detector uses 6 dB.</p>
+
+<h3>The guards (they only block turning ON)</h3>
+<p><b>Leakage guard</b>, <code>c2leak = E &gt; (emax &gt;&gt; 9)</code>: a channel may turn on only if its excess is within 27.1 dB of the strongest channel's excess. <b>Image guard</b>, <code>c2img = E &gt; (E_mirror &gt;&gt; 4)</code>: within 12.0 dB of its mirror channel. A true flag means "passes the guard". Example with the strong ch5 signal from lesson 9 (E5 = 1.0816 x 10^10):</p>
+<div class="scroll"><table>
+<tr><th>Channel</th><th>What is there</th><th>Its E</th><th>Guard limit</th><th>Result</th></tr>
+<tr><td>ch4</td><td>leakage, -31 dBc</td><td>1.0816e10 x 10^-3.1 = 8.59e6</td><td>leak: emax / 512 = 2.11e7</td><td>8.59e6 &lt; 2.11e7, blocked</td></tr>
+<tr><td>ch11</td><td>IQ image of ch5, -19.89 dB</td><td>1.0816e10 x 0.01026 = 1.11e8</td><td>img: E5 / 16 = 6.76e8</td><td>1.11e8 &lt; 6.76e8, blocked</td></tr>
+<tr><td>ch11</td><td>a real signal only 8 dB below ch5</td><td>1.71e9</td><td>6.76e8</td><td>passes, can turn on</td></tr>
+</table></div>
+<p>The price of the guards: a real signal more than 27 dB below the strongest one, or more than 12 dB below its own mirror, is never reported. That is the documented trade-off for a -31 dBc filter.</p>
+
+<h3>The decision itself (lines 166-186)</h3>
+<pre><code>if channel is OFF:
+    if on AND leak AND img:
+        if deb + 1 &gt;= 2:  turn ON, hang = 286, deb = 0
+        else:             deb = deb + 1
+    else:                 deb = 0                         (must be two in a row)
+if channel is ON:
+    if keep:              hang = 286                       (still loud enough: refresh)
+    else if tick pending: if hang &lt;= 1: turn OFF  else hang = hang - 1</code></pre>
+<p><b>Ticks.</b> <code>det_tick</code> pulses once every 2^18 cycles (chan_top:450-460: an 18-bit counter, <code>det_tick &lt;= &amp;tick_cnt</code>, high for the one cycle after the counter is all ones). Each tick sets all 16 bits of <code>tickp</code> (line 217). Each bit is cleared when its channel is issued in pass 2. So a channel's hang counter goes down <b>at most once per tick</b>, however many frames are evaluated in between (about 30 per tick at 25,000 frames/s). 286 ticks = 349.9 ms.</p>
+<h3>A full on/off story for the strong ch5 burst</h3>
+<div class="scroll"><table>
+<tr><th>When</th><th>What happens</th><th>Register</th></tr>
+<tr><td>frame n</td><td>first strong sample; P[5] jumps to about 1.69e8; on = 1, guards pass</td><td><code>deb[5]</code> 0 to 1</td></tr>
+<tr><td>frame n+1</td><td>on again</td><td><code>act[5]</code> = 1, <code>hang[5]</code> = 286</td></tr>
+<tr><td>+48 edges</td><td>D2 commits</td><td><code>mask[5]</code> = 1, seen by the gate</td></tr>
+<tr><td>while the signal lasts</td><td>keep = 1 each evaluation</td><td><code>hang[5]</code> stays at 286</td></tr>
+<tr><td>signal stops</td><td>P decays by 63/64 per frame, about 1,175 frames (47 ms) to fall below keep</td><td>keep = 0</td></tr>
+<tr><td>then 286 ticks</td><td>hang counts down once per tick</td><td><code>hang[5]</code> 286 to 1</td></tr>
+<tr><td>about 0.4 s after the signal stopped</td><td>hang reaches 1, the channel turns off</td><td><code>act[5]</code> = 0, then <code>mask[5]</code> = 0</td></tr>
+</table></div>
+
+<h2 id="l14"><span class="num">14</span>Warm-up, outputs and the honest trade-offs</h2>
+<p><b>Warm-up.</b> After any reset, <code>warm_cnt</code> counts 256 frames (lines 118, 124) before the evaluator may leave IDLE. The first sample of each channel initialises its average directly (<code>pvalid</code>, <code>first4</code>, line 110). The floors are not updated in that time either, because minc is only updated in pass 2.</p>
+<p><b>Output timing.</b> <code>mask</code> and <code>occupancy</code> change only at the D2 commit, all 16 bits at once. The gate copies <code>mask</code> into its own register every cycle and fixes it only when a packet starts (lesson 17).</p>
+<p><b>Trade-offs, written in FROZEN_DESIGN_v4.md section B:</b></p>
+<ul>
+<li>Gap-free signals are absorbed into the floor after 1-2 s (lesson 11).</li>
+<li>A signal already present at reset is learned as the floor and never detected.</li>
+<li>A signal in all 16 channels at once (a wide jammer) raises every floor equally and is not detected.</li>
+<li>Minimum statistics put the floor about 1-1.5 dB below the mean noise, so the real threshold sits that much closer to the noise than the nominal 9 dB.</li>
+</ul>
+<p><b>Size.</b> Out-of-context synthesis at 214.286 MHz: 3,715 LUT, 6,647 FF, 6 DSP48, 0 block RAM, WNS +0.294 ns. The many 62-bit registers (P, minc, minp, Ereg, Freg for 16 channels) are why the FF count is high.</p>
+
+<div class="partbreak">Part C · The gate · chan_pkt_gate.v</div>
+
+<h2 id="l15"><span class="num">15</span>What the gate must do</h2>
+<p>v3 sent all 16 channels all the time: 400,000 records per second per antenna. The gate sends <b>only the channels in the mask</b>, packed as whole frames, each packet carrying a header that says exactly what it contains, so the host can rebuild the v3 stream with zeros in the silent channels. Its rules:</p>
+<ol>
+<li>Accept every record, every cycle: <code>s_ready</code> = 1 always (the circ_buffer rule, lesson 4).</li>
+<li>Start every packet at a ch0 record, and send whole frames only.</li>
+<li>Fix the mask, k (the number of channels) and F (frames per packet) when the packet starts, so a mask change mid-packet cannot corrupt it.</li>
+<li>Send nothing while the mask is 0. Still count those frames, so the host can keep time.</li>
+<li>Release a packet only when it is complete: the host never sees half a packet.</li>
+<li>If something is ever lost, say so in a flag. Nothing may be dropped silently.</li>
+</ol>
+
+<h2 id="l16"><span class="num">16</span>The packet format, bit by bit</h2>
+<p>A packet is 3 header words W0, W1, W2, then F x k payload words. Every word is 32 bits. <code>tlast</code> is set on the last payload word.</p>
+<figure>
+<div class="scroll">
+<div class="bits" aria-label="W0 bit layout">
+  <div class="h">31</div><div class="h">30</div><div class="h">29</div><div class="h">28</div><div class="h">27</div><div class="h">26</div><div class="h">25</div><div class="h">24</div><div class="h">23</div><div class="h">22</div><div class="h">21</div><div class="h">20</div><div class="h">19</div><div class="h">18</div><div class="h">17</div><div class="h">16</div><div class="h">15</div><div class="h">14</div><div class="h">13</div><div class="h">12</div><div class="h">11</div><div class="h">10</div><div class="h">9</div><div class="h">8</div><div class="h">7</div><div class="h">6</div><div class="h">5</div><div class="h">4</div><div class="h">3</div><div class="h">2</div><div class="h">1</div><div class="h">0</div>
+  <div class="f a" style="grid-column:span 8">marker 0xA5</div><div class="f b" style="grid-column:span 4">ant_id</div><div class="f c" style="grid-column:span 2">mode 00</div><div class="f c" style="grid-column:span 2">ver 01</div><div class="f a" style="grid-column:span 16">mask[15:0] (bit k = channel k present)</div>
+  <div class="f c" style="grid-column:span 32">W1: frame counter of the packet's first frame [31:0]</div>
+  <div class="f b" style="grid-column:span 8">seq</div><div class="f b" style="grid-column:span 8">epoch</div><div class="f c" style="grid-column:span 4">0000</div><div class="f a" style="grid-column:span 4">flags[3:0]</div><div class="f c" style="grid-column:span 8">0x00</div>
+</div>
+</div>
+<figcaption>W0, W1 and W2. The reader builds them at chan_pkt_gate.v:303, 306 and 309 from one 68-bit header-queue entry {mask16, fcnt32, seq8, epoch8, flags4}.</figcaption>
+</figure>
+<div class="scroll"><table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td>ant_id</td><td>the build parameter <code>INST_ID</code> (0..3), which antenna this stream is. The host checks it against RB 136.</td></tr>
+<tr><td>W1</td><td>how many ch0 records the gate had seen before this packet's first frame, starting at 0 after reset. Silent frames are counted too, so W1 jumps over silence.</td></tr>
+<tr><td>seq</td><td>number of packets delivered since reset, wraps at 256. A gap in seq at the host means a packet went missing in transport.</td></tr>
+<tr><td>epoch</td><td>number of soft resets since power-up (SR 139). A packet with an old epoch is a leftover and the host drops it.</td></tr>
+<tr><td>flags[0]</td><td>the hard cap of 349 payload words was hit (cannot happen in practice: k x F is at most 336)</td></tr>
+<tr><td>flags[1]</td><td>a channel-order error: the previous packet was closed early</td></tr>
+<tr><td>flags[2]</td><td>frames were dropped because the mask was 0 (normal after silence)</td></tr>
+<tr><td>flags[3]</td><td>a whole packet was discarded because the buffer was full. Must never happen.</td></tr>
+</table></div>
+<h3>F, k and the packet size</h3>
+<p>k = popcount(mask), the number of 1 bits. F = min(clamp(fcap, 1, 22), floor(349 / k)) (lines 62-74). With fcap at its reset value 22:</p>
+<div class="scroll"><table>
+<tr><th>k</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>8</th><th>15</th><th>16</th></tr>
+<tr><td>floor(349 / k)</td><td>349</td><td>174</td><td>116</td><td>87</td><td>69</td><td>43</td><td>23</td><td>21</td></tr>
+<tr><td>F with fcap 22</td><td>22</td><td>22</td><td>22</td><td>22</td><td>22</td><td>22</td><td>22</td><td>21</td></tr>
+<tr><td>words: 3 + F x k</td><td>25</td><td>47</td><td>69</td><td>91</td><td>113</td><td>179</td><td>333</td><td>339</td></tr>
+</table></div>
+<p>The largest packet is 339 words = 1,356 bytes, plus the 8-byte CHDR header = 1,364 bytes: inside the 1,472-byte Ethernet limit. 349 + 3 = 352 words is v3's packet size, which is where the 349 comes from.</p>
+<h3>Worked example: one packet in hex</h3>
+<pre><code>antenna 0, mask = 0x0028 (ch3 and ch5), k = 2, F = 22, first frame number 4660 (0x1234),
+seq 5, epoch 1, flags: frames were dropped before this packet (flags[2])
+
+W0 = A5 | 0 | 00 | 01 | 0028           = 0xA5010028
+W1 = 0x00001234
+W2 = 05 | 01 | 0000 | 0100 | 00        = 0x05010400
+payload: f0.ch3, f0.ch5, f1.ch3, f1.ch5, ... f21.ch3, f21.ch5 (tlast)   44 words
+total 47 words</code></pre>
+<p>Bandwidth with one active channel: 25,000 frames/s / 22 = 1,136 packets/s x 25 words x 4 bytes = 114 kB/s, against 1.6 MB/s for v3: 14 times less.</p>
+
+<h2 id="l17"><span class="num">17</span>Building a packet, record by record</h2>
+<h3>Step 0: a copy of the mask every cycle (lines 71-82)</h3>
+<p>Every cycle, the gate registers <code>mask_r = mask_in</code>, <code>last_r</code> = the highest set bit (the last active channel of a frame), <code>f_r</code> = F, and three helper bits: <code>mask_nz</code> (mask is not 0), <code>f_r1</code> (F == 1) and <code>f_r2</code> (F == 2). They are computed one cycle early to keep the per-record logic short. In the build-1 chip report, the channelizer's own slowest path was exactly this one: the detector's <code>mask_reg</code> to the gate's <code>f_r2_reg</code>, with +0.012 ns to spare.</p>
+<h3>Step 1: decode each record (lines 121-145)</h3>
+<div class="scroll"><table>
+<tr><th>Wire</th><th>Logic</th><th>Meaning</th></tr>
+<tr><td><code>drop_un</code></td><td><code>~aligned &amp; ~is0</code></td><td>not yet locked to the frame order: throw away everything until a ch0</td></tr>
+<tr><td><code>ord_err</code></td><td><code>aligned &amp; (s_ch != exp_ch)</code></td><td>the channel is not the one expected next</td></tr>
+<tr><td><code>in_ord</code></td><td><code>s_valid &amp; ~drop_un &amp; ~ord_err</code></td><td>a good record</td></tr>
+<tr><td><code>opening</code></td><td><code>in_ord &amp; is0 &amp; ~pkt_open &amp; mask_nz</code></td><td>this ch0 starts a packet</td></tr>
+<tr><td><code>drop_frm</code></td><td><code>in_ord &amp; is0 &amp; ~pkt_open &amp; ~mask_nz</code></td><td>this frame is silent: count it, send nothing</td></tr>
+<tr><td><code>is_pay</code></td><td><code>in_ord &amp; (opening | pkt_open) &amp; eM[s_ch]</code></td><td>this record goes into the packet</td></tr>
+<tr><td><code>nat</code></td><td><code>(s_ch == eL) &amp; (opening ? f_r1 : lf)</code></td><td>natural end: last active channel of the last frame</td></tr>
+<tr><td><code>lastw</code></td><td><code>nat | cap</code></td><td>this word gets tlast</td></tr>
+</table></div>
+<p>The <code>e</code>-prefixed wires (<code>eM, eL, eFd, ePc</code>...) are "next-state views": if this record is the very ch0 that opens the packet, the latched values do not exist yet, so the wire picks the fresh <code>mask_r</code>, <code>last_r</code> and zeros instead. That lets a single record open a packet, be its payload and even be its last word, all on one edge (mask = ch0 only and F = 1).</p>
+<h3>Step 2: write the payload (line 210)</h3>
+<pre><code>we &lt;= 1; wa &lt;= wp[9:0]; wd &lt;= {lastw, s_data}; wp &lt;= wp + 1;</code></pre>
+<p>The RAM word is 33 bits: bit 32 is tlast, bits 31:0 the record. The write is registered, so the RAM stores it <b>one edge later</b> (line 272, <code>if (we) mem[wa] &lt;= wd</code>). <code>fdone</code> counts finished frames, <code>pcnt</code> counts payload words, and <code>lf</code> is precomputed: "the frame now in progress is the packet's last".</p>
+<h3>Cycle by cycle: mask = 0x0003 (ch0, ch1), fcap = 2, so k = 2, F = 2</h3>
+<p>For clarity the records arrive one per cycle (in real use they come every ~536 cycles; the logic is the same). Before edge 1: aligned, no packet open, <code>wp</code> = 0, <code>fcnt</code> = 100.</p>
+<div class="scroll"><table class="wave">
+<tr><th>edge</th><th>1</th><th>2</th><th>3..16</th><th>17</th><th>18</th><th>19</th></tr>
+<tr><td>record in</td><td>A.ch0</td><td>A.ch1</td><td>A.ch2..ch15</td><td>B.ch0</td><td>B.ch1</td><td>-</td></tr>
+<tr><td>opening</td><td class="on">1</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td></tr>
+<tr><td>is_pay</td><td class="on">1</td><td class="on">1</td><td>0</td><td class="on">1</td><td class="on">1</td><td></td></tr>
+<tr><td>lastw (nat)</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="ev">1</td><td></td></tr>
+<tr><td>after edge: pkt_open</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><td>after edge: wa / wp</td><td>0 / 1</td><td>1 / 2</td><td>- / 2</td><td>2 / 3</td><td>3 / 4</td><td>4</td></tr>
+<tr><td>after edge: fdone, lf</td><td>0, 0</td><td>1, 1</td><td>1, 1</td><td>1, 1</td><td>-</td><td></td></tr>
+<tr><td>RAM stores</td><td></td><td>mem[0]</td><td>mem[1] (edge 3)</td><td></td><td>mem[2]</td><td class="ev">mem[3], tlast</td></tr>
+<tr><td>commit</td><td></td><td></td><td></td><td></td><td>cm = 1, cm_p = 4</td><td class="ev">cp = 4, header pushed</td></tr>
+<tr><td>fcnt after edge</td><td>101</td><td>101</td><td>101</td><td>102</td><td>102</td><td>102</td></tr>
+</table></div>
+<p>Notes on the table:</p>
+<ul>
+<li>At edge 1 the opening block writes <code>pcnt &lt;= 0</code> and the payload block then writes <code>pcnt &lt;= ePc + 1 = 1</code>. The last assignment wins (lesson 2), so pcnt = 1.</li>
+<li>At edge 2, ch1 is the last active channel (<code>last_r</code> = 1), so <code>fdone</code> goes to 1 and <code>lf</code> becomes <code>(fdone + 2 == F_l)</code> = (0 + 2 == 2) = 1: frame B will be the last.</li>
+<li>At edge 1 <code>h_fcnt &lt;= fcnt</code> captures 100 while <code>fcnt</code> itself becomes 101. So W1 = 100: the 0-based number of frame A.</li>
+<li>At edge 18, ch1 again with <code>lf</code> = 1, so <code>nat</code> = 1: tlast, close and commit.</li>
+</ul>
+
+<h2 id="l18"><span class="num">18</span>The buffer, the commit point and discards</h2>
+<p>The payload buffer is 1024 words of 33 bits in one RAMB36 (line 86). Three 11-bit pointers walk around it (the 11th bit tells "full" from "empty" when the lower 10 bits are equal):</p>
+<div class="scroll"><table>
+<tr><th>Pointer</th><th>Meaning</th></tr>
+<tr><td><code>wp</code></td><td>write pointer: where the next payload word of the open packet goes</td></tr>
+<tr><td><code>cp</code></td><td>commit point: everything before it belongs to finished packets</td></tr>
+<tr><td><code>rp</code></td><td>read pointer: the reader's position</td></tr>
+</table></div>
+<p>The reader may read only up to <code>cp</code> (<code>rd_en = (rp != cp) &amp; ...</code>, line 270). So words between <code>cp</code> and <code>wp</code>, the packet still being built, can never leave.</p>
+<h3>Why the commit is delayed one edge</h3>
+<p>The last word is <i>accepted</i> on edge 18 but <i>stored</i> in the RAM on edge 19 (the registered write). If <code>cp</code> moved on edge 18, the reader could try to read mem[3] on edge 19, the same edge it is being written, and get the old contents. So at edge 18 the gate only sets <code>cm</code> = 1 with <code>cm_p</code> and the header <code>cm_h</code>. At edge 19 (lines 154-159) <code>cp &lt;= cm_p</code> and the header goes into the header queue, <b>on the same edge the RAM stores the last word</b>. The invariant in the code: a header-queue entry exists if and only if its payload is committed.</p>
+<h3>Discard: the safety net</h3>
+<p>If the buffer is nearly full (<code>fits</code> = 0: 1,019 or more of the 1,024 words in use) or the header queue is full (<code>hq_room</code> = 0), the packet is thrown away whole: <code>wp &lt;= cpe</code> (line 223) moves the write pointer back to the commit point, erasing the half-built packet, and <code>flags_sticky[3]</code> is set. The next delivered packet carries W2 flags[3]. Unit tests with the hold working never discarded (worst case buffer peak 940 of 1019, queue peak 52 of 62); the test with the hold deliberately ignored shows whole packets discarded and flagged, never a fragment.</p>
+
+<h2 id="l19"><span class="num">19</span>The reader: putting headers in front of payload</h2>
+<p>The reader has two register stages (lines 263-318):</p>
+<ul>
+<li><b>Stage A</b> (<code>ra_v, ra_d</code>): the RAM read register. It reads <code>mem[rp]</code> whenever data is committed and it is empty or being emptied. It may fetch the next packet's first word early and then wait.</li>
+<li><b>Stage B</b> (<code>ob_v, ob_d, ob_l</code>): the output register, which drives <code>m_valid, m_data, m_last</code>. A small state <code>hs</code> chooses what goes out: 0 = W0 (and pop the header queue), 1 = W1, 2 = W2, 3 = payload until a word with bit 32 set, then back to 0.</li>
+</ul>
+<p>Stage B moves only when <code>ob_free = ~ob_v | m_ready</code>: the output register is empty, or its word is being taken. <code>m_ready</code> is the registered "room" signal from the 512-word FIFO in the wrapper. This is the <b>only</b> back-pressure the gate ever obeys, and it reaches only the reader, never the input.</p>
+<div class="scroll"><table class="wave">
+<tr><th>edge</th><th>19</th><th>20</th><th>21</th><th>22</th><th>23</th><th>24</th><th>25</th><th>26</th></tr>
+<tr><td>cp, hq</td><td>cp=4, 1 entry</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>stage A after edge</td><td>-</td><td>mem[0]</td><td>mem[0] (waits)</td><td>mem[0]</td><td>mem[1]</td><td>mem[2]</td><td>mem[3]</td><td>-</td></tr>
+<tr><td>hs before edge</td><td>0</td><td>0</td><td>1</td><td>2</td><td>3</td><td>3</td><td>3</td><td>3</td></tr>
+<tr><td>m_data after edge</td><td>-</td><td class="on">W0</td><td class="on">W1</td><td class="on">W2</td><td class="on">mem[0]</td><td class="on">mem[1]</td><td class="on">mem[2]</td><td class="ev">mem[3], m_last</td></tr>
+</table></div>
+<p>So the 7-word packet (3 + 2 x 2) leaves in 7 consecutive cycles, W0 appearing one edge after the commit lands, with <code>m_ready</code> = 1. Up to one word per cycle, headers included.</p>
+
+<h2 id="l20"><span class="num">20</span>Order errors, flags, seq and epoch</h2>
+<p><b>Order error</b> (lines 177-195): the gate expected channel <code>exp_ch</code> and got another. It sets <code>f_order</code> and <code>flags_sticky[1]</code>, drops alignment, and waits for the next ch0. If a packet was open with payload in it, it is <b>closed early</b>: the last stored payload word is written again, now with tlast set (<code>wa = wp - 1</code>, <code>wd = {1, lw_d}</code>). The write port is free in that cycle because the bad record is not stored. That packet may end mid-frame; the host sees flag[1] in the next packet's W2 and knows why. An order error should never happen in your core: downselect delivers strict ch0..ch15. It is a guard.</p>
+<p><b>Event flags</b> (<code>f_cap, f_order, f_drop, f_disc</code>) collect events between packets. When a packet opens, they are copied into its header (<code>h_fl</code>) and cleared (lines 205-206). If a packet is lost, its flags are put back (<code>live_fl</code>, lines 145, 225-228) so no event goes unreported.</p>
+<p><b>seq</b> is given out at commit (<code>seq &lt;= seq + 1</code>, lines 187, 220), so it counts delivered packets only: discarded ones do not use a number. <b>epoch</b> comes from the wrapper (lesson 25).</p>
+
+<h2 id="l21"><span class="num">21</span>backlog_hold, and the deadlock it once had</h2>
+<p>If Ethernet or the host stalls, the FIFO fills, <code>m_ready</code> goes low, the reader stops, and committed packets pile up in the gate's buffer. Before the buffer could overflow, the gate asks the wrapper to stop the core's <b>input</b>, which is safe back-pressure:</p>
+<pre><code>cocc = cp - rp                                   committed words not yet read
+set   backlog_hold when cocc &gt;= 448 or header queue &gt;= 40
+clear backlog_hold when cocc &lt;= 256 and header queue &lt;= 16</code></pre>
+<p class="src">chan_pkt_gate.v:253-261</p>
+<p>The two levels (448 to set, 256 to clear) are <b>hysteresis</b>: the hold does not flicker on and off every cycle.</p>
+<div class="trap"><b>The bug review 2 found (2026-09-26)</b>My first v4.5 version counted <code>wp - rp</code>: committed words <i>plus the open packet</i>. Picture the hold asserted with a half-built packet in the buffer. The open packet can only finish when more input arrives, but the input is held. The count never falls, so the hold never releases: a deadlock. Counting only committed words fixes it, because committed data always drains through the reader without needing any input. The file <code>v45_work_20260926/chan_pkt_gate_BUGGY_pocc.v</code> keeps the buggy version, and the unit suite runs it as a negative control that must deadlock.</div>
+<p>Capacity check from the comment at lines 249-252: committed below 448, plus at most 349 open words, plus about 140 records still inside the core after the hold asserts, gives at most 937 of 1,019 words.</p>
+
+<h2 id="l22"><span class="num">22</span>Resets: soft and hard</h2>
+<div class="scroll"><table>
+<tr><th></th><th>Soft reset (<code>rst</code>, SR 139 write)</th><th>Hard reset (<code>hard_rst</code>, ce_rst)</th></tr>
+<tr><td>assembly (open packet, alignment, flags)</td><td>cleared; <code>wp</code> rewinds to the commit point</td><td>cleared; <code>wp</code> = 0</td></tr>
+<tr><td>committed packets and the reader</td><td><b>kept</b>, they drain whole</td><td>cleared</td></tr>
+<tr><td>a pending commit (<code>cm</code>)</td><td>still completes</td><td>cancelled</td></tr>
+<tr><td>seq, frame counter</td><td>back to 0</td><td>back to 0</td></tr>
+<tr><td>flags_sticky[3] (discard ever happened)</td><td><b>kept</b></td><td>cleared</td></tr>
+<tr><td>backlog_hold</td><td>follows committed occupancy</td><td>cleared</td></tr>
+</table></div>
+<div class="why"><b>Why the soft reset must not touch the reader</b>The gate's unit testbench caught it on 2026-09-25: a soft reset that also reset the reader cut a packet in half while it was being read out. Downstream, the FIFO and the CHDR framer would have sent a broken packet. Committed packets are complete by definition, so the rule became: soft reset clears only what is unfinished.</div>
+
+<div class="partbreak">Part D · Around them</div>
+
+<h2 id="l23"><span class="num">23</span>Wiring inside chan_top</h2>
+<p><code>chan_top_2x_2048M_16iw_16ow_32tps.v</code> is the channelizer core. The parts that matter for these two blocks:</p>
+<ul>
+<li><b>Tap</b> (line 470): <code>s_valid(fft_tvalid &amp; fft_tready)</code>: the detector sees exactly the FFT words that really moved.</li>
+<li><b>avg_len tied to 0</b> (line 403): exp_shifter is in absolute mode; host writes to SR 130 do nothing.</li>
+<li><b>Mask-select and tap-reload paths tied off</b> (lines 331-334, 430-433): downselect passes all 16 channels (its own mask stays 16'hFFFF) and the gate does the selecting. <code>--taps</code> and <code>--mask</code> can no longer harm anything.</li>
+<li><b>Gate input</b> (lines 504-526; <code>.s_ready(down_sel_tready)</code> at line 513): downselect's output goes straight in; <code>s_ready</code> drives downselect's <code>m_axis_tready</code>, and it is constant 1.</li>
+<li><b>Tick generator</b> (lines 450-460): an 18-bit counter, reset by <code>reset_int</code>.</li>
+<li><b>up_stall monitor</b> (lines 486-493): latches 1 if, outside reset, circ_buffer's output, the FFT's output or exp_shifter's output is ever offered and refused. Only ce_rst clears it. It is <code>gate_flags[4]</code>, visible in RB 131 and RB 141. A forced-stall simulation proved it fires. Note that up_stall = 0 does not prove the core is clean: defects C20 and C21 corrupt frames without any stall.</li>
+</ul>
+
+<h2 id="l24"><span class="num">24</span>The gated wrapper: chan_top_2x_gated.v</h2>
+<p>This wrapper sits between the RFNoC shell and the core. Four mechanisms:</p>
+<ol>
+<li><b>Output FIFO</b>, 512 words in block RAM. <code>room = (count &lt;= 508)</code>, registered (line 183), is the gate's <code>m_ready</code> (line 112). A word beyond 512 sets the sticky <code>ovf</code> (line 191), which is RB 141.</li>
+<li><b>Input hold</b> (line 208): <code>hold</code> = 1 when the FIFO holds 256 or more words or the gate raises <code>gate_hold</code>; it releases at 64 or fewer words and no <code>gate_hold</code>. The hold removes valid and ready together from the core's input (lines 105-106), so both sides always agree that no transfer happened.</li>
+<li><b>Core reset</b> (line 89): <code>core_rst</code> = ce_rst or soft reset, registered. The core then keeps its internal <code>reset_int</code> high for 31 more cycles (<code>reset_cnt</code> counts 31 down to 0).</li>
+<li><b>Reset stretch</b> (lines 97-99): the input stays blocked for the core reset plus 40 cycles, so no sample enters while the core is half reset.</li>
+</ol>
+<div class="trap"><b>Honest note: a hold is an input gap</b>The burst experiment of 2026-09-28 showed defect C21: every gap in the core's input changes exactly one PFB frame (16 records), in the original v3 core too. An input hold is such a gap. So every hold event alters one frame. In normal running at 200 kS/s nothing fills and the hold never fires; it fires only after a host or Ethernet stall. C21 is parked by your decision of 2026-09-28.</div>
+
+<h2 id="l25"><span class="num">25</span>The registers the host sees</h2>
+<p>All in <code>noc_block_channelizer.v</code>, all on ce_clk, each with a reset value:</p>
+<div class="scroll"><table>
+<tr><th>Address</th><th>Name</th><th>Bits</th><th>Reset</th><th>What it does</th></tr>
+<tr><td>SR 137</td><td>THRESH_T</td><td>[15:0]</td><td>2033 (9.0 dB)</td><td>detector threshold, 8.8 ratio; clamped to at least 1019 (6.0 dB)</td></tr>
+<tr><td>SR 138</td><td>FCAP</td><td>[4:0]</td><td>22</td><td>frames per packet cap. 5 bits: writing 32 stores 0, which the gate treats as 1</td></tr>
+<tr><td>SR 139</td><td>SOFT_RESET</td><td>any write</td><td>-</td><td>pulses the core, detector and gate assembly reset; <code>epoch</code> + 1 (line 261)</td></tr>
+<tr><td>SR 140</td><td>WIN_HALF</td><td>[11:0]</td><td>818 (1.0 s)</td><td>noise window half length in ticks (0 is treated as 1)</td></tr>
+<tr><td>RB 131</td><td>STATUS</td><td>64</td><td></td><td>{epoch[63:56], seq[55:48], flags[47:40], 0[39:37], occupancy[36:32], mask_open[31:16], det_mask[15:0]}</td></tr>
+<tr><td>RB 134</td><td>FRAME_COUNT</td><td>[31:0]</td><td></td><td>the gate's frame counter: proof of life while nothing streams</td></tr>
+<tr><td>RB 136</td><td>INST_ID</td><td>64</td><td></td><td>which antenna this block is (0..3)</td></tr>
+<tr><td>RB 141</td><td>OVERFLOW</td><td>[0]</td><td></td><td>FIFO overflow OR gate discard (flags[3]) OR up_stall (flags[4]). Must read 0.</td></tr>
+</table></div>
+<p>In RB 131's flags byte: bit 0 hard cap, bit 1 order error, bit 3 discard (from <code>flags_sticky</code>), bit 4 up_stall.</p>
+
+<h2 id="l26"><span class="num">26</span>What the host does with the packets</h2>
+<p><code>rx_channelize_multi --v4</code> (logic in <code>v4_reconstruct.hpp</code>) turns the gated packets back into exactly the v3 stream, so the certified GNU Radio flowgraphs work unchanged:</p>
+<ol>
+<li>Check W0: marker A5, the right ant_id, ver 01; check W2's low byte is 0 and its flags' upper nibble is 0; check the length is 3 + F x k with a whole number F.</li>
+<li>For each frame f in the packet and each active channel j, place payload word <code>3 + f x k + j</code> into output frame (W1 + f), channel j. Every other channel of those frames is 0.</li>
+<li>For frames with no packet (silence), output zero frames, paced from RB 134 FRAME_COUNT minus a 100 ms lag, only when the receive call times out.</li>
+<li>Publish fc32 frames on ZMQ 5555/5556 as before, plus status on :5561, and accept threshold and bandwidth commands on :5560.</li>
+</ol>
+<p>Offline, its replay of 13 simulation streams matched the ungated reference records bit for bit, also with random packet delays. On hardware it has not run yet.</p>
+
+<div class="partbreak">Part E · How it was made</div>
+
+<h2 id="l27"><span class="num">27</span>The method, and the bugs it caught</h2>
+<p>Nothing here was written in one go. The order, every time:</p>
+<ol>
+<li><b>Write the rules first</b> (<code>CONSTRAINTS.md</code>): timing met or no flash, nothing after circ_buffer may stall, no new RTL built before its sims pass.</li>
+<li><b>Freeze a design in prose</b> (<code>FROZEN_DESIGN_v4.md</code>) and have it attacked by a reviewer with no memory of my reasoning (doubt-driven cycles).</li>
+<li><b>Write the RTL</b> from the frozen text, one file at a time, with a review gate per file.</li>
+<li><b>Unit testbench plus an independent Python checker</b> for each block (<code>tb_det_unit.v</code> + <code>chk_det_unit.py</code>, <code>tb_gate_unit.v</code> + <code>chk_gate_unit.py</code>), always with a negative control that must fail.</li>
+<li><b>Out-of-context synthesis</b> at 214.286 MHz with the real clock constraint.</li>
+<li><b>Full-core lockstep test</b> (<code>tb_v4_core.v</code> + <code>chk_v4_core.py</code>): a gated core and an ungated reference fed the same samples on the same cycles; every record must match.</li>
+<li><b>Full chip build</b>, then timing and image checks. Only then is a flash even discussed.</li>
+</ol>
+<p>What each step caught, for real:</p>
+<div class="scroll"><table>
+<tr><th>Caught by</th><th>Bug</th><th>Fix</th></tr>
+<tr><td>review cycle 1 (v4.4)</td><td>the gate could release a 339-word packet into a 512 FIFO already holding 256: overflow</td><td><code>m_ready</code> = registered FIFO room</td></tr>
+<tr><td>gate unit TB</td><td>soft reset cut a committed packet mid-readout</td><td>soft reset leaves the reader alone (lesson 22)</td></tr>
+<tr><td>full-core sim (v4.4)</td><td>headers shared the RAM write port, so the gate stalled its input 4 + 1 cycles per packet; after an input hold the core drains at full rate and the stalls reached circ_buffer</td><td>v4.5: header queue, <code>s_ready</code> = 1 always</td></tr>
+<tr><td>review cycle 2 (v4.5)</td><td>backlog_hold counted the open packet: deadlock</td><td>count committed only (lesson 21)</td></tr>
+<tr><td>OOC synthesis</td><td>an 11-level path, WNS +0.373 ns</td><td>precompute <code>lf, pcx, fits_r, hq_ok</code> one cycle early</td></tr>
+<tr><td>OOC synthesis</td><td>Vivado 2018.3 silently ignored <code>ram_style="block"</code> under the clock constraint (Synth 8-6849) and built LUT RAM</td><td>RAM write and read in one always block (lines 264-283)</td></tr>
+<tr><td>run discipline</td><td>sim rounds 4 and 5 compiled into library <code>work</code> while the elaborator used a stale <code>xil_defaultlib</code>: they silently ran v4.4</td><td>always <code>-work xil_defaultlib</code>; rounds 4 and 5 declared invalid</td></tr>
+<tr><td>first full build</td><td>bus_clk -0.094 ns, all in unused PCIe DMA logic</td><td>build 2 with exception E5: timing met</td></tr>
+</table></div>
+
+<h2 id="l28"><span class="num">28</span>Proven, and not proven</h2>
+<h3>Proven in simulation and builds</h3>
+<ul>
+<li>Detector unit scenarios H, L and Q (high noise, low noise, quantisation; <code>tb_det_unit.v</code> + <code>chk_det_unit.py</code>): PASS.</li>
+<li>Gate unit: every packet parsed, records bit-exact, every k, no packet when mask is 0, reset mid-packet leaves no fragment, zero input stalls; worst case buffer 940 of 1019, 0 discards; the buggy-hold control deadlocks as it must.</li>
+<li>Full-core lockstep, back-pressure modes 0-4 at maximum input rate: 55,265 records each, 0 mismatches, flags 00. The forced-stall control fails as it must (3,579 records corrupted, flag set).</li>
+<li>Four channelizers together: lockstep 30,352 of 30,352, no crosstalk between instances. 137 of 142 checks pass; the 5 failures are one release-time allowance of mine on a channel releasing later than my approximate model, explained by floor absorption plus hang.</li>
+<li>Build 2 image: timing met (WNS +0.016 ns on the DAC fixture, ce_clk +0.022 ns), image checks 11 of 11.</li>
+</ul>
+<h3>Not proven until hardware</h3>
+<ul>
+<li>Detection thresholds on real RF noise, with the real DC spur and IQ image.</li>
+<li>The sc16 word mapping of the header words on real packets, and odd CHDR lengths.</li>
+<li>Live bandwidth change, Stop through the gated block, the control and status ports.</li>
+<li>Real-world behaviour of FM/CW (the absorption trade-off) and of DMR through the gate.</li>
+</ul>
+<h3>Known defects that live around these blocks</h3>
+<ul>
+<li><b>C19</b>: exp_shifter's left shift wraps strong signals (avg_len 0). The detector is immune (it taps before), but the gate sends what exp_shifter outputs, so wrapped samples still reach the host.</li>
+<li><b>C20</b>: the core's output depends on input cadence (3 or more cycles per sample differs from 1 or 2). Believed harmless on hardware; not proven.</li>
+<li><b>C21</b>: every input gap alters one frame. Parked.</li>
+</ul>
+
+<div class="partbreak">Part F · Be equal</div>
+
+<h2 id="l29"><span class="num">29</span>Exercises</h2>
+<p>Work each one on paper first, then open the answer.</p>
+
+<details><summary>1. Write W0 for antenna 2 with mask 0x8001 (ch0 and ch15).</summary><div>
+<p>A5 | ant 2 = 0x2 | mode 00 | ver 01 | 8001. Bits 23:20 = 0010, bits 19:16 = 0001, so the second byte is 0x21. <b>W0 = 0xA5218001.</b></p></div></details>
+
+<details><summary>2. Five channels are active, fcap = 22. How many words is each packet, and how many bytes on the CHDR link?</summary><div>
+<p>k = 5, floor(349 / 5) = 69, F = min(22, 69) = 22. Payload 22 x 5 = 110, plus 3 = <b>113 words</b> = 452 bytes, plus 8 CHDR = 460 bytes.</p></div></details>
+
+<details><summary>3. The host writes 32 to SR 138. What happens?</summary><div>
+<p>The register is 5 bits, so it stores 32 mod 32 = 0. The gate's <code>fc = (fcap == 0) ? 1 : ...</code> makes F = 1: one frame per packet, 3 header words for every k payload words. Nothing breaks; it wastes bandwidth (with k = 1, 75 % of the words are headers). The host refuses such values for this reason.</p></div></details>
+
+<details><summary>4. A channel's floor is 25.17 and a steady signal brings it to 7 dB above that. Does it turn on at the default threshold?</summary><div>
+<p>No. On needs P greater than 7.94 x floor (9.0 dB). 7 dB is 5.01 x floor. It stays off forever, whatever the debounce and hang.</p></div></details>
+
+<details><summary>5. The host writes THRESH_T = 0x0300 (768). What threshold does the detector use?</summary><div>
+<p>768 / 256 = 3.0 = 4.77 dB, below T_MIN. <code>t_eff</code> becomes 1019 = 6.0 dB.</p></div></details>
+
+<details><summary>6. A real signal in ch3, and its IQ image in ch13 at -20 dB. Which channels turn on?</summary><div>
+<p>ch3 turns on. ch13's excess is 20 dB below its mirror ch3, but the image guard needs it within 12 dB (<code>E13 &gt; E3 &gt;&gt; 4</code>), so it is blocked. Only bit 3 is set.</p></div></details>
+
+<details><summary>7. A soft reset arrives while a packet is half built and another committed packet is being read out. What does the host receive?</summary><div>
+<p>The committed packet arrives whole (the reader is not reset). The half-built packet is lost: <code>wp</code> rewinds to the commit point. Then, after warm-up, new packets come with the new epoch, seq starting at 0 and W1 starting at 0. The host drops anything from the old epoch that still arrives after its restart.</p></div></details>
+
+<details><summary>8. Mask = 0x0001 and fcap = 1. How many edges does the gate need to build a whole packet?</summary><div>
+<p>One. The ch0 record opens the packet (<code>opening</code>), is its payload (<code>eM[0]</code> = 1) and is its last word (<code>nat = (s_ch == eL = 0) &amp; f_r1</code> = 1), all on the same edge. It commits one edge later. The packet is 4 words: W0, W1, W2, ch0.</p></div></details>
+
+<details><summary>9. Why does the commit land one edge after the last word is accepted?</summary><div>
+<p>The RAM write is registered: the word accepted on edge N is stored on edge N+1. If <code>cp</code> moved on edge N, the reader could read that address on edge N+1, the same edge it is written, and get stale data. Delaying <code>cp</code> and the header push to N+1 makes "readable" and "stored" happen on the same edge.</p></div></details>
+
+<details><summary>10. What would happen if downselect's tready were ever 0 for one cycle?</summary><div>
+<p>downselect has a small internal FIFO, so one cycle alone is absorbed. If the stall lasts long enough to fill it, its <code>almost_full</code> drops its input ready (<code>downselect_2048.v:62</code>), exp_shifter's output is refused, the stall spreads back through the FFT to circ_buffer, and circ_buffer can lose samples (lesson 4). <code>up_stall</code> latches at the first refusal (exp_shifter's output offered and refused) and RB 141 reads 1. In the actual design this cannot happen: the gate's <code>s_ready</code> is wired to 1.</p></div></details>
+
+<details><summary>11. A strong DMR burst stops. Roughly when does its channel leave the mask?</summary><div>
+<p>The average decays by 63/64 per frame; from 86 dB above the floor it needs about 1,175 frames (47 ms) to fall below keep. Then the hang counts 286 ticks (350 ms). About 0.4 s in total, and the mask bit falls at the next D2 commit after that.</p></div></details>
+
+<details><summary>12. How many clock edges after a frame's ch15 record does the new mask appear, and is that the delay the user hears?</summary><div>
+<p>The evaluator commits 48 edges after it leaves IDLE (224 ns). That is tiny. What the user feels is the onset time (2 frames for a strong signal, about 95 frames for one 10 dB up) plus the gate's packet assembly: a packet leaves only when its F = 22 frames are complete, 0.88 ms at 25,000 frames/s.</p></div></details>
+
+<details><summary>13. backlog_hold is set. Explain step by step why it is guaranteed to release.</summary><div>
+<p>It is set on committed occupancy only (cp - rp and header-queue entries). Committed packets need no new input to leave: the reader sends them whenever the FIFO has room, and the FIFO drains to Ethernet. As they leave, rp moves toward cp, so occupancy falls to 256 or less and the queue to 16 or less, and the hold clears. The open packet does not count, so it cannot block the release.</p></div></details>
+
+<h2 id="l30"><span class="num">30</span>Reading plan, in this order</h2>
+<ol>
+<li><code>optimization_scripts/v4_gating/FROZEN_DESIGN_v4.md</code> sections B, C, D: the specification, 150 lines.</li>
+<li><code>chan_activity_det.v</code>: lines 84-126 (ingest), then 166-186 (decision), then 189-281 (evaluator).</li>
+<li><code>chan_pkt_gate.v</code>: lines 121-145 (decode), 147-242 (assembly), 244-261 (backlog), 263-318 (RAM and reader).</li>
+<li><code>chan_top_2x_2048M_16iw_16ow_32tps.v</code> lines 445-558, then <code>chan_top_2x_gated.v</code> whole, then <code>noc_block_channelizer.v</code> lines 230-280.</li>
+<li>The testbenches: <code>tb_gate_unit.v</code> with <code>chk_gate_unit.py</code>, then <code>tb_det_unit.v</code> with <code>chk_det_unit.py</code>. A checker shows what the block is supposed to do in plain Python.</li>
+<li>Run the gate unit suite yourself and read its output:</li>
+</ol>
+<pre><code>bash /home/avgarde/MyAV/optimization_scripts/v4_gating/v45_work_20260926/run_v45_sims.sh unit</code></pre>
+<p>In Vivado 2018.3, <code>manual_sim/v45_complete/v45_complete.xpr</code> holds the gated core with its sources; <code>manual_sim/x310_v45b2/project/x310_v45b2.xpr</code> holds the whole build-2 chip. In a waveform, add <code>u_det/st</code>, <code>u_det/ek</code>, <code>u_det/mask</code>, <code>u_gate/pkt_open</code>, <code>u_gate/wp</code>, <code>u_gate/cp</code>, <code>u_gate/rp</code>, <code>u_gate/hs</code> and <code>m_axis_tlast</code>, and match what you see against the tables in lessons 12, 17 and 19.</p>
+
+<h2 id="l31"><span class="num">31</span>Glossary</h2>
+<dl class="gloss">
+<dt>BLK_EXP</dt><dd>The FFT's block exponent: how many times it halved a frame. fft_tuser[20:16].</dd>
+<dt>back-pressure</dt><dd>A receiver holding tready low so the sender must wait.</dd>
+<dt>BRAM / RAMB36</dt><dd>Block RAM, 36 kilobits, registered ports.</dd>
+<dt>ce_clk</dt><dd>The 214.286 MHz clock of the channelizer, detector, gate and their registers.</dd>
+<dt>CHDR</dt><dd>The RFNoC 3 packet header (8 bytes) the shell adds around each gate packet.</dd>
+<dt>commit</dt><dd>Making a finished packet readable: cp moves past it and its header enters the queue.</dd>
+<dt>debounce</dt><dd>Requiring "on" in 2 evaluations in a row before turning a channel on.</dd>
+<dt>epoch</dt><dd>Count of soft resets, carried in W2 and RB 131.</dd>
+<dt>excess E</dt><dd>Smoothed power minus floor, or 0.</dd>
+<dt>F, k</dt><dd>Frames per packet; number of active channels in the packet.</dd>
+<dt>fixed point 46.16</dt><dd>62 bits: 46 whole, 16 fraction. Divide by 65,536 to read.</dd>
+<dt>floor</dt><dd>min(minc, minp), at least 1.0: the learned noise level of a channel.</dd>
+<dt>frame</dt><dd>16 records, ch0..ch15, one FFT output.</dd>
+<dt>hang</dt><dd>The 286-tick (350 ms) hold-on time after a signal drops below keep.</dd>
+<dt>hysteresis</dt><dd>Different on and off levels (on 9 dB / keep 6 dB; hold 448 / release 256) so a decision does not flicker.</dd>
+<dt>keep</dt><dd>The lower threshold (half the on ratio, 3 dB below) that keeps an active channel alive.</dd>
+<dt>latency / throughput</dt><dd>How many edges until a result exists / how often a new input can enter.</dd>
+<dt>leakage</dt><dd>A strong signal's copy in other channels, about 31 dB down in this filter.</dd>
+<dt>LUT / LUTRAM</dt><dd>A 6-input logic table; also usable as a tiny memory.</dd>
+<dt>mirror / image</dt><dd>Channel (16 - k) mod 16; where the SBX's IQ image of channel k lands, about 19.9 dB down.</dd>
+<dt>non-blocking &lt;=</dt><dd>Verilog assignment in a clocked block: all right sides read before any left side is written.</dd>
+<dt>OOC</dt><dd>Out-of-context synthesis: one block alone, with its clock constraint, to check size and timing early.</dd>
+<dt>record</dt><dd>One 32-bit complex sample of one channel.</dd>
+<dt>seq</dt><dd>Count of delivered packets since reset, in W2.</dd>
+<dt>tick</dt><dd>A pulse every 2^18 ce_clk cycles = 1.2233 ms; the detector's slow clock for windows and hang.</dd>
+<dt>WNS</dt><dd>Worst negative slack: the time to spare on the slowest path. Must be 0 or more.</dd>
+<dt>W0, W1, W2</dt><dd>The gate's three header words.</dd>
+</dl>
+</main>
+</div>
+
+</body></html>

@@ -297,13 +297,46 @@ static void test_parser_v61(const char* dbfs_tab) {
         o3.packet(d2.data(), d2.size(), r2, s3);                                       // new start, index 0
         o3.flush_all();
         auto find = [&](int c, uint32_t kind, uint32_t first, uint32_t run, uint32_t n) { for (auto& m : msgs) if (m.c == c && m.h.magic == v6::IX_MAGIC
-            && m.h.version == 1 && m.h.kind == kind && m.h.first == first && m.h.run == run && m.h.n == n && m.d.size() == 2 * n) return true;
+            && m.h.version == 2 && m.h.kind == kind && m.h.first == first && m.h.run == run && m.h.n == n && m.d.size() == 2 * n) return true;
             return false; };
         const bool ok = msgs.size() == 7 && find(0, 0, 100, 7, 30) && find(1, 0, 100, 7, 30) && find(0, 0, 500, 7, 5) && find(1, 0, 500, 7, 5)
             && find(0, 1, 9000, 7, 50) && find(0, 0, 0, 8, 4) && find(1, 0, 0, 8, 4);
         // ch0 sample 20 of the first message = packet b frame 0 (I = high half of the word)
         bool val = false; for (auto& m : msgs) if (m.c == 0 && m.h.first == 100) val = m.d[40] == int16_t(b[5] >> 16) && m.d[41] == int16_t(b[5] & 0xFFFF);
         check(ok && val, "indexed stream: 7 messages (ch0 4 incl. raw kind 1, ch1 3: gap, new start), headers + samples right (" + std::to_string(msgs.size()) + ")");
+    }
+    {   // 2026-12-17 indexed stream v2: radio time of raw messages. tick(i) = vita_first + (i - 16) x N, ns = tick x 1e9 / tick rate
+        struct M { int c; v6::IxHdr h; size_t n; };
+        std::vector<M> msgs;
+        v6::LaneOut o4(1, 347, v6::Z_FC32, 1u << 20, [](int, const void*, size_t) {}, v6::FMT_V61);
+        o4.set_ix_publish([&](int c, const void* p, size_t len) { M m; m.c = c; std::memcpy(&m.h, p, sizeof m.h); m.n = (len - sizeof m.h) / 8; msgs.push_back(m); });
+        o4.set_subscribed_ix(0, true);
+        v6::TimeBase base; base.run = 7; base.ok = true; base.x0_ticks = 1000000; base.n_ticks = 2; base.tick_hz = 100e6; base.host_start_ns = 0;
+        v6::TimeBase tb = base;
+        o4.set_time_base([&](uint32_t run, v6::TimeBase& t) { t = tb; return t.run == run; });
+        v6::LaneStats s4; const uint32_t r7 = 7u << 8, r8 = 8u << 8; const uint64_t ms = 1000000ull;
+        o4.packet(make_a7(1, 347, 0, 1).data(), 5 + 347, r7, s4, 1 * ms); o4.flush_all();      // raw 0..346: t(0) = (1e6 - 32) ticks
+        o4.packet(make_a7(1, 100, 347, 2).data(), 5 + 100, r7, s4, 2 * ms); o4.flush_all();    // 347: (1e6 + 662) ticks = 10006620 ns
+        o4.packet(make_a7(1, 100, 1000, 3).data(), 5 + 100, r7, s4, 3 * ms); o4.flush_all();   // after a discarded packet: its own time
+        o4.packet(make_a6(1, 0x1, 10, 50, 4).data(), 5 + 10, r7, s4, 4 * ms); o4.flush_all();  // channelizer: no time (not wired)
+        o4.packet(make_a7(1, 10, 0, 5).data(), 5 + 10, r8, s4, 5 * ms); o4.flush_all();        // run 8, time base still run 7: none
+        tb = base; tb.run = 8; tb.ok = false;
+        o4.packet(make_a7(1, 10, 10, 6).data(), 5 + 10, r8, s4, 6 * ms); o4.flush_all();       // run 8, proof failed: none
+        auto at = [&](size_t i) -> const v6::IxHdr& { return msgs[i].h; };
+        const bool n_ok = msgs.size() == 6 && at(0).version == 2 && at(0).kind == 1 && msgs[0].c == 0;
+        check(n_ok && (at(0).flags & v6::IX_TIME_VALID) && at(0).t_first_ns == 9999680 && (at(1).flags & v6::IX_TIME_VALID) && at(1).t_first_ns == 10006620
+              && at(2).t_first_ns == 10019680, "radio time: raw messages stamped exactly (9999680 / 10006620 / 10019680 ns at 100 MHz, N 2), a discarded packet re-anchors");
+        check(n_ok && !(at(3).flags & v6::IX_TIME_VALID) && at(3).kind == 0 && !(at(4).flags & v6::IX_TIME_VALID) && !(at(5).flags & v6::IX_TIME_VALID),
+              "radio time: none for the channelizer, for a run without its time base, or after a failed start proof");
+        v6::TimeBase u = base; u.tick_hz = 200e6; u.n_ticks = 4; u.x0_ticks = 2000001;         // UBX: 200 MHz, N 4, FIRST_OFS 1
+        check(v6::raw_time_ns(u, 16) == 10000005 && v6::raw_time_ns(u, 16 + 50000000) == 1010000005, "radio time at 200 MHz: x[0] and 1 s later exact to the ns");
+        // 32-bit wrap at 50 MS/s (85.9 s): host clock picks the wrap; never goes back
+        const uint64_t W = 1ull << 32; const double R = 50e6; const uint64_t s1 = 1000000000ull;
+        check(v6::unwrap_index(100, 0, 0, 0, R) == 100 && v6::unwrap_index(uint32_t(W - 10), W - 1000, 0, 0, R) == W - 10
+              && v6::unwrap_index(5, W - 10, 0, 1000, R) == W + 5, "unwrap: plain, near the top, across the wrap");
+        check(v6::unwrap_index(1000, 0, 0, 90 * s1, R) == W + 1000 && v6::unwrap_index(1000, 0, 0, 180 * s1, R) == 2 * W + 1000,
+              "unwrap: 90 s / 180 s of channelizer time before a raw message -> 1 / 2 wraps from the host clock");
+        check(v6::unwrap_index(50, W + 100, 0, 0, R) == 2 * W + 50, "unwrap: an index below the anchor's low word is the next wrap (never back)");
     }
     // dBFS code == the Python bit-exact model (tools: generated table "S F code")
     std::ifstream f(dbfs_tab); unsigned long long S, F; int c, n = 0, d = 0;

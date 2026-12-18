@@ -1,0 +1,826 @@
+<title>MAIN_APP_V6 Handbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: engineering handbook — sticky contents rail on the left, one reading column, wide figures and tables scroll in place */
+:root {
+  --bg: #f5f7f6;
+  --panel: #ffffff;
+  --ink: #17211f;
+  --ink-2: #4a5754;
+  --ink-3: #75827f;
+  --rule: #d6dedb;
+  --accent: #0b6f74;          /* channel teal */
+  --accent-soft: #dcefee;
+  --signal: #b4531a;          /* RF / LO orange */
+  --signal-soft: #f7e6da;
+  --ok: #1f7a3d; --ok-soft: #dff1e4;
+  --warn: #9a6a00; --warn-soft: #f6ecd0;
+  --bad: #a5302a; --bad-soft: #f6dedb;
+  --code-bg: #eef2f1;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Source Sans 3", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101615; --panel: #172020; --ink: #e3ebe8; --ink-2: #a9b7b3; --ink-3: #7d8b88; --rule: #2b3836;
+    --accent: #4fc0c3; --accent-soft: #163536; --signal: #f0915a; --signal-soft: #3a2418;
+    --ok: #6ccf8c; --ok-soft: #173322; --warn: #e2b74b; --warn-soft: #362c12; --bad: #ef8a83; --bad-soft: #3b1d1b;
+    --code-bg: #1d2928; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101615; --panel: #172020; --ink: #e3ebe8; --ink-2: #a9b7b3; --ink-3: #7d8b88; --rule: #2b3836;
+  --accent: #4fc0c3; --accent-soft: #163536; --signal: #f0915a; --signal-soft: #3a2418;
+  --ok: #6ccf8c; --ok-soft: #173322; --warn: #e2b74b; --warn-soft: #362c12; --bad: #ef8a83; --bad-soft: #3b1d1b;
+  --code-bg: #1d2928; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+.shell { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; }
+@media (max-width: 900px) { .shell { grid-template-columns: minmax(0, 1fr); gap: 0; } nav.toc { display: none; } }
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; padding-top: 32px; font-size: 14px; max-height: 100vh; overflow-y: auto; }
+nav.toc .brand { font-family: var(--f-display); font-weight: 700; font-size: 18px; letter-spacing: .02em; margin-bottom: 14px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+nav.toc li { counter-increment: s; margin: 2px 0; }
+nav.toc a { color: var(--ink-2); text-decoration: none; display: block; padding: 3px 8px; border-left: 2px solid transparent; }
+nav.toc a::before { content: counter(s) "  "; color: var(--ink-3); font-family: var(--f-mono); font-size: 12px; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); border-left-color: var(--accent); outline: none; }
+main { min-width: 0; padding-top: 32px; }
+header.top { border-bottom: 1px solid var(--rule); padding-bottom: 22px; margin-bottom: 8px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(30px, 4.4vw, 44px); line-height: 1.08; margin: 6px 0 10px; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 700; font-size: 27px; margin: 52px 0 10px; text-wrap: balance; scroll-margin-top: 16px; }
+h2 .n { font-family: var(--f-mono); font-size: 15px; color: var(--accent); margin-right: 10px; font-weight: 600; vertical-align: 3px; }
+h3 { font-family: var(--f-display); font-weight: 600; font-size: 19px; margin: 28px 0 6px; letter-spacing: .01em; }
+p, li { max-width: 72ch; }
+p { margin: 8px 0; }
+.lead { font-size: 18px; color: var(--ink-2); max-width: 70ch; }
+code, .mono { font-family: var(--f-mono); font-size: .86em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+pre.cmd { background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: var(--f-mono); font-size: 13px; line-height: 1.5; margin: 10px 0; }
+a { color: var(--accent); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--ink-2); margin-top: 12px; }
+.meta b { color: var(--ink); font-weight: 600; }
+
+/* status strip */
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 22px 0 8px; }
+.st { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; border-top: 3px solid var(--ink-3); }
+.st.ok { border-top-color: var(--ok); } .st.warn { border-top-color: var(--warn); } .st.bad { border-top-color: var(--bad); }
+.st .k { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.st .v { font-family: var(--f-display); font-weight: 600; font-size: 20px; margin: 2px 0; }
+.st p { font-size: 14px; color: var(--ink-2); margin: 2px 0 0; }
+
+.pill { display: inline-block; font-family: var(--f-mono); font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 10px; letter-spacing: .03em; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.info { background: var(--accent-soft); color: var(--accent); }
+
+.tablewrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--f-display); font-weight: 600; font-size: 14px; letter-spacing: .02em; color: var(--ink-2); background: var(--code-bg); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td.num { font-variant-numeric: tabular-nums; font-family: var(--f-mono); font-size: 13px; white-space: nowrap; }
+td code { white-space: nowrap; }
+
+figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 14px; }
+figure .scroll { overflow-x: auto; }
+figcaption { font-size: 13.5px; color: var(--ink-2); margin-top: 8px; max-width: 80ch; }
+svg text { font-family: var(--f-body); }
+svg .mono { font-family: var(--f-mono); }
+pre.mermaid { background: var(--panel); margin: 0; font-size: 13px; }
+
+.note { border-left: 3px solid var(--signal); background: var(--signal-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 14px 0; max-width: 80ch; }
+.note.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+.note.bad { border-left-color: var(--bad); background: var(--bad-soft); }
+.note b:first-child { font-family: var(--f-display); letter-spacing: .02em; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.two > * { min-width: 0; }
+ul.tight li, ol.tight li { margin: 3px 0; }
+dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 10px 0; }
+dl.kv dt { font-family: var(--f-mono); font-size: 13px; color: var(--accent); }
+dl.kv dd { margin: 0; font-size: 15px; }
+footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px; font-size: 13px; color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <div class="brand">MAIN_APP_V6</div>
+  <ol>
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#lanes">Lanes and channels</a></li>
+    <li><a href="#host">rx_channelize_v6 --mainapp</a></li>
+    <li><a href="#radio">V6Radio</a></li>
+    <li><a href="#core">Core changes</a></li>
+    <li><a href="#df">DF on v6</a></li>
+    <li><a href="#switch">Antenna switch</a></li>
+    <li><a href="#files">File map</a></li>
+    <li><a href="#operate">Operating</a></li>
+    <li><a href="#tests">Test evidence</a></li>
+    <li><a href="#hw1203">Hardware test 12-03</a></li>
+    <li><a href="#bugs">Bugs found and fixed</a></li>
+    <li><a href="#limits">Limits</a></li>
+    <li><a href="#next">Next steps</a></li>
+    <li><a href="#records">Records</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="top">
+  <div class="eyebrow">Handbook · v6 channelizer integration · 2026-12-02 · updated 2026-12-03 (lane naming, look info, hardware test)</div>
+  <h1>MAIN_APP_V6: the main application on the v6 channelizer</h1>
+  <p class="lead">The team's main application (frequency scheduler, DF scheduler, dashboard, module buffers) now drives the NI USRP-2945 through the v6 channelizer image. It sends every input the USRP needs and receives the channelized IQ that leaves the FPGA over 2 x 10 GbE. The FPGA is unchanged; all work is on the software side.</p>
+  <div class="meta">
+    <span><b>USRP</b> NI 2945, serial 31082D8, 2 x TwinRX</span>
+    <span><b>Image</b> v6 XG, md5 b3fc398a</span>
+    <span><b>Links</b> A enp101s0 → 192.168.40.2 · B enp180s0 → 192.168.30.2</span>
+    <span><b>Code</b> ~/MAIN_APP_V6 · ~/MyAV/v6/host</span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="summary">
+<h2><span class="n">01</span>Summary</h2>
+<div class="status">
+  <div class="st ok"><div class="k">Control path</div><div class="v">Working on hardware</div><p>LO, bandwidth, gain, threshold, antennas and MON/DF reach the USRP; every lane start proof PASS (581 starts, 0 failed in the last run).</p></div>
+  <div class="st ok"><div class="k">Data path</div><div class="v">Working on hardware</div><p>Channelized IQ reaches the scheduler: lane 0 moved 36.0 GB (24.35 M packets) with 0 gaps, 0 drops, 0 overflows.</p></div>
+  <div class="st ok"><div class="k">Host regression</div><div class="v">Unchanged</div><p>rx_channelize_v6 without --mainapp: 4 lanes, all proofs PASS, VERDICT PASS. Offline gate 79 / 1 (same bench failure as before).</p></div>
+  <div class="st warn"><div class="k">DF coherence</div><div class="v">Not yet measured</div><p>Shared-LO tunes run (DF proof PASS, lo_share=1), but over-the-air Wi-Fi opened at most one lane per capture. Needs the cabled HackRF.</p></div>
+</div>
+<div class="note"><b>Update 2026-12-03.</b> Names are now the FPGA's (lane 0..3, channel 0..3), every look line carries the per-channel dBFS and the CF / BW settle times, and a 37.8 min four-antenna hardware run is in <a href="#hw1203">section 12</a>: 13,376 retunes with 0 proof fails; host verdict FAIL from 15 sequence gaps in one 56 s window; a core bug that loses short bursts (fix proposed).</div>
+<h3>What was done</h3>
+<ul class="tight">
+  <li>A new copy of the main application, <code>~/MAIN_APP_V6</code>, with its own git history. The original download is untouched; downstream modules are copied as received and not edited.</li>
+  <li><b>rx_channelize_v6 stays the only USRP owner.</b> It got one new flag, <code>--mainapp</code>: antenna switch command, DF on one shared TwinRX LO, three extra status fields. Without the flag it behaves exactly as before.</li>
+  <li>A new radio file, <code>V6Radio</code>, replaces the old <code>multi_usrp</code> driver. It speaks to rx_channelize_v6 over its ZeroMQ ports and gives the scheduler the same <code>mon::Radio</code> interface as before.</li>
+  <li>The core's own energy detector is removed. A look is ACTIVE when the FPGA's activity detector sent samples of it.</li>
+  <li>Live threshold and antenna controls (dashboard and the 5310 control port), a launcher that starts and stops rx_channelize_v6, and a DF path rebuilt for the channelizer.</li>
+  <li>Three fresh-context adversarial reviews (plan, revised plan, code) and one day of hardware tests. Every blocker found was fixed and re-tested.</li>
+</ul>
+</section>
+
+<!-- 2 -->
+<section id="architecture">
+<h2><span class="n">02</span>Architecture</h2>
+<p>One program owns the USRP. The main application never opens it; it gives the USRP all its inputs through rx_channelize_v6 and receives the IQ the FPGA sends out over the two 10 GbE cables.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 980 470" width="980" role="img" aria-label="Architecture: downstream modules and dashboard connect to the MAIN_APP_V6 core over local ports; the core's V6Radio talks to rx_channelize_v6 over ZeroMQ control, status and IQ ports; rx_channelize_v6 owns the USRP-2945 over two 10 GbE links; inside the FPGA each lane runs Radio, DDC, resampler, 1:4 channelizer and activity gate.">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-2)"/></marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--signal)"/></marker>
+    <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>
+  </defs>
+  <!-- modules column -->
+  <rect x="10" y="20" width="190" height="300" rx="8" fill="var(--code-bg)" stroke="var(--rule)"/>
+  <text x="105" y="44" text-anchor="middle" font-weight="600" font-size="14" fill="var(--ink)">Downstream (unchanged)</text>
+  <g font-size="12.5" fill="var(--ink-2)">
+    <rect x="24" y="58" width="162" height="30" rx="5" fill="var(--panel)" stroke="var(--rule)"/><text x="105" y="78" text-anchor="middle">lane 0 drone · :5301</text>
+    <rect x="24" y="94" width="162" height="30" rx="5" fill="var(--panel)" stroke="var(--rule)"/><text x="105" y="114" text-anchor="middle">lane 1 terrestrial/air · :5302</text>
+    <rect x="24" y="130" width="162" height="30" rx="5" fill="var(--panel)" stroke="var(--rule)"/><text x="105" y="150" text-anchor="middle">lane 2 radar · :5304</text>
+    <rect x="24" y="166" width="162" height="30" rx="5" fill="var(--panel)" stroke="var(--rule)"/><text x="105" y="186" text-anchor="middle">lane 3 cellular/IMSI · :5303</text>
+    <rect x="24" y="212" width="162" height="30" rx="5" fill="var(--panel)" stroke="var(--rule)"/><text x="105" y="232" text-anchor="middle">Dashboard · :5310</text>
+    <rect x="24" y="248" width="162" height="30" rx="5" fill="var(--panel)" stroke="var(--rule)"/><text x="105" y="268" text-anchor="middle">DF modules · :5801</text>
+    <rect x="24" y="284" width="162" height="30" rx="5" fill="var(--panel)" stroke="var(--rule)"/><text x="105" y="304" text-anchor="middle">AoA bridge · :5802/5803</text>
+  </g>
+  <!-- core -->
+  <rect x="250" y="20" width="230" height="300" rx="8" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.5"/>
+  <text x="365" y="44" text-anchor="middle" font-weight="600" font-size="14" fill="var(--ink)">mon_scheduler (core)</text>
+  <g font-size="12.5" fill="var(--ink-2)">
+    <text x="266" y="72">Look plans · holds · module server</text>
+    <text x="266" y="92">Look verdict = what the FPGA sent</text>
+    <text x="266" y="112">DF scheduler + DfLink (inside)</text>
+    <text x="266" y="132">THR / ANT on :5310</text>
+  </g>
+  <rect x="268" y="214" width="194" height="88" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+  <text x="365" y="238" text-anchor="middle" font-weight="600" font-size="13.5" fill="var(--accent)">V6Radio (new)</text>
+  <text x="365" y="258" text-anchor="middle" font-size="12" fill="var(--ink-2)">mon::Radio over ZeroMQ</text>
+  <text x="365" y="276" text-anchor="middle" font-size="12" fill="var(--ink-2)">reader thread per lane</text>
+  <text x="365" y="294" text-anchor="middle" font-size="12" fill="var(--ink-2)">decimate x2 · DF alignment</text>
+  <line x1="200" y1="170" x2="248" y2="170" stroke="var(--ink-2)" stroke-width="1.4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text x="224" y="162" text-anchor="middle" font-size="11" fill="var(--ink-3)">TCP</text>
+  <!-- zmq ports -->
+  <line x1="462" y1="230" x2="560" y2="230" stroke="var(--signal)" stroke-width="1.6" marker-end="url(#ar2)"/>
+  <text x="511" y="222" text-anchor="middle" class="mono" font-size="11" fill="var(--signal)">:5590 REQ/REP</text>
+  <line x1="560" y1="258" x2="462" y2="258" stroke="var(--ink-2)" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="511" y="252" text-anchor="middle" class="mono" font-size="11" fill="var(--ink-2)">:5591 status</text>
+  <line x1="560" y1="288" x2="462" y2="288" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#ar3)"/>
+  <text x="511" y="282" text-anchor="middle" class="mono" font-size="11" fill="var(--accent)">:5600+4·lane IQ</text>
+  <!-- host -->
+  <rect x="560" y="200" width="200" height="120" rx="8" fill="var(--panel)" stroke="var(--signal)" stroke-width="1.5"/>
+  <text x="660" y="224" text-anchor="middle" font-weight="600" font-size="14" fill="var(--ink)">rx_channelize_v6</text>
+  <text x="660" y="242" text-anchor="middle" class="mono" font-size="11.5" fill="var(--signal)">--mainapp</text>
+  <g font-size="12" fill="var(--ink-2)">
+    <text x="576" y="264">USRP owner (UHD 3.15)</text>
+    <text x="576" y="282">start proof · watchdog</text>
+    <text x="576" y="300">LO sharing · fp_uart</text>
+  </g>
+  <!-- links -->
+  <line x1="760" y1="236" x2="830" y2="236" stroke="var(--ink-2)" stroke-width="1.4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <line x1="760" y1="284" x2="830" y2="284" stroke="var(--ink-2)" stroke-width="1.4" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text x="795" y="228" text-anchor="middle" font-size="11" fill="var(--ink-3)">10 GbE A</text>
+  <text x="795" y="276" text-anchor="middle" font-size="11" fill="var(--ink-3)">10 GbE B</text>
+  <!-- usrp -->
+  <rect x="830" y="150" width="140" height="300" rx="8" fill="var(--code-bg)" stroke="var(--rule)"/>
+  <text x="900" y="174" text-anchor="middle" font-weight="600" font-size="14" fill="var(--ink)">USRP-2945</text>
+  <text x="900" y="192" text-anchor="middle" font-size="11.5" fill="var(--ink-3)">v6 FPGA, per lane:</text>
+  <g font-size="12" fill="var(--ink-2)" text-anchor="middle">
+    <rect x="846" y="204" width="108" height="26" rx="4" fill="var(--panel)" stroke="var(--rule)"/><text x="900" y="222">Radio (TwinRX)</text>
+    <rect x="846" y="240" width="108" height="26" rx="4" fill="var(--panel)" stroke="var(--rule)"/><text x="900" y="258">DDC / N</text>
+    <rect x="846" y="276" width="108" height="26" rx="4" fill="var(--panel)" stroke="var(--rule)"/><text x="900" y="294">resampler x r</text>
+    <rect x="846" y="312" width="108" height="26" rx="4" fill="var(--panel)" stroke="var(--rule)"/><text x="900" y="330">1:4 channelizer</text>
+    <rect x="846" y="348" width="108" height="26" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="900" y="366" fill="var(--accent)">activity gate</text>
+    <rect x="846" y="384" width="108" height="26" rx="4" fill="var(--panel)" stroke="var(--rule)"/><text x="900" y="402">DMA → Ethernet</text>
+  </g>
+  <line x1="900" y1="230" x2="900" y2="239" stroke="var(--ink-3)"/><line x1="900" y1="266" x2="900" y2="275" stroke="var(--ink-3)"/>
+  <line x1="900" y1="302" x2="900" y2="311" stroke="var(--ink-3)"/><line x1="900" y1="338" x2="900" y2="347" stroke="var(--ink-3)"/>
+  <line x1="900" y1="374" x2="900" y2="383" stroke="var(--ink-3)"/>
+  <!-- antennas / switch -->
+  <rect x="830" y="20" width="140" height="100" rx="8" fill="var(--panel)" stroke="var(--rule)"/>
+  <text x="900" y="44" text-anchor="middle" font-weight="600" font-size="13" fill="var(--ink)">Antennas</text>
+  <text x="900" y="64" text-anchor="middle" font-size="12" fill="var(--ink-2)">MON / DF switch</text>
+  <text x="900" y="82" text-anchor="middle" font-size="12" fill="var(--ink-2)">SN74LV8153 (ant 1-7)</text>
+  <text x="900" y="100" text-anchor="middle" font-size="11.5" class="mono" fill="var(--signal)">DB-15 pin 3 UART</text>
+  <line x1="900" y1="120" x2="900" y2="148" stroke="var(--signal)" stroke-width="1.4" marker-start="url(#ar2)" marker-end="url(#ar2)"/>
+  <!-- legend -->
+  <g font-size="12" fill="var(--ink-2)">
+    <line x1="250" y1="360" x2="282" y2="360" stroke="var(--signal)" stroke-width="1.6"/><text x="290" y="364">commands (LO, BW, gain, thr, ant, MON/DF)</text>
+    <line x1="250" y1="384" x2="282" y2="384" stroke="var(--accent)" stroke-width="2.2"/><text x="290" y="388">channelized IQ (raw fc32, no header)</text>
+    <line x1="250" y1="408" x2="282" y2="408" stroke="var(--ink-2)" stroke-width="1.4"/><text x="290" y="412">status lines (S / T / G / E / N, once per second)</text>
+  </g>
+</svg>
+</div>
+<figcaption>Figure 1. The core never opens the USRP. Commands go down through control port 5590; per-lane status comes back on 5591; the IQ of each lane's channel 0 comes back on 5600 + 4 x lane. Downstream ports and formats are unchanged.</figcaption>
+</figure>
+<h3>Why this split</h3>
+<ul class="tight">
+  <li>rx_channelize_v6 already holds everything that makes 2 x 10 GbE work on this PC: <code>num_recv_frames=256</code>, CPU placement off the NIC interrupt CPUs, NIC queue check with retry, dead-lane watchdog with automatic restart, synchronised start with proof, tap loads. None of it was copied; it stays in one hardware-verified program.</li>
+  <li>The scheduler only ever talked to the radio through <code>mon::Radio</code> (<code>cpp/src/common/radio.hpp</code>). Swapping the object behind that interface left look plans, holds, module server, DF approval and the dashboard feed as they were.</li>
+</ul>
+</section>
+
+<!-- 3 -->
+<section id="lanes">
+<h2><span class="n">03</span>Lanes and channels</h2>
+<p>The names are the FPGA's (2026-12-03, <code>MAIN_APP_V6/docs/NAMING.md</code>). <b>Lane</b> = one channelizer of the v6 FPGA: Radio, DDC, resampler, 1:4 channelizer, activity gate, one antenna input. <b>Channel</b> = one of the four outputs of that lane's 1:4 channelizer (ch0..ch3). The whole application uses lane 0..3: core options, module buffers, feed JSON, control commands, <code>config/lanes.conf</code>, dashboard and Operations tab. The old application called the lanes CH1-CH4, with CH3 and CH4 crossed; the module buffer ports did not move.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Lane</th><th>Purpose</th><th>Input</th><th>Link</th><th>Module port</th><th>Old name</th><th>Lane rate (lanes.conf)</th><th>Lane BW = 4 x rate</th><th>Channel 0 stream</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Drone (module-driven)</td><td>A / RX1</td><td>A</td><td class="num">5301</td><td>CH1</td><td class="num">20 MS/s</td><td class="num">80 MS/s</td><td class="num">40 MS/s → ÷2</td></tr>
+<tr><td>1</td><td>Terrestrial, air, maritime</td><td>A / RX2</td><td>B</td><td class="num">5302</td><td>CH2</td><td class="num">200 kS/s</td><td class="num">800 kS/s</td><td class="num">400 kS/s → ÷2</td></tr>
+<tr><td>2</td><td>Radar (off today)</td><td>B / RX1</td><td>A</td><td class="num">5304</td><td>CH4</td><td class="num">off</td><td class="num">1 MS/s idle</td><td class="num">not read</td></tr>
+<tr><td>3</td><td>Cellular / IMSI</td><td>B / RX2</td><td>B</td><td class="num">5303</td><td>CH3</td><td class="num">1 MS/s</td><td class="num">4 MS/s</td><td class="num">2 MS/s → ÷2</td></tr>
+</tbody></table></div>
+<p>Lane 2 (B / RX1) is also the LO master in DF. The lane-to-link assignment is UHD 3.15's (RX streamer k → link k mod 2), confirmed in the host's start-up lines.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 230" width="760" role="img" aria-label="One lane at bandwidth BW: channel 0 is centred on the LO, channel 1 at LO plus BW/4, channel 3 at LO minus BW/4, channel 2 at the band edge plus or minus BW/2. Each channel streams at BW/2; the flat part of a channel is about plus or minus BW/8. V6Radio reads channel 0 and decimates it by 2.">
+  <line x1="40" y1="170" x2="720" y2="170" stroke="var(--ink-3)"/>
+  <!-- ticks -->
+  <g font-size="12" fill="var(--ink-2)" text-anchor="middle" class="mono">
+    <line x1="80" y1="166" x2="80" y2="176" stroke="var(--ink-3)"/><text x="80" y="194">LO − BW/2</text>
+    <line x1="230" y1="166" x2="230" y2="176" stroke="var(--ink-3)"/><text x="230" y="194">LO − BW/4</text>
+    <line x1="380" y1="166" x2="380" y2="176" stroke="var(--ink-3)"/><text x="380" y="194">LO</text>
+    <line x1="530" y1="166" x2="530" y2="176" stroke="var(--ink-3)"/><text x="530" y="194">LO + BW/4</text>
+    <line x1="680" y1="166" x2="680" y2="176" stroke="var(--ink-3)"/><text x="680" y="194">LO + BW/2</text>
+  </g>
+  <!-- channel shapes: flat ±BW/8 = 75 px, transition to ±BW/4 -->
+  <path d="M155,170 L190,70 L270,70 L305,170 Z" fill="var(--code-bg)" stroke="var(--ink-3)"/>
+  <text x="230" y="60" text-anchor="middle" font-size="13" fill="var(--ink-2)">ch3</text>
+  <path d="M305,170 L340,50 L420,50 L455,170 Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+  <text x="380" y="40" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--accent)">ch0 (read by V6Radio)</text>
+  <path d="M455,170 L490,70 L570,70 L605,170 Z" fill="var(--code-bg)" stroke="var(--ink-3)"/>
+  <text x="530" y="60" text-anchor="middle" font-size="13" fill="var(--ink-2)">ch1</text>
+  <path d="M40,170 L40,100 L120,100 L155,170 Z" fill="var(--code-bg)" stroke="var(--ink-3)" stroke-dasharray="4 3"/>
+  <path d="M605,170 L640,100 L720,100 L720,170 Z" fill="var(--code-bg)" stroke="var(--ink-3)" stroke-dasharray="4 3"/>
+  <text x="90" y="92" text-anchor="middle" font-size="12.5" fill="var(--ink-3)">ch2 (band edge)</text>
+  <text x="672" y="92" text-anchor="middle" font-size="12.5" fill="var(--ink-3)">ch2</text>
+  <line x1="340" y1="214" x2="420" y2="214" stroke="var(--accent)" stroke-width="2"/>
+  <text x="380" y="228" text-anchor="middle" font-size="12" fill="var(--accent)">flat ≈ ±BW/8 = ±rate/2 after ÷2</text>
+</svg>
+</div>
+<figcaption>Figure 2. Channel plan of one lane (verified on hardware 2026-11-18). Spacing BW/4, stream rate BW/2 per channel. V6Radio tunes the lane LO to the look's CF and reads channel 0, so the CF sits at DC as the modules expect; the ÷2 decimator keeps the flat part and delivers exactly the lane rate.</figcaption>
+</figure>
+</section>
+
+<!-- 4 -->
+<section id="host">
+<h2><span class="n">04</span>rx_channelize_v6 --mainapp</h2>
+<p>File <code>~/MyAV/v6/host/rx_channelize_v6.cpp</code>, commit <code>d42d368</code>, binary md5 <code>1bdf9353</code>, backups <code>*.bak_pre_mainapp_20261202</code>. Everything new sits behind <code>--mainapp</code>; without it every command, output line and behaviour is as before (offline gate and hardware test 1).</p>
+<div class="two">
+<div>
+<h3>New options</h3>
+<dl class="kv">
+  <dt>--mainapp</dt><dd>turns on everything below</dd>
+  <dt>--uart-clk-hz</dt><dd>UART clock (default: <code>/mboards/0/tick_rate</code> = 200 MHz, measured right)</dd>
+  <dt>--uart-baud</dt><dd>default 9600; both refused without --mainapp</dd>
+</dl>
+<h3>New command</h3>
+<dl class="kv">
+  <dt>ant &lt;list&gt;</dt><dd>antennas 1..7, <code>all</code> (= 1..7) or <code>none</code>. Reply: <code>OK ant=2,3 byte=06 frames=4 pair_ms=2.44 want_ms=2.08 clock=ok</code></dd>
+</dl>
+<h3>New status fields (S line)</h3>
+<dl class="kv">
+  <dt>zdrop=</dt><dd>IQ messages dropped at the ZeroMQ high-water mark (counted before, never shown)</dd>
+  <dt>lo_share=</dt><dd>1 while DF runs on the shared LO</dd>
+  <dt>ant=</dt><dd>antennas last sent (<code>unknown</code> until the first <code>ant</code>)</dd>
+</dl>
+</div>
+<div>
+<h3>Changed behaviour with --mainapp</h3>
+<ul class="tight">
+  <li><b>Start:</b> every TwinRX lane set to its own LO, export off (clears routing a killed DF run may have left). UART brought up; readback 24 must show the marker <code>FPUA</code>.</li>
+  <li><b>mode df:</b> one shared LO on all 4 lanes with a timed two-pass tune (section 7), then the existing DF start and proof.</li>
+  <li><b>freq / bw without a lane in DF:</b> refused, so no untimed per-lane tune breaks the coherence.</li>
+  <li><b>mode mon:</b> export off, every lane back on its own LO and re-tuned with a lock wait, then the existing MON restart.</li>
+</ul>
+</div>
+</div>
+<h3>Control commands used by the main application</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Command</th><th>What the host does</th><th>Measured on the 2945</th></tr></thead>
+<tbody>
+<tr><td><code>freq &lt;Hz&gt; &lt;lane&gt;</code></td><td>halt lane, LO (untimed), DDC freq 0, lock wait ≥ 7 ms, timed START at T, start proof, then "OK"</td><td class="num">73 ms</td></tr>
+<tr><td><code>bw &lt;S/s&gt; &lt;lane&gt;</code></td><td>as freq, plus a tap reload when the resampler ratio changes</td><td class="num">75 ms (no reload)</td></tr>
+<tr><td><code>gain &lt;dB&gt; [lane]</code></td><td>RX gain, no restart (TwinRX 0..93 dB)</td><td class="num">≈ 1 ms</td></tr>
+<tr><td><code>thr &lt;dB&gt;</code></td><td>SR_THRESH_T on every lane (FPGA clamps below 6 dB)</td><td class="num">≈ 1 ms</td></tr>
+<tr><td><code>mode df &lt;LO&gt; &lt;BW&gt;</code></td><td>all lanes halted, shared LO, timed 2-pass tune, one DF group start on one tick</td><td class="num">155-156 ms</td></tr>
+<tr><td><code>mode mon</code></td><td>LO sharing off, every lane re-tuned, 4 independent starts</td><td class="num">285 ms</td></tr>
+<tr><td><code>ant &lt;list&gt;</code></td><td>UART pair to the SN74LV8153, waits until both frames left the FPGA</td><td class="num">2-3 ms</td></tr>
+<tr><td><code>start</code> / <code>stop</code> / <code>status</code></td><td>unchanged</td><td class="num">—</td></tr>
+</tbody></table></div>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 720 210" width="720" role="img" aria-label="Bar chart of measured command times on the 2945: ant 2.4 ms, freq 73 ms, bw 75 ms, mode df 156 ms, mode mon 285 ms.">
+  <g font-size="12.5" fill="var(--ink-2)">
+    <text x="120" y="34" text-anchor="end" class="mono">ant</text>
+    <text x="120" y="68" text-anchor="end" class="mono">freq</text>
+    <text x="120" y="102" text-anchor="end" class="mono">bw</text>
+    <text x="120" y="136" text-anchor="end" class="mono">mode df</text>
+    <text x="120" y="170" text-anchor="end" class="mono">mode mon</text>
+  </g>
+  <!-- scale: 0..300 ms -> 0..540 px from x=130 -->
+  <g stroke="var(--rule)">
+    <line x1="130" y1="16" x2="130" y2="182"/><line x1="220" y1="16" x2="220" y2="182"/><line x1="310" y1="16" x2="310" y2="182"/>
+    <line x1="400" y1="16" x2="400" y2="182"/><line x1="490" y1="16" x2="490" y2="182"/><line x1="580" y1="16" x2="580" y2="182"/><line x1="670" y1="16" x2="670" y2="182"/>
+  </g>
+  <rect x="130" y="22" width="4.3" height="18" fill="var(--accent)"/>
+  <rect x="130" y="56" width="131.4" height="18" fill="var(--accent)"/>
+  <rect x="130" y="90" width="135" height="18" fill="var(--accent)"/>
+  <rect x="130" y="124" width="280.8" height="18" fill="var(--signal)"/>
+  <rect x="130" y="158" width="513" height="18" fill="var(--signal)"/>
+  <g font-size="12" fill="var(--ink)" class="mono">
+    <text x="140" y="36">2.4 ms</text><text x="268" y="70">73 ms</text><text x="272" y="104">75 ms</text>
+    <text x="418" y="138">156 ms</text><text x="650" y="172" text-anchor="end" fill="var(--panel)">285 ms</text>
+  </g>
+  <g font-size="11" fill="var(--ink-3)" text-anchor="middle" class="mono">
+    <text x="130" y="198">0</text><text x="220" y="198">50</text><text x="310" y="198">100</text><text x="400" y="198">150</text>
+    <text x="490" y="198">200</text><text x="580" y="198">250</text><text x="670" y="198">300 ms</text>
+  </g>
+</svg>
+</div>
+<figcaption>Figure 3. Command → reply times measured 2026-12-02 (test 2). Teal: per-lane MON commands. Orange: commands that restart all four lanes. A MON look retune costs about 73 ms against the old 10 ms switch.</figcaption>
+</figure>
+</section>
+
+<!-- 5 -->
+<section id="radio">
+<h2><span class="n">05</span>V6Radio: the main application's radio</h2>
+<p>File <code>cpp/src/sched/v6_radio.cpp</code>. It implements every <code>mon::Radio</code> call with rx_channelize_v6's ports. Nothing in rx_channelize_v6's working is duplicated.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Radio call</th><th>What V6Radio does</th></tr></thead>
+<tbody>
+<tr><td>constructor</td><td>waits up to 60 s for <code>status</code>; requires status lines of all 4 lanes; <code>mode mon</code>; per lane <code>bw = 4 x lane rate</code> (off lane: 1 MS/s idle); reads the real bandwidth back from the S lines; optional <code>ant &lt;MON list&gt;</code>; starts one IQ reader thread per lane</td></tr>
+<tr><td><code>rate(lane)</code></td><td>the lane rate from lanes.conf (fixed for the run)</td></tr>
+<tr><td><code>groups()</code></td><td>one stream per lane that is on</td></tr>
+<tr><td><code>tune(lane, cf)</code></td><td>drops everything the lane sends while the command runs, <code>freq &lt;cf&gt; &lt;lane&gt;</code>, at "OK" flushes the socket and its queue (old-LO samples cannot reach a module), never throws (the host retries a failed start by itself)</td></tr>
+<tr><td><code>set_gain</code> / <code>gain_range</code></td><td><code>gain &lt;dB&gt; &lt;lane&gt;</code> / 0..93 dB</td></tr>
+<tr><td><code>set_bandwidth</code></td><td>no radio change: a lane BW change means a tap reload and a new rate the core cannot follow; returns the lane rate</td></tr>
+<tr><td><code>recv</code></td><td>n samples from the lane queue (100 ms timeout → 0); time = TIME_UNKNOWN; overflow only for real loss (seq gaps, UHD overflow, host drop, zdrop, restarts in the S lines, or its own 1 s queue overflowing)</td></tr>
+<tr><td><code>alive(ch)</code> (new)</td><td>true while the lane's S lines arrive with running=1: a lane the FPGA has closed is healthy, not dead</td></tr>
+<tr><td><code>lo_locked</code></td><td>1 after an accepted tune (start proof PASS), 0 after a refused one</td></tr>
+<tr><td><code>start</code> / <code>stop</code></td><td><code>start</code> / <code>stop</code>, never throw (a throw left monitoring paused for good after DF: review blocker)</td></tr>
+<tr><td><code>set_threshold</code> / <code>set_antennas</code> (new)</td><td><code>thr &lt;dB&gt;</code> / <code>ant &lt;list&gt;</code></td></tr>
+<tr><td><code>df_enter / df_tune / df_capture / df_exit</code></td><td>section 7</td></tr>
+</tbody></table></div>
+<div class="note"><b>Host restart.</b> When the S lines show rx_channelize_v6 started again (uptime went back) or went silent for 5 s and came back, V6Radio makes the core stop. The supervisor restarts it, the constructor sets every lane again, and the DF scheduler reconnects to the AoA bridge, which drops its phase calibration (new LO phases).</div>
+<pre class="mermaid">
+sequenceDiagram
+  participant S as Scan thread (core)
+  participant R as V6Radio
+  participant H as rx_channelize_v6
+  participant F as FPGA lane
+  S->>R: tune(lane, cf)
+  R->>R: discard lane IQ
+  R->>H: freq cf lane
+  H->>F: halt, drain, LO, DDC freq 0, lock wait
+  H->>F: timed START at T
+  F-->>H: first sample at T (proof)
+  H-->>R: OK (about 73 ms)
+  R->>R: flush socket and queue
+  S->>S: dwell (look)
+  F-->>H: packets while the detector is open
+  H-->>R: channel 0 IQ (fc32)
+  R-->>S: recv: IQ decimated to the lane rate
+  S->>S: ACTIVE if non-zero samples arrived
+</pre>
+</section>
+
+<!-- 6 -->
+<section id="core">
+<h2><span class="n">06</span>Core changes in MAIN_APP_V6</h2>
+<h3>Energy detector removed</h3>
+<p><code>LookDetector</code> (floor + 2.5 dB, narrowband-line search, lane 1 sustained rule, spectrum) is deleted. The FPGA's activity detector already decides which channel is sent; the core now only counts what arrived:</p>
+<ul class="tight">
+  <li><b>active / power_on</b> = non-zero samples of the channel arrived during the look (a closed channel inside a partly open lane arrives as exact zeros, so zeros do not count; the settle transient is skipped).</li>
+  <li><b>peak</b> = mean power of those samples in dBFS; <b>floor</b>, <b>nb_*</b>, <b>spec</b> = null. The JSON keys are unchanged, so the dashboard, ops console and <code>df_auto_trigger.py</code> keep working.</li>
+  <li>An idle look waits 2 ms for late samples instead of 40 ms when the lane sent nothing recently.</li>
+</ul>
+<h3>Other edits</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Where</th><th>Change</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code>radio.hpp</code></td><td>new virtuals with defaults: has_time, alive, settle_ms, set_threshold, set_antennas</td><td>old behaviour kept for any other radio (test radios still build)</td></tr>
+<tr><td><code>scheduler.cpp</code> liveness</td><td>a scan thread's tick also counts as alive while <code>radio_.alive(ch)</code></td><td>a gated lane is silent for long stretches; the supervisor would restart the core every 20 s</td></tr>
+<tr><td><code>scheduler.cpp</code> re-anchor</td><td>off when the radio gives no time</td><td>the v6 IQ carries no time; restarting all streams after an overflow would gain nothing</td></tr>
+<tr><td><code>scheduler.cpp</code> control</td><td><code>THR &lt;dB&gt;</code> (6..24) and <code>ANT &lt;list&gt;</code> on 5310, parsed before the per-lane commands; status JSON gains <code>thr_db</code>, <code>antennas</code></td><td>live control</td></tr>
+<tr><td><code>dashboard</code></td><td>"Detector thr (all)" and "Antennas (1-7)" controls; looks without a floor are shown (floor column "FPGA")</td><td>a null floor blanked every row before</td></tr>
+<tr><td><code>df_link.cpp</code></td><td>DF rate = 2 x bw_hz (min 50 kS/s); the 200 MHz / N rule removed</td><td>channel 0 passes BW/4, streams BW/2</td></tr>
+<tr><td><code>df_scheduler.cfg</code></td><td><code>scan_samples</code>, <code>track_samples</code> 262144 → 524288; <code>max_samp_rate_hz</code> 6.25e6 → 32e6</td><td>keep 52 ms per capture at the doubled rate; 2 x 10 GbE budget</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 7 -->
+<section id="df">
+<h2><span class="n">07</span>DF on the v6 channelizer</h2>
+<p>DF approval, the DF scheduler and the AoA packets are unchanged. Only the radio steps are new.</p>
+<pre class="mermaid">
+sequenceDiagram
+  participant D as DfLink (core)
+  participant R as V6Radio
+  participant H as rx_channelize_v6 --mainapp
+  participant U as USRP (4 TwinRX lanes)
+  D->>R: df_enter
+  R->>H: ant (DF list), if configured
+  D->>R: df_tune(cf, gain, rate = 2 x bw)
+  R->>H: gain g, then mode df cf (2 x rate)
+  H->>U: halt all lanes, DDC rate, DDC freq 0 (untimed)
+  H->>U: LO routing (untimed): lane 2 internal + export, lanes 0/1 external, lane 3 companion
+  H->>U: RF tune at T + l x 0.4 ms, again at T + 3 ms (radio command time only)
+  H->>U: lock check on lane 2 at T + 7 ms (low-side LO1 fallback)
+  H->>U: one DF group start on one tick, proof
+  H-->>R: OK mode df
+  R->>R: wait for lo_share=1 on all 4 lanes
+  D->>R: df_capture(n)
+  R->>R: per lane 2n contiguous samples after its first non-zero sample
+  R->>R: FFT cross-correlation against the strongest lane, sharp peaks only
+  R-->>D: 4 x n aligned samples (zeros for a lane that never opened or is ambiguous)
+  D->>R: df_exit
+  R->>H: ant (MON list), mode mon, narrower lanes first, MON gains back
+  R->>R: read every lane's bandwidth back (wrong: core restarts)
+</pre>
+<div class="two">
+<div>
+<h3>Shared LO</h3>
+<p>The routing and tune sequence is the old application's verified multi_usrp sequence (<code>uhd_radio.cpp:131-228</code>), issued through the RFNoC radio blocks: command time on both radios (all ports), cleared afterwards including the front-end time (as <code>multi_usrp::clear_command_time</code> does). The DDC never gets a command time. Every new DF frequency repeats the whole tune, so the four inputs stay on one LO.</p>
+</div>
+<div>
+<h3>Lane alignment</h3>
+<p>The IQ has no time or frame index, and each lane's FPGA detector opens on its own. V6Radio therefore:</p>
+<ul class="tight">
+  <li>uses only contiguous samples: no message from a lane for 30 ms means the FPGA closed it, and that lane's capture starts again;</li>
+  <li>finds the lag with an FFT cross-correlation over the whole capture;</li>
+  <li>accepts a lag only when the peak is more than 8 x the median and 1.5 x the next peak; a narrowband or CW signal correlates at many lags and is returned as zeros, never with a guessed lag.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<!-- 8 -->
+<section id="switch">
+<h2><span class="n">08</span>Antenna switch</h2>
+<p>The v6 image contains the front-panel UART (<code>fp_uart_x300</code>) on DB-15 pin 3, driving an SN74LV8153. rx_channelize_v6 reuses <code>fp_uart/host/antsw.hpp</code> (registers, encoding, parser).</p>
+<div class="two">
+<div>
+<dl class="kv">
+  <dt>SR 248</dt><dd>CTRL: enable, gap, clks_per_bit</dd>
+  <dt>SR 250</dt><dd>PAIR: chip address + output byte</dd>
+  <dt>SR 251</dt><dd>CLEAR sticky flags</dd>
+  <dt>RB 24</dt><dd>{FPUA marker, status: frames, busy, queue, enable}</dd>
+  <dt>Map</dt><dd>antenna n → Y(n−1), byte = OR of the bits, none = 0x00</dd>
+</dl>
+</div>
+<div>
+<div class="note ok"><b>Clock verified on the 2945.</b> 9600 baud at a 200 MHz clock = 20 833 clocks per bit, 2 frames = 2.08 ms. Measured pair times: 2.26, 2.44, 2.15, 2.35, 2.41 ms → <code>clock=ok</code>. A 2x clock error would show about 4.2 or 1.0 ms.</div>
+<p>The chip's outputs themselves were not metered today; the wiring of the MON / DF switch (which antennas each position uses) is still open, so <code>ant_mon</code> and <code>ant_df</code> in lanes.conf are empty.</p>
+</div>
+</div>
+</section>
+
+<!-- 9 -->
+<section id="files">
+<h2><span class="n">09</span>File map</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>File (in ~/MAIN_APP_V6)</th><th>Action</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td><code>cpp/src/sched/v6_radio.cpp/.hpp</code></td><td><span class="pill info">new</span></td><td>V6Radio</td></tr>
+<tr><td><code>cpp/src/sched/v6_align.hpp</code></td><td><span class="pill info">new</span></td><td>DF lane alignment (FFT cross-correlation)</td></tr>
+<tr><td><code>cpp/src/sched/main.cpp</code></td><td><span class="pill warn">replaced</span></td><td>V6 options, factory = make_v6_radio</td></tr>
+<tr><td><code>cpp/src/sched/uhd_radio.*</code> (+ .bak_*)</td><td><span class="pill bad">removed</span></td><td>multi_usrp raw path on the stock image</td></tr>
+<tr><td><code>cpp/src/common/detector.*</code></td><td><span class="pill bad">removed</span></td><td>core energy detector</td></tr>
+<tr><td><code>cpp/src/common/radio.hpp, scheduler.*</code></td><td><span class="pill warn">edited</span></td><td>section 6</td></tr>
+<tr><td><code>cpp/src/dash/dashboard.*</code></td><td><span class="pill warn">edited</span></td><td>threshold / antenna controls, rows without a floor</td></tr>
+<tr><td><code>cpp/src/dflink/df_link.cpp</code>, <code>DF/config/df_scheduler.cfg</code>, <code>DF/Makefile</code></td><td><span class="pill warn">edited</span></td><td>DF rate rule, capture sizes, no UHD targets</td></tr>
+<tr><td><code>cpp/CMakeLists.txt</code>, <code>cpp/tests/CMakeLists.txt</code></td><td><span class="pill warn">edited</span></td><td>libzmq in, libuhd out, new tests</td></tr>
+<tr><td><code>cpp/tests/v6/*</code></td><td><span class="pill info">new</span></td><td>fake rx_channelize_v6, test_v6_align, df_probe (hardware tool)</td></tr>
+<tr><td><code>run_all.sh</code>, <code>v6_host_loop.sh</code>, <code>config/lanes.conf</code> (was channels.conf)</td><td><span class="pill warn">edited / new</span></td><td>section 10</td></tr>
+<tr><td><code>legacy_stock/</code></td><td><span class="pill info">moved here</span></td><td>gnss_test_tx, df_x310_radio, df_radio_check, standalone df_scheduler, guru_mon_scan: every program that opened the USRP itself</td></tr>
+<tr><td><code>modules/*</code>, <code>AOA/</code>, <code>incoming/</code></td><td><span class="pill ok">untouched</span></td><td>copied as received (not tracked in this git; compare with MANIFEST.sha256)</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 10 -->
+<section id="operate">
+<h2><span class="n">10</span>Operating</h2>
+<h3>Start, stop, check</h3>
+<pre class="cmd">cd ~/MAIN_APP_V6
+./run_all.sh check-config      # print the core options and lane bandwidths
+./run_all.sh restart-core      # rx_channelize_v6 --mainapp + core + MON dashboard
+./run_all.sh start             # everything (core, modules, AoA bridge, main UI)
+./run_all.sh stop              # everything, cleanly</pre>
+<p>The launcher checks both 10 GbE links (enp101s0, enp180s0), starts <code>rx_channelize_v6 --mainapp --lanes 0,1,2,3 --mode mon --addr 192.168.40.2 --addr2 192.168.30.2 --bw &lt;per lane&gt; --thr-db &lt;thr_db&gt;</code> under <code>v6_host_loop.sh</code> (restarted after exit 5 / 6, not after 2 / 3 / 4), waits for 4 start proofs PASS, then the core.</p>
+<div class="note"><b>Stopping the host.</b> The loop is found by <code>run_logs/v6_host_loop.pid</code> (checked against <code>/proc/&lt;pid&gt;/cmdline</code>) and stopped with SIGTERM; it forwards SIGINT to rx_channelize_v6, which stops cleanly and writes its VERDICT. Process names do not work here: the loop runs as <code>bash</code> and the host re-executes itself as <code>exe</code>.</div>
+<h3>config/lanes.conf</h3>
+<dl class="kv">
+  <dt>laneL_enabled</dt><dd>1 / 0 (0: lane L not scanned, it idles at 1 MS/s; DF still uses it)</dd>
+  <dt>laneL_rate</dt><dd>IQ rate the lane delivers, 25 kHz .. 25 MHz; lane BW = 4 x rate (no 100 MHz / N rule, no 1 GbE limit)</dd>
+  <dt>laneL_schedule</dt><dd>core / module (module-driven: follows the module's holds)</dd>
+  <dt>thr_db</dt><dd>FPGA detector threshold at start, 6..24 dB, all lanes</dd>
+  <dt>ant_mon, ant_df</dt><dd>antenna selections while monitoring / in DF (empty = never sent)</dd>
+</dl>
+<h3>Live control (dashboard or port 5310)</h3>
+<pre class="cmd">THR 12          # FPGA detector threshold, all lanes (6..24 dB)
+ANT 1,2         # antenna switch: 1..7, all, none
+GAIN 1 30       # unchanged commands: GAIN / PIN / UNPIN / DISABLE / ENABLE</pre>
+<h3>Logs</h3>
+<dl class="kv">
+  <dt>run_logs/v6_host.log</dt><dd>rx_channelize_v6 console: start proofs (G / T lines), per-second lane lines, VERDICT</dd>
+  <dt>run_logs/rx_channelize_v6_run.log</dt><dd>its run log (--log)</dd>
+  <dt>cpp/mon_scheduler.log</dt><dd>core: [v6] lines, [ACTIVE] looks, [ctl] commands, heartbeats</dd>
+  <dt>run_logs/core.log</dt><dd>supervisor (restarts)</dd>
+</dl>
+</section>
+
+<!-- 11 -->
+<section id="tests">
+<h2><span class="n">11</span>Test evidence</h2>
+<h3>Offline</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Check</th><th>Result</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>rx_channelize_v6 gate (<code>v6/host/results/20261202_192722</code>)</td><td><span class="pill ok">79 / 1</span></td><td>the 1 = throughput bench, same as before; its sources are untouched</td></tr>
+<tr><td>MAIN_APP_V6 build</td><td><span class="pill ok">clean</span></td><td>-Wall -Wextra, no warnings</td></tr>
+<tr><td>DF tests (<code>make test</code>)</td><td><span class="pill ok">36 / 0</span></td><td></td></tr>
+<tr><td><code>test_v6_align</code></td><td><span class="pill ok">8 / 0</span></td><td>exact lags 0, ±1, 777, −5000, 12345; CW and narrowband refused</td></tr>
+<tr><td>pipeline test</td><td><span class="pill warn">8 fail</span></td><td>the same 8 as the received code: the test still expects 20 ms lane 3 (cellular) looks, the plan dwells 40 s</td></tr>
+<tr><td>supervisor test</td><td><span class="pill ok">pass</span></td><td></td></tr>
+<tr><td>Core against a fake rx_channelize_v6, 20 s</td><td><span class="pill ok">pass</span></td><td>looks on every lane, ACTIVE follows the gating, THR / ANT reach the host, 0 overflows</td></tr>
+</tbody></table></div>
+<h3>Hardware, 2026-12-02</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Test</th><th>Result</th><th>Numbers</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>rx_channelize_v6 <b>without</b> --mainapp, 4 lanes MON, 25 s</td><td><span class="pill ok">PASS</span></td><td>4 start proofs PASS (slack 118-120 ms), 0 gaps / overflows / drops, one NIC-queue retry, VERDICT PASS</td></tr>
+<tr><td>2</td><td>with --mainapp over its control port</td><td><span class="pill ok">PASS</span></td><td>ant 1 / 2,3 / none OK (clock ok), ant 8 refused; mode df 446.1 / 2400 / 5300 MHz: 155-156 ms, DF proof PASS on one T, port skew 228-239 ce_clk, lo_share=1; mode mon 285 ms; 13 starts, 0 failed</td></tr>
+<tr><td>3</td><td>full stack via run_all.sh</td><td><span class="pill ok">PASS</span></td><td>lane 0 ≈ 2.7 looks/s, Wi-Fi 2.4 / 5 GHz ACTIVE (−30 to −61 dBFS); lane 1 ≈ 1 look/s; THR / ANT from 5310 reach the FPGA; 0 overflows, 0 core restarts; CPU: host 82 %, core 71 %, dashboard 23 % of one core</td></tr>
+<tr><td>3b</td><td>last run totals</td><td><span class="pill ok">PASS</span></td><td>lane 0: 24 352 747 packets, 36.0 GB; lane 3: 761 376 packets; 581 starts, 0 failed; 0 gaps, drops, overflows; VERDICT PASS</td></tr>
+<tr><td>4</td><td>DF through V6Radio (<code>df_probe</code>, 2437 ↔ 2412 MHz)</td><td><span class="pill warn">partial</span></td><td>DF tunes, shared LO and exit OK; over-the-air Wi-Fi (≈ −60 dBFS) opened at most one lane per 3 s capture → no 4-lane capture, phase coherence not measured</td></tr>
+</tbody></table></div>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 700 170" width="700" role="img" aria-label="Last run traffic per lane: lane 0 36.0 GB, lane 3 1.13 GB, lane 1 0.009 GB, lane 2 none; zero loss on every lane.">
+  <g font-size="12.5" fill="var(--ink-2)" class="mono" text-anchor="end">
+    <text x="110" y="34">lane 0</text><text x="110" y="68">lane 3</text><text x="110" y="102">lane 1</text><text x="110" y="136">lane 2</text>
+  </g>
+  <line x1="120" y1="16" x2="120" y2="146" stroke="var(--rule)"/>
+  <!-- 36 GB -> 480 px -->
+  <rect x="120" y="22" width="480" height="18" fill="var(--accent)"/>
+  <rect x="120" y="56" width="15" height="18" fill="var(--accent)"/>
+  <rect x="120" y="90" width="1.5" height="18" fill="var(--accent)"/>
+  <g font-size="12" fill="var(--ink)" class="mono">
+    <text x="608" y="36">36.0 GB · 0 loss</text><text x="143" y="70">1.13 GB · 0 loss</text>
+    <text x="130" y="104">0.009 GB · 0 loss</text><text x="130" y="138" fill="var(--ink-3)">off (idle)</text>
+  </g>
+</svg>
+</div>
+<figcaption>Figure 4. Wire traffic per lane in the last full-stack run, as counted by rx_channelize_v6. Only channels the FPGA opened are sent, so traffic follows the RF: lane 0 (drone, 80 MS/s, Wi-Fi bands) carries almost everything.</figcaption>
+</figure>
+</section>
+
+<!-- 12 -->
+<!-- 12 -->
+<section id="hw1203">
+<h2><span class="n">12</span>Hardware test 2026-12-03: lane naming, look info, four antennas</h2>
+<p>First run under the FPGA's names (lane / channel) and with the new look information on every look line. USRP-2945 31082D8 (v6 XG image b3fc398a) with <b>four antennas</b>, one per lane; all four lanes monitored (lane 2 switched on in <code>config/lanes.conf</code> for this test). Host <code>rx_channelize_v6 --mainapp</code> md5 <code>7c7a5f10</code>, core <code>8d8fff4</code>. Run 11:41:23 → 12:19:09 (37.8 min, host clock t = 2252 s), stopped with <code>./run_all.sh stop</code>.</p>
+<div class="status">
+  <div class="st ok"><div class="k">Control path</div><div class="v">13,376 retunes, 0 failed</div><p>Every lane start proof PASS (lane 0 5,396 · lane 1 1,034 · lane 2 6,872 · lane 3 58), 0 restarts, 0 dead lanes, 0 UHD overflows, 0 host drops, 0 rejected packets.</p></div>
+  <div class="st ok"><div class="k">Look info</div><div class="v">Working</div><p>Every look line now carries the dBFS of each open channel of the lane and the CF / BW settle times of its retune. CF settle 7.7 ms, BW settle 0.4 ms, whole retune 71-76 ms (medians).</p></div>
+  <div class="st bad"><div class="k">Host verdict</div><div class="v">FAIL: 15 sequence gaps</div><p>Lanes 0 (2), 1 (3) and 3 (10) lost packets, all inside one 56 s window (t = 795-851 s) at low load (0.14-0.9 Gb/s). The other 36 min were clean. Cause not found.</p></div>
+  <div class="st bad"><div class="k">Data to the modules</div><div class="v">Bug found: short bursts lost</div><p>On 400 lane 0 looks the host received channel 0 power but the core got no sample: V6Radio hands samples on only in 2 ms chunks. Fix proposed, not made yet.</p></div>
+</div>
+
+<h3>Setup</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Lane</th><th>Input</th><th>Role</th><th>Lane rate</th><th>Lane BW</th><th>Look plan</th><th>Retunes</th><th>Wire traffic</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>A / RX1</td><td>drone</td><td class="num">20 MS/s</td><td class="num">80 MS/s</td><td>38 bands × 256 ms (Wi-Fi 2.4 / 5 GHz, DroneID, gaps, sub-GHz)</td><td class="num">5,396</td><td class="num">294.1 GB</td></tr>
+<tr><td>1</td><td>A / RX2</td><td>terrestrial, air</td><td class="num">200 kS/s</td><td class="num">0.8 MS/s</td><td>8 protocols 1 s (DMR 10 s), AIS, ADS-B</td><td class="num">1,034</td><td class="num">0.197 GB</td></tr>
+<tr><td>2</td><td>B / RX1</td><td>radar</td><td class="num">1 MS/s</td><td class="num">4 MS/s</td><td>5 bands × 150 ms</td><td class="num">6,872</td><td class="num">0.048 GB</td></tr>
+<tr><td>3</td><td>B / RX2</td><td>cellular / IMSI</td><td class="num">1 MS/s</td><td class="num">4 MS/s</td><td>16 LTE / GSM bands × 40 s</td><td class="num">58</td><td class="num">29.6 GB</td></tr>
+</tbody></table></div>
+<p>Peak link load 5.09 Gb/s (of 2 × 10 GbE). Gain 25 dB on lanes 0, 2, 3 and 10 dB on lane 1 (air bands 30-35 dB, 2.4 / 5 GHz bands 55 dB from <code>cpp/runtime/air_gain.csv</code>); detector threshold 9 dB; antenna switch not used.</p>
+
+<h3>The look line</h3>
+<pre class="cmd">[ACTIVE] lane 0 WiFi2.4 ch3 2423.5 2423.5000 MHz  ch0 -34.7 ch1 -59.0 ch2 -62.7 ch3 -59.8 dBFS  settle cf 7.6 ms (tune 0.1 + lock 7.5)  bw 0.4 ms  | halt 15.4 gain 0.1 start 56.2  total 80.0 ms
+[OPEN]   lane 0 WiFi2.4 ch2 2418.5 2418.5000 MHz  no ch0 samples at the core; ch0 -35.7 ch1 -43.0 ch2 -62.8 ch3 -61.5 dBFS  settle cf 7.7 ms ...
+[ACTIVE] lane 3 LTE 1424 1827.4    1827.4000 MHz  ch0 -67.9 ch1 -72.8 ch2 -80.2 ch3 -72.1 dBFS  settle cf 8.0 ms (tune 0.3 + lock 7.7)  bw 0.5 ms  | halt 10.3 gain 0.1 start 57.5  total 76.7 ms</pre>
+<dl class="kv">
+  <dt>[ACTIVE]</dt><dd>channel 0 (the look's CF, the IQ the modules get) delivered samples to the core during the look</dd>
+  <dt>[OPEN]</dt><dd>new: channel 0 delivered nothing to the core, but another channel of the lane opened (or the host saw channel 0 and the core did not: the bug below)</dd>
+  <dt>chN dBFS</dt><dd>every channel of the lane the FPGA opened in this look, mean power of its samples, measured by rx_channelize_v6 on all 4 channels (0 dBFS = a full-scale tone). Channel 0 = CF, 1 = CF + BW/4, 3 = CF − BW/4, 2 = band edge (± BW/2)</dd>
+  <dt>settle cf</dt><dd>LO tune command + LO lock wait. The lock wait has a 7 ms floor (<code>--lo-min-ms 7</code>), so the real lock is at most the number shown</dd>
+  <dt>settle bw</dt><dd>DDC rate set + read back. The lane bandwidth is the same on every look: no resampler tap reload</dd>
+  <dt>halt / start / total</dt><dd>stop and drain the lane; timed start (30 ms command margin) + start proof; the whole retune as the core waited for it</dd>
+</dl>
+<p>How it is measured: the host times each step inside its <code>freq</code> command and returns them in the reply; at the end of each look the core asks <code>pwr &lt;lane&gt;</code> for the per-channel counters since the look started (the frames and I² + Q² sums the host already keeps for every packet). Both only with <code>--mainapp</code>; the retune sequence itself is unchanged.</p>
+
+<h3>Settle times</h3>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 700 200" width="700" role="img" aria-label="Median retune time per lane on hardware 2026-12-03, split into halt, CF settle, BW settle and start plus proof: about 71 to 76 ms per retune, of which the start and proof take about 57 ms and the CF settle about 8 ms.">
+  <g font-size="12.5" fill="var(--ink-2)" class="mono" text-anchor="end">
+    <text x="62" y="43">lane 0</text>
+    <text x="62" y="77">lane 1</text>
+    <text x="62" y="111">lane 2</text>
+    <text x="62" y="145">lane 3</text>
+  </g>
+  <line x1="70" y1="18" x2="70" y2="150" stroke="var(--rule)"/>
+  <rect x="70.0" y="30" width="62.4" height="18" fill="var(--ink-3)"/>
+  <rect x="132.4" y="30" width="46.2" height="18" fill="var(--accent)"/>
+  <rect x="178.6" y="30" width="2.4" height="18" fill="var(--ok)"/>
+  <rect x="181.0" y="30" width="341.4" height="18" fill="var(--signal)"/>
+  <text x="530.4" y="43" font-size="12" fill="var(--ink)" class="mono">76.3 ms</text>
+  <rect x="70.0" y="64" width="31.2" height="18" fill="var(--ink-3)"/>
+  <rect x="101.2" y="64" width="46.8" height="18" fill="var(--accent)"/>
+  <rect x="148.0" y="64" width="2.4" height="18" fill="var(--ok)"/>
+  <rect x="150.4" y="64" width="342.6" height="18" fill="var(--signal)"/>
+  <text x="501.0" y="77" font-size="12" fill="var(--ink)" class="mono">70.8 ms</text>
+  <rect x="70.0" y="98" width="31.8" height="18" fill="var(--ink-3)"/>
+  <rect x="101.8" y="98" width="48.0" height="18" fill="var(--accent)"/>
+  <rect x="149.8" y="98" width="2.4" height="18" fill="var(--ok)"/>
+  <rect x="152.2" y="98" width="340.8" height="18" fill="var(--signal)"/>
+  <text x="501.0" y="111" font-size="12" fill="var(--ink)" class="mono">71.1 ms</text>
+  <rect x="70.0" y="132" width="61.8" height="18" fill="var(--ink-3)"/>
+  <rect x="131.8" y="132" width="47.4" height="18" fill="var(--accent)"/>
+  <rect x="179.2" y="132" width="2.4" height="18" fill="var(--ok)"/>
+  <rect x="181.6" y="132" width="340.8" height="18" fill="var(--signal)"/>
+  <text x="530.4" y="145" font-size="12" fill="var(--ink)" class="mono">75.1 ms</text>
+  <g font-size="11" fill="var(--ink-3)" class="mono" text-anchor="middle">
+    <line x1="70" y1="150" x2="70" y2="155" stroke="var(--rule)"/><text x="70" y="167">0</text>
+    <line x1="190" y1="150" x2="190" y2="155" stroke="var(--rule)"/><text x="190" y="167">20</text>
+    <line x1="310" y1="150" x2="310" y2="155" stroke="var(--rule)"/><text x="310" y="167">40</text>
+    <line x1="430" y1="150" x2="430" y2="155" stroke="var(--rule)"/><text x="430" y="167">60</text>
+    <line x1="550" y1="150" x2="550" y2="155" stroke="var(--rule)"/><text x="550" y="167">80</text>
+    <text x="598" y="167">ms</text>
+  </g>
+  <g font-size="12" fill="var(--ink-2)">
+    <rect x="70" y="180" width="12" height="12" fill="var(--ink-3)"/><text x="87" y="190">halt + drain</text>
+    <rect x="189" y="180" width="12" height="12" fill="var(--accent)"/><text x="206" y="190">CF settle (LO tune + lock)</text>
+    <rect x="406" y="180" width="12" height="12" fill="var(--ok)"/><text x="423" y="190">BW settle (DDC)</text>
+    <rect x="546" y="180" width="12" height="12" fill="var(--signal)"/><text x="563" y="190">start + proof</text>
+  </g>
+</svg>
+</div>
+<figcaption>Figure 5. Median retune time per lane, hardware 2026-12-03. The CF settle (LO tune + lock) is about 8 ms and the BW settle under 0.5 ms; the retune is dominated by the timed start + proof (about 57 ms, of which 30 ms is the command margin) and the halt.</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<thead><tr><th>Lane</th><th>Lines</th><th>CF settle</th><th>LO tune</th><th>LO lock wait</th><th>BW settle</th><th>Halt</th><th>Start + proof</th><th>Total</th></tr></thead>
+<tbody>
+<tr><td>0</td><td class="num">2,120</td><td class="num">7.5 / 7.7 / 9.6</td><td class="num">0.1 / 0.1 / 1.1</td><td class="num">7.4 / 7.5 / 9.4</td><td class="num">0.3 / 0.4 / 0.6</td><td class="num">5.2 / 10.4 / 20.4</td><td class="num">55.7 / 56.9 / 58.6</td><td class="num">69.3 / 76.3 / 86.7</td></tr>
+<tr><td>1</td><td class="num">86</td><td class="num">7.7 / 7.8 / 8.2</td><td class="num">0.1 / 0.2 / 0.5</td><td class="num">7.5 / 7.6 / 7.7</td><td class="num">0.3 / 0.4 / 0.6</td><td class="num">5.2 / 5.2 / 10.4</td><td class="num">55.8 / 57.1 / 58.2</td><td class="num">69.4 / 70.8 / 76.1</td></tr>
+<tr><td>2</td><td class="num">15</td><td class="num">7.9 / 8.0 / 8.8</td><td class="num">0.4 / 0.4 / 1.0</td><td class="num">7.5 / 7.6 / 7.9</td><td class="num">0.3 / 0.4 / 0.5</td><td class="num">5.2 / 5.3 / 5.4</td><td class="num">56.0 / 56.8 / 57.9</td><td class="num">70.0 / 71.1 / 72.3</td></tr>
+<tr><td>3</td><td class="num">49</td><td class="num">7.7 / 7.9 / 9.3</td><td class="num">0.1 / 0.3 / 0.9</td><td class="num">7.5 / 7.6 / 8.8</td><td class="num">0.4 / 0.4 / 0.6</td><td class="num">5.2 / 10.3 / 10.6</td><td class="num">55.8 / 56.8 / 58.3</td><td class="num">69.8 / 75.1 / 79.4</td></tr>
+</tbody></table></div>
+<p>Min / median / max in ms over the looks that printed a line (a line appears only when something opened). The halt is longer on lanes 0 and 3, the lanes that carry traffic (draining).</p>
+
+<h3>What opened</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Lane</th><th>Retunes</th><th>[ACTIVE]</th><th>[OPEN]</th><th>[OPEN] with channel 0 power at the host</th><th>Typical levels</th></tr></thead>
+<tbody>
+<tr><td>0</td><td class="num">5,396</td><td class="num">1,351</td><td class="num">769</td><td class="num"><b>400</b></td><td>Wi-Fi 2.4 GHz −32 to −48 dBFS; 5 GHz −58 to −62 dBFS</td></tr>
+<tr><td>1</td><td class="num">1,034</td><td class="num">11</td><td class="num">78</td><td class="num">0</td><td>−83 to −89 dBFS on channels 1-3 (near the floor)</td></tr>
+<tr><td>2</td><td class="num">6,872</td><td class="num">1</td><td class="num">14</td><td class="num">0</td><td>−77 to −85 dBFS (no radar seen)</td></tr>
+<tr><td>3</td><td class="num">58</td><td class="num">36</td><td class="num">13</td><td class="num">0</td><td>LTE −68 to −70 dBFS on all 4 channels</td></tr>
+</tbody></table></div>
+
+<h3>Findings</h3>
+<div class="note bad"><b>Bug (core, V6Radio): short bursts never reach the modules.</b> <code>V6Radio::recv</code> (<code>cpp/src/sched/v6_radio.cpp</code>) hands samples to the scheduler only in whole 2 ms chunks (40,000 samples on lane 0 at 20 MS/s). A gated burst shorter than that (a Wi-Fi beacon) never fills a chunk, waits in the queue and is cleared at the next retune. 400 of the 1,751 lane 0 looks in which channel 0 opened were lost this way. Proposed fix: return what is queued after ~10 ms (the scheduler already accepts short reads); core restart only. Not made yet (awaiting the go).</div>
+<div class="note bad"><b>15 UDP sequence gaps in one 56 s window.</b> t = 795-851 s (≈ 11:54-11:55): lane 0 2, lane 1 3, lane 3 10, at 0.14-0.9 Gb/s; before and after, 36 min without a gap. The core saw them as 11 radio overflows (it reports a host loss as an overflow). This run did not record NIC / softnet / socket counters, so the cause is open; next run: <code>v6/runs/cores_20261123/live_flow.py</code> beside the host.</div>
+<div class="note"><b>Settle timing.</b> CF settle ≈ 7.7 ms is mostly the host's fixed 7 ms minimum lock wait; BW settle 0.4 ms; a whole MON retune is 69-87 ms, of which ≈ 57 ms is the timed start (30 ms margin) + proof. Shortening the retune means the start margin and the proof path, not the LO.</div>
+
+<h3>How to watch a test</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Where</th><th>What it shows</th><th>Read it as</th></tr></thead>
+<tbody>
+<tr><td>Terminal: <code>tail -f ~/MAIN_APP_V6/cpp/mon_scheduler.log</code></td><td>the frequency scheduler (core)</td><td><code>[ACTIVE]</code> / <code>[OPEN]</code> look lines as above; <code>[hb] alive ... overflows=0</code> every 5 s (must stay 0); <code>[ovf]</code> = a loss on that lane</td></tr>
+<tr><td>Terminal: <code>tail -f ~/MAIN_APP_V6/run_logs/v6_host.log</code></td><td>rx_channelize_v6</td><td><code>G start ... proof=PASS</code> per retune; per-second lane lines (pkt/s, Gb/s, open % per channel, <code>gap / ovf / drop</code> must stay 0); <code>V6 VERDICT</code> at the stop</td></tr>
+<tr><td>Window: MON dashboard</td><td>the scheduler's own UI (opened by <code>run_all.sh</code>)</td><td>one card per lane: band now scanned, ACTIVE, spectrum; gain / lock / THR / ANT controls act on the running system</td></tr>
+<tr><td>Window: GRC quad GUI <code>v6/grc/quad_v6_operator.py</code></td><td>the host's per-lane status, link load, one channel viewer</td><td><b>watch only</b> while the scheduler runs: its LO / BW / START buttons go to the same host and fight the scheduler</td></tr>
+</tbody></table></div>
+<p>Records: <code>~/MyAV/v6/runs/mainapp_hw_20261203/</code> (core log, host console log, host run log, gzip).</p>
+</section>
+
+<section id="bugs">
+<h2><span class="n">13</span>Bugs found and fixed</h2>
+<h3>From the code review (fresh context)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Severity</th><th>Problem</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td><span class="pill bad">blocker</span></td><td>a failed start proof after DF made <code>start()</code> throw; monitoring stayed paused for good</td><td>start / stop never throw; the host retries the lane itself</td></tr>
+<tr><td><span class="pill bad">blocker</span></td><td>DF lane alignment could be off by samples for narrowband signals: silently wrong bearings</td><td>FFT correlation over the whole capture, sharp peaks only, else zeros</td></tr>
+<tr><td><span class="pill bad">blocker</span></td><td>leaving DF could be refused by the link budget and leave a lane at the DF rate (wrongly scaled IQ to modules)</td><td>narrower lanes first, bandwidth read back, core restarts on a mismatch</td></tr>
+<tr><td><span class="pill warn">should-fix</span></td><td>command time left on the TwinRX front ends</td><td>cleared with time 0 on both radios, as multi_usrp does</td></tr>
+<tr><td><span class="pill warn">should-fix</span></td><td>DF could run on four separate LOs without an error</td><td>DF requires lo_share=1 on every lane</td></tr>
+<tr><td><span class="pill warn">should-fix</span></td><td>host restart missed if it had run under 2 s; ZeroMQ message size set by a 1 MS/s start; idle looks cost 40 ms; launcher start check</td><td>gap-based restart detection; lanes start at their MON bandwidth; 2 ms idle wait; per-run proof count</td></tr>
+</tbody></table></div>
+<h3>From the hardware tests</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Problem seen</th><th>Cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>DF captures mostly empty or joined</td><td>a closed lane sends nothing, so samples from both sides of a closed time were joined</td><td>30 ms without a message restarts that lane's capture; up to 3 s wait; per-lane shortfall reported</td></tr>
+<tr><td>restart-core started a second host (exit 4, port in use)</td><td>process names: the loop runs as <code>bash</code>, the host as <code>exe</code></td><td>PID file checked against /proc cmdline</td></tr>
+<tr><td>the host loop ignored the stop</td><td>started in the background, it ignores SIGINT from birth (SigIgn 0x7)</td><td>stop with SIGTERM; the loop forwards SIGINT to the host</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 14 -->
+<section id="limits">
+<h2><span class="n">14</span>Limits that remain (FPGA frozen)</h2>
+<ul>
+  <li><b>Gated output.</b> Only channels the FPGA detector opens are sent. Every look and every DF start restarts the lane and resets its detector, so a signal already on at the start of a look becomes its own floor and is never sent. Always-on cells (LTE, GSM) and GNSS are largely invisible to the cellular and GNSS modules.</li>
+  <li><b>Whole-channel power detection.</b> A narrowband signal in a wide channel opens much later than with the removed narrowband search (DMR in a 2 MHz channel ≈ 22 dB worse). Leak guard 27 dB, image guard 12 dB, minimum threshold 6 dB, one threshold for all lanes.</li>
+  <li><b>No time in the IQ.</b> MONT entries never carry TIME_VALID; DF lanes are aligned only by correlation; narrowband and CW DF return zeros; DF timestamps are host time.</li>
+  <li><b>Retune cost.</b> About 73 ms per MON retune (old: 10 ms), on one control thread shared by all lanes; a BW change with a tap reload costs 185-295 ms, so the lane BW is fixed per run.</li>
+  <li><b>Onset.</b> The first part of every burst is lost (detector averaging, debounce, warm-up).</li>
+</ul>
+</section>
+
+<!-- 15 -->
+<section id="next">
+<h2><span class="n">15</span>Next steps</h2>
+<ol>
+  <li><b>Fix the short-burst loss</b> in <code>V6Radio::recv</code> (section 12, awaiting the go), then repeat this test: the [OPEN] lines with channel 0 power at the host must disappear.</li>
+  <li><b>The sequence-gap window.</b> Repeat with <code>live_flow.py</code> recording NIC / softnet / socket counters, to tell PC loss from wire loss.</li>
+  <li><b>Ops console.</b> Rebuild with Qt6 (this PC has no Qt6 headers: <code>sudo apt install qt6-base-dev</code> or the other PC's devroot); its binary still speaks the old CH feed.</li>
+  <li><b>LO-sharing proof.</b> HackRF CW through the 1:4 divider into all four inputs, strong enough to open every lane. With the core stopped (the host may keep running):
+    <pre class="cmd">cd ~/MAIN_APP_V6 && ./run_all.sh restart-core && pkill -INT -x mon_supervisor
+~/MAIN_APP_V6/cpp/build/tests/df_probe 2437e6 2412e6 10 5e6 40 262144</pre>
+    Pass: at each frequency the phase of lanes 0, 1, 3 against lane 2 repeats across the retunes, with coherence close to 1.</li>
+  <li><b>Switch wiring.</b> Decide which antennas the MON and DF positions use, set <code>ant_mon</code> / <code>ant_df</code>, and meter the LV8153 outputs once.</li>
+  <li><b>Modules on this PC.</b> They were built on another PC (user paths, Ubuntu 22.04); rebuild or run them in a matching environment, then <code>./run_all.sh start</code>.</li>
+  <li><b>Their stale test.</b> Update the pipeline test to the 40 s lane 3 dwell (8 failures, not caused by this work).</li>
+</ol>
+</section>
+
+<!-- 16 -->
+<section id="records">
+<h2><span class="n">16</span>Records</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Repository</th><th>Commit</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td>~/MAIN_APP_V6</td><td class="num">08159c3</td><td>as received (MAIN_APP_TRANSFER_20261202)</td></tr>
+<tr><td>~/MAIN_APP_V6</td><td class="num">93e463e</td><td>V6Radio, detector removed, launcher, DF rule</td></tr>
+<tr><td>~/MAIN_APP_V6</td><td class="num">d6e971b</td><td>code review fixes</td></tr>
+<tr><td>~/MAIN_APP_V6</td><td class="num">d83c701</td><td>DF contiguous capture, df_probe</td></tr>
+<tr><td>~/MAIN_APP_V6</td><td class="num">3a2492d</td><td>launcher PID file + SIGTERM stop</td></tr>
+<tr><td>~/MyAV</td><td class="num">d42d368</td><td>rx_channelize_v6 --mainapp (binary md5 1bdf9353)</td></tr>
+<tr><td>~/MyAV</td><td class="num">81d0853</td><td>HANDOFF: hardware results</td></tr>
+<tr><td>~/MAIN_APP_V6</td><td class="num">d96842b</td><td>lane / channel naming = the FPGA's (2026-12-03)</td></tr>
+<tr><td>~/MAIN_APP_V6</td><td class="num">8d8fff4</td><td>look info: per-channel dBFS + CF / BW settle times; lane 2 on</td></tr>
+<tr><td>~/MyAV</td><td class="num">d6f3184</td><td>rx_channelize_v6 --mainapp look info (binary md5 7c7a5f10)</td></tr>
+</tbody></table></div>
+<p>All commits are local; nothing was pushed. Reviews: plan rev 0 (4 blockers), plan rev 2 (5 blockers, 15 should-fix, 6 minor), code (4 blockers, 9 should-fix, 9 minor), each by a fresh-context reviewer (single model).</p>
+</section>
+
+<footer>MAIN_APP_V6 handbook · Avgarde Systems · prepared 2026-12-02, updated 2026-12-03 from the source, the commit history and the hardware logs of both days.</footer>
+</main>
+</div>

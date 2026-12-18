@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>SN74LV8153 Frame Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            max-width: 700px;
+        }
+        input {
+            width: 250px;
+            padding: 8px;
+            margin: 5px;
+        }
+        button {
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            background: #f5f5f5;
+        }
+        .frame {
+            font-size: 24px;
+            font-weight: bold;
+            color: #0066cc;
+        }
+    </style>
+</head>
+<body>
+
+<h2>SN74LV8153 UART Frame Generator</h2>
+
+<p>Enter an 8-bit value (Binary, Hex, or Decimal):</p>
+
+<input type="text" id="inputValue" placeholder="10101010, AA, or 170">
+<button onclick="generateFrames()">Generate Frames</button>
+
+<div class="result" id="output" style="display:none;">
+    <p><b>Desired Output:</b> <span id="desired"></span></p>
+
+    <p><b>UART Frame 1:</b>
+        <span class="frame" id="uart1"></span>
+    </p>
+
+    <p><b>UART Frame 2:</b>
+        <span class="frame" id="uart2"></span>
+    </p>
+
+    <p><b>Docklight HEX Send Sequence:</b>
+        <span class="frame" id="docklight"></span>
+    </p>
+</div>
+
+<script>
+function generateFrames() {
+    let text = document.getElementById("inputValue").value.trim();
+    let D;
+
+    if (/^[01]{8}$/.test(text)) {
+        D = parseInt(text, 2);
+    }
+    else if (/^[0-9A-Fa-f]{1,2}$/.test(text)) {
+        D = parseInt(text, 16);
+    }
+    else if (/^\d+$/.test(text)) {
+        D = parseInt(text, 10);
+    }
+    else {
+        alert("Enter Binary (10101010), Hex (AA), or Decimal (170)");
+        return;
+    }
+
+    D &= 0xFF;
+
+    let uart1 = ((D << 4) | 0x01) & 0xFF;
+    let uart2 = ((D & 0xF0) | 0x01) & 0xFF;
+
+    let dHex = D.toString(16).toUpperCase().padStart(2,'0');
+    let u1 = uart1.toString(16).toUpperCase().padStart(2,'0');
+    let u2 = uart2.toString(16).toUpperCase().padStart(2,'0');
+
+    document.getElementById("desired").innerHTML =
+        "0x" + dHex + " (" + D.toString(2).padStart(8,'0') + ")";
+
+    document.getElementById("uart1").innerHTML = "0x" + u1;
+    document.getElementById("uart2").innerHTML = "0x" + u2;
+    document.getElementById("docklight").innerHTML = u1 + " " + u2;
+
+    document.getElementById("output").style.display = "block";
+}
+</script>
+
+</body>
+</html>

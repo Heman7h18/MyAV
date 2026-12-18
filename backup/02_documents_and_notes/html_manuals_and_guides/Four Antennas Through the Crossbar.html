@@ -1,0 +1,680 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>Four Antennas Through the Crossbar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --paper:#F5F6F7; --surface:#FFFFFF; --surface-2:#EDF1F3;
+  --ink:#14181C; --ink-2:#4C555C; --ink-3:#79848B;
+  --rule:#D8DEE2; --rule-2:#C1CAD0;
+  --trace:#0B6E8F; --trace-soft:#E3F0F5;
+  --flag:#96500A; --flag-soft:#FBF0E1;
+  --ok:#2A6640; --ok-soft:#E5F1E9;
+  --bad:#A03028; --bad-soft:#FBE9E7;
+  --mono-bg:#ECF0F2;
+  --shadow:0 1px 2px rgba(20,24,28,.06),0 8px 24px -12px rgba(20,24,28,.14);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0E1214; --surface:#151A1D; --surface-2:#1C2327;
+  --ink:#E6ECEF; --ink-2:#A0ACB3; --ink-3:#758188;
+  --rule:#283136; --rule-2:#3A464C;
+  --trace:#5CBEDC; --trace-soft:#122A33;
+  --flag:#DFA452; --flag-soft:#291F12;
+  --ok:#79C48F; --ok-soft:#14291C;
+  --bad:#E8867C; --bad-soft:#2B1512;
+  --mono-bg:#1A2125;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+}}
+:root[data-theme="dark"]{
+  --paper:#0E1214; --surface:#151A1D; --surface-2:#1C2327;
+  --ink:#E6ECEF; --ink-2:#A0ACB3; --ink-3:#758188;
+  --rule:#283136; --rule-2:#3A464C;
+  --trace:#5CBEDC; --trace-soft:#122A33;
+  --flag:#DFA452; --flag-soft:#291F12;
+  --ok:#79C48F; --ok-soft:#14291C;
+  --bad:#E8867C; --bad-soft:#2B1512;
+  --mono-bg:#1A2125;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Source Serif 4",Georgia,serif;font-size:17px;line-height:1.6;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 100px}
+.col{max-width:70ch;margin:0 auto}
+code,kbd{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+
+header.mast{border-bottom:1px solid var(--rule);margin-bottom:52px;padding:60px 0 36px}
+.eyebrow{font-family:"Archivo",sans-serif;font-weight:600;font-size:11px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--trace);margin:0 0 16px}
+h1{font-family:"Archivo",sans-serif;font-weight:700;
+  font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.022em;margin:0 0 18px;text-wrap:balance}
+.standfirst{font-size:19px;line-height:1.5;color:var(--ink-2);margin:0;max-width:62ch}
+.meta{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-3);
+  margin-top:24px;display:flex;flex-wrap:wrap;gap:5px 20px}
+
+h2{font-family:"Archivo",sans-serif;font-weight:700;font-size:clamp(23px,3vw,30px);
+  line-height:1.15;letter-spacing:-.017em;margin:0 0 10px;text-wrap:balance}
+h3{font-family:"Archivo",sans-serif;font-weight:600;font-size:18.5px;margin:36px 0 10px}
+section{margin:0 0 76px}
+.secnum{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:500;
+  color:var(--trace);letter-spacing:.06em;display:block;margin-bottom:12px}
+p{margin:0 0 17px}
+.lead{font-size:19px;color:var(--ink-2)}
+strong{font-weight:600}
+a{color:var(--trace)}
+
+code{font-size:.86em;background:var(--mono-bg);color:var(--ink);padding:.11em .34em;
+  border-radius:3px;border:1px solid color-mix(in srgb,var(--rule) 70%,transparent)}
+pre{font-family:"IBM Plex Mono",monospace;background:var(--surface);border:1px solid var(--rule);
+  border-left:3px solid var(--trace);border-radius:4px;padding:15px 17px;margin:20px 0;
+  overflow-x:auto;font-size:13px;line-height:1.6}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+.srcref{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);margin:-13px 0 22px}
+
+.note{border-radius:5px;padding:17px 19px;margin:24px 0;border:1px solid var(--rule);
+  background:var(--surface);box-shadow:var(--shadow)}
+.note>.tag{font-family:"Archivo",sans-serif;font-weight:600;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;display:block;margin-bottom:9px}
+.note p:last-child{margin-bottom:0}
+.note.flag{border-color:color-mix(in srgb,var(--flag) 42%,var(--rule));background:var(--flag-soft)}
+.note.flag>.tag{color:var(--flag)}
+.note.ok{border-color:color-mix(in srgb,var(--ok) 38%,var(--rule));background:var(--ok-soft)}
+.note.ok>.tag{color:var(--ok)}
+.note.bad{border-color:color-mix(in srgb,var(--bad) 40%,var(--rule));background:var(--bad-soft)}
+.note.bad>.tag{color:var(--bad)}
+.note.key{border-color:color-mix(in srgb,var(--trace) 42%,var(--rule));background:var(--trace-soft)}
+.note.key>.tag{color:var(--trace)}
+
+.wide{max-width:1180px;margin:34px auto}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+figure{margin:32px 0;padding:0}
+figure svg{display:block;max-width:100%;height:auto;margin:0 auto}
+figcaption{font-size:14.5px;color:var(--ink-2);margin-top:14px;text-align:left;
+  padding-left:2px;border-left:2px solid var(--trace);padding-left:12px}
+.figbox{background:var(--surface);border:1px solid var(--rule);border-radius:6px;
+  padding:22px 18px;box-shadow:var(--shadow)}
+
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--surface);
+  border:1px solid var(--rule);border-radius:5px;box-shadow:var(--shadow)}
+th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:"Archivo",sans-serif;font-weight:600;font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink-3);border-bottom:1px solid var(--rule-2);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-family:"IBM Plex Mono",monospace;font-size:13px}
+caption{caption-side:top;text-align:left;font-family:"Archivo",sans-serif;font-weight:600;
+  font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--trace);padding-bottom:11px}
+
+ul,ol{margin:0 0 17px;padding-left:1.35em}
+li{margin-bottom:8px}
+li::marker{color:var(--ink-3)}
+footer{border-top:1px solid var(--rule);padding-top:26px;margin-top:20px;
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink-3);line-height:1.75}
+@media (max-width:620px){body{font-size:16.5px}.wrap{padding:0 16px 80px}}
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <div class="col">
+    <p class="eyebrow">X310 &middot; Kintex-7 410T &middot; RFNoC 3 &middot; UHD 3.15</p>
+    <h1>Four Antennas Through the Crossbar</h1>
+    <p class="standfirst">Where every packet goes, from the SMA connector to the Ethernet cable,
+    with four receive chains running at once &mdash; and what the RFNoC crossbar actually does
+    when they all arrive together.</p>
+    <div class="meta">
+      <span>4 &times; DDC, 2 chains each</span><span>4 &times; 1:16 channelizer</span>
+      <span>8 CEs, no DUC</span><span>proposed build</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============ 1 ============ -->
+<section>
+<div class="col">
+  <span class="secnum">01 &mdash; WHAT A PACKET IS</span>
+  <h2>Routing happens on 16 bits, and nothing else</h2>
+  <p class="lead">Once a sample leaves the radio it stops being a sample and becomes a
+  <strong>CHDR packet</strong>. Everything downstream &mdash; every hop, every arbitration
+  decision &mdash; is made by looking at one 16-bit field in its header.</p>
+
+  <p>The crossbar never inspects payload. It reads the destination Stream ID and forwards
+  the whole packet. That single fact is why there is no crosstalk between chains: a packet
+  addressed to <code>pfbchannelizer_2</code> is electrically incapable of arriving anywhere else.</p>
+
+  <p>The SID's low byte is what the switch acts on, and it splits into two nibbles:</p>
+
+<pre><code>  destination byte   0x60
+                     ││
+                     │└── block port  (0 = chain 0, 1 = chain 1)
+                     └─── crossbar port (6)</code></pre>
+
+  <p>This is exactly what UHD prints when a block fails to answer:
+  <code>Block ctrl (CE_03_Port_60)</code> &mdash; the format string is
+  <code>CE_%02d_Port_%02X</code>, so <code>60</code> is hex, not "port sixty".
+  That endpoint is crossbar port 6, block port 0.</p>
+</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section>
+<div class="col">
+  <span class="secnum">02 &mdash; THE CROSSBAR</span>
+  <h2>It is a matrix of independent arbiters, not a shared bus</h2>
+  <p class="lead">This is the part most descriptions get wrong, so here is what the RTL
+  actually builds.</p>
+
+  <p><code>axi_crossbar.v</code> instantiates <strong>one <code>axi_slave_mux</code> per
+  output port</strong>, and every one of them sees every input. There is no shared
+  medium and no central scheduler &mdash; each output decides for itself, every cycle,
+  which input it is listening to.</p>
+</div>
+
+<div class="wide figbox">
+<figure>
+<svg viewBox="0 0 900 400" role="img" aria-label="The RFNoC crossbar drawn as a matrix: four inputs each feed a routing CAM, all inputs fan out to every output, and each output owns a private round-robin arbiter that grants one whole packet at a time.">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+    <marker id="arT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#0B6E8F"/>
+    </marker>
+  </defs>
+
+  <!-- inputs -->
+  <text x="14" y="26" font-family="Archivo, sans-serif" font-size="12" font-weight="600" fill="currentColor" opacity=".65">INPUTS</text>
+  <g font-family="IBM Plex Mono, monospace" font-size="12" fill="currentColor">
+    <rect x="14" y="52" width="122" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="75" y="70" text-anchor="middle">Radio_0 : ch0</text>
+    <text x="75" y="83" text-anchor="middle" font-size="10" opacity=".6">CAM lookup</text>
+
+    <rect x="14" y="118" width="122" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="75" y="136" text-anchor="middle">Radio_0 : ch1</text>
+    <text x="75" y="149" text-anchor="middle" font-size="10" opacity=".6">CAM lookup</text>
+
+    <rect x="14" y="184" width="122" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="75" y="202" text-anchor="middle">Radio_1 : ch0</text>
+    <text x="75" y="215" text-anchor="middle" font-size="10" opacity=".6">CAM lookup</text>
+
+    <rect x="14" y="250" width="122" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="75" y="268" text-anchor="middle">Radio_1 : ch1</text>
+    <text x="75" y="281" text-anchor="middle" font-size="10" opacity=".6">CAM lookup</text>
+  </g>
+
+  <!-- matrix area -->
+  <rect x="190" y="40" width="300" height="260" rx="5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4" opacity=".45"/>
+  <text x="340" y="322" text-anchor="middle" font-family="Archivo, sans-serif" font-size="11.5" fill="currentColor" opacity=".6">full N &times; N forward matrix</text>
+
+  <!-- fan-out lines: from each input to each of 4 arbiter rows -->
+  <g stroke="currentColor" stroke-width="1" opacity=".3" fill="none">
+    <path d="M136 71 L 600 71"/><path d="M136 71 L 600 137"/><path d="M136 71 L 600 203"/><path d="M136 71 L 600 269"/>
+    <path d="M136 137 L 600 71"/><path d="M136 137 L 600 137"/><path d="M136 137 L 600 203"/><path d="M136 137 L 600 269"/>
+    <path d="M136 203 L 600 71"/><path d="M136 203 L 600 137"/><path d="M136 203 L 600 203"/><path d="M136 203 L 600 269"/>
+    <path d="M136 269 L 600 71"/><path d="M136 269 L 600 137"/><path d="M136 269 L 600 203"/><path d="M136 269 L 600 269"/>
+  </g>
+
+  <!-- highlighted granted path -->
+  <path d="M136 203 L 600 203" stroke="#0B6E8F" stroke-width="2.4" fill="none" marker-end="url(#arT)"/>
+
+  <!-- arbiters -->
+  <text x="600" y="26" font-family="Archivo, sans-serif" font-size="12" font-weight="600" fill="currentColor" opacity=".65">ONE ARBITER PER OUTPUT</text>
+  <g font-family="IBM Plex Mono, monospace" font-size="11.5" fill="currentColor">
+    <rect x="600" y="52" width="128" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="664" y="70" text-anchor="middle">axi_slave_mux</text>
+    <text x="664" y="83" text-anchor="middle" font-size="10" opacity=".6">round-robin</text>
+
+    <rect x="600" y="118" width="128" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="664" y="136" text-anchor="middle">axi_slave_mux</text>
+    <text x="664" y="149" text-anchor="middle" font-size="10" opacity=".6">round-robin</text>
+
+    <rect x="600" y="184" width="128" height="38" rx="4" fill="none" stroke="#0B6E8F" stroke-width="2"/>
+    <text x="664" y="202" text-anchor="middle" fill="#0B6E8F">axi_slave_mux</text>
+    <text x="664" y="215" text-anchor="middle" font-size="10" fill="#0B6E8F">GRANTED</text>
+
+    <rect x="600" y="250" width="128" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="664" y="268" text-anchor="middle">axi_slave_mux</text>
+    <text x="664" y="281" text-anchor="middle" font-size="10" opacity=".6">round-robin</text>
+  </g>
+
+  <!-- outputs -->
+  <g font-family="IBM Plex Mono, monospace" font-size="12" fill="currentColor">
+    <line x1="728" y1="71"  x2="800" y2="71"  stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+    <line x1="728" y1="137" x2="800" y2="137" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+    <line x1="728" y1="203" x2="800" y2="203" stroke="#0B6E8F" stroke-width="2.4" marker-end="url(#arT)"/>
+    <line x1="728" y1="269" x2="800" y2="269" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+    <text x="808" y="75">DDC_0</text>
+    <text x="808" y="141">DDC_1</text>
+    <text x="808" y="207" fill="#0B6E8F">DDC_2</text>
+    <text x="808" y="273">DDC_3</text>
+  </g>
+
+  <text x="450" y="364" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="currentColor" opacity=".75">
+    a grant is held until tlast &mdash; whole packets, never interleaved
+  </text>
+</svg>
+<figcaption><strong>The crossbar is non-blocking because every output owns a private arbiter.</strong>
+Drawn 4&times;4 for legibility; the real switch is 14&times;14
+(<code>XBAR_FIXED_PORTS 3 + NUM_CE 8 + NUM_IO_CE 3</code>). Radio_1:ch0 has been granted
+DDC_2's output; the other three arbiters are simultaneously making their own independent
+decisions, and none of them can block this one.</figcaption>
+</figure>
+</div>
+
+<div class="col">
+  <h3>The arbiter, exactly as written</h3>
+  <p>Two states, and the second one is the important one:</p>
+<pre><code>CHECK_THIS_INPUT:
+   if (forward_valid[select]) begin      // this input wants me
+      enable &lt;= 1; forward_ack[select] &lt;= 1;
+      state &lt;= WAIT_LAST;
+   end else select &lt;= select + 1;        // else move on, wrapping at NUM_INPUTS-1
+
+WAIT_LAST:
+   if (i_tlast[select] &amp;&amp; i_tvalid[select] &amp;&amp; o_tready) begin
+      select &lt;= select + 1;              // advance -> fairness, no starvation
+      state  &lt;= CHECK_THIS_INPUT;
+   end else begin
+      forward_ack[select] &lt;= 1; enable &lt;= 1;   // hold the grant
+   end</code></pre>
+  <p class="srcref">axi_slave_mux.v:59&ndash;95</p>
+
+  <p>Three consequences worth holding on to:</p>
+  <ul>
+    <li><strong>Packet-atomic.</strong> Once granted, an input keeps the output until its
+    <code>tlast</code>. Packets are never interleaved, which is why a channel's stream can
+    never be corrupted by another's.</li>
+    <li><strong>Fair.</strong> <code>select</code> advances after every completed packet, so
+    no input can be starved by a busier neighbour.</li>
+    <li><strong>Independent.</strong> Four outputs mean four of these running at once with no
+    interaction. Distinct source&ndash;destination pairs genuinely do not contend.</li>
+  </ul>
+
+  <div class="note key">
+    <span class="tag">So where did the 50% loss come from?</span>
+    <p>Not from the crossbar matrix. It came from what sat <em>behind</em> a single output:
+    two radio chains were both addressed to <strong>one</strong> DDC block, so both had to
+    squeeze through that block's single crossbar port &mdash; and then through the
+    <code>axi_demux</code> inside its <code>noc_shell</code>, which head-of-line blocks.
+    Section 05 draws that.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section>
+<div class="col">
+  <span class="secnum">03 &mdash; THE FULL JOURNEY</span>
+  <h2>All four chains, end to end, at the same time</h2>
+  <p class="lead">Every row below runs concurrently. The three shaded bands are the same
+  physical crossbar, traversed three times.</p>
+</div>
+
+<div class="wide figbox scrollx">
+<figure>
+<svg viewBox="0 0 1160 470" role="img" aria-label="Four parallel receive chains from antenna to Ethernet: each antenna feeds a frontend, ADC and radio channel, crosses the crossbar to its own DDC, crosses again to its own channelizer, then crosses a third time to converge on the Ethernet arbiter, MAC and cable.">
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <!-- crossbar bands -->
+  <g opacity=".5">
+    <rect x="356" y="34" width="86" height="330" rx="4" fill="none" stroke="#0B6E8F" stroke-width="1.3" stroke-dasharray="5 4"/>
+    <rect x="600" y="34" width="86" height="330" rx="4" fill="none" stroke="#0B6E8F" stroke-width="1.3" stroke-dasharray="5 4"/>
+    <rect x="836" y="34" width="86" height="330" rx="4" fill="none" stroke="#0B6E8F" stroke-width="1.3" stroke-dasharray="5 4"/>
+  </g>
+  <g font-family="Archivo, sans-serif" font-size="10.5" font-weight="600" fill="#0B6E8F" text-anchor="middle">
+    <text x="399" y="26">XBAR &middot; 1</text>
+    <text x="643" y="26">XBAR &middot; 2</text>
+    <text x="879" y="26">XBAR &middot; 3</text>
+  </g>
+
+  <!-- column headings -->
+  <g font-family="Archivo, sans-serif" font-size="10.5" font-weight="600" fill="currentColor" opacity=".55" text-anchor="middle">
+    <text x="46" y="26">ANT</text>
+    <text x="140" y="26">SBX FE</text>
+    <text x="232" y="26">ADC</text>
+    <text x="311" y="26">RADIO</text>
+    <text x="521" y="26">DDC</text>
+    <text x="761" y="26">CHANNELIZER</text>
+    <text x="1030" y="26">EGRESS</text>
+  </g>
+
+  <!-- four rows -->
+  <g font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">
+    <!-- row template values -->
+    <!-- ROW 0 : y 62 -->
+    <circle cx="46" cy="78" r="15" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="46" y="82" text-anchor="middle" font-size="10">A0</text>
+    <rect x="104" y="60" width="72" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="140" y="82" text-anchor="middle" font-size="10">Slot A</text>
+    <rect x="200" y="60" width="64" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="232" y="76" text-anchor="middle" font-size="9.5">200 MS/s</text>
+    <text x="232" y="88" text-anchor="middle" font-size="9.5" opacity=".6">800 MB/s</text>
+    <rect x="272" y="60" width="78" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="311" y="82" text-anchor="middle" font-size="10">Radio_0:0</text>
+    <rect x="450" y="60" width="142" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="521" y="76" text-anchor="middle" font-size="10">DDC_0  ch0 (ch1 idle)</text>
+    <text x="521" y="88" text-anchor="middle" font-size="9.5" opacity=".6">decim 1000 &rarr; 0.8 MB/s</text>
+    <rect x="694" y="60" width="134" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="761" y="76" text-anchor="middle" font-size="10">pfbchannelizer_0</text>
+    <text x="761" y="88" text-anchor="middle" font-size="9.5" opacity=".6">400 k rec/s &middot; 1.68 MB/s</text>
+
+    <!-- ROW 1 : y 142 -->
+    <circle cx="46" cy="158" r="15" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="46" y="162" text-anchor="middle" font-size="10">A1</text>
+    <rect x="104" y="140" width="72" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="140" y="162" text-anchor="middle" font-size="10">Slot A</text>
+    <rect x="200" y="140" width="64" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="232" y="156" text-anchor="middle" font-size="9.5">200 MS/s</text>
+    <text x="232" y="168" text-anchor="middle" font-size="9.5" opacity=".6">800 MB/s</text>
+    <rect x="272" y="140" width="78" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="311" y="162" text-anchor="middle" font-size="10">Radio_0:1</text>
+    <rect x="450" y="140" width="142" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="521" y="156" text-anchor="middle" font-size="10">DDC_1  ch0 (ch1 idle)</text>
+    <text x="521" y="168" text-anchor="middle" font-size="9.5" opacity=".6">decim 1000 &rarr; 0.8 MB/s</text>
+    <rect x="694" y="140" width="134" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="761" y="156" text-anchor="middle" font-size="10">pfbchannelizer_1</text>
+    <text x="761" y="168" text-anchor="middle" font-size="9.5" opacity=".6">400 k rec/s &middot; 1.68 MB/s</text>
+
+    <!-- ROW 2 : y 222 -->
+    <circle cx="46" cy="238" r="15" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="46" y="242" text-anchor="middle" font-size="10">A2</text>
+    <rect x="104" y="220" width="72" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="140" y="242" text-anchor="middle" font-size="10">Slot B</text>
+    <rect x="200" y="220" width="64" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="232" y="236" text-anchor="middle" font-size="9.5">200 MS/s</text>
+    <text x="232" y="248" text-anchor="middle" font-size="9.5" opacity=".6">800 MB/s</text>
+    <rect x="272" y="220" width="78" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="311" y="242" text-anchor="middle" font-size="10">Radio_1:0</text>
+    <rect x="450" y="220" width="142" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="521" y="236" text-anchor="middle" font-size="10">DDC_2  ch0 (ch1 idle)</text>
+    <text x="521" y="248" text-anchor="middle" font-size="9.5" opacity=".6">decim 1000 &rarr; 0.8 MB/s</text>
+    <rect x="694" y="220" width="134" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="761" y="236" text-anchor="middle" font-size="10">pfbchannelizer_2</text>
+    <text x="761" y="248" text-anchor="middle" font-size="9.5" opacity=".6">400 k rec/s &middot; 1.68 MB/s</text>
+
+    <!-- ROW 3 : y 302 -->
+    <circle cx="46" cy="318" r="15" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="46" y="322" text-anchor="middle" font-size="10">A3</text>
+    <rect x="104" y="300" width="72" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="140" y="322" text-anchor="middle" font-size="10">Slot B</text>
+    <rect x="200" y="300" width="64" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="232" y="316" text-anchor="middle" font-size="9.5">200 MS/s</text>
+    <text x="232" y="328" text-anchor="middle" font-size="9.5" opacity=".6">800 MB/s</text>
+    <rect x="272" y="300" width="78" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="311" y="322" text-anchor="middle" font-size="10">Radio_1:1</text>
+    <rect x="450" y="300" width="142" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="521" y="316" text-anchor="middle" font-size="10">DDC_3  ch0 (ch1 idle)</text>
+    <text x="521" y="328" text-anchor="middle" font-size="9.5" opacity=".6">decim 1000 &rarr; 0.8 MB/s</text>
+    <rect x="694" y="300" width="134" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="761" y="316" text-anchor="middle" font-size="10">pfbchannelizer_3</text>
+    <text x="761" y="328" text-anchor="middle" font-size="9.5" opacity=".6">400 k rec/s &middot; 1.68 MB/s</text>
+  </g>
+
+  <!-- horizontal connectors -->
+  <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#a2)">
+    <!-- row 0 -->
+    <line x1="61" y1="78" x2="102" y2="78"/><line x1="176" y1="78" x2="198" y2="78"/>
+    <line x1="264" y1="78" x2="270" y2="78"/><line x1="350" y1="78" x2="448" y2="78"/>
+    <line x1="592" y1="78" x2="692" y2="78"/>
+    <!-- row 1 -->
+    <line x1="61" y1="158" x2="102" y2="158"/><line x1="176" y1="158" x2="198" y2="158"/>
+    <line x1="264" y1="158" x2="270" y2="158"/><line x1="350" y1="158" x2="448" y2="158"/>
+    <line x1="592" y1="158" x2="692" y2="158"/>
+    <!-- row 2 -->
+    <line x1="61" y1="238" x2="102" y2="238"/><line x1="176" y1="238" x2="198" y2="238"/>
+    <line x1="264" y1="238" x2="270" y2="238"/><line x1="350" y1="238" x2="448" y2="238"/>
+    <line x1="592" y1="238" x2="692" y2="238"/>
+    <!-- row 3 -->
+    <line x1="61" y1="318" x2="102" y2="318"/><line x1="176" y1="318" x2="198" y2="318"/>
+    <line x1="264" y1="318" x2="270" y2="318"/><line x1="350" y1="318" x2="448" y2="318"/>
+    <line x1="592" y1="318" x2="692" y2="318"/>
+  </g>
+
+  <!-- converge into arbiter -->
+  <g stroke="currentColor" stroke-width="1.3" fill="none">
+    <path d="M828 78  L 900 78  L 900 198"/>
+    <path d="M828 158 L 900 158 L 900 198"/>
+    <path d="M828 238 L 900 238 L 900 198"/>
+    <path d="M828 318 L 900 318 L 900 198"/>
+    <line x1="900" y1="198" x2="962" y2="198" marker-end="url(#a2)"/>
+  </g>
+
+  <!-- egress stack -->
+  <g font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">
+    <rect x="964" y="150" width="132" height="42" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="1030" y="167" text-anchor="middle">Eth arbiter</text>
+    <text x="1030" y="181" text-anchor="middle" font-size="9.5" opacity=".6">packet-atomic mux</text>
+
+    <rect x="964" y="208" width="132" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="1030" y="229" text-anchor="middle">1 GbE MAC</text>
+
+    <rect x="964" y="258" width="132" height="46" rx="4" fill="none" stroke="#0B6E8F" stroke-width="2"/>
+    <text x="1030" y="276" text-anchor="middle" fill="#0B6E8F">SFP+ port 0</text>
+    <text x="1030" y="291" text-anchor="middle" font-size="9.5" fill="#0B6E8F">6.74 MB/s &mdash; 5.4%</text>
+
+    <line x1="1030" y1="192" x2="1030" y2="206" stroke="currentColor" stroke-width="1.3" marker-end="url(#a2)"/>
+    <line x1="1030" y1="242" x2="1030" y2="256" stroke="currentColor" stroke-width="1.3" marker-end="url(#a2)"/>
+  </g>
+
+  <!-- annotations -->
+  <text x="399" y="384" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" fill="currentColor" opacity=".8">800 MB/s each</text>
+  <text x="399" y="399" text-anchor="middle" font-family="Source Serif 4, serif" font-size="11" fill="currentColor" opacity=".55">53% of a 1,500 MB/s port</text>
+  <text x="643" y="384" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" fill="currentColor" opacity=".8">0.8 MB/s each</text>
+  <text x="643" y="399" text-anchor="middle" font-family="Source Serif 4, serif" font-size="11" fill="currentColor" opacity=".55">0.05% of a port</text>
+  <text x="879" y="384" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" fill="currentColor" opacity=".8">1.68 MB/s each</text>
+  <text x="879" y="399" text-anchor="middle" font-family="Source Serif 4, serif" font-size="11" fill="currentColor" opacity=".55">converging &rarr; 6.74 MB/s</text>
+
+  <text x="580" y="440" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="currentColor" opacity=".75">
+    the only place the four streams share anything is the last hop &mdash; and there they use 5% of it
+  </text>
+</svg>
+<figcaption><strong>Four independent pipelines that touch each other exactly once.</strong>
+Each antenna owns its own crossbar port into its own DDC, its own port into its own channelizer,
+and its own stream back to the host. The single convergence is the Ethernet egress, where the
+combined 6.74 MB/s is 5.4% of the link. Rates shown are for fs = 200 kS/s per chain.</figcaption>
+</figure>
+</div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section>
+<div class="col">
+  <span class="secnum">04 &mdash; RATE LEDGER</span>
+  <h2>What each hop actually carries</h2>
+</div>
+<div class="wide scrollx">
+<table>
+  <caption>Per chain, and for all four together</caption>
+  <thead><tr><th>Hop</th><th>Carries</th><th class="num">Per chain</th><th class="num">All 4</th><th>Capacity</th></tr></thead>
+  <tbody>
+    <tr><td>ADC &rarr; Radio</td><td>200 MS/s sc16</td><td class="num">800 MB/s</td><td class="num">3,200 MB/s</td><td>internal, per-channel</td></tr>
+    <tr><td><strong>Radio &rarr; DDC</strong> (xbar 1)</td><td>200 MS/s sc16</td><td class="num">800 MB/s</td><td class="num">4 &times; own port</td><td><strong>1,500 MB/s per port</strong> &mdash; 53%</td></tr>
+    <tr><td>DDC &rarr; Channelizer (xbar 2)</td><td>200 kS/s sc16</td><td class="num">0.8 MB/s</td><td class="num">4 &times; own port</td><td>1,500 MB/s per port &mdash; 0.05%</td></tr>
+    <tr><td>Channelizer &rarr; host (xbar 3)</td><td>400 k rec/s, 1,416 B packets</td><td class="num">1.68 MB/s</td><td class="num">6.74 MB/s</td><td>1,500 MB/s per port</td></tr>
+    <tr><td><strong>Ethernet cable</strong></td><td>UDP/IP/MAC framed</td><td class="num">1.68 MB/s</td><td class="num"><strong>6.74 MB/s</strong></td><td><strong>125 MB/s &mdash; 5.4%</strong></td></tr>
+  </tbody>
+</table>
+</div>
+<div class="col">
+  <div class="note ok">
+    <span class="tag">The headline</span>
+    <p>The tightest hop in the whole chain is <strong>radio&nbsp;&rarr;&nbsp;DDC at 53%</strong>,
+    and only because the radio streams at full 200 MS/s &mdash; decimation happens inside the DDC,
+    not before it. Everything after the DDC is three orders of magnitude easier. The Ethernet
+    cable, which everyone worries about, is the least loaded link in the system.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section>
+<div class="col">
+  <span class="secnum">05 &mdash; THE DIFFERENCE</span>
+  <h2>One shared port versus four private ones</h2>
+  <p class="lead">This is the single edge that changes between the image that loses half its
+  data and the one proposed here.</p>
+</div>
+
+<div class="wide figbox scrollx">
+<figure>
+<svg viewBox="0 0 980 300" role="img" aria-label="Side by side comparison. Left: two radio chains both routed to one DDC block, demanding 1600 megabytes per second through a single 1500 megabyte per second crossbar port, then head-of-line blocking inside the block's internal demultiplexer. Right: two radio chains routed to two separate DDC blocks, each using its own port at 800 megabytes per second.">
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+    <marker id="a3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#A03028"/>
+    </marker>
+    <marker id="a3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2A6640"/>
+    </marker>
+  </defs>
+
+  <!-- ===== LEFT: shared ===== -->
+  <text x="20" y="28" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="#A03028">ONE DDC, TWO CHAINS &mdash; loses ~50%</text>
+  <g font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">
+    <rect x="20" y="58" width="92" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="66" y="79" text-anchor="middle">Radio_0</text>
+    <rect x="20" y="150" width="92" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="66" y="171" text-anchor="middle">Radio_1</text>
+  </g>
+  <path d="M112 75 L 214 106" stroke="#A03028" stroke-width="2" fill="none" marker-end="url(#a3b)"/>
+  <path d="M112 167 L 214 124" stroke="#A03028" stroke-width="2" fill="none" marker-end="url(#a3b)"/>
+  <text x="150" y="98" font-family="IBM Plex Mono, monospace" font-size="10" fill="#A03028">800</text>
+  <text x="150" y="150" font-family="IBM Plex Mono, monospace" font-size="10" fill="#A03028">800</text>
+
+  <!-- single port -->
+  <rect x="216" y="96" width="20" height="38" rx="3" fill="none" stroke="#A03028" stroke-width="2.4"/>
+  <text x="226" y="152" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#A03028">1 port</text>
+  <text x="226" y="166" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#A03028">1500 max</text>
+  <text x="226" y="86" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#A03028">1600 in</text>
+
+  <g font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">
+    <rect x="256" y="84" width="176" height="62" rx="4" fill="none" stroke="#A03028" stroke-width="1.8"/>
+    <text x="344" y="104" text-anchor="middle">DDC_0</text>
+    <text x="344" y="119" text-anchor="middle" font-size="9.5" opacity=".7">noc_shell axi_demux</text>
+    <text x="344" y="134" text-anchor="middle" font-size="9.5" fill="#A03028">head-of-line blocking</text>
+  </g>
+  <text x="344" y="196" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" fill="currentColor" opacity=".8">port oversubscribed by 6.7%,</text>
+  <text x="344" y="212" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" fill="currentColor" opacity=".8">then one chain stalls the other</text>
+
+  <!-- divider -->
+  <line x1="490" y1="20" x2="490" y2="270" stroke="currentColor" stroke-width="1" opacity=".3" stroke-dasharray="4 5"/>
+
+  <!-- ===== RIGHT: dedicated ===== -->
+  <text x="528" y="28" font-family="Archivo, sans-serif" font-size="13" font-weight="700" fill="#2A6640">TWO DDCs, ONE CHAIN EACH &mdash; proposed</text>
+  <g font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">
+    <rect x="528" y="58" width="92" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="574" y="79" text-anchor="middle">Radio_0</text>
+    <rect x="528" y="150" width="92" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="1.3"/>
+    <text x="574" y="171" text-anchor="middle">Radio_1</text>
+  </g>
+  <line x1="620" y1="75" x2="712" y2="75" stroke="#2A6640" stroke-width="2" marker-end="url(#a3g)"/>
+  <line x1="620" y1="167" x2="712" y2="167" stroke="#2A6640" stroke-width="2" marker-end="url(#a3g)"/>
+  <text x="666" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#2A6640">800</text>
+  <text x="666" y="160" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#2A6640">800</text>
+
+  <rect x="714" y="58" width="18" height="34" rx="3" fill="none" stroke="#2A6640" stroke-width="2.4"/>
+  <rect x="714" y="150" width="18" height="34" rx="3" fill="none" stroke="#2A6640" stroke-width="2.4"/>
+
+  <g font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">
+    <rect x="752" y="52" width="150" height="46" rx="4" fill="none" stroke="#2A6640" stroke-width="1.8"/>
+    <text x="827" y="72" text-anchor="middle">DDC_0</text>
+    <text x="827" y="87" text-anchor="middle" font-size="9.5" fill="#2A6640">53% of its own port</text>
+
+    <rect x="752" y="144" width="150" height="46" rx="4" fill="none" stroke="#2A6640" stroke-width="1.8"/>
+    <text x="827" y="164" text-anchor="middle">DDC_1</text>
+    <text x="827" y="179" text-anchor="middle" font-size="9.5" fill="#2A6640">53% of its own port</text>
+  </g>
+  <text x="827" y="226" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" fill="currentColor" opacity=".8">no shared port, no shared demux,</text>
+  <text x="827" y="242" text-anchor="middle" font-family="Source Serif 4, serif" font-size="12" fill="currentColor" opacity=".8">nothing to contend for</text>
+</svg>
+<figcaption><strong>The whole fix is one extra DDC block.</strong> Left: both radios address a
+single block, so both must cross one 64-bit port &mdash; 1,600 MB/s demanded against 1,500 MB/s
+available &mdash; and then pass through that block's shared <code>axi_demux</code>, whose
+<code>i_tready</code> follows only the currently selected chain
+(<code>axi_demux.v:61</code>), so a full chain-0 buffer stalls chain 1 entirely. Right: each
+radio gets its own block, its own port and its own demux.</figcaption>
+</figure>
+</div>
+
+<div class="col">
+  <div class="note flag">
+    <span class="tag">Read this as a hypothesis, not a result</span>
+    <p>The arithmetic and the RTL both support it, and it explains the one observation nothing
+    else did &mdash; when one stream died mid-run, the other instantly jumped to full rate with
+    overflow falling to zero. But <strong>it has not been measured yet.</strong> The build that
+    tests it is the one being proposed. Until a two-stream run shows ~200,000 rec/s on each
+    instance instead of ~100,000, this diagram is a prediction.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section>
+<div class="col">
+  <span class="secnum">06 &mdash; ON YOUR HARDWARE TODAY</span>
+  <h2>Two of those four rows are empty</h2>
+
+  <p>Read straight off the board a few minutes ago:</p>
+<pre><code>RX Dboard: A    ID: SBX v5 (0x0069)    RX Frontend: 0
+RX Dboard: B    ID: SBX v5 (0x0069)    RX Frontend: 0</code></pre>
+
+  <p><strong>One RX frontend per daughterboard.</strong> <code>Radio_0:1</code> and
+  <code>Radio_1:1</code> exist in the FPGA fabric &mdash; both radio blocks really are
+  <code>NUM_CHANNELS(2)</code> &mdash; but there is no LNA, mixer or ADC channel behind them on
+  a 2942 fitted with SBX. So rows A1 and A3 of the big diagram are wired but unfed.</p>
+
+  <p>Building all four now is still the right call: it targets the 2945 directly and avoids a
+  second rebuild, and two idle DDCs cost only resources you have spare.</p>
+</div>
+
+<div class="wide scrollx">
+<table>
+  <caption>Resource cost of 4 DDC blocks at NUM_CHAINS = 2, no DUC, 8 CEs</caption>
+  <thead><tr><th>Resource</th><th class="num">v1 (works today)</th><th class="num">proposed</th><th class="num">device</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr><td>Slice LUTs</td><td class="num">124,244 &middot; 48.9%</td><td class="num">~164,900 &middot; 64.9%</td><td class="num">254,200</td><td>fits</td></tr>
+    <tr><td>Slice Registers</td><td class="num">188,942 &middot; 37.2%</td><td class="num">~244,000 &middot; 48.0%</td><td class="num">508,400</td><td>fits</td></tr>
+    <tr><td>Block RAM Tile</td><td class="num">516.5 &middot; 65.0%</td><td class="num">577 &middot; 72.6%</td><td class="num">795</td><td>fits</td></tr>
+    <tr><td>DSP48E1</td><td class="num">530 &middot; 34.4%</td><td class="num">715 &middot; 46.4%</td><td class="num">1,540</td><td>fits</td></tr>
+    <tr><td>Crossbar ports</td><td class="num">12</td><td class="num">14</td><td class="num">&mdash;</td><td><strong>the risk</strong></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="col">
+  <div class="note bad">
+    <span class="tag">Two real risks, stated plainly</span>
+    <p><strong>1. Timing.</strong> <code>bus_clk</code> closed at <strong>+0.075 ns</strong> on the
+    8-CE build at 53.6% LUT occupancy. This build pushes to ~64.9% with the same 14 crossbar
+    ports. That margin is 1.4% of a 5.333 ns period and it may not survive. If it fails, the
+    <code>RAM_STYLE("distributed")</code> change frees 128 BRAM tiles and eases routing.</p>
+    <p><strong>2. The 8-CE question is still open.</strong> The last 8-CE image would not
+    enumerate &mdash; one crossbar endpoint never answered, with a one-port XML as well as a
+    two-port one. That could have been the single-chain DDCs, or it could be the CE count. This
+    build answers it: <code>NUM_CHAINS=2</code> matches the stock XML exactly, so if it still
+    fails, the CE count is the culprit and the fallback is a 6-CE image with two DDCs.</p>
+  </div>
+</div>
+</section>
+
+<div class="col">
+<footer>
+  Verified for this document, from source and from the board:<br>
+  axi_crossbar.v &middot; axi_slave_mux.v:59-95 &middot; axi_demux.v:61 &middot; noc_shell.v:33-35, 284, 444<br>
+  noc_input_port.v &middot; x300_core.v:676,708 &middot; bus_int.v:507-508<br>
+  uhd_usrp_probe on serial 326CEFE &middot; post_route reports of the 8-CE build<br><br>
+  Rates assume fs = 200 kS/s per chain, sc16 on the wire, 352-record packets.
+</footer>
+</div>
+
+</div>
+
+</body></html>

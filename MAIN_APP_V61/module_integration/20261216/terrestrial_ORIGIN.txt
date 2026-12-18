@@ -1,0 +1,49 @@
+source: Terrestrial_Search_2026-12-14.zip (sha256 f34255a06ef22c8fcf55debb5d429aa9373895942a55d6853dfb34e73a19b274), terrestrial/ + third_party_sources/gr-dsd
+(-> third_party/gr-dsd-src, patched with third_party/patches/gr-dsd-per-instance-filters.patch, built + installed in third_party/gr-dsd) +
+DOCUMENT/ (-> docs/handover_DOCUMENT_20261214). Copied 2026-12-15 without backend/build, ui/build (built on another PC).
+MAIN_APP_V61 changes ("just replace the decoder", HemP 2026-12-15 = RECEIVE mode; the 50 MS/s Search / securecom_hw.py is not used):
+ * backend/ingest/main.cpp: the MAIN_APP core-buffer input (buffer_input.hpp, lane 1 buffer 5302) + hold requests, ported from the previous
+   module; the new scan routing kept (only reachable with SECURECOM_INPUT=zmq). Original = main.cpp.orig_20261214.
+ * backend/terr_df_request (from the previous module) added to backend/CMakeLists.txt. NOTE: the new decoder has no carrier_lock.hpp, so
+   its "carrier lock" log line is gone and a DF request uses the band centre.
+ * backend/cmake/LocalDeps.cmake, terr_decoder/ + terr_bridge/CMakeLists.txt: GR_PREFIX (sdr_env GNU Radio 3.10.1), DSD_LIB / DSD_INCDIR /
+   ITPP_LIB cache variables instead of fixed /usr paths (*.orig_20261214 = originals). IT++ headers: runtime/root (libitpp-dev deb).
+ * config/routes.json = the previous module's (lane 1 plan centres + the GNSS ignore entries); original = routes.json.orig_20261214.
+ * tools/CMakeLists.txt + tools/ctl_config.hpp (terrestrial_ctl, modules/tools/ctl/module_ctl.cpp) from the previous module; the bridge
+   env now puts third_party/gr-dsd/lib first on LD_LIBRARY_PATH and points SECURECOM_HW_CMD_ADDR / SECURECOM_RTOS_ADDR at :5594 / :5595
+   (default :5590 = the USRP host's control port!).
+ * build: ./build_this_pc.sh
+ * 2026-12-15 19:50 (HemP "port the carrier lock"): backend/terr_decoder/carrier_lock.hpp copied unchanged from the previous module and put in
+   front of every DSD chain, the TETRA chain and the offline test mode (main.cpp: occupied_bw_hz + carrier_lock helper; main.cpp.bak_pre_lock_20261215
+   = before). Why: this decoder sums the band's 12.5 kHz channels onto the centre, so without it only carriers within ~1 kHz of that grid decode
+   (real DMR recording, 25 -> 200 kS/s: 0 / -1 / -12.1 / -62.5 / +25 kHz ~17 s voice, -11.3 / -4.4 / +1 / +3 / +7 kHz 0 s; with it all 10
+   offsets 16.7-17.0 s, noise only 0 s), and its "[lock <band>] carrier at ... kHz" lines are what terr_df_request aims DF at: the DF scheduler
+   checks a 12.5 kHz channel at the requested CF (band centre = "scan found no source" on 2026-12-15 14:55 / 15:56; with the lock on 11:56 = 2
+   sources + bearings). Offline end to end (fake core on :5302 / :5310 / :5811, walkie at -11.3 kHz): holds, lock -10.7 kHz, voice, 5 DF
+   requests at 446.1078 MHz (= the carrier). SECURECOM_TERR_LOCK=0 switches it off. Only DMR has an IQ recording here: other protocols untested.
+Previous module: ../terrestrial_prev_20261215.
+ * 2026-12-15 20:05 (HemP "one request per call"): terr_df_request sends ONE DF request per call (call ends after --call-end 20 s without decoded
+   voice, frozen while DF has the radio; a carrier move > 1 kHz = a new call). Offline (fake core, 139 s: walkie A, 8 s gap, A, 8 s gap, walkie B
+   +3 kHz, 30 s gap, B): exactly 3 requests (A; B on the carrier move; B after the call ended). main.cpp.bak_pre_percall_20261215 = before.
+ * 2026-12-15 20:40 SEARCH on lane 1 (HemP: "keep lane 1 at 50 MSps ... reverse engineer the decoder"; air-maritime off for now; Search
+   default, Receive switchable): backend/hw/securecom_hw.py + class CoreLaneDevice (INTEGRATION_USRP2945.md 6.2 way B; selected by
+   SECURECOM_HW_DEVICE=core; the UhdDevice / SimDevice code untouched, additions only; .bak_pre_corelane_20261215): a module client of the core's
+   lane 1 port (SECURECOM_CORE_BUFFER_ADDR, 127.0.0.1:5302): looks / lock = HOLDs (the lane LO moves, 50 MHz bandwidth fixed), bursts and the
+   ring (sc16) from the entries, core gaps -> 'overflow'; _look_tunes = [cf] (no AD9361 calibration retune). The core owns the gain (set_gain
+   only records it: the service's clip protection cannot act). run_all.sh TERR_MODE=search starts it (run_hw.sh, ports 5594 / 5595 = the
+   bridge's), parks the Receive ingest (SECURECOM_BUFFER_ADDR=127.0.0.1:5399) and sends scan_start; lanes.conf lane1 = 50 MSps raw, module.
+   terr_df_request: one DF request per Search lock (terr/scan/decode "sync" of a --bands protocol, at freq_hz). Offline (fake 50 MSps lane):
+   device unit test OK (DMR seen at +12.109 MHz in the 434 MHz look / lock, 0 outside); whole chain: looks -> hit 446.1084 MHz (exact) -> lock
+   UHF 3 -> slot 1 fed; the slot called our test DMR "Analog FM" (FSK test: the recording passed the Sep channelizer, BFP-distorted:
+   kurtosis 6-21 vs real DMR 1.65-2.55) -> slot identification NOT proven offline (needs a clean IQ recording or the live walkie).
+   Search DF requests: fake bridge test PASS (2 DMR locks -> 2 requests, FM / P25 / repeat -> none). Test tools: module_integration/20261215/terrestrial_tests.
+ * 2026-12-16 (HemP: "remove old module, update the new work, remove all B210 work, connect to the 2945"): Terrestrial_Search_RadioID_2026-12-16.zip
+   (sha256 32b7ff32757bf09d1985c549e00d0bdaf292f787e0d02f378e9475a526bcc1bb, extracted in ~/module_drops_20261216/terrestrial; DOCUMENT -> docs/handover_DOCUMENT_20261216).
+   Old module kept as ../terrestrial_prev_20261216. The new zip changes only: radio ID / talkgroup (dmr_lc.hpp, scan_slots.hpp, decoder main.cpp, TETRA ids),
+   call log + list_calls (bridge main.cpp), Radios / Talkgroups tabs (simple_terrestrial_radios, terr_ui), tests (dmr_lc_test, scanner/test_call_log.py,
+   test_ids_window.py), docs RADIO_IDS.md / FREQUENCY_LIST.md. securecom_hw.py and ingest are UNCHANGED vs 12-14, so our CoreLaneDevice / buffer input carry over.
+   decoder main.cpp = 3-way merge (git merge-file, 0 conflicts) of ours (carrier lock) + the new one (main.cpp.orig_20261216 = the zip's). Built (build_this_pc_20261216.log),
+   dmr_lc_test ALL PASS; test_call_log / test_ids_window not run (they need the decoder's ports 9150-9155 free = app stopped).
+   B210 removed from what the operator sees: securecom_hw.py usb_scan() with the core device reports "USRP-2945 core lane 1" (10 GbE) while the core's lane 1
+   port listens (/proc/net/tcp, no connect), so state is never no_device / USB 2 (backup securecom_hw.py.bak_pre_corepresent_20261216); UI testwindow.cpp
+   8 reachable B210 texts -> USRP-2945 lane 1 (testwindow.cpp.orig_20261216 = the zip's). Live: Search scanning, hw_get present / 10000 / no error, list_calls answers.

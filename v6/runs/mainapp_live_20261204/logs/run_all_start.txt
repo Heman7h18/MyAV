@@ -1,0 +1,33 @@
+[run_all] lane settings: --lane0-rate 20000000 --module-driven 0 --lane1-rate 200000 --lane2-rate 1000000 --lane3-rate 20000000 --module-driven 3 --lane3-module-rate 0 --module-idle-s 10  (sum of lane rates 41200 kS/s; lane BW = 4 x rate: lanes 80000000,800000,4000000,80000000; detector thr 9 dB)
+[run_all] starting the USRP owner rx_channelize_v6 --mainapp ...
+[run_all] rx_channelize_v6 up: every lane passed its start proof
+[run_all] starting the core (V6Radio -> rx_channelize_v6) ...
+[run_all] core up: [hb] alive  oldest=lane 2 0.0s  overflows=1
+[run_all] terrestrial: [terrestrial] up.  Check:  terrestrial_ctl status     Console:  terrestrial_ctl ui     Stop:  terrestrial_ctl stop
+[run_all] air-maritime: [air_maritime] up.  Check:  air_maritime_ctl status     Console:  air_maritime_ctl ui     Stop:  air_maritime_ctl stop
+[run_all] starting cellular / IMSI (list_monitor, opens its dashboard)
+[run_all] starting drone (rf_monitor_gui on lane 0)
+[run_all] starting the AoA bridge (config/aoa_bridge.cfg)
+[run_all] starting the DF request gate (approve before DF)
+[run_all] starting drone DF requests (decoded DJI DroneID -> gate -> your Approve -> DF)
+[run_all] starting the main UI
+  mon_supervisor   running (1342199 )
+  mon_scheduler    running (1342201 )
+  mon_dashboard    running (1342207 )
+  securecom_inges  running (1342311 1342333 )
+  securecom_terr_  running (1342318 1342328 )
+  securecom_air_b  running (1342372 )
+  securecom_air_d  running (1342519 )
+  list_monitor     running (1342573 )
+  imsi_dashboard_  -
+  rf_monitor_gui   running (1342625 )
+  aoa_bridge       running (1342641 )
+  terr_df_request  -
+  drone_df_req     -
+  df_gate          running (1342652 )
+  main_ui          running (1342664 )
+  terr_ui          -
+  air_ui           -
+  df_desktop       -
+  df_desktop_live  -
+  core: [hb] alive  oldest=lane 2 0.0s  overflows=5

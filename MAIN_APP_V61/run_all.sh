@@ -6,7 +6,7 @@
 #   ./run_all.sh status     what is running
 #   ./run_all.sh restart-core   only the core, with config/lanes.conf (the Operations tab's Apply); DF calibration needed again
 #   ./run_all.sh check-config   check config/lanes.conf, print the core options
-#   ./run_all.sh module NAME start|stop   one module (terrestrial | air_maritime | cellular | drone | terr_df)
+#   ./run_all.sh module NAME start|stop   one module (terrestrial | air_maritime | cellular | drone | terr_df | gnss_df | imsi_df)
 # Options (environment):
 #   AOA_BRIDGE_CFG=flowtest   the AoA bridge with config/aoa_bridge_flowtest.cfg: UNCALIBRATED angles (flow test only);
 #                             default config/aoa_bridge.cfg: no angles until a phase calibration in this session
@@ -15,6 +15,17 @@
 #   DRONE_DF=1 (default)      the drone module asks DF for a direction when it DECODES a DJI DroneID (drone_df_req: one request per drone serial,
 #                             300 s per drone, 20 s per channel, 10 s between requests; the request waits for your Approve in the gate).
 #                             DRONE_DF=0 turns it off. (Wi-Fi devices as a trigger: drone_df_req --wifi, not used here.)
+#   GNSS_DF=1 (default)       the GNSS module (gnss_desktop, u-blox) asks DF for a direction when it detects jamming / spoofing
+#                             (DF/gnss_df_req: GNSS TCP 5557 -> gate as src 1; bearings back to GNSS 5559). GNSS_DF=0 turns it off.
+#                             One request per crossing of the jamming level threshold (GNSS_DF_LEVEL_DB, default 40 dB) per band.
+#   TERR_MODE=search (default) the terrestrial module SEARCHES: its hardware service (backend/hw/securecom_hw.py, CoreLaneDevice) sweeps
+#                             6 x 50 MHz looks (136-174 + 335-527 MHz) on lane 1 at 50 MSps by moving the lane LO (holds), locks a look
+#                             with radios in it and the decoder's 8 slots identify + decode them (DMR / NXDN / P25 / D-STAR / TETRA ...).
+#                             Needs config/lanes.conf lane1_rate=50000000 lane1_raw=1 lane1_schedule=module. Air-maritime is NOT
+#                             started (lane 1 is the search's; HemP 2026-12-15: AIS / ADS-B come back on lane 1 later).
+#                             TERR_MODE=receive = the band plan receivers (ingest on the core buffer, 200 kHz per band, carrier lock).
+#   IMSI_DF=1 (default)       the cellular / IMSI module's alerts (exposure ratio >= its Alert threshold) ask DF for a direction
+#                             (list_monitor -> scheduler_address tcp://127.0.0.1:5700 -> DF/imsi_df_req -> gate as src 7). IMSI_DF=0 = off.
 # Every program runs detached from the terminal (setsid) with its log in run_logs/, so closing a terminal (or the app it runs in)
 # cannot kill the core while it streams. Logs of the module launchers' own processes stay where they always were (/tmp/securecom_*).
 set -u
@@ -31,16 +42,25 @@ CORE_BASE=(--v6-decim 1 --lane1-module-rate 0 --dc-alpha 0 --gain 25 --lane1-gai
 # 2026-12-01: the cellular module (LTESniffer + gr-gsm + tshark) runs in its own memory- and CPU-limited scope. At lane 3 (CH3) 20 MS/s LTESniffer's own queue grew
 # 270 MB/s, to 8 GB, and the kernel's OOM killer then stalled the whole PC (the core restarted 3 times). Now a runaway is killed inside this scope only.
 # CELL_MEM_MAX / CELL_CPU_QUOTA override the limits; CELL_MEM_MAX=infinity switches the guard's memory limit off.
-CELL_GUARD=(systemd-run --user --scope -q -p MemoryMax="${CELL_MEM_MAX:-6G}" -p MemorySwapMax=0 -p CPUQuota="${CELL_CPU_QUOTA:-400%}" taskset -c "${CELL_CPUS:-0,5-9,16,21-25}")   # option B 2026-12-11: the module CPUs, never the host 10-15 / 26-31 (was)   # off this PC's network CPUs (NIC IRQ / RPS 0-9, 16-25): its real-time threads cannot starve the receive path
+CELL_GUARD=(systemd-run --user --scope -q -p MemoryMax="${CELL_MEM_MAX:-6G}" -p MemorySwapMax=0 -p CPUQuota="${CELL_CPU_QUOTA:-400%}" taskset -c "${CELL_CPUS:-0,5-8,16,21-24}")   # option B 2026-12-11: the module CPUs, never the host 10-15 / 26-31 (was)   # off this PC's network CPUs (NIC IRQ / RPS 0-9, 16-25): its real-time threads cannot starve the receive path
 # MAIN_APP_V6 (2026-12-02): the USRP owner. Both 10 GbE links (link A enp101s0 -> 192.168.40.2, link B enp180s0 -> 192.168.30.2).
 V6_HOST="${V6_HOST:-$HOME/MyAV/v61/host/rx_channelize_v6}"   # MAIN_APP_V61 (2026-12-14): the v6.1 host (reads the v6 and the v6.1 image)
 V6_NICS=(enp101s0 enp180s0)
+# 2026-12-15 (HemP "go with 1"): Ubuntu's AppArmor profile "tshark" refuses signals from a confined sender (e.g. a stack started from
+# Claude's shell, label claude-desktop): list_monitor's stop of its GSM tshark capture was refused and it waited for it forever
+# (lane 3 stuck at "STARTING", kernel: apparmor="DENIED" operation="signal" profile="tshark" comm="list_monitor"). The cellular
+# module and its stop therefore always run under the plain "unconfined" label, whoever starts run_all.
+TERR_MODE="${TERR_MODE:-search}"
+TERR_HW_PID="$HOME/.cache/main_app_terr_hw.pid"     # the Search hardware service's supervisor (run_hw.sh)
+AA_UNCONF=(); if command -v aa-exec > /dev/null && aa-exec -p unconfined -- true 2> /dev/null; then AA_UNCONF=(aa-exec -p unconfined --); fi
 # Option B (HemP 2026-12-11): fixed CPU split so the modules never compete with the USRP receive path (2026-12-11 live test:
 # modules on the NIC queue CPUs -> 32k NIC drops / min, lane deaths, host exit 6). Network: CPUs 1-4 / 17-20 (RSS + RPS set by
 # MyAV/v6/runs/df_20261211/option_b_net.sh, sudo); host rx_channelize_v6: 10-15 / 26-31; everything else run_all.sh starts
 # (core, modules, UIs; their children inherit it): 0, 5-9, 16, 21-25. V6_CPU_SPLIT=0 turns it off.
-V6_HOST_CPUS="${V6_HOST_CPUS:-10-15,26-31}"
-V6_MOD_CPUS="${V6_MOD_CPUS:-0,5-9,16,21-25}"
+V6_HOST_CPUS="${V6_HOST_CPUS:-12-15,28-31}"   # 2026-12-17: 12-15,28-31 (was 10-15,26-31; the host used ~4.2 cores of 12)
+V6_CORE_CPUS="${V6_CORE_CPUS:-9,10,11,25,26,27}"   # 2026-12-17 later: 6 (was 10,11,26,27: the core used ~3.2 of 4)   # 2026-12-17: the core on its own CPUs (it shared 0,5-9,16,21-25 with every module: lane
+                                              # readers starved at load 45 -> index gaps in its entries)
+V6_MOD_CPUS="${V6_MOD_CPUS:-0,5-8,16,21-24}"   # 2026-12-17: 9 / 25 went to the core
 if [ "${V6_CPU_SPLIT:-1}" = 1 ]; then taskset -cp "$V6_MOD_CPUS" $$ > /dev/null || echo "[run_all] WARNING: taskset $V6_MOD_CPUS failed"; fi
 LANE_CONF="${LANE_CONF:-$HERE/config/lanes.conf}"        # rates + lane on/off from the Operations tab (config/channels.conf before 2026-12-03)
 
@@ -109,12 +129,16 @@ core_args() {
         local why
         local raw="${c[lane${l}_raw]:-0}"
         [[ "$raw" == 0 || "$raw" == 1 ]] || { say "lanes.conf: lane${l}_raw must be 0 or 1"; return 1; }
-        why=$(python3 - "$r" "$l" "$raw" <<'PY'
+        why=$(python3 - "$r" "$l" "$raw" "${V61_RAW_DDC:-0}" <<'PY'
 import math, sys
 try:
-    r = float(sys.argv[1]); lane = int(sys.argv[2]); raw = sys.argv[3] == "1"
+    r = float(sys.argv[1]); lane = int(sys.argv[2]); raw = sys.argv[3] == "1"; ddc = sys.argv[4] == "1"
 except ValueError:
     print("is not a number"); sys.exit()
+# MAIN_APP_V61 (2026-12-15): a live MON bypass lane (v6.1) streams the lane band after the resampler: any lane BW 50 kHz .. 80 MHz
+if raw and not ddc:
+    if not (50e3 <= r <= 80e6): print("is not 50 kHz .. 80 MHz (MON bypass lane: rate = lane BW, the TwinRX analog band)")
+    sys.exit()
 # raw lane (2026-12-05): the host streams the DDC itself, rate = 100 MS/s (TwinRX radio) / whole N, delivered as is
 if raw:
     n = 100e6 / r if r > 0 else 0
@@ -136,6 +160,7 @@ PY
             CORE_ARGS+=(--off "$l"); continue                           # nothing on the link (DF still uses the input)
         fi
         [ "${c[lane${l}_schedule]:-core}" = module ] && CORE_ARGS+=(--module-driven "$l")   # the lane follows its module's own schedule
+        [ -n "${c[lane${l}_entry_ms]:-}" ] && CORE_ARGS+=(--entry-ms "$l:${c[lane${l}_entry_ms]}")   # 2026-12-16: shorter module entries (lane 1 Search)
         sum=$(python3 -c "print(int($sum + float('$r')))")
     done
     CORE_ARGS+=(--lane3-module-rate "${c[lane3_module_rate]:-0}")
@@ -143,8 +168,12 @@ PY
         || { say "lanes.conf: module_idle_s must be a number > 0"; return 1; }
     CORE_ARGS+=(--module-idle-s "${c[module_idle_s]:-10}")
     # MAIN_APP_V6: no 1 GbE link limit; rx_channelize_v6 checks every lane BW against its 2 x 10 GbE budget and refuses a "bw" over it
-    V6_RAW="$(IFS=,; echo "${raws[*]}")"                               # raw lanes: channelizer bypassed (host --raw-lanes)
-    [ -n "$V6_RAW" ] && CORE_ARGS+=(--v6-raw-lanes "$V6_RAW")
+    # MAIN_APP_V61 (2026-12-15, HemP): laneL_raw=1 = the v6.1 LIVE bypass in MON (host --mon-raw-lanes: SR_MODE raw, the lane's whole
+    # band at rate = lane BW) and the channelizer in DF (every lane, one shared LO; the host switches them back to raw at "mode mon"
+    # in the same restart). The old DDC -> host bypass (host --raw-lanes, never in DF) is used only with V61_RAW_DDC=1.
+    V6_RAW="$(IFS=,; echo "${raws[*]}")"
+    if [ -n "$V6_RAW" ] && [ "${V61_RAW_DDC:-0}" = 1 ]; then CORE_ARGS+=(--v6-raw-lanes "$V6_RAW"); V6_MONRAW=""
+    else V6_MONRAW="$V6_RAW"; V6_RAW=""; [ -n "$V6_MONRAW" ] && CORE_ARGS+=(--v6-mon-raw-lanes "$V6_MONRAW"); fi
     V6_THR="${c[thr_db]:-9}"
     [[ "${c[oversubscribe]:-0}" == 0 || "${c[oversubscribe]:-0}" == 1 ]] || { say "lanes.conf: oversubscribe must be 0 or 1"; return 1; }
     V6_OVERSUB="${c[oversubscribe]:-0}"                                 # 1: host --oversubscribe (link cap 100 % instead of 90 %)
@@ -159,7 +188,7 @@ PY
     V6_BW="${lb[0]},${lb[2]},${lb[1]},${lb[3]}"
     [ -n "${c[ant_mon]:-}" ] && CORE_ARGS+=(--v6-ant-mon "${c[ant_mon]}")
     [ -n "${c[ant_df]:-}" ] && CORE_ARGS+=(--v6-ant-df "${c[ant_df]}")
-    say "lane settings (--v6-decim 1, no FirDecimator): ${CORE_ARGS[*]:${#CORE_BASE[@]}}  (sum of lane rates $((sum / 1000)) kS/s; lane BW = 2 x rate (raw: = rate): lanes 0..3 = ${lb[*]}; host --lanes $V6_LANES --bw $V6_BW; Link A = 0,1 / Link B = 2,3; raw lanes ${V6_RAW:-none}; detector thr $V6_THR dB)"
+    say "lane settings (--v6-decim 1, no FirDecimator): ${CORE_ARGS[*]:${#CORE_BASE[@]}}  (sum of lane rates $((sum / 1000)) kS/s; lane BW = 2 x rate (raw: = rate): lanes 0..3 = ${lb[*]}; host --lanes $V6_LANES --bw $V6_BW; Link A = 0,1 / Link B = 2,3; raw lanes: MON bypass ${V6_MONRAW:-none}, DDC bypass ${V6_RAW:-none}; detector thr $V6_THR dB)"
 }
 
 links_up() {                                      # MAIN_APP_V6: both 10 GbE links to the USRP-2945
@@ -189,7 +218,7 @@ start_v6_host() {
     # --lanes 0,2,1,3 puts lanes 0,1 (drone + terrestrial/air) on Link A (.40.2) and lanes 2,3 (radar + cellular/IMSI) on Link B (.30.2).
     : > "$LOGS/v6_host.log"                                   # this run only: the start check below counts its own proof lines
     bg v6_host.log "$HERE" taskset -c "$([ "${V6_CPU_SPLIT:-1}" = 1 ] && echo "$V6_HOST_CPUS" || echo 0-31)" env V6_PIDFILE="$V6_PIDFILE" ./v6_host_loop.sh "$V6_HOST" --mainapp --lanes "${V6_LANES:-0,2,1,3}" --mode mon --addr 192.168.40.2 --addr2 192.168.30.2 \
-        --bw "$V6_BW" --thr-db "${V6_THR:-9}" ${V6_RAW:+--raw-lanes "$V6_RAW"} $([ "${V6_OVERSUB:-0}" = 1 ] && echo --oversubscribe) \
+        --bw "$V6_BW" --thr-db "${V6_THR:-9}" --margin-ms "${V6_MARGIN_MS:-10}" ${V6_RAW:+--raw-lanes "$V6_RAW"} ${V6_MONRAW:+--mon-raw-lanes "$V6_MONRAW"} $([ "${V6_OVERSUB:-0}" = 1 ] && echo --oversubscribe) \
         --log "$LOGS/rx_channelize_v6_run.log"
     wait_for 120 "rx_channelize_v6 lanes started (see run_logs/v6_host.log)" \
         bash -c "[ \$(grep -c 'G start why=.*proof=PASS' '$LOGS/v6_host.log' 2>/dev/null) -ge 4 ]" || return 1
@@ -215,7 +244,7 @@ start_core() {
     [ -f "$HERE/cpp/mon_scheduler.log" ] && mv -f "$HERE/cpp/mon_scheduler.log" "$HERE/cpp/mon_scheduler.prev.log"   # keep the last run's log; the wait below reads only this run's
     # QT_QPA_PLATFORM=xcb (2026-12-04): the supervisor starts the MON dashboard (Qt5); without it Qt5 opened a native Wayland window
     # on this desktop, which the main UI cannot embed (X11 only), like every other module UI here
-    bg core.log "$HERE/cpp" env QT_QPA_PLATFORM=xcb build/mon_supervisor --with-dashboard -- "${CORE_ARGS[@]}"
+    bg core.log "$HERE/cpp" taskset -c "$([ "${V6_CPU_SPLIT:-1}" = 1 ] && echo "$V6_CORE_CPUS" || echo 0-31)" env QT_QPA_PLATFORM=xcb build/mon_supervisor --with-dashboard -- "${CORE_ARGS[@]}"
     sleep 3
     wait_for 90 "core heartbeat (see cpp/mon_scheduler.log)" \
         bash -c "grep -q '^\[hb\]' '$HERE/cpp/mon_scheduler.log' 2>/dev/null && grep -q 'DF Freq Scheduler running' '$HERE/cpp/mon_scheduler.log'" \
@@ -237,23 +266,58 @@ restart_core() {
     start_core
 }
 
+# 2026-12-16 live: a full sweep takes ~3 s on lane 1 (B210 ~0.2 s) and the first in-lock look result ~1 s, so the walkie was dropped
+# after ~1 s as 'absent' / 'stopped' (4 locks while keyed 40 s): confirm 3 s, hang 6 s (TERR_WIDE_CONFIRM_S / TERR_LOCK_HANG_S).
+# TERR_MODE=search (2026-12-15): hardware service on lane 1 (50 MSps, CoreLaneDevice) + the terrestrial module with its Receive-mode
+# ingest parked on a port nobody serves (it would otherwise pull the whole 50 MSps stream) + scan_start through the bridge
+start_terr_search() {
+    mkdir -p "$(dirname "$TERR_HW_PID")"
+    local lc="$HERE/config/lanes.conf"
+    if ! grep -q '^lane1_rate=50000000$' "$lc" || ! grep -q '^lane1_raw=1$' "$lc" || ! grep -q '^lane1_schedule=module$' "$lc"; then
+        say "WARNING terrestrial Search needs lane1_rate=50000000, lane1_raw=1, lane1_schedule=module in $lc (the core restart applies it)"
+    fi
+    if [ -f "$TERR_HW_PID" ] && kill -0 "$(cat "$TERR_HW_PID")" 2>/dev/null; then say "terrestrial Search hardware service already running"
+    else
+        bg terr_hw.log "$HERE/modules/terrestrial/backend/hw" env SECURECOM_HW_DEVICE=core SECURECOM_CORE_BUFFER_ADDR=127.0.0.1:5302 \
+            SECURECOM_HW_CMD_ADDR=tcp://127.0.0.1:5594 SECURECOM_RTOS_ADDR=tcp://127.0.0.1:5595 \
+            SECURECOM_HW_WIDE_CONFIRM_S="${TERR_WIDE_CONFIRM_S:-3}" SECURECOM_HW_LOCK_HANG_S="${TERR_LOCK_HANG_S:-6}" \
+            SECURECOM_HW_AIR_EVERY_PASSES="${TERR_AIR_EVERY_PASSES:-10}" bash ./run_hw.sh
+        echo $! > "$TERR_HW_PID"
+        wait_for 20 "terrestrial Search hardware service (port 5594)" bash -c "ss -ltn | grep -q ':5594 '" || return 1
+    fi
+    # 2026-12-16: the Ingest reads the hardware service's PUB (Receive mode streams there, as in the module's own design)
+    say "terrestrial: $(SECURECOM_INPUT=zmq SECURECOM_RTOS_ADDR=tcp://127.0.0.1:5595 SECURECOM_MODULE_DIR="$HERE/modules/terrestrial" "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" start 2>&1 | tail -1)"
+    say "terrestrial Search: $(python3 - <<'PY'
+import json, zmq
+s = zmq.Context().socket(zmq.REQ); s.setsockopt(zmq.RCVTIMEO, 120000); s.setsockopt(zmq.LINGER, 0); s.connect("tcp://127.0.0.1:5561")
+s.send_string(json.dumps({"cmd": "scan_stop"})); s.recv_multipart()    # the bridge answers "already scanning" without asking a restarted service
+s.send_string(json.dumps({"cmd": "scan_start", "gain_db": 50}))           # (its replies can be multi-frame: read them whole)
+try: r = json.loads(s.recv_multipart()[0]); print("scanning" if r.get("scanning") else "NOT scanning: " + json.dumps(r)[:200])
+except Exception as e: print("no answer from the bridge to scan_start (%s)" % e)
+PY
+)"
+}
+stop_terr_search() {
+    if [ -f "$TERR_HW_PID" ]; then kill "$(cat "$TERR_HW_PID")" 2>/dev/null; rm -f "$TERR_HW_PID"; fi   # run_hw.sh stops its service on TERM
+}
+
 stop_cellular() {
     local wait_s="${1:-20}"
     if running list_monitor; then
-        pkill -INT -x list_monitor
+        "${AA_UNCONF[@]}" pkill -INT -x list_monitor
         say "cellular finishes its current channel (up to ${wait_s}s) ..."
         wait_for "$wait_s" "list_monitor exit" bash -c '! pgrep -x list_monitor >/dev/null' || true
     fi
     if running list_monitor; then
         say "list_monitor still running; escalating SIGTERM/SIGKILL to cellular helpers ..."
         local p
-        for p in $(pgrep -x list_monitor); do pkill -TERM -P "$p" 2>/dev/null || true; done
-        pkill -TERM -x list_monitor 2>/dev/null || true
+        for p in $(pgrep -x list_monitor); do "${AA_UNCONF[@]}" pkill -TERM -P "$p" 2>/dev/null || true; done
+        "${AA_UNCONF[@]}" pkill -TERM -x list_monitor 2>/dev/null || true
         sleep 2
-        for p in $(pgrep -x list_monitor); do pkill -KILL -P "$p" 2>/dev/null || true; done
-        pkill -KILL -x list_monitor 2>/dev/null || true
+        for p in $(pgrep -x list_monitor); do "${AA_UNCONF[@]}" pkill -KILL -P "$p" 2>/dev/null || true; done
+        "${AA_UNCONF[@]}" pkill -KILL -x list_monitor 2>/dev/null || true
     fi
-    pkill -TERM -f 'tshark.*gsmtap_arfcn_' 2>/dev/null || true
+    "${AA_UNCONF[@]}" pkill -TERM -f 'tshark.*gsmtap_arfcn_' 2>/dev/null || true
     pkill -TERM -x imsi_dashboard_ 2>/dev/null || true
 }
 
@@ -262,19 +326,26 @@ module() {
     local name="${1:-}" act="${2:-}"
     module_runtime
     case "$name/$act" in
-        terrestrial/start) SECURECOM_MODULE_DIR="$HERE/modules/terrestrial" "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" start 2>&1 | tail -1 ;;
-        terrestrial/stop) SECURECOM_MODULE_DIR="$HERE/modules/terrestrial" "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" stop 2>&1 | tail -1; pkill -TERM -x terr_ui ;;
+        terrestrial/start) if [ "$TERR_MODE" = search ]; then start_terr_search
+                           else SECURECOM_MODULE_DIR="$HERE/modules/terrestrial" "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" start 2>&1 | tail -1; fi ;;
+        terrestrial/stop) SECURECOM_MODULE_DIR="$HERE/modules/terrestrial" "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" stop 2>&1 | tail -1; stop_terr_search; pkill -TERM -x terr_ui; pkill -TERM -x simple_terrestr ;;
         air_maritime/start) SECURECOM_MODULE_DIR="$HERE/modules/air_maritime" "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" start 2>&1 | tail -1 ;;
         air_maritime/stop) SECURECOM_MODULE_DIR="$HERE/modules/air_maritime" "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" stop 2>&1 | tail -1; pkill -TERM -x air_ui ;;
         cellular/start) if running list_monitor; then say "cellular already running"
-                        else bg cellular.log "$HERE/modules/cellular/build" "${CELL_GUARD[@]}" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./list_monitor --config ../config/app_config.json; say "cellular started"; fi ;;
+                        else bg cellular.log "$HERE/modules/cellular/build" "${CELL_GUARD[@]}" "${AA_UNCONF[@]}" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./list_monitor --config ../config/app_config.json; say "cellular started"; fi ;;
         cellular/stop) stop_cellular 60; say "cellular stopped" ;;
         drone/start) if running rf_monitor_gui; then say "drone already running"; else bg drone.log "$HERE/modules/drone" ./run_drone.sh; say "drone started"; fi ;;
         drone/stop) pkill -TERM -x rf_monitor_gui; say "drone stopped" ;;
         terr_df/start) if running terr_df_request; then say "terrestrial DF requests already running"
                        else bg terr_df_request.log "$HERE/modules/terrestrial" backend/build/terr_df_request/terr_df_request --bands "${TERR_DF_BANDS:-dmr}" --df 127.0.0.1:5811; say "terrestrial DF requests started"; fi ;;
         terr_df/stop) pkill -TERM -x terr_df_request; say "terrestrial DF requests stopped" ;;
-        *) say "module: terrestrial | air_maritime | cellular | drone | terr_df  start|stop"; return 2 ;;
+        gnss_df/start) if running gnss_df_req; then say "GNSS DF requests already running"
+                       else bg gnss_df_req.log "$HERE/DF" ./build/gnss_df_req --gnss 127.0.0.1:5557 --angles 127.0.0.1:5559 --df 127.0.0.1:5811; say "GNSS DF requests started"; fi ;;
+        gnss_df/stop) pkill -TERM -x gnss_df_req; say "GNSS DF requests stopped" ;;
+        imsi_df/start) if running imsi_df_req; then say "IMSI DF requests already running"
+                       else bg imsi_df_req.log "$HERE/DF" ./build/imsi_df_req --listen 127.0.0.1:5700 --df 127.0.0.1:5811; say "IMSI DF requests started"; fi ;;
+        imsi_df/stop) pkill -TERM -x imsi_df_req; say "IMSI DF requests stopped" ;;
+        *) say "module: terrestrial | air_maritime | cellular | drone | terr_df | gnss_df | imsi_df  start|stop"; return 2 ;;
     esac
 }
 
@@ -285,14 +356,21 @@ start() {
     start_core || return 1
     module_runtime
     # 2. modules on the core's buffers
-    say "terrestrial: $(SECURECOM_MODULE_DIR="$HERE/modules/terrestrial" "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" start 2>&1 | tail -1)"      # says so if already running
-    say "air-maritime: $(SECURECOM_MODULE_DIR="$HERE/modules/air_maritime" "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" start 2>&1 | tail -1)"
+    if [ "$TERR_MODE" = search ]; then
+        start_terr_search
+        # 2026-12-16 (HemP): lane 1 cycle = 10 Search passes, then an air-maritime visit (AIS 1 s at 200 kHz, ADS-B 1 s at 2 MHz) run by
+        # the terrestrial hardware service; the air-maritime module receives those entries from the core like any lane 1 module
+        say "air-maritime: $(SECURECOM_MODULE_DIR="$HERE/modules/air_maritime" "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" start 2>&1 | tail -1)"
+    else
+        say "terrestrial: $(SECURECOM_MODULE_DIR="$HERE/modules/terrestrial" "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" start 2>&1 | tail -1)"      # says so if already running
+        say "air-maritime: $(SECURECOM_MODULE_DIR="$HERE/modules/air_maritime" "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" start 2>&1 | tail -1)"
+    fi
     if [ "$CORE_STARTED_FRESH" = 1 ] && { running list_monitor || running imsi_dashboard_; }; then
         say "clearing orphaned cellular / IMSI processes from an earlier run ..."
         stop_cellular 5
     fi
     if running list_monitor; then say "cellular / IMSI already running"
-    else say "starting cellular / IMSI (list_monitor, opens its dashboard)"; bg cellular.log "$HERE/modules/cellular/build" "${CELL_GUARD[@]}" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./list_monitor --config ../config/app_config.json; fi
+    else say "starting cellular / IMSI (list_monitor, opens its dashboard)"; bg cellular.log "$HERE/modules/cellular/build" "${CELL_GUARD[@]}" "${AA_UNCONF[@]}" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./list_monitor --config ../config/app_config.json; fi
     # QT_PLUGIN_PATH: list_monitor opens imsi_dashboard_qt (private Qt6), which aborts at start without it ("Could not find the Qt
     # platform plugin xcb", 2026-11-30: the dashboard that "exited silently" before)   # xcb: its dashboard must be an X11 window to be embedded
     if running rf_monitor_gui; then say "drone already running"
@@ -308,7 +386,7 @@ start() {
     # module may ask (user: "not for AIRMARIN, only for Terrestrial"); 2026-12-01 user: the DRONE too (its decoded DroneID) -> --allow 2,4. The module requesters below send to it (5811), never straight to the DF scheduler (5801).
     if running df_gate; then say "DF request gate already running"
     else say "starting the DF request gate (approve before DF)"
-        bg df_gate.log "$HERE/DF/df_gate" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./build/df_gate --allow 2,4,6,7; fi   # D2 2026-12-11: + radar (6), IMSI (7); priority + AUTO in DF/config/df_priority.conf
+        bg df_gate.log "$HERE/DF/df_gate" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./build/df_gate --allow 1,2,4,6,7; fi   # D2 2026-12-11: + radar (6), IMSI (7); 2026-12-15: + GNSS (1); priority + AUTO in DF/config/df_priority.conf
     if [ "${TERR_DF:-0}" = 1 ]; then
         if running terr_df_request; then say "terrestrial DF requests already running"
         else say "starting terrestrial DF requests (decoded ${TERR_DF_BANDS:-dmr} -> DF)"
@@ -318,6 +396,16 @@ start() {
         if running drone_df_req; then say "drone DF requests already running"
         else say "starting drone DF requests (decoded DJI DroneID -> gate -> your Approve -> DF)"
             bg drone_df_req.log "$HERE/modules/drone/df_request" ./build/drone_df_req --data "$HERE/modules/drone/data" --df 127.0.0.1:5811; fi   # the gate allows terrestrial + drone (--allow 2,4)
+    fi
+    if [ "${GNSS_DF:-1}" = 1 ]; then                                       # 2026-12-15 (HemP): GNSS jamming / spoofing -> gate (src 1) -> DF; bearings back to GNSS :5559
+        if running gnss_df_req; then say "GNSS DF requests already running"
+        else say "starting GNSS DF requests (GNSS :5557 jamming / spoofing -> gate; bearings -> GNSS :5559)"
+            bg gnss_df_req.log "$HERE/DF" ./build/gnss_df_req --gnss 127.0.0.1:5557 --angles 127.0.0.1:5559 --df 127.0.0.1:5811 --level-db "${GNSS_DF_LEVEL_DB:-40}"; fi
+    fi
+    if [ "${IMSI_DF:-1}" = 1 ]; then                                       # 2026-12-15 (HemP): IMSI alerts (list_monitor JSON :5700) -> gate (src 7) -> DF
+        if running imsi_df_req; then say "IMSI DF requests already running"
+        else say "starting IMSI DF requests (list_monitor alerts :5700 -> gate)"
+            bg imsi_df_req.log "$HERE/DF" ./build/imsi_df_req --listen 127.0.0.1:5700 --df 127.0.0.1:5811; fi
     fi
     # 4. the main UI (embeds the MON dashboard, drone, IMSI; opens the terrestrial and air-maritime consoles itself)
     if running main_ui; then say "main UI already running"
@@ -335,11 +423,14 @@ stop() {
     stop_cellular 60
     pkill -TERM -x terr_df_request                                     # terrestrial DF requests (terr_df_request)
     pkill -TERM -x drone_df_req                                        # drone DF requests (drone_df_req)
+    pkill -TERM -x gnss_df_req                                         # GNSS DF requests (gnss_df_req)
+    pkill -TERM -x imsi_df_req                                         # IMSI DF requests (imsi_df_req)
     pkill -TERM -x df_gate                                             # the DF request gate (its window)
     pkill -INT -x aoa_bridge
     SECURECOM_MODULE_DIR="$HERE/modules/air_maritime" "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" stop >/dev/null 2>&1
     SECURECOM_MODULE_DIR="$HERE/modules/terrestrial" "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" stop >/dev/null 2>&1
-    pkill -TERM -x terr_ui; pkill -TERM -x air_ui
+    stop_terr_search
+    pkill -TERM -x terr_ui; pkill -TERM -x simple_terrestr; pkill -TERM -x air_ui
     stop_core
     status
 }
@@ -347,7 +438,7 @@ stop() {
 status() {
     local p
     for p in mon_supervisor mon_scheduler mon_dashboard securecom_inges securecom_terr_ securecom_air_b securecom_air_d list_monitor \
-             imsi_dashboard_ rf_monitor_gui aoa_bridge terr_df_request drone_df_req df_gate main_ui terr_ui air_ui df_desktop df_desktop_live; do
+             imsi_dashboard_ rf_monitor_gui aoa_bridge terr_df_request drone_df_req gnss_df_req imsi_df_req df_gate main_ui terr_ui simple_terrestr air_ui df_desktop df_desktop_live; do
         printf '  %-16s %s\n' "$p" "$(running "$p" && echo "running ($(pgrep -x "$p" | tr '\n' ' '))" || echo -)"
     done
     grep '^\[hb\]' "$HERE/cpp/mon_scheduler.log" 2>/dev/null | tail -1 | sed 's/^/  core: /'

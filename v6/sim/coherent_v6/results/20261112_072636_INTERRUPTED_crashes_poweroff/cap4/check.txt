@@ -1,0 +1,16 @@
+# run /home/avgarde-imsi-2/MyAV/v6/sim/coherent_v6/results/20261112_072636/cap4/: scn cap4 neg 0 retune 0 nrun 4000 ddcf 00000000
+FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line []
+FAIL no_x no X in any core input / output word on lanes [0, 1, 2, 3]
+PASS no_x_packets packet words with X / Z at the testbench: 0
+FAIL tk_sync no TK line
+PASS ddc_freq DDC frequency words written per lane {0: [0], 1: [0], 2: [0], 3: [0]} (expected {0: [0], 1: [0], 2: [0], 3: [0]}; DDCF 00000000)
+FAIL run1_radio_start radio channels [0, 1, 2, 3]: first sample (radio_clk cycle, timestamp, data) {0: None, 1: None, 2: None, 3: None}; commanded T ['1007206 (expected first timestamp T + 1)', '1007206 (expected first timestamp T + 1)', '1007206 (expected first timestamp T + 1)', '1007206 (expected first timestamp T + 1)']; every packet time == previous + its length (no gap): [None, None, None, None]; packets / samples [None, None, None, None]
+FAIL run1_release_edge release (v6_rel) on ce_clk counter {0: 21495, 1: 21495, 2: 21495, 3: 21495}; RB_T_REL {0: None, 1: None, 2: None, 3: None}: one edge for lanes [0, 1, 2, 3]
+FAIL run1_vita_first RB_VITA_FIRST {0: None, 1: None, 2: None, 3: None} == the first DDC packet time >= T at each lane input {0: None, 1: None, 2: None, 3: None}
+FAIL run1_core_in core input of run 1 identical on lanes [0, 1, 2, 3] over the common 2410 words (>= 4000; lengths [2410, 2410, 2410, 2410], they end at the untimed stops)
+FAIL run1_core_out core output of run 1 identical on lanes [0, 1, 2, 3] except W0[23:16] / W1 over the common 0 words (lengths [0, 0, 0, 0])
+FAIL run1_proof_0 no proof readback
+FAIL run1_proof_1 no proof readback
+FAIL run1_proof_2 no proof readback
+FAIL run1_proof_3 no proof readback
+RESULT FAIL (2 PASS, 12 FAIL)

@@ -428,7 +428,7 @@ class FpgaWindow(QMainWindow):
         self.df_bw = QDoubleSpinBox()
         self.df_bw.setRange(0.1, 100)
         self.df_bw.setDecimals(3)
-        self.df_bw.setValue(4.0)
+        self.df_bw.setValue(20.0)                  # HemP 2026-12-15: DF lane BW 20 MHz = 5 MHz per channel
         self.df_bw.setKeyboardTracking(False)
         dl.addWidget(self.df_bw)
         b = QPushButton("Apply DF tune")
@@ -436,6 +436,7 @@ class FpgaWindow(QMainWindow):
         dl.addWidget(b)
         dl.addStretch(1)
         self.dfbar.setVisible(False)
+        self.df_manual = False                       # 2026-12-15: the bar was opened by hand (DF button, core down)
         outer.addWidget(self.dfbar)
         self.pend_bar = QFrame()
         pl = QHBoxLayout(self.pend_bar)
@@ -454,7 +455,7 @@ class FpgaWindow(QMainWindow):
 
         # lane table (persistent widgets: updates touch labels only, never a field you are typing in)
         lanes = QGroupBox("v6 FPGA lanes 0..3 - Channelizer = Radio -> DDC -> resampler -> 1:4 PFB (lane BW = 4 x channel rate); "
-                          "Bypass = Radio -> DDC -> host (100 MHz / N)")
+                          "Bypass (v6.1, live) = Radio -> DDC -> resampler -> host, the whole lane band (rate = lane BW); DF always channelizer")
         g = QGridLayout(lanes)
         g.setHorizontalSpacing(10)
         heads = ["Lane / port", "En", "Hold", "FPGA path", "LO (MHz)", "Lane BW (MS/s)", "Gain (dB)", "DDC N / r", "Wire / pkts",
@@ -541,7 +542,7 @@ class FpgaWindow(QMainWindow):
         al = QVBoxLayout(act)
         hdr = QHBoxLayout()
         hl = QLabel("FPGA activity-gate open % per channel (ch0 = LO, ch1 = LO + BW/4, ch2 = LO +- BW/2, ch3 = LO - BW/4). "
-                    "A bypassed lane streams the whole DDC output (100 %).")
+                    "A bypassed lane streams its whole band (100 %).")
         hl.setWordWrap(True)
         hdr.addWidget(hl, 1)
         hdr.addWidget(QLabel("Test burst on lane:"))
@@ -672,8 +673,13 @@ class FpgaWindow(QMainWindow):
     def lane_raw(self, l):
         s = self.S[l]
         if s:
-            return s.get("raw") == "1"
+            return s.get("raw") == "1" or s.get("path") == "raw"      # v6.1: the live path (DF: always chan)
         return self.conf.get("lane%d_raw" % l, "0") == "1"
+
+    def live_path(self, l):
+        """v6.1 host (S line has path=): Bypass / Channelizer is the LIVE switch (mode <lane> raw|chan), no restart (2026-12-15)"""
+        s = self.S[l]
+        return bool(s) and "path" in s and s.get("raw") != "1"
 
     def held(self, l):
         dis = self.core_status.get("disabled")
@@ -732,6 +738,7 @@ class FpgaWindow(QMainWindow):
         self.btn_mon.setChecked(self.mode() == "mon")
         self.btn_df.setChecked(self.mode() == "df")
         if m == self.mode():
+            self.df_manual = False
             self.dfbar.setVisible(m == "df")
             return
         if self.core_up():
@@ -739,21 +746,23 @@ class FpgaWindow(QMainWindow):
                      "Stop the core for manual DF.", "err")
             return
         if m == "df":
-            raw = [l for l in range(4) if self.lane_raw(l) or self.pending.get("lane%d_raw" % l) == "1"]
+            raw = [l for l in range(4) if (self.lane_raw(l) and not self.live_path(l)) or self.pending.get("lane%d_raw" % l) == "1"]
             if raw:
                 self.say("DF refused: DF (shared LO) needs every lane through the channelizer; lane(s) %s are in Bypass. Set them to "
                          "Channelizer and Apply start settings first." % ",".join(map(str, raw)), "err")
                 return
+            self.df_manual = True
             self.dfbar.setVisible(True)
             self.say("DF: set the shared LO and BW, then Apply DF tune", "warn")
             return
+        self.df_manual = False
         self.cmd("mode mon", 6000)
 
     def apply_df(self):
         if self.core_up():
             self.set_mode("df")
             return
-        if any(self.lane_raw(l) for l in range(4)):
+        if any(self.lane_raw(l) and not self.live_path(l) for l in range(4)):
             self.set_mode("df")
             return
         self.cmd("mode df %.0f %.0f" % (self.df_lo.value() * 1e6, self.df_bw.value() * 1e6), 8000)
@@ -834,6 +843,8 @@ class FpgaWindow(QMainWindow):
         pending bar (Apply restarts host + core); without it the host takes the new BW live."""
         v = self.L[l]["bw"].value() * 1e6
         raw = self.lane_raw(l) or self.pending.get("lane%d_raw" % l) == "1"
+        if self.live_path(l) and self.pending.get("lane%d_raw" % l) is None:
+            return self.send_bw_live(l, v, self.lane_raw(l))
         if raw:
             v2, n = self.snap_raw(v)
             if abs(v2 - v) > 1:
@@ -856,6 +867,35 @@ class FpgaWindow(QMainWindow):
             return
         self.cmd("bw %.0f %d" % (v, l), 6000)
 
+    def send_bw_live(self, l, v, raw):
+        """v6.1 (2026-12-15, HemP: "BW should change in real time, no restarts"): the lane BW changes live. With the scheduler (core)
+        running it goes through the core (BW <lane> <Hz>: one host bw, the core re-announces the rate to the lane's modules); without
+        it straight to the host. lanes.conf follows (raw: rate = BW, channelizer: rate = BW / 2) so the next start keeps it."""
+        if self.mode() == "df":
+            self.say("lane %d BW refused in DF (one shared LO / BW for every lane): it applies in MON" % l, "err")
+            return
+        if not (0.05e6 <= v <= 80e6):
+            self.say("lane %d: BW %.3f MS/s refused: 0.05 .. 80 MS/s (the TwinRX analog band)" % (l, v / 1e6), "err")
+            return
+        if self.core_up():
+            self.core_cmd("BW %d %.0f" % (l, v))
+        elif self.manual_ok(l, "BW"):
+            self.cmd("bw %.0f %d" % (v, l), 6000)
+        else:
+            return
+        rate = v if raw else v / 2
+        try:
+            write_conf({"lane%d_rate" % l: "%d" % round(rate)})
+            self.conf = read_conf()
+        except OSError as e:
+            self.say("lanes.conf not written (%s): the BW is live but the next start uses the old one" % e, "err")
+        self.pending.pop("lane%d_rate" % l, None)
+        self.refresh_pending()
+        self.L[l]["edit_t"] = time.time()
+        self.say("lane %d BW %.3f MS/s LIVE (%s, one lane restart ~0.1 s, no host / core restart); %s gets %.3f MS/s. Saved in lanes.conf."
+                 % (l, v / 1e6, "bypass: whole lane band" if raw else "channelizer: channel 0 = BW / 2",
+                    "its module" if self.core_up() else "the host stream", rate / 1e6))
+
     def send_gain(self, l):
         g = self.L[l]["gain"].value()
         if self.core_up():
@@ -877,8 +917,29 @@ class FpgaWindow(QMainWindow):
     CHAN_DEFAULT = {0: 40e6, 1: 400e3, 2: 40e6, 3: 10e6}     # lanes.conf rate when a lane goes back to the channelizer (BW / 2)
 
     def set_path(self, l, raw):
-        if raw and (self.mode() == "df" or self.dfbar.isVisible()):
+        if raw and (self.mode() == "df" or self.df_manual):
             self.say("Bypass refused: DF (shared LO) needs every lane through the channelizer. Switch to MON first.", "err")
+            self.refresh_path(l)
+            return
+        if self.live_path(l):                                    # v6.1 (2026-12-15, HemP: fast switching): live, no restart
+            self.cmd("mode %d %s" % (l, "raw" if raw else "chan"), 3000)
+            cur_raw = self.conf.get("lane%d_raw" % l, "0") == "1"
+            cur_rate = float(self.conf.get("lane%d_rate" % l, "0") or 0)
+            bw = cur_rate if cur_raw else 2 * cur_rate           # the lane BW stays; lanes.conf keeps the path for the next start
+            vals = {"lane%d_raw" % l: "1" if raw else "0"}
+            if bw > 0:
+                vals["lane%d_rate" % l] = "%d" % round(bw if raw else bw / 2)
+            try:
+                write_conf(vals)
+                self.conf = read_conf()
+            except OSError as e:
+                self.say("lanes.conf not written (%s): the path is live now but the next start uses the old one" % e, "err")
+            self.pending.pop("lane%d_raw" % l, None)
+            self.pending.pop("lane%d_rate" % l, None)
+            self.say("lane %d -> %s LIVE (v6.1 SR_MODE, switches at the next packet, no restart; lane BW %.3f MS/s, %s); "
+                     "DF always uses the channelizer and returns the lane to this path. Saved in lanes.conf."
+                     % (l, "Bypass (whole lane band)" if raw else "Channelizer (4 x PFB)", bw / 1e6,
+                        "modules get %.3f MS/s" % ((bw if raw else bw / 2) / 1e6)), "ok")
             self.refresh_path(l)
             return
         cur_raw = self.conf.get("lane%d_raw" % l, "0") == "1"
@@ -1153,9 +1214,10 @@ class FpgaWindow(QMainWindow):
         self.run_badge.setText(pill("RUNNING" if run else ("STOPPED" if up else "NO HOST"), OK_C if run else ERR_C)
                                + " &middot; %s%s" % (m.upper(), " &middot; RAW=" + ",".join(raws) if raws else ""))
         self.btn_mon.setChecked(m == "mon")
-        self.btn_df.setChecked(m == "df" or self.dfbar.isVisible())
-        if m == "df":
-            self.dfbar.setVisible(True)
+        if m == "mon" and self.df_manual and self.core_up():
+            self.df_manual = False
+        self.btn_df.setChecked(m == "df" or self.df_manual)
+        self.dfbar.setVisible(m == "df" or self.df_manual)   # 2026-12-15: hides again after a DF episode (it blocked Bypass)
         if self.core_up():
             hold = [str(l) for l in range(4) if self.held(l)]
             self.banner.setText(pill("Frequency scheduler (core) running", WARN_C) + ": it owns LO / BW / mode. Tick <b>Hold</b> on a "
@@ -1171,12 +1233,13 @@ class FpgaWindow(QMainWindow):
     def refresh_path(self, l):
         w = self.L[l]
         raw = self.pending.get("lane%d_raw" % l, "1" if self.lane_raw(l) else "0") == "1"
-        df = self.mode() == "df" or self.dfbar.isVisible()
+        df = self.mode() == "df" or self.df_manual
         w["chan"].setChecked(not raw)
         w["byp"].setChecked(raw)
         w["byp"].setEnabled(not df)
         w["byp"].setToolTip("disabled in DF (shared LO): every lane through the channelizer" if df else
-                            "Radio -> DDC -> host, no channelizer (start-time setting, host restart)")
+                            ("v6.1 LIVE bypass: the lane's whole band, no restart (DF switches it to the channelizer and back)"
+                             if self.live_path(l) else "Radio -> DDC -> host, no channelizer (start-time setting, host restart)"))
         w["chan"].setStyleSheet("QPushButton:checked{background:#2563eb;color:white}")
         w["byp"].setStyleSheet("QPushButton:checked{background:%s;color:black}" % WARN_C)
 
@@ -1227,7 +1290,10 @@ class FpgaWindow(QMainWindow):
                 w["gain"].blockSignals(False)
             n = int(s.get("n", 0) or 0)
             step = int(s.get("step", "0"), 16) if s.get("step") else 0
-            if raw:
+            if raw and self.live_path(l):
+                r = 1.0 / (1.0 + step / 2 ** 32)
+                w["ddc"].setText("N=%d &middot; r=%.3f &middot; BYPASS<br>%s" % (n, r, pill("whole band &rarr; module %.3f MS/s" % (bw / 1e6), MUTED_C)))
+            elif raw:
                 w["ddc"].setText("N=%d &middot; raw=1<br>%s" % (n, pill("odd N: CIC only (edge droop)", WARN_C) if n % 2 else
                                                                  pill("no pfbquad", MUTED_C)))
             else:
@@ -1253,7 +1319,8 @@ class FpgaWindow(QMainWindow):
             head, bars = self.act[l]
             op = [float(x) for x in s.get("open", "0,0,0,0").split(",")[:4]]
             if raw:
-                head.setText(pill("BYPASSED", WARN_C) + " &middot; whole DDC output on port %d (%.3f MS/s)" % (IQ_BASE + 4 * l, bw / 1e6))
+                head.setText(pill("BYPASSED", WARN_C) + " &middot; whole %s on port %d (%.3f MS/s)" % (
+                    "lane band" if self.live_path(l) else "DDC output", IQ_BASE + 4 * l, bw / 1e6))
                 for c, (lab, bar) in enumerate(bars):
                     bar.setValue(100 if c == 0 else 0)
                     bar.setEnabled(c == 0)

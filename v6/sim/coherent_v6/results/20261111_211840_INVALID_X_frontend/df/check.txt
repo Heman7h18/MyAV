@@ -1,0 +1,23 @@
+# run .: scn df neg 0 retune 0 nrun 8000
+FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line []
+FAIL no_x no X in any core input / output word on lanes [0, 2]
+FAIL tk_sync no TK line
+FAIL run1_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: None, 2: None}; commanded T [1006591, 1006591]; every packet time == previous + its length (no gap): [None, None]; packets / samples [None, None]
+PASS run1_release_edge release (v6_rel) on ce_clk counter {0: 20248, 2: 20248}; RB_T_REL {0: 20248, 2: 20248}: one edge for lanes [0, 2]
+FAIL run1_vita_first RB_VITA_FIRST {0: 1006592, 2: 1006592} == the first DDC packet time >= T at each lane input {0: None, 2: None}
+PASS run1_core_in core input of run 1 identical on lanes [0, 2] over the common 8500 words (>= 8000; lengths [8500, 8591], they end at the untimed stops)
+FAIL run1_core_out core output of run 1 identical on lanes [0, 2] over the common 0 words (lengths [0, 0])
+FAIL run1_packets testbench packets of run 1 identical on lanes [0, 2] except W0[23:16] / W1 (0 common, counts [0, 0]; antenna bytes {0: [], 2: []}, W1 [[], []])
+FAIL run1_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+PASS run1_proof_0 lane 0 RB_SYNC 0000000000828108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+PASS run1_proof_2 lane 2 RB_SYNC 0000000000818108 as expected; RB_T_USED 1006591 == T 1006591; RB_FAULT 0; clr_bad 0
+FAIL run2_radio_start radio channels [0, 2]: first sample (radio_clk cycle, timestamp, data) {0: None, 2: None}; commanded T [1063111, 1063111]; every packet time == previous + its length (no gap): [None, None]; packets / samples [None, None]
+FAIL run2_release_edge release (v6_rel) on ce_clk counter {0: 80803, 2: 80803}; RB_T_REL {0: None, 2: None}: one edge for lanes [0, 2]
+FAIL run2_vita_first RB_VITA_FIRST {0: None, 2: None} == the first DDC packet time >= T at each lane input {0: None, 2: None}
+FAIL run2_core_in core input of run 2 identical on lanes [0, 2] over the common 7053 words (>= 8000; lengths [7144, 7053], they end at the untimed stops)
+FAIL run2_core_out core output of run 2 identical on lanes [0, 2] over the common 0 words (lengths [0, 0])
+FAIL run2_packets testbench packets of run 2 identical on lanes [0, 2] except W0[23:16] / W1 (0 common, counts [0, 0]; antenna bytes {0: [], 2: []}, W1 [[], []])
+FAIL run2_packet_fields every packet of lane l carries antenna byte l and W1 = the lane's SR_LO_HALF (0x0D4B82D7 + l)
+FAIL run2_proof_0 no proof readback
+FAIL run2_proof_2 no proof readback
+RESULT FAIL (4 PASS, 17 FAIL)

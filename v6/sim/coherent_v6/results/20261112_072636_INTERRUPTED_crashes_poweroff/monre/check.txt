@@ -1,0 +1,11 @@
+# run /home/avgarde-imsi-2/MyAV/v6/sim/coherent_v6/results/20261112_072636/monre/: scn mon neg 0 retune 1 nrun 8000 ddcf 00000000
+FAIL config config line read, the run ended normally (SYS END at None), no TIMEOUT / fatal line ['FATAL_ERROR: Vivado Simulator kernel has discovered an exceptional condition from which it cannot recover. Process will terminate. For technical support on this issue, please open a WebCase with this project attached at http://www.xilinx.com/support.']
+FAIL no_x no X in any core input / output word on lanes [0, 2]
+PASS no_x_packets packet words with X / Z at the testbench: 0
+FAIL tk_sync no TK line
+FAIL ddc_freq DDC frequency words written per lane {0: [0], 2: [134217728]} (expected {0: [0], 2: [134217728, 268435456]}; DDCF 00000000)
+PASS mon_own_release_0 lane 0: ready [20237], released [20245] (= ready + K 8, its own group)
+FAIL mon_own_release_2 lane 2: ready [20240], released [20248] (= ready + K 8, its own group)
+FAIL run1_proof_0 no proof readback
+FAIL mon_retune_vita lane 2 after the retune: RB_VITA_FIRST None == first DDC_2 packet time >= T_new None (None)
+RESULT FAIL (2 PASS, 7 FAIL)

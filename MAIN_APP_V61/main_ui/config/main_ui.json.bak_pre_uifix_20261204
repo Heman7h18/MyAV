@@ -1,0 +1,134 @@
+{
+  "_comment": "Main UI entries. root = MAIN_APP (relative to this file). Each entry: the window to embed (match_class on WM_CLASS, match_title on the title; both must match), how to start the UI (start = program + arguments, cwd, env), can_stop. ${ROOT} = MAIN_APP, ${QT6} = the private Qt6 root (run.sh), ${HOME}. autostart = start it by itself if its window is not there 4 s after the main UI starts.",
+  "root": "../..",
+  "entries": [
+    {
+      "name": "Operations (MON + DF)",
+      "match_class": "^ops_console$",
+      "start": [
+        "${ROOT}/ops_console/build/ops_console"
+      ],
+      "cwd": "${ROOT}/ops_console",
+      "env": {
+        "LD_LIBRARY_PATH": "${QT6}/lib/x86_64-linux-gnu",
+        "QT_PLUGIN_PATH": "${QT6}/lib/x86_64-linux-gnu/qt6/plugins",
+        "QT_QPA_PLATFORM": "xcb"
+      },
+      "autostart": true,
+      "note": "ONE tab (user 2026-12-01): monitoring per channel (on/off, gain, lock), DF requests with Approve, the DF run steps, AoA answers, bandwidth settings (config/channels.conf, applied by a core restart), module switches, event log. Reads the feeds only (5310, 5812, 5803, the core log)."
+    },
+    {
+      "name": "MON + DF (core)",
+      "match_class": "^mon_dashboard$",
+      "note": "Started by the core: mon_supervisor --with-dashboard (its watchdog restarts it, so it is not stopped from here).",
+      "can_stop": false
+    },
+    {
+      "name": "DF requests (approve)",
+      "match_class": "^df_gate$",
+      "start": [
+        "${ROOT}/DF/df_gate/build/df_gate",
+        "--allow",
+        "2,4"
+      ],
+      "cwd": "${ROOT}/DF/df_gate",
+      "env": {
+        "LD_LIBRARY_PATH": "${QT6}/lib/x86_64-linux-gnu",
+        "QT_PLUGIN_PATH": "${QT6}/lib/x86_64-linux-gnu/qt6/plugins",
+        "QT_QPA_PLATFORM": "xcb"
+      },
+      "autostart": true,
+      "note": "The DF request buffer: every module request (only the terrestrial module) waits here; DF starts only after Approve. Modules send to 5811, the gate to the DF scheduler 5801."
+    },
+    {
+      "name": "Drone (lane 0)",
+      "match_class": "^RF Monitor$",
+      "match_title": "^RF Monitor",
+      "start": [
+        "${ROOT}/modules/drone/run_drone.sh"
+      ],
+      "cwd": "${ROOT}/modules/drone",
+      "note": "The drone module and its UI are one program (rf_monitor_gui on the lane 0 buffer 5301): Stop stops the drone module."
+    },
+    {
+      "name": "Terrestrial (lane 1)",
+      "match_class": "^terr_ui$",
+      "start": [
+        "${ROOT}/modules/terrestrial/tools/build/terrestrial_ctl",
+        "ui"
+      ],
+      "cwd": "${ROOT}/modules/terrestrial",
+      "note": "Console only. The module itself: modules/terrestrial/tools/build/terrestrial_ctl start",
+      "autostart": true
+    },
+    {
+      "name": "Air-Maritime (lane 1)",
+      "match_class": "^air_ui$",
+      "start": [
+        "${ROOT}/modules/air_maritime/tools/build/air_maritime_ctl",
+        "ui"
+      ],
+      "cwd": "${ROOT}/modules/air_maritime",
+      "note": "Console only. The module itself: modules/air_maritime/tools/build/air_maritime_ctl start",
+      "autostart": true
+    },
+    {
+      "name": "Cellular / IMSI (lane 3)",
+      "match_class": "^imsi_dashboard_qt$",
+      "start": [
+        "${ROOT}/modules/cellular/build/imsi_dashboard_qt"
+      ],
+      "cwd": "${ROOT}/modules/cellular/build",
+      "env": {
+        "LD_LIBRARY_PATH": "${QT6}/lib/x86_64-linux-gnu",
+        "QT_PLUGIN_PATH": "${QT6}/lib/x86_64-linux-gnu/qt6/plugins",
+        "QT_QPA_PLATFORM": "xcb"
+      },
+      "note": "Dashboard only; list_monitor (the IMSI module) also opens it by itself."
+    },
+    {
+      "name": "GNSS",
+      "match_class": "^gnss_desktop$",
+      "start": [
+        "${ROOT}/modules/gnss/build/gnss_desktop"
+      ],
+      "cwd": "${ROOT}/modules/gnss/build",
+      "env": {
+        "LD_LIBRARY_PATH": "${QT6}/lib/x86_64-linux-gnu",
+        "QT_PLUGIN_PATH": "${QT6}/lib/x86_64-linux-gnu/qt6/plugins",
+        "QT_QPA_PLATFORM": "xcb"
+      },
+      "note": "GNSS desktop (the GNSS bands are not in the lane 1 plan at the moment)."
+    },
+    {
+      "name": "AoA LIVE (AoA team view)",
+      "match_class": "^df_desktop_live$",
+      "start": [
+        "${ROOT}/AOA/df_desktop_live/build/df_desktop_live"
+      ],
+      "cwd": "${ROOT}/AOA/df_desktop_live",
+      "env": {
+        "LD_LIBRARY_PATH": "${QT6}/lib/x86_64-linux-gnu",
+        "QT_PLUGIN_PATH": "${QT6}/lib/x86_64-linux-gnu/qt6/plugins",
+        "QT_QPA_PLATFORM": "xcb"
+      },
+      "autostart": true,
+      "note": "The AoA team's DF view (their df_view / plots / df_core) on LIVE X310 data from aoa_bridge (127.0.0.1:5806) and the core's status. Angles are only as good as the phase calibration."
+    },
+    {
+      "name": "AoA simulation (AoA team)",
+      "match_class": "^df_desktop$",
+      "start": [
+        "${ROOT}/AOA/df_desktop_build/df_desktop"
+      ],
+      "cwd": "${ROOT}/AOA/df_desktop_build",
+      "env": {
+        "LD_LIBRARY_PATH": "${QT6}/lib/x86_64-linux-gnu",
+        "QT_PLUGIN_PATH": "${QT6}/lib/x86_64-linux-gnu/qt6/plugins",
+        "QT_QPA_PLATFORM": "xcb"
+      },
+      "note": "The AoA team's own desktop app, unchanged: THEIR SIMULATION (fake sources). Built from AOA/original into AOA/df_desktop_build (own config copy, so Save settings never writes into AOA/original).",
+      "autostart": false
+    }
+  ]
+}

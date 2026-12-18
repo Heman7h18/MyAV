@@ -1,0 +1,57 @@
+v5 host + GUI offline tests 2026-10-14 20:19:41
+  PASS  build rx_channelize_v5
+  PASS  no warnings outside the UHD headers
+  PASS  unit tests (-Werror): test_v5_host: 95 checks, 0 failed -> PASS
+  PASS  unit tests under ASan + UBSan: test_v5_host: 95 checks, 0 failed -> PASS
+  PASS  refused before device open (exit 2, 30 ms): --ant 1,1
+  PASS  refused before device open (exit 2, 9 ms): --ant 5
+  PASS  refused before device open (exit 2, 10 ms): --ant 0,2,1,3,0
+  PASS  refused before device open (exit 2, 10 ms): --ant
+  PASS  refused before device open (exit 2, 10 ms): --ant 0,x
+  PASS  refused before device open (exit 2, 9 ms): --rate 50e3
+  PASS  refused before device open (exit 2, 9 ms): --rate 5e6 --ant 0,1,2
+  PASS  refused before device open (exit 2, 9 ms): --freq 1e3
+  PASS  refused before device open (exit 2, 9 ms): --freq 7e9
+  PASS  refused before device open (exit 2, 9 ms): --gain 40
+  PASS  refused before device open (exit 2, 10 ms): --thresh-db 3
+  PASS  refused before device open (exit 2, 10 ms): --fcap 0
+  PASS  refused before device open (exit 2, 10 ms): --fcap 23
+  PASS  refused before device open (exit 2, 9 ms): --win-half 5000
+  PASS  refused before device open (exit 2, 9 ms): --lag-ms 5
+  PASS  refused before device open (exit 2, 9 ms): --drain-ms 1
+  PASS  refused before device open (exit 2, 9 ms): --margin-ms 0
+  PASS  refused before device open (exit 2, 9 ms): --lo-min-ms 500
+  PASS  refused before device open (exit 2, 9 ms): --secs -1
+  PASS  refused before device open (exit 2, 9 ms): --zmq-base 5560
+  PASS  refused before device open (exit 2, 9 ms): --sw-port 5555
+  PASS  refused before device open (exit 2, 9 ms): --meta-port 5560
+  PASS  refused before device open (exit 2, 9 ms): --zmq-base 80
+  PASS  refused before device open (exit 2, 9 ms): --foo
+  PASS  refused before device open (exit 2, 9 ms): --rate abc
+  PASS  refused before device open (exit 2, 9 ms): --fcap 2.5
+  PASS  antenna port 7570 in use -> exit 4 before any device open
+  PASS  committed chan16_v5_operator.grc == regenerated
+  PASS  grcc compiles chan16_v5_operator.grc
+        PASS  a constructed (not started) host-link block sends nothing
+        PASS  the link pings the host at start (['ping'])
+        PASS  status line from the host: RUN | rx0 run 400k/s ....4........... | rx2 run 400k/s ....4........... | LO 446.1050 MHz bw 200k gain 30.0 thr 9.00
+        PASS  switch line before any selection: antenna switch: nothing sent yet since the host started; boxes none (byte 00)
+        PASS  restart line: last restart ant: command->T 12.40 ms, slack 1.900 ms, switch 2.90 ms, chain offset 0.5 frames  (restarts 2, auto 0)
+        PASS  controls -> exactly the v5 commands: ['thr all 12.00', 'gain all 20.0', 'bw 400000', 'freq 446200000']
+        PASS  antenna boxes 2 then 3 -> ant 2, ant 2,3 (['ant 2', 'ant 2,3'])
+        PASS  switch line follows the host byte: antenna switch: antennas 2,3 -> Y1,Y2 high (byte 06), DB-15 pin 3
+        PASS  random burst of 25 clicks ends on the boxes' state: ant 1,2,7 (sent 2)
+        PASS  host byte == boxes after the burst: antenna switch: antennas 1,2,7 -> Y0,Y1,Y6 high (byte 43), DB-15 pin 3
+        PASS  host byte != boxes -> MISMATCH first: MISMATCH: host has antennas 1,2,7,8 (byte c3), boxes 1,2,7 (byte 43) -- wait, or toggle a box
+        PASS  buttons: resync (2nd press within 1 s ignored), stop, start: ['resync', 'stop', 'start']
+        PASS  last-command line: last: start -> OK start: coherent start at T=12.5 s, command->T 7.10 ms, slack 1.20 ms fc0=25 fc2=25 fc_offset_frames=0.5
+        PASS  GUI receives >= 90 % of the stream: 100 %
+        PASS  alerts: no disagreement, loudest ch4 on both chains: OK -- no errors, GUI matches host; loudest: rx0 ch4 -10.5 dB, rx2 ch4 -10.5 dB
+        PASS  status line fits the label cap (117 chars)
+        PASS  restart line fits the label cap (116 chars)
+        PASS  switch line fits the label cap (70 chars)
+        PASS  alerts line fits the label cap (78 chars)
+        PASS  last_msg line fits the label cap (121 chars)
+      test_v5_gui: 20 checks, 0 failed -> PASS
+  PASS  GUI test: test_v5_gui: 20 checks, 0 failed -> PASS
+== RESULT: ALL EXPECTATIONS MET

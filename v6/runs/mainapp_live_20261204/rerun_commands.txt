@@ -1,0 +1,40 @@
+# ---- 0. before: both 10 GbE links to the USRP-2945 must have carrier (1 1) and the USRP must answer
+cat /sys/class/net/enp101s0/carrier /sys/class/net/enp180s0/carrier
+ping -c1 -W1 192.168.40.2
+
+# ---- 1. the whole live test in one command (stack + main UI + IMSI dashboard check + GRC GUI + all recorders)
+bash ~/MyAV/v6/runs/live_test/start_live_test.sh
+
+# ---- 2. terminals to watch, one per tab (the start script prints them too)
+tail -F ~/MAIN_APP_V6/cpp/mon_scheduler.log | grep --line-buffered -v '^\[look\]'
+tail -F ~/MAIN_APP_V6/run_logs/v6_host.log
+tail -F ~/MAIN_APP_V6/run_logs/cellular.log ~/MAIN_APP_V6/run_logs/drone.log
+bash ~/MyAV/v6/runs/live_test/drone_watch.sh
+
+# ---- 3. stop: final screenshot + host status, recorders, stack (host VERDICT), logs copied, analysis
+bash ~/MyAV/v6/runs/live_test/stop_live_test.sh
+
+# ---- the same by hand, step by step
+cd ~/MAIN_APP_V6 && ./run_all.sh stop                     # stop everything (wait for the prompt)
+cd ~/MAIN_APP_V6 && ./run_all.sh start                    # USRP host, core, modules, main UI
+cd ~/MAIN_APP_V6 && ./run_all.sh status                   # every process + the core heartbeat
+pgrep -x imsi_dashboard_ || (cd ~/MAIN_APP_V6/modules/cellular/build && setsid env QT_QPA_PLATFORM=xcb ./imsi_dashboard_qt &)
+cd ~/MyAV/v6/grc && QT_QPA_PLATFORM=xcb /usr/bin/python3 quad_v6_operator.py --mode mon --lanes 0,1,2,3 --thr-db 9
+#   GRC GUI: view only while MAIN_APP runs. Its START / STOP / LO / BW controls drive the same USRP host and retune every lane.
+
+# ---- recorders by hand (R = a new run folder)
+R=~/MyAV/v6/runs/mainapp_live_$(date +%Y%m%d_%H%M%S); mkdir -p $R/shots $R/logs; cp ~/MyAV/v6/runs/live_test/*.py ~/MyAV/v6/runs/live_test/*.sh $R/
+python3 ~/MAIN_APP_V6/tools/net_counters.py --out $R/net_counters.csv     # NIC / UDP / softnet loss, 1 s
+python3 $R/feed_rec.py $R/feed.jsonl                                        # the core's dashboard feed (looks, status, modules)
+bash $R/sampler.sh $R                                                       # heartbeat, CPU, link carrier every 30 s
+bash $R/shots.sh $R                                                         # screenshots every 5 min
+journalctl -k --since now -f --no-pager > $R/logs/kernel.log                # link flaps, AppArmor
+
+# ---- quick checks during the run
+cd ~/MAIN_APP_V6/modules && SECURECOM_MODULE_DIR=$PWD/terrestrial terrestrial/tools/build/terrestrial_ctl status
+cd ~/MAIN_APP_V6/modules && SECURECOM_MODULE_DIR=$PWD/air_maritime air_maritime/tools/build/air_maritime_ctl status
+grep '^\[hb\]' ~/MAIN_APP_V6/cpp/mon_scheduler.log | tail -1                # core overflow count
+top -H -p $(pgrep -x mon_scheduler)                                         # a core thread at ~100 % = overflows (finding F1)
+
+# ---- after the run: numbers + this report
+cd $R && python3 analyze.py && python3 build_report.py

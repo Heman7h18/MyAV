@@ -79,6 +79,12 @@ int run_app(int argc, char** argv, const RadioFactory& make_radio) {
         else if (arg("--off")) cfg.off.push_back(std::atoi(argv[++i]));
         else if (arg("--module-driven")) cfg.module_driven.push_back(std::atoi(argv[++i]));
         else if (arg("--module-idle-s")) cfg.module_idle_s = std::atof(argv[++i]);
+        else if (arg("--entry-ms")) {                       // L:MS (2026-12-16)
+            const std::string v = argv[++i];
+            const size_t c = v.find(':');
+            if (c == std::string::npos) throw std::runtime_error("--entry-ms L:MS");
+            cfg.entry_ms.push_back({std::atoi(v.substr(0, c).c_str()), std::atof(v.c_str() + c + 1)});
+        }
         else if (arg("--df")) df_cfg = argv[++i];
         else { std::fprintf(stderr, "unknown or incomplete option: %s\n", argv[i]); return 2; }
     }

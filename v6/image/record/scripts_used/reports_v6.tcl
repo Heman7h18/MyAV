@@ -1,0 +1,44 @@
+# reports_v6.tcl -- read-only checks on the final routed checkpoint of the v6 image (block 10):
+#   route_status.rpt (if absent), the v6 instances in the routed netlist (exact names + their module,
+#   ORIG_REF_NAME / REF_NAME), per-clock slack lines. Last line END (a truncated result is detectable).
+# usage: vivado -mode batch -nojournal -nolog -source reports_v6.tcl -tclargs <post_route.dcp> <out dir> <result.txt>
+set dcp [lindex $argv 0]; set O [lindex $argv 1]; set fo [open [lindex $argv 2] w]
+puts $fo "CHECKPOINT $dcp"
+open_checkpoint $dcp
+if {![file exists $O/route_status.rpt]} { report_route_status -file $O/route_status.rpt }
+proc mod_of {c} {
+    set m [get_property ORIG_REF_NAME $c]
+    if {$m eq ""} { set m [get_property REF_NAME $c] }
+    return $m
+}
+# tag, exact instance names expected, module expected
+set want {
+    channelizer {x300_core/inst_channelizer x300_core/inst_channelizer2 x300_core/inst_channelizer3 x300_core/inst_channelizer4} noc_block_channelizer_v6
+    ddc         {x300_core/inst_ddc x300_core/inst_ddc2 x300_core/inst_ddc3 x300_core/inst_ddc4} v6_noc_block_ddc
+    sync_ctrl   {x300_core/inst_v6_sync_ctrl} v6_sync_ctrl
+    fp_uart     {x300_core/fp_uart_x300_i} fp_uart_x300
+}
+foreach {tag names mod} $want {
+    set got {}
+    foreach n $names {
+        set c [get_cells -quiet $n]
+        if {[llength $c] == 1 && [get_property IS_PRIMITIVE $c] == 0 && [mod_of $c] eq $mod} { lappend got $n }
+    }
+    puts $fo "CELLS $tag [llength $got] $mod [lsort $got]"
+}
+foreach {tag sub mod} {lane u_lane v6_lane resampler u_lane/u_rs v6_resampler core u_lane/u_core v6_chan_top sync_lane u_lane/u_sync v6_sync_lane} {
+    set got {}
+    foreach ch {inst_channelizer inst_channelizer2 inst_channelizer3 inst_channelizer4} {
+        set n x300_core/$ch/$sub
+        set c [get_cells -quiet $n]
+        if {[llength $c] == 1 && [get_property IS_PRIMITIVE $c] == 0 && [mod_of $c] eq $mod} { lappend got $n }
+    }
+    puts $fo "CELLS $tag [llength $got] $mod [lsort $got]"
+}
+foreach c {bus_clk ce_clk radio_clk} {
+    set p [get_timing_paths -quiet -setup -max_paths 1 -group $c]
+    set h [get_timing_paths -quiet -hold -max_paths 1 -group $c]
+    puts $fo "CLOCK $c setup [expr {[llength $p] ? [get_property SLACK $p] : {none}}] hold [expr {[llength $h] ? [get_property SLACK $h] : {none}}]"
+}
+puts $fo "END"
+close $fo

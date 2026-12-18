@@ -1,0 +1,35 @@
+v6 core gate 20261110_130947
+md5 v6_chan_top b91bac78023a07e0e9f503b831953e34  v6_tap_rom_m4 a7d185a04bad909ba80c38ec699a523f  v6_pfb_2x ce66f29a3829eef1639944ccb891b57e  fft4 60eaae3afc026a17629e934766556fdd  tb 6c8284d8d524a2993f1b712d3fafcb64
+FAIL  compile mutant origpfb
+PASS  compile: v6 core and v5 control core build; no warning points into v6_chan_top.v / v6_tap_rom_m4.v / fft4.v
+PASS  v6 s2 cad1: fft4 / exp_shifter / output bit-exact vs their models (3/3), circ+fft+shift+output identical to back-to-back, up_stall 0, no almost_full; SNR_TOTAL=68.9
+PASS  v6 s2 cad2: fft4 / exp_shifter / output bit-exact vs their models (3/3), circ+fft+shift+output identical to back-to-back, up_stall 0, no almost_full; SNR_TOTAL=68.9
+FAIL  v6 s2 cad3: stages: FAIL out 15964 output records == exp_shifter records: 0 differ; 61 packets, tlast every 35 stage.out-differs-from-cad1
+FAIL  v6 s2 cad4: stages: FAIL out 15964 output records == exp_shifter records: 0 differ; 61 packets, tlast every 35 stage.out-differs-from-cad1
+PASS  v6 s2 burst200: fft4 / exp_shifter / output bit-exact vs their models (3/3), circ+fft+shift+output identical to back-to-back, up_stall 0, no almost_full; SNR_TOTAL=68.9
+FAIL  v6 s2 rand3: stages: FAIL out 15964 output records == exp_shifter records: 0 differ; 54 packets, tlast every 35 stage.out-differs-from-cad1
+FAIL  v6 s2 rand7: stages: FAIL out 15964 output records == exp_shifter records: 0 differ; 60 packets, tlast every 35 stage.out-differs-from-cad1
+PASS  v6_weak_cad1: stage models bit-exact (3/3)
+FAIL  v6_weak_rand5: FAIL out 15964 output records == exp_shifter records: 0 differ; 60 packets, tlast every 352: NO 
+PASS  v6_tone_cad1: stage models bit-exact (3/3)
+PASS  v6_tone_burst: stage models bit-exact (3/3)
+PASS  v5_s2_cad1: stage models bit-exact (2/2)
+PASS  v5_weak_cad1: stage models bit-exact (2/2)
+PASS  v5_tone_cad1: stage models bit-exact (2/2)
+FAIL  v6 weak/tone output depends on the input rhythm
+PASS  v6 tone 50 % full scale, 1/4 channel off centre: tone channel SNR 95.2 dB (no wrap); other channels: ch0 -inf ch2 -inf ch3 -inf; worst -inf dBc
+INFO  quality table (SNR vs model / output level, dB, per channel):
+INFO    v6 s2   : ch0 70.3/67.0  ch1 70.3/67.0  ch2 63.8/60.5  ch3 68.5/65.3  
+INFO    v5 s2   : ch0 81.5/78.3  ch1 69.1/66.0  ch2 69.7/66.7  ch3 69.5/66.3  ch4 81.8/78.3  ch5 69.0/66.2  ch6 69.4/66.3  ch7 69.3/66.5  ch8 70.2/66.8  ch9 69.3/66.2  ch10 69.3/66.4  ch11 69.3/66.3  ch12 79.6/76.1  ch13 69.4/66.3  ch14 69.1/65.9  ch15 69.2/66.2  
+INFO    v6 weak : ch0 15.7/12.6  ch1 38.8/35.6  ch2 15.8/12.6  ch3 15.7/12.5  
+INFO    v5 weak : ch0 20.6/18.4  ch1 20.7/18.5  ch2 20.7/18.7  ch3 20.5/18.4  ch4 49.9/47.6  ch5 20.1/18.2  ch6 20.3/18.3  ch7 20.5/18.4  ch8 20.8/18.7  ch9 20.6/18.5  ch10 20.7/18.5  ch11 20.6/18.5  ch12 20.3/18.2  ch13 20.6/18.6  ch14 20.5/18.5  ch15 20.7/18.7  
+INFO    v6 tone : total SNR 95.2 dB; TONE in ch1; other channels dBc: ch0 -inf ch2 -inf ch3 -inf; worst -inf dBc
+INFO    v5 tone : total SNR -0.0 dB (C19: BLK_EXP histogram 0..7 = [496, 16, 16, 15424, 0, 0, 0, 0] -> shift +1 wraps); TONE in ch5; other channels dBc: ch0 -inf ch1 -inf ch2 -inf ch3 -inf ch4 -inf ch6 -inf ch7 -inf ch8 -inf ch9 -inf ch10 -inf ch11 -inf ch12 -inf ch13 -inf ch14 -inf ch15 -inf; worst -inf dBc
+PASS  stall monitor: with the core output stalled (ready low 6 in 10), up_stall = 1 (a downstream stall can never be silent)
+PASS  negative control origpfb (theseus PFB in the v6 core) at 3 clk/sample: circ_buffer output differs from back-to-back (cmp: /home/avgarde-imsi-2/MyAV/v6/rtl/core/results/20261110_130947/neg_origpfb_cad3/out.txt.circ: No such file or directory)
+PASS  negative control fftfwd (forward DFT in fft4): fft 15964 FFT words vs fft4 model of 3991 circ frames: 7976 differ (first 13)
+PASS  negative control hr1 (exp_shifter HEAD_ROOM 1): hift 15964 exp_shifter words vs model: 15936 differ (first 22); BLK_EXP hi
+PASS  OOC v6_chan_top at 214.286 MHz, all ports timed: WNS 0.133 ns, WHS 0.056 ns; SliceLUTs 2084, SliceRegisters 4481, BlockRAMTile 38, DSPs 69, 
+----
+PASS 16  FAIL 7
+EXPECTATIONS NOT MET

@@ -37,13 +37,23 @@ ap.add_argument("--tune-ms", type=float, default=80.0)
 ap.add_argument("--secs", type=float, default=30.0)
 ap.add_argument("--slip", type=int, default=0, help="negative control: lane 1's DF index header is this many frames off")
 ap.add_argument("--df-restart-s", type=float, default=0, help="> 0: this long after each 'mode df' every lane restarts (run + 1, index from 0) and lane 3 stays closed")
+ap.add_argument("--v2", action="store_true", help="2026-12-17: indexed header version 2 (40 bytes): raw messages carry the radio time X0(run) + (index - 16) x 1e9 / rate")
+ap.add_argument("--raw-gap-every", type=int, default=0, help="> 0: every K-th raw message first skips 1000 indexes (a discarded raw packet)")
+ap.add_argument("--raw-start", default="", help="lanes raw from the start (as rx_channelize_v6 --mon-raw-lanes), e.g. 0")
 ap.add_argument("--zero-gaps", action="store_true", help="DF: lane 1's channel 0 is closed (host zeros) for 3000 of every 20000 frames")
 a = ap.parse_args()
 
 ctx = zmq.Context()
 lock = threading.Lock()
 DF_OPEN = [0, 997, 1503, 271]
+def X0(run):                                                  # radio time (ns) of x[0] of a run (raw index 16), v2 only
+    return run * 7000000000 + 123456
+
+
 state = {"restarted": False, "raw": [0] * 4, "run": [1] * 4, "df_t0": 0.0, "mode": "mon", "thr": 9.0, "ant": "unknown", "bw": [1e6] * 4, "lo": [446e6] * 4, "running": [1] * 4, "lo_share": 0}
+for _l in a.raw_start.split(","):
+    if _l.strip():
+        state["raw"][int(_l)] = 1
 t0 = time.time()
 stop = False
 last_burst = {}
@@ -78,6 +88,8 @@ def control():
                     lanes = [int(w[2])] if len(w) > 2 else range(4)
                     for l in lanes:
                         state["lo" if w[0] == "freq" else "bw"][l] = float(w[1])
+                        if a.v2 and len(w) > 2:            # the real host re-arms the lane at every retune: new run, index from 0
+                            state["run"][l] += 1
                     r = "OK"
                     if w[0] == "freq" and len(w) > 2:      # --mainapp look info (2026-12-03): retune step times + the previous look
                         r += (" halt_ms=2.0 lo_ms=1.5 gain_ms=0.3 bw_ms=0.8 lock_ms=8.0 start_ms=60.0 total_ms=%.1f prev_s=0.3 "
@@ -169,6 +181,7 @@ def lane_ix(l):
     s.setsockopt(zmq.SNDHWM, 64)
     rng = np.random.default_rng(100 + l)
     nxt = {}                                                  # (run, kind) -> next index
+    msgs = 0
     while not stop:
         with lock:
             if a.df_restart_s > 0 and state["mode"] == "df" and not state["restarted"] and time.time() - state["df_t0"] > a.df_restart_s:
@@ -199,9 +212,18 @@ def lane_ix(l):
                 nxt[(run, kind)] = i0 + n; time.sleep(n / fs); continue
             k = np.arange(n)
             x = 0.3 * np.exp(1j * 2 * np.pi * (0.05 if kind == 0 else 0.11) * k) + 0.01 * (rng.standard_normal(n) + 1j * rng.standard_normal(n))
+        if kind == 1 and mode == "mon":
+            msgs += 1
+            if a.raw_gap_every > 0 and msgs % a.raw_gap_every == 0:
+                i0 += 1000                                     # a discarded raw packet: the index jumps
         nxt[(run, kind)] = i0 + n
         hi = i0 + (a.slip if (mode == "df" and l == 1) else 0)
-        hdr = np.array([0x58493656, 1, kind, hi & 0xFFFFFFFF, run, n], dtype="<u4").tobytes()
+        if a.v2:
+            tv = 1 if (kind == 1 and mode == "mon") else 0
+            t = X0(run) + (i0 - 16) * int(round(1e9 / fs)) if tv else 0
+            hdr = np.array([0x58493656, 2, kind, hi & 0xFFFFFFFF, run, n, tv, 0], dtype="<u4").tobytes() + np.array([t], dtype="<i8").tobytes()
+        else:
+            hdr = np.array([0x58493656, 1, kind, hi & 0xFFFFFFFF, run, n], dtype="<u4").tobytes()
         try:
             s.send(hdr + x.astype(np.complex64).tobytes(), zmq.DONTWAIT)
         except zmq.Again:

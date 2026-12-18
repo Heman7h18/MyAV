@@ -1,0 +1,10 @@
+PASS fft 15964 FFT words vs fft4 model of 3991 circ frames: 0 differ
+PASS shift 15964 exp_shifter words vs model: 0 differ; BLK_EXP histogram 0..7 = [15964, 0, 0, 0, 0, 0, 0, 0]
+FAIL out 15964 output records == exp_shifter records: 0 differ; 60 packets, tlast every 352: NO
+MODEL M=4 frames 3991 (checked 64..3988) channel order 0..3 in every frame: yes
+MODEL total SNR 32.9 dB, worst single frame error -28.4 dB
+MODEL ch0  SNR   15.7 dB   output level   12.6 dB (re of 16-bit words)
+MODEL ch1  SNR   38.8 dB   output level   35.6 dB (re of 16-bit words)
+MODEL ch2  SNR   15.8 dB   output level   12.6 dB (re of 16-bit words)
+MODEL ch3  SNR   15.7 dB   output level   12.5 dB (re of 16-bit words)
+RESULT M=4 SNR_TOTAL=32.9 WORST_FRAME=-28.4 ORDER=ok STAGES=FAIL

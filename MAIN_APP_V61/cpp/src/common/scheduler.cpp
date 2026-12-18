@@ -15,6 +15,10 @@ namespace {
 // The FPGA's activity detector decides: a lane is ACTIVE in a look when the FPGA sent non-zero samples of its channel 0.
 constexpr double MAX_ENTRY_S = 0.25;      // one buffer entry = at most 250 ms of settled IQ
 constexpr double CHUNK_S = 0.002;         // each radio read = 2 ms of every lane of a stream
+// 2026-12-15 (HemP, drone at 50 MS/s raw): 2 ms reads = 500 locked deque copies per second per lane; measured lane 0 delivered only
+// 60 % of real time to the drone (backlog flushed at every retune, sub-GHz captures timed out). Fast lanes read 20 ms per call.
+constexpr double CHUNK_FAST_S = 0.020, FAST_LANE_HZ = 5e6;
+static size_t chunk_len(double rate) { return std::max<size_t>(1, (size_t)((rate >= FAST_LANE_HZ ? CHUNK_FAST_S : CHUNK_S) * rate + 0.5)); }
 
 double epoch_s() {
     using namespace std::chrono;
@@ -45,6 +49,26 @@ std::string jbool(bool b) { return b ? "true" : "false"; }
 // Welch average of 256-point Hann-windowed FFTs over the last samples of the look, DC at bin 128, 0 dBFS = a full-scale tone.
 // Own small radix-2 FFT: four scan threads call this at once (FFTW's planner is not thread-safe).
 constexpr size_t SPEC_N = 256, SPEC_KEEP = 16 * SPEC_N;
+// 2026-12-15 (HemP, step 3): entry buffers are reused. Each entry (lane 0 at 50 MS/s: 12.5 M samples = 100 MB) used to be freed after
+// the module server sent it and the next one grown from empty: the kernel mapped + zeroed ~400 MB/s of fresh memory and the reading
+// thread spent ~80 % of its time in process_chunk (offline: 43 % of real time grow-from-empty, 8 % pooled). A released entry now goes
+// back to its lane's pool (at most POOL_MAX buffers kept) and the next entry starts from one with its memory already mapped.
+constexpr size_t POOL_MAX = 8;
+struct EntryPool {
+    std::mutex m;
+    std::vector<std::vector<cf32>> free;
+    void give(std::vector<cf32>&& v) {
+        std::lock_guard<std::mutex> g(m);
+        if (free.size() < POOL_MAX) { v.clear(); free.push_back(std::move(v)); }
+    }
+    std::vector<cf32> take() {
+        std::lock_guard<std::mutex> g(m);
+        if (free.empty()) return {};
+        std::vector<cf32> v = std::move(free.back());
+        free.pop_back();
+        return v;
+    }
+};
 void fft256(std::complex<float>* a) {
     for (size_t i = 1, j = 0; i < SPEC_N; i++) {
         size_t bit = SPEC_N >> 1;
@@ -113,6 +137,7 @@ struct MonScheduler::LaneState {
     // recv thread state
     size_t skip = 0, entry_cap = 0;
     std::vector<cf32> entry;
+    std::shared_ptr<EntryPool> pool = std::make_shared<EntryPool>();   // step 3: reused entry buffers (see EntryPool)
     double entry_cf = 0;
     int64_t entry_t0_ns = TIME_UNKNOWN;  // radio time of entry[0] (timed entries, "MODT" modules)
     uint32_t entry_flags = 0;            // ENTRY_TIME_VALID | ENTRY_RADIO_GAP
@@ -127,6 +152,12 @@ struct MonScheduler::LaneState {
     std::atomic<double> gain_override{NAN};
     bool off = false;                    // --off: the radio sends no monitoring stream for this lane (always disabled)
     std::atomic<bool> disabled{false};   // UI: the lane is not scanned (DISABLE / ENABLE); a disabled lane is never reported as monitored
+    double entry_s = MAX_ENTRY_S;        // --entry-ms: the longest entry of this lane (s)
+    // module look timing (2026-12-16): hold received -> look starts -> tune returned -> first entry published (medians every 60 looks)
+    std::atomic<double> tm_hold{0}, tm_first{0};
+    std::atomic<bool> tm_pending{false};
+    double tm_m0 = 0, tm_tuned = 0, tm_hold_of = 0;
+    std::vector<double> tm_a, tm_b, tm_c;
     bool driven = false;                 // --module-driven: follows its module's own schedule (any frequency it asks for)
     std::atomic<bool> following{false};  // driven and the module asked recently: the core's plan is not run on this lane
     std::atomic<bool> retarget{false};   // driven: the module asked for another frequency - cut the look in progress short
@@ -136,7 +167,8 @@ struct MonScheduler::LaneState {
     std::mutex hold_mu;                  // a module asked the core to hold a band (buffer protocol 'H')
     std::string hold_band, hold_owner;
     double hold_until = 0;               // steady clock seconds
-    std::atomic<long long> hold_requests{0}, hold_refused{0};
+    bool parked_rel = false;             // 2026-12-17: driven lane released by its module ('U'): no looks until its next hold; under hold_mu
+    std::atomic<long long> hold_requests{0}, hold_refused{0}, rel_parks{0};   // rel_parks: 2026-12-17 parks after a module release
     // scan thread state
     std::atomic<double> last_tick{0};
     std::atomic<double> last_rx{0};      // steady-clock time of this lane's last radio chunk (recv thread)
@@ -181,10 +213,12 @@ MonScheduler::MonScheduler(Radio& radio, const SchedConfig& cfg) : radio_(radio)
         c->plan_gain = (lane == LANE_TERR) ? cfg_.lane1_gain : cfg_.gain;
         c->frame = frames[lane];
         c->bands = distinct_bands(c->frame);
+        for (const auto& e : cfg_.entry_ms)
+            if (e.first == lane) c->entry_s = e.second / 1000.0;
         const double rate = radio_.rate(lane);
         set_lane_rate(*c, rate, true);
         if (lane == LANE_TERR) c->wide_ok = true;   // ADS-B at the full stream rate
-        c->entry_cap = (size_t)(MAX_ENTRY_S * c->rate_out);
+        c->entry_cap = (size_t)(c->entry_s * c->rate_out);
         c->mods.reset(new ModuleServer(lane, cfg_.module_base_port + lane_port_offset(lane), c->rate_out));
         c->mods->set_hold_handlers([this, lane](const std::string& m, double cf, uint32_t ms) { on_hold(lane, m, cf, ms); },
                                    [this, lane](const std::string& m) { on_release(lane, m); });
@@ -203,6 +237,11 @@ MonScheduler::MonScheduler(Radio& radio, const SchedConfig& cfg) : radio_(radio)
             "without a module request", d, cfg_.module_idle_s);
     }
     if (!(cfg_.module_idle_s > 0)) throw std::runtime_error("--module-idle-s must be > 0");
+    for (const auto& e : cfg_.entry_ms) {
+        if (e.first < 0 || e.first >= NLANES || !(e.second >= 5.0 && e.second <= MAX_ENTRY_S * 1000.0))
+            throw std::runtime_error("--entry-ms L:MS: lane 0..3, 5 .. 250 ms");
+        log("[plan] lane %d: entries at most %.0f ms", e.first, e.second);
+    }
     for (int d : cfg_.disabled) {
         if (d < 0 || d >= NLANES) throw std::runtime_error("--disable: lane " + std::to_string(d) + " is not 0..3");
         lanes_[d]->disabled = true;
@@ -445,7 +484,7 @@ void MonScheduler::set_lane_rate(LaneState& c, double rate, bool at_start) {
             c.rate_out = rate / d;
         }
     }
-    c.entry_cap = (size_t)(MAX_ENTRY_S * c.rate_out);
+    c.entry_cap = (size_t)(c.entry_s * c.rate_out);
     if (at_start) return;
     // the old-rate samples are handed on as one entry; a module that is disconnected below may lose it (review 2026-12-14 #6)
     flush_entry(c);
@@ -460,8 +499,15 @@ void MonScheduler::set_lane_rate(LaneState& c, double rate, bool at_start) {
 
 void MonScheduler::flush_entry(LaneState& c) {
     if (c.entry.empty()) return;
-    IqPtr p = std::make_shared<std::vector<cf32>>(std::move(c.entry));
-    c.entry.clear();
+    if (c.tm_pending.exchange(false)) c.tm_first = steady_s();
+    // the module server may hold the entry after this lane is gone: the deleter keeps the pool alive
+    IqPtr p(new std::vector<cf32>(std::move(c.entry)), [pool = c.pool](const std::vector<cf32>* q) {
+        auto* v = const_cast<std::vector<cf32>*>(q);
+        pool->give(std::move(*v));
+        delete v;
+    });
+    c.entry = c.pool->take();
+    if (c.entry.capacity() < c.entry_cap) c.entry.reserve(c.entry_cap);
     c.mods->publish(c.entry_cf, p, c.entry_t0_ns, c.entry_flags);
 }
 
@@ -529,7 +575,7 @@ void MonScheduler::process_chunk(LaneState& c, const cf32* x, size_t n, int64_t 
         const double settle = radio_.settle_ms() < 0 ? SETTLE_MS : radio_.settle_ms();
         c.skip = nt.retuned ? (size_t)(settle / 1000.0 * r) : 0;                // no retune (locked band): no transient
         c.st_skip = nt.retuned ? (size_t)(settle / 1000.0 * c.rate_in) : 0;     // the same transient in raw samples
-        c.entry_cap = (size_t)(MAX_ENTRY_S * r);
+        c.entry_cap = (size_t)(c.entry_s * r);
         if (c.dec) c.dec->reset();
         c.entry_cf = nt.cf;
         c.look_open = true;
@@ -566,7 +612,7 @@ void MonScheduler::fatal(const char* where, const std::exception& e) {
 void MonScheduler::recv_group(int g) {
     try {
         const std::vector<int> lane_ids = radio_.group_lanes(g);
-        size_t n = std::max<size_t>(1, (size_t)(CHUNK_S * radio_.rate(lane_ids[0]) + 0.5));   // 2 ms of every lane of the stream
+        size_t n = chunk_len(radio_.rate(lane_ids[0]));     // 2 ms (20 ms on a fast lane) of every lane of the stream
         std::vector<std::vector<cf32>> b(lane_ids.size(), std::vector<cf32>(n));
         std::vector<cf32*> p(lane_ids.size());
         for (size_t i = 0; i < lane_ids.size(); i++) p[i] = b[i].data();
@@ -580,6 +626,7 @@ void MonScheduler::recv_group(int g) {
         uint64_t counted = 0;                               // samples since the anchor
         bool lost = false;                                  // an overflow since the streams started
         bool ovf_carry = false;                             // an overflow was reported: the next samples come after a gap
+        const bool exact = radio_.time_per_read();          // 2026-12-17: the radio stamps every read (v6.1 radio time)
         while (run_) {
             if (paused_) {                                  // DF has the radio; the streams start again afterwards: a new anchor
                 park(nullptr); timeouts = 0;
@@ -591,8 +638,8 @@ void MonScheduler::recv_group(int g) {
                 double nr = 0;
                 if (radio_.rate_changed(lane, &nr)) { close_if_pending(*lanes_[lane]); set_lane_rate(*lanes_[lane], nr, false); rc = true; }
             }
-            if (rc) {                                       // review #8: chunk of 2 ms at the new rate
-                n = std::max<size_t>(1, (size_t)(CHUNK_S * radio_.rate(lane_ids[0]) + 0.5));
+            if (rc) {                                       // review #8: chunk of 2 ms (20 ms fast) at the new rate
+                n = chunk_len(radio_.rate(lane_ids[0]));
                 for (size_t i = 0; i < lane_ids.size(); i++) { b[i].resize(n); p[i] = b[i].data(); }
                 r = radio_.rate(lane_ids[0]); anchor = TIME_UNKNOWN; counted = 0;   // time stamps restart at the new rate
             }
@@ -608,7 +655,7 @@ void MonScheduler::recv_group(int g) {
             }
             if (got < 0) { log("[server] radio stream %d failed - stopping", g); failed_ = true; run_ = false; break; }
             if (ovf) last_ovf_s_ = steady_s();
-            if (ovf && !lost) {
+            if (ovf && !lost && !exact) {
                 lost = true;
                 log("[time] radio stream %d: overflow - its samples claim no radio time until the streams are re-anchored (automatic, ~2 s)", g);
             }
@@ -624,9 +671,11 @@ void MonScheduler::recv_group(int g) {
             }
             timeouts = 0;
             const bool gap = ovf || ovf_carry;             // samples were lost before these (an overflow now or reported earlier)
-            ovf_carry = ovf;                                // an overflow with samples: the gap may be after them too
+            ovf_carry = ovf && !exact;                      // an overflow with samples: the gap may be after them too (UHD; a
+                                                            // time_per_read radio reports a gap exactly where it is, 2026-12-17)
             if (!lost && anchor == TIME_UNKNOWN && t0 != TIME_UNKNOWN) { anchor = t0; counted = 0; }   // the first packet's stamp
-            const int64_t tc = (!lost && anchor != TIME_UNKNOWN) ? anchor + (int64_t)std::llround(counted * 1e9 / r) : TIME_UNKNOWN;
+            const int64_t tc = exact ? t0                   // exact per read, also after a gap (index-derived radio time)
+                             : (!lost && anchor != TIME_UNKNOWN) ? anchor + (int64_t)std::llround(counted * 1e9 / r) : TIME_UNKNOWN;
             counted += (uint64_t)got;
             for (size_t i = 0; i < lane_ids.size(); i++) process_chunk(*lanes_[lane_ids[i]], p[i], (size_t)got, tc, gap);
         }
@@ -649,6 +698,18 @@ void MonScheduler::apply_gain(LaneState& c, const Look& lk) {
 void MonScheduler::measure(int lane, const Look& lk, int idx, int frame_no, bool retune) {
     LaneState& c = *lanes_[lane];
     c.last_tick = steady_s();
+    if (c.driven && c.entry_s < MAX_ENTRY_S && c.tm_tuned > 0 && c.tm_first > c.tm_tuned) {   // only on a --entry-ms lane (lane 0's holds never retarget)      // the previous module look's timing (2026-12-16)
+        c.tm_a.push_back(c.tm_m0 - c.tm_hold_of); c.tm_b.push_back(c.tm_tuned - c.tm_m0); c.tm_c.push_back(c.tm_first - c.tm_tuned);
+        c.tm_tuned = 0;
+        if (c.tm_a.size() >= 60) {
+            auto med = [](std::vector<double>& v) { std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end()); return 1e3 * v[v.size() / 2]; };
+            log("[looktm] lane %d module looks (median ms of %zu): hold -> look start %.1f, look start -> tune returned %.1f, tune -> first entry %.1f",
+                lane, c.tm_a.size(), med(c.tm_a), med(c.tm_b), med(c.tm_c));
+            c.tm_a.clear(); c.tm_b.clear(); c.tm_c.clear();
+        }
+    }
+    c.tm_m0 = steady_s();
+    c.tm_hold_of = c.tm_hold;
     if (retune) end_look(c);                                // before the first command to the radio (gain, bandwidth, tune)
     apply_gain(c, lk);
     double bw;
@@ -664,6 +725,7 @@ void MonScheduler::measure(int lane, const Look& lk, int idx, int frame_no, bool
         std::lock_guard<std::mutex> g(radio_mu_);
         radio_.tune(lane, lk.cf_hz);
     }
+    if (c.driven && retune && c.tm_hold_of > 0) { c.tm_tuned = steady_s(); c.tm_first = 0; c.tm_pending = true; }
     const bool wide = c.wide_ok && lk.rate_hz > c.rate_out + 1.0;      // the ADS-B look: full 2 MS/s
     uint64_t key = begin_look(c, lk.cf_hz, retune, wide);
     if (retune && !sleep_look_ms(SWITCH_MS, &c.disabled, &c.retarget)) return;
@@ -773,7 +835,7 @@ void MonScheduler::on_hold(int lane, const std::string& module, double cf_hz, ui
         }
         std::lock_guard<std::mutex> g(c.hold_mu);
         const double now = steady_s();
-        if (std::fabs(c.hold_cf - cf_hz) > 1.0 || now >= c.hold_until) c.retarget = true;
+        if (std::fabs(c.hold_cf - cf_hz) > 1.0 || now >= c.hold_until) { c.retarget = true; c.tm_hold = now; }
         char nm[64];
         std::snprintf(nm, sizeof nm, "module %.4f MHz", cf_hz / 1e6);
         c.hold_cf = cf_hz;
@@ -781,6 +843,7 @@ void MonScheduler::on_hold(int lane, const std::string& module, double cf_hz, ui
         c.hold_owner = module;
         c.hold_until = now + std::min<double>(ms, 60000.0) / 1000.0;
         c.last_req = now;
+        c.parked_rel = false;
         return;
     }
     const Look* best = nullptr;
@@ -800,7 +863,14 @@ void MonScheduler::on_hold(int lane, const std::string& module, double cf_hz, ui
 void MonScheduler::on_release(int lane, const std::string& module) {
     LaneState& c = *lanes_[lane];
     std::lock_guard<std::mutex> g(c.hold_mu);
-    if (c.hold_owner == module) c.hold_until = 0;           // only the module that holds the band can release it
+    if (c.hold_owner == module) {                          // only the module that holds the band can release it
+        c.hold_until = 0;
+        // 2026-12-17 (drone stale data): a module-driven lane kept running its module's last frequency for module_idle_s after the
+        // module had what it wanted, so the module's next visit first had to read and throw away that band's entries. A release
+        // from the owner now ends the look at once and parks the lane until that module's next hold (a module that never
+        // releases keeps the old behaviour).
+        if (c.driven) { c.parked_rel = true; c.retarget = true; }
+    }
 }
 
 std::string MonScheduler::hold_of(LaneState& c) {
@@ -842,6 +912,7 @@ void MonScheduler::scan_lane(int lane) {
     size_t idx = 0;
     int frame_no = 0;
     std::string held, held_why;                             // band this lane is locked on ("" = MON plan) and why
+    bool rel_parked = false;                                // 2026-12-17: parked after a module release (look closed once)
     while (run_) {
         if (paused_) {                                      // DF has the radio: close the look, wait, then retune
             end_look(c);
@@ -858,6 +929,15 @@ void MonScheduler::scan_lane(int lane) {
         }
         std::string pin = pin_of(c), why = "by the UI";
         if (pin.empty() && c.driven) {                      // module-driven: the module's schedule, no core plan while it asks
+            bool pk;
+            {   std::lock_guard<std::mutex> g(c.hold_mu); pk = c.parked_rel && steady_s() < c.last_req + cfg_.module_idle_s; }
+            if (pk) {                                       // released by its module: no look, no entry until its next hold
+                if (!rel_parked) { end_look(c); rel_parked = true; c.rel_parks++; }
+                c.last_tick = steady_s();
+                if (!sleep_ms(2.0)) break;
+                continue;
+            }
+            rel_parked = false;
             Look m;
             std::string owner;
             if (module_look(c, &m, &owner)) {
@@ -932,7 +1012,7 @@ void MonScheduler::stat_loop() {
             auto cl = c->mods->clients();
             for (size_t i = 0; i < cl.size(); i++)
                 o << (i ? "," : "") << "{\"name\":" << jstr(cl[i].name) << ",\"sent\":" << cl[i].sent << ",\"drops\":"
-                  << cl[i].drops << "}";
+                  << cl[i].drops << ",\"stale\":" << cl[i].stale << "}";
             o << "]}";
             feed_->broadcast(o.str());
         }
@@ -980,6 +1060,15 @@ void MonScheduler::handle_control(const std::string& line) {
             { std::lock_guard<std::mutex> g(radio_mu_); r = radio_.set_threshold(db); }
             if (r.compare(0, 2, "OK") == 0) thr_db_ = db;
             log("[ctl] detector threshold %.1f dB: %s", db, r.empty() ? "not supported by this radio" : r.c_str());
+            return;
+        }
+        if (c0 == "BW") {                               // 2026-12-15: BW <lane> <Hz> = live lane bandwidth (no restart)
+            std::istringstream ib(rest0);
+            int bl = -1; double bw = 0;
+            if (!(ib >> bl >> bw) || bl < 0 || bl >= NLANES) { log("[ctl] BW needs <lane 0..3> <Hz>: '%s'", line.c_str()); return; }
+            std::string r;
+            { std::lock_guard<std::mutex> g(radio_mu_); r = radio_.set_lane_bw(bl, bw); }
+            log("[ctl] lane %d live BW %.3f MS/s: %s", bl, bw / 1e6, r.empty() ? "not supported by this radio" : r.c_str());
             return;
         }
         if (c0 == "ANT") {

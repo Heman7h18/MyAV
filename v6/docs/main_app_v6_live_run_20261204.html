@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAIN_APP_V6 Live Run Report — 2026-12-04</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --panel: #11182d;
+    --panel2: #17213e;
+    --border: #273663;
+    --text: #e8eeff;
+    --muted: #93a3cf;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.55;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 1.7rem; }
+  .sub { color: var(--muted); font-size: 0.92rem; margin-bottom: 20px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px;
+  }
+  .kpi .lbl { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi .val { font-size: 1.45rem; font-weight: 800; margin-top: 4px; color: var(--cyan); }
+  .kpi .note { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--cyan); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pass { color: var(--green); font-weight: 700; }
+  .fail { color: var(--red); font-weight: 700; }
+  .warn { color: var(--amber); font-weight: 700; }
+  .bar-bg { background: #0a1022; border-radius: 6px; height: 14px; overflow: hidden; width: 100%; }
+  .bar-fill { height: 100%; border-radius: 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 850px) { .grid2 { grid-template-columns: 1fr; } }
+  .finding {
+    background: var(--panel2); border-left: 4px solid var(--cyan);
+    border-radius: 8px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .finding.warn { border-left-color: var(--amber); }
+  .finding.good { border-left-color: var(--green); }
+  .finding.bad { border-left-color: var(--red); }
+  .finding h3 { margin: 0 0 4px; font-size: 0.96rem; color: var(--text); }
+  .finding p { margin: 0; font-size: 0.86rem; color: var(--muted); font-weight: 400; }
+  pre {
+    background: #0a1022; border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto; font-size: 0.84rem; color: #bae6fd; margin: 8px 0 0;
+  }
+  code {
+    background: #0a1022; padding: 2px 6px; border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; color: #bae6fd;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MAIN_APP_V6 Live Hardware Run Report — 2026-12-04</h1>
+  <div class="sub">
+    NI USRP-2945 (<code>31082D8</code>, 2&times; TwinRX, v6 XG FPGA <code>b3fc398a</code>) &bull; Dual 10GbE (<code>enp101s0</code> + <code>enp180s0</code>) &bull; Window: <code>10:17:09 &ndash; 11:08:34 IST</code> (~51 min, <code>t=3078 s</code>)
+  </div>
+
+  <!-- Top KPIs -->
+  <div class="kpis">
+    <div class="kpi">
+      <div class="lbl">Run Duration</div>
+      <div class="val">51.4 min</div>
+      <div class="note">t = 3,078 s continuous</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Total Wire Data</div>
+      <div class="val" style="color:var(--green);">2.48 TB</div>
+      <div class="note">1.68 Billion CHDR packets</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">FPGA Start Proofs</div>
+      <div class="val" style="color:var(--green);">16,368 / 16,369</div>
+      <div class="note">1 auto-retry on Lane 1</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Core ACTIVE Looks</div>
+      <div class="val">6,072</div>
+      <div class="note">3,136 L0 + 2,923 L3</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Core Overflows</div>
+      <div class="val" style="color:var(--amber);">2,602</div>
+      <div class="note">~50/min (internal queue)</div>
+    </div>
+  </div>
+
+  <!-- Per-Lane Telemetry -->
+  <div class="card">
+    <h2>1. Per-Lane FPGA Host Summary (<code>run_logs/v6_host.log</code>)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Lane</th>
+          <th>Input / Module</th>
+          <th class="num">Packets</th>
+          <th class="num">Wire Volume</th>
+          <th style="width:170px;">Share of 2.48 TB</th>
+          <th class="num">ACTIVE / OPEN</th>
+          <th class="num">Seq Gaps</th>
+          <th class="num">Host Drops</th>
+          <th class="num">Deaths</th>
+          <th>Host Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Lane 0</strong></td>
+          <td><code>A/RX1</code> &bull; Drone (<code>80 MS/s</code>)</td>
+          <td class="num">578,037,621</td>
+          <td class="num"><strong>854.444 GB</strong></td>
+          <td><div class="bar-bg"><div class="bar-fill" style="width:34.4%;background:var(--cyan);"></div></div></td>
+          <td class="num">3,136 / 3,555</td>
+          <td class="num warn">3</td>
+          <td class="num">0</td>
+          <td class="num">0</td>
+          <td class="fail">FAIL (3 gaps)</td>
+        </tr>
+        <tr>
+          <td><strong>Lane 1</strong></td>
+          <td><code>A/RX2</code> &bull; Terr / Air</td>
+          <td class="num">236,415</td>
+          <td class="num">0.350 GB</td>
+          <td><div class="bar-bg"><div class="bar-fill" style="width:1%;background:var(--purple);"></div></div></td>
+          <td class="num">12 / 31</td>
+          <td class="num">0</td>
+          <td class="num">0</td>
+          <td class="num warn">1 (gate_closed)</td>
+          <td class="fail">FAIL (1 death)</td>
+        </tr>
+        <tr>
+          <td><strong>Lane 2</strong></td>
+          <td><code>B/RX1</code> &bull; Radar</td>
+          <td class="num">51,990</td>
+          <td class="num">0.077 GB</td>
+          <td><div class="bar-bg"><div class="bar-fill" style="width:0.5%;background:var(--amber);"></div></div></td>
+          <td class="num">1 / 35</td>
+          <td class="num">0</td>
+          <td class="num">0</td>
+          <td class="num">0</td>
+          <td class="pass">PASS</td>
+        </tr>
+        <tr>
+          <td><strong>Lane 3</strong></td>
+          <td><code>B/RX2</code> &bull; Cellular / IMSI</td>
+          <td class="num">1,101,404,534</td>
+          <td class="num"><strong>1,627.997 GB</strong></td>
+          <td><div class="bar-bg"><div class="bar-fill" style="width:65.6%;background:var(--green);"></div></div></td>
+          <td class="num">2,923 / 7,961</td>
+          <td class="num">0</td>
+          <td class="num">0</td>
+          <td class="num">0</td>
+          <td class="pass">PASS</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="margin:10px 0 0; font-size:0.84rem; color:var(--muted);">
+      <code>RB_FAULT new bits: no</code> &bull; <code>connect-time clear on a busy lane: 0</code> &bull; Overall host verdict: <span class="fail">V6 VERDICT: FAIL</span> (3 Lane-0 sequence gaps + 1 Lane-1 <code>gate_closed</code> restart).
+    </p>
+  </div>
+
+  <!-- Findings & Downstream Modules -->
+  <div class="grid2">
+    <div class="card">
+      <h2>2. Critical Findings</h2>
+      <div class="finding good">
+        <h3>Real DJI Video Link Detected (Lane 0 Drone)</h3>
+        <p>At <code>10:49:28</code>, <code>modules/drone</code> logged a live <strong>DJI OcuSync 1/2, O3, or O4</strong> video link for 45 s (no DroneID decoded), matching a <code>5731.95 MHz</code> burst on Lane 0 (and <code>5746.5 MHz</code> at <code>10:50</code>).</p>
+      </div>
+      <div class="finding good">
+        <h3>Lane 3 (IMSI) Moved 1.63 TB With Zero Loss</h3>
+        <p><code>1.101 Billion</code> packets (<code>1,627.997 GB</code>) flowed across Link B on Lane 3 with <code>0</code> gaps, <code>0</code> host drops, <code>0</code> UHD overflows, and <code>0</code> restarts.</p>
+      </div>
+      <div class="finding warn">
+        <h3>~50 Overflows/Min Come From Inside the Core (Not NIC/FPGA)</h3>
+        <p>PC NIC, kernel, and socket counters stayed clean across the 50 minutes. The <code>2,602</code> core overflows come from <code>V6Radio</code>'s 1-second internal queue filling when <code>MonScheduler</code>'s consumer loop falls behind.</p>
+      </div>
+      <div class="finding bad">
+        <h3>Downstream Module Stalls &amp; Gating Limits</h3>
+        <p><code>drone.log</code> recorded repeated <code>receive stalled (consecutive empty captures)</code> during gated quiet periods; <code>cellular.log</code> measured LTE <code>-93.2</code> to <code>-96.1 dBm</code> and GSM <code>-111.5</code> to <code>-114.0 dBm</code> with <code>no_signal</code> (0 decodes due to FPGA carrier gating &amp; missing GSM capture permissions).</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Evidence Files &amp; Rerun Commands</h2>
+      <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">All logs from this run are saved under <code>/home/avgarde-imsi-2/MAIN_APP_V6/</code>:</p>
+      <ul style="font-size:0.85rem; color:var(--muted); padding-left:18px; margin:8px 0 14px;">
+        <li><code>run_logs/v6_host.log</code> (10.9 MB — FPGA proofs &amp; summary)</li>
+        <li><code>run_logs/core.log</code> (4.5 MB — <code>[ACTIVE]</code> / <code>[OPEN]</code> / <code>[hb]</code>)</li>
+        <li><code>cpp/results/activity_20261204_101708.csv</code> (6,074 lines)</li>
+        <li><code>run_logs/drone.log</code> &amp; <code>run_logs/cellular.log</code></li>
+      </ul>
+
+      <div style="font-size:0.85rem; font-weight:600; color:var(--text);">Commands to Rerun Live Test:</div>
+      <pre>cd ~/MAIN_APP_V6
+./run_all.sh check-config   # verify lanes.conf &amp; rates
+./run_all.sh start          # launch USRP host, core, modules, main_ui
+./run_all.sh status         # check live heartbeats &amp; processes
+./run_all.sh stop           # clean SIGINT/SIGTERM stop (never kill -9)</pre>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+

@@ -1,0 +1,236 @@
+Copyright 1986-2018 Xilinx, Inc. All Rights Reserved.
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2018.3 (lin64) Build 2405991 Thu Dec  6 23:36:41 MST 2018
+| Date         : Tue Nov 10 20:59:21 2026
+| Host         : avgarde running 64-bit Ubuntu 26.04.1 LTS
+| Command      : report_timing -max_paths 5 -sort_by slack -file /home/avgarde-imsi-2/MyAV/v6/rtl/resamp/results/20261110_205506/ooc/worst_paths.rpt
+| Design       : v6_resampler
+| Device       : 7k410t-ffg900
+| Speed File   : -2  PRODUCTION 1.12 2017-02-17
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (VIOLATED) :        -0.575ns  (required time - arrival time)
+  Source:                 fmem_reg/CLKARDCLK
+                            (rising edge-triggered cell RAMB18E1 clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Destination:            m_data[0]
+                            (output port clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Path Group:             ce_clk
+  Path Type:              Max at Slow Process Corner
+  Requirement:            4.667ns  (ce_clk rise@4.667ns - ce_clk rise@0.000ns)
+  Data Path Delay:        2.337ns  (logic 1.800ns (77.022%)  route 0.537ns (22.978%))
+  Logic Levels:           0  
+  Output Delay:           2.333ns
+  Clock Path Skew:        -0.537ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.000ns = ( 4.667 - 4.667 ) 
+    Source Clock Delay      (SCD):    0.537ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock ce_clk rise edge)     0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=6347, unset)         0.537     0.537    clk
+    RAMB18_X1Y48         RAMB18E1                                     r  fmem_reg/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB18_X1Y48         RAMB18E1 (Prop_ramb18e1_CLKARDCLK_DOADO[0])
+                                                      1.800     2.337 r  fmem_reg/DOADO[0]
+                         net (fo=0)                   0.537     2.874    m_data[0]
+                                                                      r  m_data[0] (OUT)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock ce_clk rise edge)     4.667     4.667 r  
+                         clock pessimism              0.000     4.667    
+                         clock uncertainty           -0.035     4.632    
+                         output delay                -2.333     2.299    
+  -------------------------------------------------------------------
+                         required time                          2.299    
+                         arrival time                          -2.874    
+  -------------------------------------------------------------------
+                         slack                                 -0.575    
+
+Slack (VIOLATED) :        -0.575ns  (required time - arrival time)
+  Source:                 fmem_reg/CLKARDCLK
+                            (rising edge-triggered cell RAMB18E1 clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Destination:            m_data[10]
+                            (output port clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Path Group:             ce_clk
+  Path Type:              Max at Slow Process Corner
+  Requirement:            4.667ns  (ce_clk rise@4.667ns - ce_clk rise@0.000ns)
+  Data Path Delay:        2.337ns  (logic 1.800ns (77.022%)  route 0.537ns (22.978%))
+  Logic Levels:           0  
+  Output Delay:           2.333ns
+  Clock Path Skew:        -0.537ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.000ns = ( 4.667 - 4.667 ) 
+    Source Clock Delay      (SCD):    0.537ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock ce_clk rise edge)     0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=6347, unset)         0.537     0.537    clk
+    RAMB18_X1Y48         RAMB18E1                                     r  fmem_reg/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB18_X1Y48         RAMB18E1 (Prop_ramb18e1_CLKARDCLK_DOADO[10])
+                                                      1.800     2.337 r  fmem_reg/DOADO[10]
+                         net (fo=0)                   0.537     2.874    m_data[10]
+                                                                      r  m_data[10] (OUT)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock ce_clk rise edge)     4.667     4.667 r  
+                         clock pessimism              0.000     4.667    
+                         clock uncertainty           -0.035     4.632    
+                         output delay                -2.333     2.299    
+  -------------------------------------------------------------------
+                         required time                          2.299    
+                         arrival time                          -2.874    
+  -------------------------------------------------------------------
+                         slack                                 -0.575    
+
+Slack (VIOLATED) :        -0.575ns  (required time - arrival time)
+  Source:                 fmem_reg/CLKARDCLK
+                            (rising edge-triggered cell RAMB18E1 clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Destination:            m_data[11]
+                            (output port clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Path Group:             ce_clk
+  Path Type:              Max at Slow Process Corner
+  Requirement:            4.667ns  (ce_clk rise@4.667ns - ce_clk rise@0.000ns)
+  Data Path Delay:        2.337ns  (logic 1.800ns (77.022%)  route 0.537ns (22.978%))
+  Logic Levels:           0  
+  Output Delay:           2.333ns
+  Clock Path Skew:        -0.537ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.000ns = ( 4.667 - 4.667 ) 
+    Source Clock Delay      (SCD):    0.537ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock ce_clk rise edge)     0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=6347, unset)         0.537     0.537    clk
+    RAMB18_X1Y48         RAMB18E1                                     r  fmem_reg/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB18_X1Y48         RAMB18E1 (Prop_ramb18e1_CLKARDCLK_DOADO[11])
+                                                      1.800     2.337 r  fmem_reg/DOADO[11]
+                         net (fo=0)                   0.537     2.874    m_data[11]
+                                                                      r  m_data[11] (OUT)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock ce_clk rise edge)     4.667     4.667 r  
+                         clock pessimism              0.000     4.667    
+                         clock uncertainty           -0.035     4.632    
+                         output delay                -2.333     2.299    
+  -------------------------------------------------------------------
+                         required time                          2.299    
+                         arrival time                          -2.874    
+  -------------------------------------------------------------------
+                         slack                                 -0.575    
+
+Slack (VIOLATED) :        -0.575ns  (required time - arrival time)
+  Source:                 fmem_reg/CLKARDCLK
+                            (rising edge-triggered cell RAMB18E1 clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Destination:            m_data[12]
+                            (output port clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Path Group:             ce_clk
+  Path Type:              Max at Slow Process Corner
+  Requirement:            4.667ns  (ce_clk rise@4.667ns - ce_clk rise@0.000ns)
+  Data Path Delay:        2.337ns  (logic 1.800ns (77.022%)  route 0.537ns (22.978%))
+  Logic Levels:           0  
+  Output Delay:           2.333ns
+  Clock Path Skew:        -0.537ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.000ns = ( 4.667 - 4.667 ) 
+    Source Clock Delay      (SCD):    0.537ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock ce_clk rise edge)     0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=6347, unset)         0.537     0.537    clk
+    RAMB18_X1Y48         RAMB18E1                                     r  fmem_reg/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB18_X1Y48         RAMB18E1 (Prop_ramb18e1_CLKARDCLK_DOADO[12])
+                                                      1.800     2.337 r  fmem_reg/DOADO[12]
+                         net (fo=0)                   0.537     2.874    m_data[12]
+                                                                      r  m_data[12] (OUT)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock ce_clk rise edge)     4.667     4.667 r  
+                         clock pessimism              0.000     4.667    
+                         clock uncertainty           -0.035     4.632    
+                         output delay                -2.333     2.299    
+  -------------------------------------------------------------------
+                         required time                          2.299    
+                         arrival time                          -2.874    
+  -------------------------------------------------------------------
+                         slack                                 -0.575    
+
+Slack (VIOLATED) :        -0.575ns  (required time - arrival time)
+  Source:                 fmem_reg/CLKARDCLK
+                            (rising edge-triggered cell RAMB18E1 clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Destination:            m_data[13]
+                            (output port clocked by ce_clk  {rise@0.000ns fall@2.333ns period=4.667ns})
+  Path Group:             ce_clk
+  Path Type:              Max at Slow Process Corner
+  Requirement:            4.667ns  (ce_clk rise@4.667ns - ce_clk rise@0.000ns)
+  Data Path Delay:        2.337ns  (logic 1.800ns (77.022%)  route 0.537ns (22.978%))
+  Logic Levels:           0  
+  Output Delay:           2.333ns
+  Clock Path Skew:        -0.537ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.000ns = ( 4.667 - 4.667 ) 
+    Source Clock Delay      (SCD):    0.537ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock ce_clk rise edge)     0.000     0.000 r  
+                                                      0.000     0.000 r  clk (IN)
+                         net (fo=6347, unset)         0.537     0.537    clk
+    RAMB18_X1Y48         RAMB18E1                                     r  fmem_reg/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB18_X1Y48         RAMB18E1 (Prop_ramb18e1_CLKARDCLK_DOADO[13])
+                                                      1.800     2.337 r  fmem_reg/DOADO[13]
+                         net (fo=0)                   0.537     2.874    m_data[13]
+                                                                      r  m_data[13] (OUT)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock ce_clk rise edge)     4.667     4.667 r  
+                         clock pessimism              0.000     4.667    
+                         clock uncertainty           -0.035     4.632    
+                         output delay                -2.333     2.299    
+  -------------------------------------------------------------------
+                         required time                          2.299    
+                         arrival time                          -2.874    
+  -------------------------------------------------------------------
+                         slack                                 -0.575    
+
+
+
+

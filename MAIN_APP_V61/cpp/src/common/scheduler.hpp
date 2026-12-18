@@ -44,6 +44,9 @@ struct SchedConfig {
     // core's plan (a dead module never leaves a lane unwatched), and follows the module again at its next request.
     std::vector<int> module_driven;
     double module_idle_s = 10.0;
+    // --entry-ms L:MS (2026-12-16, HemP "follow the B210 timing"): lane L's buffer entries are at most MS long (default 250 ms). Lane 1
+    // terrestrial Search needs 32 ms per look: a 250 ms entry made every look wait for the whole entry (and moved 100 MB per look).
+    std::vector<std::pair<int, double>> entry_ms;
     // scan only some bands of a lane (0..3, text): a look is kept when its name contains one of the texts given for its lane, e.g. (1, "GNSS")
     // = lane 1 scans only GNSS L1 / L2 / L5 (a test of one module). The plan itself is unchanged.
     std::vector<std::pair<int, std::string>> only;

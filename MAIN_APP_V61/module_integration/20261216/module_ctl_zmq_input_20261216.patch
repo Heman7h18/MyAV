@@ -1,0 +1,17 @@
+--- modules/tools/ctl/module_ctl.cpp.bak_pre_zmqin_20261216	2026-12-16 17:03:37.416728589 +0530
++++ modules/tools/ctl/module_ctl.cpp	2026-12-16 17:03:37.447034341 +0530
+@@ -273,8 +273,12 @@
+         if (!wait_port(ctl::REPLAY_PORT, 240)) { say("replay did not come up:"); cmd_stop(); return 1; }
+         buffer_addr = "127.0.0.1:" + std::to_string(ctl::REPLAY_PORT);
+     }
+-    say("starting the Ingest (module buffer " + buffer_addr + " -> " + IQ_ADDR + ") ...");
+-    start_bg("ingest", HERE, {{"SECURECOM_INPUT", "buffer"}, {"SECURECOM_BUFFER_ADDR", buffer_addr}, {"SECURECOM_IQ_PUB_ADDR", IQ_ADDR}},
++    // 2026-12-16 (terrestrial Search on lane 1): SECURECOM_INPUT=zmq = the Ingest reads the hardware service's PUB (SECURECOM_RTOS_ADDR),
++    // as in the module's own design (Receive mode streams there); default = the core buffer, as before
++    const std::string input = env("SECURECOM_INPUT", "buffer") == "zmq" ? "zmq" : "buffer";
++    const std::string rtos = env("SECURECOM_RTOS_ADDR", "tcp://127.0.0.1:5580");
++    say("starting the Ingest (" + (input == "zmq" ? "hardware service " + rtos : "module buffer " + buffer_addr) + " -> " + IQ_ADDR + ") ...");
++    start_bg("ingest", HERE, {{"SECURECOM_INPUT", input}, {"SECURECOM_BUFFER_ADDR", buffer_addr}, {"SECURECOM_RTOS_ADDR", rtos}, {"SECURECOM_IQ_PUB_ADDR", IQ_ADDR}},
+              {bin("ingest/securecom_ingest"), HERE + "/config/routes.json"});
+     if (!wait_port(iq_port(), 20)) { say("Ingest did not come up (see " + logfile("ingest") + ")"); return 1; }
+     say(std::string("starting the bridge") + (ctl::NEEDS_TETRA_UDP ? " ..." : " ..."));

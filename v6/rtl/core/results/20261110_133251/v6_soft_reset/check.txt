@@ -1,0 +1,5 @@
+PASS fft 15867 FFT words vs fft4 model of the circ frames: 0 differ (2 segment(s))
+PASS shift 15859 exp_shifter words vs transcribed model: 0 differ; BLK_EXP histogram 0..7 = [15867, 0, 0, 0, 0, 0, 0, 0]
+PASS scale exp_shifter output vs exact transform / 4: 15856 OK, 0 WRAP (only where |X/4| > 16 bit), 0 ERR
+PASS out 15845 output records == exp_shifter records: 0 differ; channel order 0..3 from the first record of every segment: yes; every packet whole frames <= 352: yes
+RESULT M=4 SEGMENTS=2 STAGES=PASS
