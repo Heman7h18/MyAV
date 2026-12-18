@@ -1,0 +1,49 @@
+v6 block 6 gate 20261111_094548
+md5 v6_sync_lane.v 49cf24009379281b121c20cedcc7f168
+md5 v6_sync_ctrl.v 0fdba1d56b7b1daaafcea7d617e776b0
+md5 v6_lane.v 6efeca9c3cd0e980fe6e0091801d2391
+md5 tb_sync.v 558edbace3f9e5832c2e5aaf15a938b8
+md5 gen_sync.py ae6bc605c2ecb1b12811b7e066ed5c1b
+md5 v6_resampler.v ccba1ce42bfcc6bd4902f27efcd53f1c
+md5 resamp_model.py aa503cd2c266e5c3dfc66d824bc23eb5
+md5 v6_chan_top.v e3abd481ec021eac9bc2f27893b50906
+md5 v6_chan_activity_det.v da53296215f9b89d27cd40a475f0a51c
+md5 v6_chan_pkt_gate.v 76c02dbec5f9028eee56edaace60f1a9
+md5 v6_pfb_2x.v ba6abc288313934e37fb40a6d5bfa654
+PASS  compile: GATING 1 + GATING 0 benches and 27 mutants build, no warning in a block 6 file
+FAIL  GATING 1: kcancel: FAIL tmo_0_2 lanes [0, 2] released at [0, 21802] (= first ready 20302 + TMO 1500);
+FAIL  GATING 0: kcancel: FAIL tmo_0_2 lanes [0, 2] released at [0, 21802] (= first ready 20302 + TMO 1500); restart: FAIL same_out_0_2 final-run core output identical on lanes [0, 2] ([7328, 7328] words each; GATING 0: data);
+FAIL  cadence GATING 0: failing runs '', cross-run identical 1, distinct clock counts 4
+PASS  cadence, GATING 1: lanes sharing a cadence (1,1,1,1 / 2,2,2,2 / 3,3,3,3) give identical packets (data + tlast + tuser, headers per lane) in each run
+INFO  GATING 1 across cadences (README finding): 1234: same_out_0_1_2_3 final-run core output identical on lanes [0, 1, 2, 3] ([1404, 1404, 703, 1404] words each; GATING 1: data + last + user; 4132: same_out_0_1_2_3 final-run core output identical on lanes [0, 1, 2, 3] ([1404, 1404, 703, 1404] words each; GATING 1: data + last + user; 
+FAIL  restart: failing ' rs0/s1/ rs0/s2/ rs0/s3/ rs0/s4/ rs0/s5/ rsc/1111/ rsc/2141/ rsc/3121/', cross-cadence identical 1
+      mutant noended (eob): FAIL corein_0 lane 0 (exact) run 1: 3683 core input words, model 1906 (128 zeros + resampler model of the samples the time gate must pass) first diffe
+      mutant noflush (df): FAIL corein_0 lane 0 (exact) run 1: 3555 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass) first diffe
+      mutant nosoft (wsoft): FAIL crst_0 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 1 + hard resets 0 = 3)
+      mutant settle0 (arms): FAIL guards_0 core input offered in reset 0 / in settle 990 / during the PFB tap config 510, resampler input in the arm hold 0, unstable source 0
+      mutant noldhold (early): FAIL corein_0 lane 0 (exact) run 1: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass) first diffe
+      mutant noquiet (arms): FAIL drops_0 stale 2 / notime 0 (model 0 / 0)
+      mutant nolate (tmo1): FAIL release_0 release pulses 1 (exp 1), t_rel 37750 (testbench 37750; 0 if the lane must not take it), late 0 (exp 1), state 2 (exp 2)
+      mutant notimeerr (eob): FAIL flags_2 eob 1 time_err 0(exp 1) rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0
+      mutant tgt (tedge): FAIL corein_0 lane 0 (exact) run 1: 3387 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass) first diffe
+      mutant rdynoset (arms): FAIL ready_0 lane 0 first ready at 15238 = max(first write 15237 + 1, settled 16239)
+      mutant nostale (monstale): FAIL drops_0 stale 0 / notime 0 (model 1 / 0)
+      mutant nosclr (sclr): FAIL corein_0 lane 0 (prefix) run 1: 3679 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass) first diff
+      mutant nosof (midpkt): FAIL corein_0 lane 0 (exact) run 1: 3602 core input words, model 3387 (128 zeros + resampler model of the samples the time gate must pass) first diffe
+      mutant nohflush (restart): FAIL corein_0 lane 0 (exact) run 2: 3809 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass) first diffe
+      mutant fullfill (fill): FAIL flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 1(exp 0) mask_err 0 member_missing 0 up_stall 0 frame_err 0
+      mutant tmoarm (idle): FAIL release_0 release pulses 1 (exp 0), t_rel 3329 (testbench 3329; 0 if the lane must not take it), late 1 (exp 0), state 2 (exp 1)
+      mutant tmolane0 (tmo2): FAIL tmo_0_1_2_3 lanes [0, 1, 2, 3] released at [38297] (= first ready 36250 + TMO 1500)
+      mutant relany (monstale): FAIL release_2 release pulses 2 (exp 1), t_rel 20310 (testbench 27577; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+      mutant kwin1 (df): FAIL kwin_0_2 group [0, 2]: AND high at [20803] (= last first-ready 20802 + 1), released at [20811] (= + K - 1, K 8)
+      mutant noclamp (kclamp): FAIL kwin_0_2 group [0, 2]: AND high at [20803] (= last first-ready 20802 + 1), released at [20817] (= + K - 1, K 10)
+      mutant nomiss (mmiss): FAIL flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0(exp 1) up_stall 0 frame_err 0
+      mutant noasym (mask): FAIL flags_3 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0(exp 1) member_missing 0 up_stall 0 frame_err 0
+      mutant nofill (fill): FAIL flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 1(exp 0) mask_err 0 member_missing 0 up_stall 0 frame_err 0
+      mutant noself (mask): FAIL kwin_0_3 group [0, 3]: AND high at [1831, 27127] (= last first-ready 27126 + 1), released at [27134] (= + K - 1, K 8)
+FAIL  mutants NOT caught: anystate relhalt selfonly
+FAIL  OOC v6_sync_ctrl: wns=-4.410 whs=0.148  8-6849=0 (results/20261111_094548/ooc_v6_sync_ctrl)
+FAIL  OOC v6_lane: wns= whs= check_timing.rpt missing 8-6849=0 (results/20261111_094548/ooc_v6_lane)
+----
+PASS 2  FAIL 7
+EXPECTATIONS NOT MET

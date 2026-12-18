@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/avgarde-imsi-2/MyAV/v6/rtl/sync/build/../model/gen_sync.py", line 1201, in <module>
+    main()
+  File "/home/avgarde-imsi-2/MyAV/v6/rtl/sync/build/../model/gen_sync.py", line 1197, in main
+    sys.exit(cmd_check(a))
+  File "/home/avgarde-imsi-2/MyAV/v6/rtl/sync/build/../model/gen_sync.py", line 996, in cmd_check
+    lanes, cfg = parse_log(d)
+  File "/home/avgarde-imsi-2/MyAV/v6/rtl/sync/build/../model/gen_sync.py", line 907, in parse_log
+    cfg.setdefault('det', {})[int(f[2])] = tuple(int(f[i + 1]) for i in range(3, len(f) - 1, 2))
+  File "/home/avgarde-imsi-2/MyAV/v6/rtl/sync/build/../model/gen_sync.py", line 907, in <genexpr>
+    cfg.setdefault('det', {})[int(f[2])] = tuple(int(f[i + 1]) for i in range(3, len(f) - 1, 2))
+ValueError: invalid literal for int() with base 10: 'x'

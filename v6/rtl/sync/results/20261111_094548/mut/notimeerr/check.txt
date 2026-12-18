@@ -1,0 +1,32 @@
+PASS finish cycles 37621 
+PASS corein_0 lane 0 (exact) run 1: 1906 core input words, model 1906 (128 zeros + resampler model of the samples the time gate must pass)
+PASS vita_0 vita_first 10000001 (model 10000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_0 stale 0 / notime 0 (model 0 / 0)
+PASS guards_0 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0
+PASS release_0 release pulses 1 (exp 1), t_rel 26534 (testbench 26534; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS load_0 tw_cnt 8224 tw_err 0 tw_sum 2090567821 (host 2090567821)
+PASS crst_0 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 0 + hard resets 0 = 2)
+PASS flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0
+PASS corein_2 lane 2 (exact) run 1: 3387 core input words, model 3387 (128 zeros + resampler model of the samples the time gate must pass)
+PASS vita_2 vita_first 10000001 (model 10000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_2 stale 0 / notime 0 (model 0 / 0)
+PASS guards_2 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0
+PASS release_2 release pulses 1 (exp 1), t_rel 26534 (testbench 26534; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS load_2 tw_cnt 8224 tw_err 0 tw_sum 2090567821 (host 2090567821)
+PASS crst_2 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 0 + hard resets 0 = 2)
+FAIL flags_2 eob 1 time_err 0(exp 1) rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0
+PASS corein_3 lane 3 (exact) run 1: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass)
+PASS vita_3 vita_first 10000001 (model 10000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_3 stale 0 / notime 0 (model 0 / 0)
+PASS guards_3 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0
+PASS release_3 release pulses 1 (exp 1), t_rel 26534 (testbench 26534; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS load_3 tw_cnt 8224 tw_err 0 tw_sum 2090567821 (host 2090567821)
+PASS crst_3 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 0 + hard resets 0 = 2)
+FAIL flags_3 eob 1 time_err 0(exp 1) rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0
+PASS ready_0 lane 0 first ready at 26526 = max(first write 26525 + 1, settled 2856)
+PASS kwin_0 group [0]: AND high at [26527] (= last first-ready 26526 + 1), released at [26534] (= + K - 1, K 8)
+PASS ready_2 lane 2 first ready at 26526 = max(first write 26525 + 1, settled 2856)
+PASS kwin_2 group [2]: AND high at [26527] (= last first-ready 26526 + 1), released at [26534] (= + K - 1, K 8)
+PASS ready_3 lane 3 first ready at 26526 = max(first write 26525 + 1, settled 2856)
+PASS kwin_3 group [3]: AND high at [26527] (= last first-ready 26526 + 1), released at [26534] (= + K - 1, K 8)
+RESULT FAIL

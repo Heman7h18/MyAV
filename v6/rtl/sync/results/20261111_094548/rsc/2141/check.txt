@@ -1,0 +1,24 @@
+PASS finish cycles 61168 
+PASS corein_0 lane 0 (exact) run 2: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass)
+PASS runs_0 runs 2 (expected 2)
+PASS vita_0 vita_first 50000001 (model 50000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_0 stale 0 / notime 0 (model 0 / 0)
+PASS guards_0 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0
+PASS release_0 release pulses 2 (exp 2), t_rel 40710 (testbench 40710; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS load_0 no load: tw_cnt 0 tw_err 0
+PASS crst_0 core reset pulses 3 (power-up 1 + accepted arms 2 + wrapper soft resets 0 + hard resets 0 = 3)
+PASS flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0
+PASS corein_2 lane 2 (exact) run 2: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass)
+PASS runs_2 runs 2 (expected 2)
+PASS vita_2 vita_first 50000001 (model 50000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_2 stale 0 / notime 0 (model 0 / 0)
+PASS guards_2 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0
+PASS release_2 release pulses 2 (exp 2), t_rel 40710 (testbench 40710; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS load_2 no load: tw_cnt 0 tw_err 0
+PASS crst_2 core reset pulses 3 (power-up 1 + accepted arms 2 + wrapper soft resets 0 + hard resets 0 = 3)
+PASS flags_2 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0
+PASS ready_0 lane 0 first ready at 39701 = max(first write 39700 + 1, settled 38702)
+PASS ready_2 lane 2 first ready at 40702 = max(first write 39702 + 1, settled 40702)
+PASS kwin_0_2 group [0, 2]: AND high at [40703] (= last first-ready 40702 + 1), released at [40710] (= + K - 1, K 8)
+FAIL same_out_0_2 final-run core output identical on lanes [0, 2] ([7328, 7328] words each; GATING 0: data)
+RESULT FAIL

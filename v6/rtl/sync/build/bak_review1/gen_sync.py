@@ -1,0 +1,1038 @@
+#!/usr/bin/env python3
+"""v6 block 6: scenario generator + checker for tb_sync (DESIGN.md rev 3, section 5).
+
+  gen_sync.py gen   --scn NAME --dir D [--cad 1,2,3,4] [--old KIND] [--oldlen N] [--seed S]
+        writes D/script.txt, D/stim.hex, D/taps.hex, D/expect.json, D/plusargs.txt
+  gen_sync.py check --dir D [--run D2 ...]
+        reads D/sim.log + D/log_c<l>.txt (+ the expectations), prints PASS / FAIL lines, exit 1 on any FAIL
+
+The source model follows DESIGN.md section 1: a timed start at T gives packets of S samples stamped T + 1, then
++ N x S (N = DDC decimation in radio ticks per lane sample), has_time from a switch, EOB on the last packet.
+The expected core input of lane l = 128 zeros + resample(x) where x = the samples of every packet the time gate must
+pass (the first packet with has_time and time >= T, then every packet until and including the EOB packet), computed
+with the bit-exact block 5 model (v6/rtl/resamp/model/resamp_model.py).
+"""
+import argparse, json, os, sys
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'resamp', 'model'))
+import resamp_model as M  # noqa: E402
+
+NL = 4
+OP = dict(Q=1, A=2, H=3, D=4, S=5, F=6, L=7, N=8, P=9, W=10, E=11, Z=12, U=13, V=14, K=15, X=16, Y=17, R=18, M=19)
+IDLE, ARMED, RUN = 0, 1, 2
+
+
+def s16(v):
+    v &= 0xFFFF
+    return v - 0x10000 if v & 0x8000 else v
+
+
+def pack(i, q):
+    return ((i & 0xFFFF) << 16) | (q & 0xFFFF)
+
+
+class Scn:
+    """builds a script; keeps, per lane, every queued packet and the arm parameters, so the checker can derive the
+    expected time-gate decisions without looking at the RTL"""
+
+    def __init__(self, seed, stim_n=262144):
+        rng = np.random.default_rng(seed)
+        self.rng = rng
+        i = rng.normal(0, 4000, stim_n).round().clip(-32768, 32767).astype(int)
+        q = rng.normal(0, 4000, stim_n).round().clip(-32768, 32767).astype(int)
+        self.stim = [pack(a, b) for a, b in zip(i, q)]
+        self.lines = []
+        self.pk = {l: [] for l in range(NL)}       # per lane: list of dicts (in queue order), 'epoch' = arm count at queue time
+        self.arms = {l: [] for l in range(NL)}
+        self.sidx = 0                              # next free stimulus index (for fresh content)
+        self.expect = {}
+        self.nsoft = {l: 0 for l in range(NL)}     # wrapper soft resets per lane (op S)
+        self.nhard = 0                             # hard resets (op R)
+
+    def op(self, name, *a):
+        if name == 'K':
+            self.expect['K'], self.expect['TMO'] = a[0], a[1]
+        if name == 'S':
+            self.nsoft[a[0]] += 1
+        if name == 'R':
+            self.nhard += 1
+        self.lines.append('%d %s' % (OP[name], ' '.join(str(int(v)) for v in a)))
+
+    def take(self, n):
+        s = self.sidx
+        self.sidx += n
+        assert self.sidx < len(self.stim)
+        return s
+
+    def q(self, l, ht, eob, time, n, sidx=None):
+        if sidx is None:
+            sidx = self.take(n)
+        self.pk[l].append(dict(ht=ht, eob=eob, time=time, n=n, s=sidx, arm=len(self.arms[l])))
+        self.op('Q', l, ht, eob, time, n, sidx)
+
+    def burst(self, l, t0, N, S, npk, eob_last=True, ht=1, sidx=None):
+        """npk packets of S samples, first time t0, + N*S each; EOB on the last one"""
+        for k in range(npk):
+            s = None if sidx is None else sidx + k * S
+            self.q(l, ht, int(eob_last and k == npk - 1), t0 + k * N * S, S, s)
+
+    def arm(self, l, gmask, load, tstart, ntick, lo=0, ant=None):
+        self.arms[l].append(dict(gmask=gmask, load=load, t=tstart, n=ntick, lo=lo, ant=l if ant is None else ant))
+        self.op('A', l, gmask, load, tstart, ntick, lo, l if ant is None else ant)
+
+    def write(self, d, taps, step, extra=''):
+        os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, 'script.txt'), 'w').write('\n'.join(self.lines) + '\n')
+        open(os.path.join(d, 'stim.hex'), 'w').write(''.join('%08x\n' % v for v in self.stim))
+        open(os.path.join(d, 'taps.hex'), 'w').write(''.join('%07x\n' % (t & 0x1FFFFFF) for row in taps for t in row))
+        tsum = 0
+        for r, row in enumerate(taps):
+            for j, t in enumerate(row):
+                tsum = ((((tsum << 1) | (tsum >> 31)) & 0xFFFFFFFF) + (((r * 32 + j) << 18) ^ (t & 0xFFFFFFFF))) & 0xFFFFFFFF
+        self.expect['step'] = step
+        self.expect['twsum'] = tsum
+        self.expect['pk'] = self.pk
+        self.expect['arms'] = self.arms
+        self.expect['nsoft'] = self.nsoft
+        self.expect['nhard'] = self.nhard
+        json.dump(self.expect, open(os.path.join(d, 'expect.json'), 'w'))
+        open(os.path.join(d, 'plusargs.txt'), 'w').write(
+            '-testplusarg SCRIPT=script.txt -testplusarg STIM=stim.hex -testplusarg TAPS=taps.hex '
+            '-testplusarg STEP=%d -testplusarg OUT=log %s\n' % (step, extra))
+
+
+# ---------------------------------------------------------------- scenarios
+# Every scenario fills s.expect: 'group' (lanes checked), per lane 'L': {l: {'corein': 'exact'|'prefix'|'none',
+# 'flags': {readback: value} overrides, 'eob': 0/1}}, 'timing': [(kind, args)], 'same_out': [[l1, l2]] (final-run
+# core output identical), 'pkt': {l: [(lo, ant)]} (GATING = 1 header check).
+S_PK = 364
+TONE0, ZERO0 = 150_000, 175_000          # stimulus regions: a strong tone, zeros
+NEW0 = 200_000                            # the new-burst content shared by lanes
+
+
+def base(a, seed_tone=True):
+    s = Scn(a.seed)
+    n = np.arange(25_000)
+    tone = (12000 * np.exp(2j * np.pi * 0.2 * n)).round()      # 0.2 fin = 0.246 fout at r 0.8137: channel 1
+    for k in range(25_000):
+        s.stim[TONE0 + k] = pack(int(tone[k].real), int(tone[k].imag))
+        s.stim[ZERO0 + k] = 0
+    rng = np.random.default_rng(5)
+    for k in range(60_000):                # NEW0: per 30,000 samples, 3,000 of near-silence (the detector's floor), then
+        if k % 30_000 < 3000:              # the tone -> at GATING = 1 the core opens channel 1 and sends packets
+            s.stim[NEW0 + k] = pack(int(rng.normal(0, 30)), int(rng.normal(0, 30)))
+        else:
+            s.stim[NEW0 + k] = s.stim[TONE0 + (k % 25_000)]
+    s.sidx = 1000
+    s.expect['L'] = {}
+    s.expect['timing'] = []
+    s.expect['same_out'] = []
+    return s, M.design_taps(a.r), M.step_of(a.r)
+
+
+def lane_exp(s, l, **kw):
+    e = dict(corein='exact', flags={})
+    e.update(kw)
+    s.expect['L'][l] = e
+
+
+def prerun(s, lanes, N, T):
+    """an old stream while the lanes are IDLE (discarded), then drained"""
+    for l in lanes:
+        s.burst(l, T - 4_000_000 + 1, N, S_PK, 2, eob_last=True)
+    for l in lanes:
+        s.op('E', l)
+    s.op('W', 1100)                       # quiet: 1024 clocks with the core output idle
+
+
+def arms(s, lanes, gm, load, T, N, gap=2000, lo=0x12345678):
+    for i, l in enumerate(lanes):
+        g = gm[l] if isinstance(gm, dict) else gm
+        s.arm(l, g, load, T, N, lo=lo + l, ant=l)
+        if gap and i + 1 < len(lanes):
+            s.op('W', gap)
+
+
+def stale_after_arm(s, lanes, N, T):
+    for l in lanes:
+        s.burst(l, T - 2_000_000 + 1, N, S_PK, 2, eob_last=False)
+        s.q(l, 0, 0, 0, 100)
+        s.burst(l, T - 1_000_000 + 1, N, S_PK, 1, eob_last=True)
+
+
+def loadtaps(s, lanes):
+    for l in lanes:
+        s.op('L', l)
+        s.op('D', l)
+
+
+def cads(s, a, lanes):
+    for l in lanes:
+        s.op('N', l, a.cad[l])
+
+
+def scn_df(a, lanes=(0, 2), N=None):
+    s, H, step = base(a)
+    N = N or a.n
+    T = 10_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, sum(1 << l for l in lanes), 1, T, N)
+    stale_after_arm(s, lanes, N, T)
+    loadtaps(s, lanes)
+    s.op('W', 500)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+        lane_exp(s, l)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('kwin', list(lanes)))
+    if len(lanes) > 1:
+        s.expect['same_out'].append(list(lanes))
+    return s, H, step
+
+
+def scn_df4(a):
+    return scn_df(a, lanes=(0, 1, 2, 3), N=7)
+
+
+def scn_tmo(a, k):
+    """lane k becomes ready first; the others only after the timeout -> release at first ready + TMO + 1, late on the
+    others; the late lanes then get a stale and an untimed packet and their timed burst while in RUN"""
+    s, H, step = base(a)
+    lanes = (0, 1, 2, 3)
+    N, T, TMO = a.n, 10_000_000, 1500
+    cads(s, a, lanes)
+    s.op('K', 8, TMO)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 0xF, 1, T, N, gap=500)
+    loadtaps(s, lanes)
+    s.burst(k, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    s.op('U', k, RUN)
+    for l in lanes:
+        if l != k:
+            s.burst(l, T - 3_000_000 + 1, N, S_PK, 1, eob_last=False)
+            s.q(l, 0, 0, 0, 50)
+            s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+        lane_exp(s, l, flags=dict(late=int(l != k)))
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('tmo', list(lanes), TMO))
+    s.expect['same_out'].append(list(lanes))
+    return s, H, step
+
+
+def scn_fill(a):
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T = a.n, 10_000_000
+    cads(s, a, lanes)
+    s.op('K', 8, 0xFFFFF)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 5, 1, T, N)
+    loadtaps(s, lanes)
+    s.burst(0, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    s.op('U', 0, RUN)
+    s.burst(2, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+    lane_exp(s, 0)
+    lane_exp(s, 2, flags=dict(late=1))
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('fill', 0, 0xFFFFF))
+    s.expect['same_out'].append([0, 2])
+    return s, H, step
+
+
+def scn_idle(a):
+    """armed lanes that only ever see stale / untimed packets: no ready, no timeout, no release for 66 x TMO"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T, TMO = a.n, 10_000_000, 1500
+    s.op('K', 8, TMO)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 5, 1, T, N)
+    loadtaps(s, lanes)
+    for k in range(10):
+        for l in lanes:
+            s.burst(l, T - 3_000_000 + 1 + k * 10_000, N, S_PK, 1, eob_last=False)
+            s.q(l, 0, 0, 0, 64)
+        s.op('W', 10_000)
+    for l in lanes:
+        lane_exp(s, l, corein='none', eob=0, flags=dict(state=ARMED, rel_cnt=0))
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    return s, H, step
+
+
+def scn_mon(a, stale_mask=False):
+    """DF pair running; lane 0 hops (halt, drain, quiet, arm alone with load = 0 and a new T / LO) while lane 2 keeps
+    running untouched; an arm on the RUNNING lane 2 is refused. stale_mask: lane 0 re-armed with the old DF mask 5"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T, T2 = a.n, 10_000_000, 30_000_000
+    cads(s, a, lanes)
+    s.op('K', 8, 1000)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 5, 1, T, N)
+    loadtaps(s, lanes)
+    s.burst(0, T + 1, N, S_PK, 8, sidx=NEW0)
+    s.burst(2, T + 1, N, S_PK, 3 * a.npk, sidx=NEW0)
+    s.op('Z', 0, 1500)
+    s.op('H', 0)
+    s.op('E', 0)
+    s.op('W', 1200)
+    s.arm(2, 5, 0, T2, N)                 # refused: lane 2 is RUNNING
+    s.arms[2].pop()                        # (not an accepted arm)
+    s.arm(0, 5 if stale_mask else 1, 0, T2, N, lo=0x0BADCAFE, ant=0)
+    s.burst(0, T2 - 500_000 + 1, N, S_PK, 1, eob_last=True)
+    s.burst(0, T2 + 1, N, S_PK, a.npk, sidx=NEW0 + 30_000)
+    for l in lanes:
+        s.op('E', l)
+    lane_exp(s, 0, flags=dict(rel_cnt=2, tw_cnt=0, member_missing=int(stale_mask)), load=0, runs=2)
+    lane_exp(s, 2, flags=dict(arm_ref=1), runs=1)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('tmo', [0], 1000) if stale_mask else ('kwin', [0]))
+    return s, H, step
+
+
+def scn_mon2(a):
+    """two MON lanes armed together, own masks, data at different times: independent releases; plus a DF pair
+    (1, 3) beside a MON lane (2) when a.npk is odd"""
+    s, H, step = base(a)
+    lanes = (0, 1, 2, 3)
+    N, T = a.n, 10_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T)
+    gm = {0: 1, 1: 0xA, 2: 4, 3: 0xA}
+    arms(s, lanes, gm, 1, T, N, gap=300)
+    loadtaps(s, lanes)
+    s.burst(0, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    s.op('W', 6000)
+    for l in (1, 2, 3):
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+        lane_exp(s, l)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'] += [('kwin', [0]), ('kwin', [2]), ('kwin', [1, 3]), ('differ', 0, 2)]
+    s.expect['same_out'].append([0, 1, 2, 3])
+    return s, H, step
+
+
+def scn_mask(a):
+    """lane 0 armed with gmask 0 (self missing) -> G_0 = {0}, mask_err; lane 2 gmask 4 normal; lane 3 armed with
+    gmask 9 = {0, 3} while G_0 = {0}: asymmetric -> mask_err on 3; lane 3's K window (0 and 3 both ready) releases 0
+    and 3 on one clock, every member of G_3 ARMED -> no member_missing"""
+    s, H, step = base(a)
+    lanes = (0, 2, 3)
+    N, T, TMO = a.n, 10_000_000, 1500
+    cads(s, a, lanes)
+    s.op('K', 8, TMO)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, {0: 0, 2: 4, 3: 9}, 1, T, N, gap=300)
+    loadtaps(s, lanes)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+    lane_exp(s, 0, flags=dict(mask_err=1))
+    lane_exp(s, 2)
+    lane_exp(s, 3, flags=dict(mask_err=1))
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'] += [('kwin', [0, 3]), ('kwin', [2])]
+    return s, H, step
+
+
+def scn_mmiss(a):
+    """lane 0 armed with gmask 5, lane 2 never armed: released by the timeout, member_missing"""
+    s, H, step = base(a)
+    N, T, TMO = a.n, 10_000_000, 1500
+    s.op('K', 8, TMO)
+    prerun(s, (0,), N, T)
+    arms(s, (0,), 5, 1, T, N)
+    loadtaps(s, (0,))
+    s.burst(0, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    s.op('E', 0)
+    lane_exp(s, 0, flags=dict(member_missing=1))
+    s.op('X')
+    s.expect['group'] = [0]
+    s.expect['timing'].append(('tmo', [0], TMO))
+    return s, H, step
+
+
+def scn_kcancel(a):
+    """lane 2 is halted on the clock the group's AND first rises: the K window restarts, lane 0 is released by the
+    timeout (member_missing); lane 2 stays IDLE"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T, TMO = a.n, 10_000_000, 1500
+    s.op('K', 8, TMO)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 5, 1, T, N)
+    loadtaps(s, lanes)
+    s.op('Y', 0, 2)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+    lane_exp(s, 0, flags=dict(member_missing=1))
+    lane_exp(s, 2, corein='none', eob=0, flags=dict(state=IDLE, rel_cnt=0, rel_taken=0))
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('tmo', [0, 2], TMO))
+    return s, H, step
+
+
+def scn_kintmo(a):
+    """the timeout expires inside the K window (K 10, TMO 5, both lanes ready together): ONE release"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T = a.n, 10_000_000
+    s.op('K', 10, 5)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 5, 1, T, N)
+    loadtaps(s, lanes)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+        lane_exp(s, l)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'] += [('tmo', list(lanes), 5), ('inside_k', list(lanes), 10)]
+    s.expect['same_out'].append(list(lanes))
+    return s, H, step
+
+
+def scn_relhalt(a):
+    """lane 2 is halted on the very clock the group is released (halt wins): lane 2 IDLE, lane 0 released normally"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T = a.n, 10_000_000
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 5, 1, T, N)
+    loadtaps(s, lanes)
+    s.op('V', 0, 2)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+    lane_exp(s, 0)
+    lane_exp(s, 2, corein='none', eob=0, flags=dict(state=IDLE, rel_cnt=1, rel_taken=0))
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('kwin', [0, 2]))
+    return s, H, step
+
+
+def scn_arms(a):
+    """refused arms: arm + wrapper soft reset on one clock (IDLE: arm lost, arm_refused, no rst_seen); arm right after
+    a halt (core output not yet quiet); then accepted arms and a normal run"""
+    s, H, step = base(a)
+    N, T, T2 = a.n, 10_000_000, 40_000_000
+    prerun(s, (0,), N, T)
+    s.arm(0, 1, 1, T, N)
+    s.op('S', 0)
+    s.arms[0].pop()
+    s.op('W', 1100)
+    s.arm(0, 1, 1, T, N)                  # accepted
+    loadtaps(s, (0,))
+    s.burst(0, T + 1, N, S_PK, 6, sidx=NEW0)
+    s.op('Z', 0, 1000)
+    s.op('H', 0)
+    s.op('W', 20)
+    s.arm(0, 1, 0, T2, N)                 # refused: not quiet
+    s.arms[0].pop()
+    s.op('E', 0)
+    s.op('W', 1100)
+    s.op('W', 1)
+    s.arm(0, 1, 0, T2, N)                 # accepted
+    s.op('W', 1)
+    s.op('A', 0, 1, 0, T2, N, 0, 0)       # refused: the same arm again on the next clock (ARMED, the quiet count still
+                                          # full from IDLE -- only the state term refuses it)
+    s.burst(0, T2 + 1, N, S_PK, a.npk, sidx=NEW0)
+    s.op('E', 0)
+    lane_exp(s, 0, flags=dict(rel_cnt=2, tw_cnt=0, arm_ref=1), load=0, runs=2)
+    s.op('X')
+    s.expect['group'] = [0]
+    s.expect['timing'].append(('kwin', [0]))
+    return s, H, step
+
+
+def scn_restart(a):
+    """lanes 0 and 2: different OLD streams (content random / tone, lengths differing mod 8 and mod 2048), halted,
+    drained, re-armed (load 0) and fed the SAME new burst: the new runs' core output must be identical"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T0, T = a.n, 10_000_000, 50_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T0)
+    arms(s, lanes, {0: 1, 2: 4}, 1, T0, N, gap=0)
+    loadtaps(s, lanes)
+    old = {0: (None, 5 + a.seed % 4), 2: (TONE0, 9 + a.seed % 3)}
+    for l in lanes:
+        s.burst(l, T0 + 1, N, S_PK, old[l][1], sidx=old[l][0])
+    s.op('Z', 0, 1234 + 8 * (a.seed % 5) + 3)
+    s.op('H', 0)
+    s.op('Z', 2, 2048 + 302 + 3 * (a.seed % 5))
+    s.op('H', 2)
+    for l in lanes:
+        s.op('E', l)
+    s.op('W', 1200)
+    arms(s, lanes, 5, 0, T, N)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+        lane_exp(s, l, flags=dict(rel_cnt=2, tw_cnt=0), load=0, runs=2)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('kwin', list(lanes)))
+    s.expect['same_out'].append(list(lanes))
+    return s, H, step
+
+
+def scn_eob(a):
+    """EOB ends the run; a later timed burst (an overflow restart by UHD) never enters; lane 2: a packet lost between
+    the DDC and the lane -> time_err; lane 3: armed with a wrong n_tick -> time_err"""
+    s, H, step = base(a)
+    lanes = (0, 2, 3)
+    N, T = a.n, 10_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T)
+    arms(s, (0,), 1, 1, T, N)
+    s.arm(2, 4, 1, T, N)
+    s.arm(3, 8, 1, T, N + 1)
+    loadtaps(s, lanes)
+    s.burst(0, T + 1, N, S_PK, 6, sidx=NEW0)
+    s.burst(0, T + 1 + 40 * N * S_PK, N, S_PK, 6, sidx=NEW0 + 10_000)
+    for k in range(a.npk):
+        if k != 4:
+            s.q(2, 1, int(k == a.npk - 1), T + 1 + k * N * S_PK, S_PK, NEW0 + k * S_PK)
+    s.burst(3, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+    lane_exp(s, 0)
+    lane_exp(s, 2, flags=dict(time_err=1))
+    lane_exp(s, 3, flags=dict(time_err=1))
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'] += [('kwin', [0]), ('kwin', [2]), ('kwin', [3])]
+    return s, H, step
+
+
+def scn_wsoft(a):
+    """wrapper soft reset on lane 0 in the middle of its run: IDLE + rst_seen, its core input stops (prefix of the
+    expected stream); lane 2 runs on untouched"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T = a.n, 10_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, {0: 1, 2: 4}, 1, T, N, gap=0)
+    loadtaps(s, lanes)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    s.op('Z', 0, 1501)
+    s.op('S', 0)
+    for l in lanes:
+        s.op('E', l)
+    lane_exp(s, 0, corein='prefix', eob=0, flags=dict(state=IDLE, rst_seen=1))
+    lane_exp(s, 2)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'] += [('kwin', [0]), ('kwin', [2])]
+    return s, H, step
+
+
+def scn_hard(a):
+    """a hard reset (ce_rst) while both lanes run, then a fresh arm (load 0: the resampler keeps its taps through
+    ce_rst) and run: the guards hold through the reset, the new run is exact"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T, T2 = a.n, 10_000_000, 60_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 5, 1, T, N)
+    loadtaps(s, lanes)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    s.op('Z', 0, 1501)
+    s.op('R', 7)
+    for l in lanes:
+        s.op('E', l)
+    s.op('W', 1100)
+    arms(s, lanes, 5, 0, T2, N)
+    for l in lanes:
+        s.burst(l, T2 + 1, N, S_PK, a.npk, sidx=NEW0 + 30_000)
+    for l in lanes:
+        s.op('E', l)
+        lane_exp(s, l, flags=dict(tw_cnt=0, rel_cnt=2), load=0, runs=2)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('kwin', list(lanes)))
+    s.expect['same_out'].append(list(lanes))
+    return s, H, step
+
+
+def scn_early(a):
+    """timed data offered during the tap load: held (early_data) until taps_done; every write lands"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T = a.n, 10_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 5, 1, T, N)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    s.op('M', sum(1 << l for l in lanes))          # the tap loads of both lanes on the same clocks
+    for l in lanes:
+        s.op('D', l)
+    for l in lanes:
+        s.op('E', l)
+        lane_exp(s, l, flags=dict(early=1))
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('kwin', list(lanes)))
+    s.expect['same_out'].append(list(lanes))
+    return s, H, step
+
+
+def scn_bp(a):
+    """1 sample / clock for a long burst with the core output stalled 600 of every 1000 clocks: the gate holds the
+    core input, the hold FIFO fills, back-pressure reaches the source; nothing lost or reordered"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T = a.n, 10_000_000
+    for l in lanes:
+        s.op('N', l, 1)
+        s.op('P', l, 1)
+    prerun(s, lanes, N, T)
+    arms(s, lanes, 5, 1, T, N)
+    loadtaps(s, lanes)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, 40, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+    s.op('W', 40000)
+    for l in lanes:
+        lane_exp(s, l, flags=dict(ffull=1))
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'].append(('kwin', list(lanes)))
+    s.expect['same_out'].append(list(lanes))
+    s.expect['need_ghold'] = list(lanes)
+    return s, H, step
+
+
+def scn_midpkt(a):
+    """the arm lands in the MIDDLE of a timed packet (its first beat was discarded in IDLE): the tail is discarded,
+    the gate opens on the next packet (vita_first = T + 1 + N x 364)"""
+    s, H, step = base(a)
+    N, T = a.n, 10_000_000
+    s.op('N', 0, 4)
+    prerun(s, (0,), N, T)
+    s.op('W', 600)
+    s.burst(0, T + 1, N, S_PK, 1, eob_last=False, sidx=NEW0)
+    s.op('W', 400)                        # 100 of its 364 samples sent
+    s.arm(0, 1, 1, T, N)
+    loadtaps(s, (0,))
+    for k in range(1, a.npk):
+        s.q(0, 1, int(k == a.npk - 1), T + 1 + k * N * S_PK, S_PK, NEW0 + k * S_PK)
+    s.op('E', 0)
+    lane_exp(s, 0)
+    s.op('X')
+    s.expect['group'] = [0]
+    s.expect['timing'].append(('kwin', [0]))
+    return s, H, step
+
+
+def scn_sclr(a):
+    """in_sof_clr: on IDLE lane 2 (allowed, H4) it only clears the input FIFO -> lane 2 then arms and runs exactly;
+    on RUNNING lane 0 (a host error) it breaks the run like a wrapper reset: IDLE + rst_seen, core input = a prefix"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T = a.n, 10_000_000
+    cads(s, a, lanes)
+    prerun(s, lanes, N, T)
+    s.burst(2, T - 2_000_000 + 1, N, S_PK, 1, eob_last=False)
+    s.op('W', 100)                        # lane 2: part of an old packet in flight
+    s.op('F', 2)
+    s.op('W', 1100)
+    arms(s, lanes, {0: 1, 2: 4}, 1, T, N, gap=0)
+    loadtaps(s, lanes)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    s.op('Z', 0, 1501)
+    s.op('F', 0)
+    for l in lanes:
+        s.op('E', l)
+    lane_exp(s, 0, corein='prefix', eob=0, flags=dict(state=IDLE, rst_seen=1))
+    lane_exp(s, 2)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'] += [('kwin', [0]), ('kwin', [2])]
+    return s, H, step
+
+
+def scn_tedge(a):
+    """the time-gate boundary: lane 0 armed with t_start = the first packet's own time (passes: time >= t_start);
+    lane 2 with t_start one tick later (the first packet is stale, the gate opens on the second)"""
+    s, H, step = base(a)
+    lanes = (0, 2)
+    N, T = a.n, 10_000_000
+    prerun(s, lanes, N, T)
+    s.arm(0, 1, 1, T + 1, N)
+    s.arm(2, 4, 1, T + 2, N)
+    loadtaps(s, lanes)
+    for l in lanes:
+        s.burst(l, T + 1, N, S_PK, a.npk, sidx=NEW0)
+    for l in lanes:
+        s.op('E', l)
+        lane_exp(s, l)
+    s.op('X')
+    s.expect['group'] = list(lanes)
+    s.expect['timing'] += [('kwin', [0]), ('kwin', [2])]
+    return s, H, step
+
+
+def scn_kclamp(a):
+    """K register 15 -> clamped to 10 (K 0..4 -> 5): the DF pair is released 10 - 1 clocks after the AND rises"""
+    s, H, step = scn_df(a)
+    s.lines.insert(0, '%d 15 65536' % OP['K'])
+    s.expect['K'], s.expect['Keff'] = 15, 10
+    return s, H, step
+
+
+def scn_pkt(a):
+    """GATING = 1: a strong tone in one channel opens the gate's packets; every packet of a run carries that run's LO
+    and antenna (W1 / W0), also after a MON hop with a new LO; and no packet of the old run follows the new arm"""
+    s, H, step = base(a)
+    N, T, T2 = a.n, 10_000_000, 80_000_000
+    prerun(s, (0,), N, T)
+    s.arm(0, 1, 1, T, N, lo=0x11112222, ant=0)
+    loadtaps(s, (0,))
+    s.burst(0, T + 1, N, S_PK, a.npk, eob_last=False, sidx=NEW0)
+    s.op('E', 0)
+    s.op('W', 3000)
+    s.op('H', 0)
+    s.op('W', 3000)
+    s.arm(0, 1, 0, T2, N, lo=0x33334444, ant=0)
+    s.burst(0, T2 + 1, N, S_PK, a.npk, sidx=NEW0 + 30_000)
+    s.op('E', 0)
+    s.op('W', 20000)
+    lane_exp(s, 0, flags=dict(tw_cnt=0, rel_cnt=2), load=0, runs=2)
+    s.op('X')
+    s.expect['group'] = [0]
+    s.expect['pkt'] = {0: [[0x11112222, 0], [0x33334444, 0]]}
+    return s, H, step
+
+
+SCN = {'df': scn_df, 'df4': scn_df4, 'fill': scn_fill, 'idle': scn_idle, 'mon': scn_mon,
+       'monstale': lambda a: scn_mon(a, True), 'mon2': scn_mon2, 'mask': scn_mask, 'mmiss': scn_mmiss,
+       'kcancel': scn_kcancel, 'kintmo': scn_kintmo, 'relhalt': scn_relhalt, 'arms': scn_arms,
+       'restart': scn_restart, 'eob': scn_eob, 'hard': scn_hard, 'early': scn_early, 'bp': scn_bp,
+       'midpkt': scn_midpkt, 'pkt': scn_pkt, 'wsoft': scn_wsoft, 'sclr': scn_sclr, 'tedge': scn_tedge,
+       'kclamp': scn_kclamp}
+for _k in range(4):
+    SCN['tmo%d' % _k] = (lambda k: (lambda a: scn_tmo(a, k)))(_k)
+
+
+# ---------------------------------------------------------------- checker
+def parse_log(d):
+    lanes = {}
+    cfg = {}
+    for ln in open(os.path.join(d, 'sim.log')):
+        if ln.startswith('SYNC LANE '):
+            f = ln.split()
+            l = int(f[2])
+            kv = {f[i]: f[i + 1] for i in range(3, len(f) - 1, 2)}
+            lanes[l] = {k: int(v) for k, v in kv.items()}
+        elif ln.startswith('SYNC END'):
+            cfg['cycles'] = int(ln.split()[3])
+        elif ln.startswith('TIMEOUT') or ln.startswith('BAD OP') or 'SCRIPT ended' in ln:
+            cfg.setdefault('errors', []).append(ln.strip())
+    return lanes, cfg
+
+
+def core_in(d, l):
+    """core input beats of the LAST run: list of 32-bit words"""
+    runs = {}
+    p = os.path.join(d, 'log_c%d.txt' % l)
+    for ln in open(p):
+        f = ln.split()
+        if f[0] == 'G':
+            runs[int(f[1])] = []
+        else:
+            runs.setdefault(int(f[0]), []).append(int(f[1], 16))
+    if not runs:
+        return 0, []
+    k = max(runs)
+    return k, runs[k]
+
+
+def expected_core_in(e, l):
+    """apply the time-gate rules of DESIGN.md 2 to lane l's packets queued for its LAST arm (and those still in
+    flight from before it, which must all be discarded), then the resampler model, then the 128-zero flush"""
+    arms = e['arms'][str(l)]
+    if not arms:
+        return None, None
+    a = arms[-1]
+    T = a['t']
+    x, opened, ended, first, nstale, nnot = [], False, False, None, 0, 0
+    for p in e['pk'][str(l)]:
+        if p['arm'] < len(arms):
+            continue                       # queued before the last arm (the scenarios drain the source before arming)
+        if ended:
+            continue
+        if opened or (p['ht'] and p['time'] >= T):
+            if not opened:
+                first = p['time']
+            opened = True
+            x += e['stim_cache'][p['s']:p['s'] + p['n']]
+            if p['eob']:
+                ended = True
+        else:
+            if p['ht']:
+                nstale += 1
+            else:
+                nnot += 1
+    H = e['H']
+    y, _ = M.resample([(s16(v >> 16), s16(v)) for v in x], H, e['step'])
+    return [0] * 128 + [pack(i, q) for i, q in y], dict(first=first, nstale=nstale, nnot=nnot)
+
+
+def outs(d, l, run, gating):
+    """core output beats of one run: data only at GATING = 0 (count_cycle's tlast depends on the rhythm), data + last +
+    user at GATING = 1 with each packet's W0 (antenna) and W1 (LO) replaced by a placeholder -- they differ per lane by
+    design and are checked separately (hdr_*)"""
+    r, k = [], 0
+    for ln in open(os.path.join(d, 'log_o%d.txt' % l)):
+        f = ln.split()
+        if int(f[0]) == run:
+            if gating == 0:
+                r.append(f[1])
+            else:
+                r.append(' '.join(['W%d' % k if k < 2 else f[1]] + f[2:]))
+                k = 0 if f[2] == '1' else k + 1
+    return r
+
+
+def packets(d, l, run):
+    pk, cur = [], []
+    for ln in open(os.path.join(d, 'log_o%d.txt' % l)):
+        f = ln.split()
+        if int(f[0]) != run:
+            continue
+        cur.append(int(f[1], 16))
+        if f[2] == '1':
+            pk.append(cur)
+            cur = []
+    return pk
+
+
+def cmd_check(a):
+    d = a.dir
+    e = json.load(open(os.path.join(d, 'expect.json')))
+    e['stim_cache'] = [int(v, 16) for v in open(os.path.join(d, 'stim.hex'))]
+    e['H'] = M.design_taps(e['r'])
+    lanes, cfg = parse_log(d)
+    gating = int(open(os.path.join(d, 'sim.log')).read().split('SYNC CONFIG GATING ')[1].split()[0])
+    K, TMO = e.get('Keff', e.get('K', 8)), e.get('TMO', 65536)
+    ok = True
+
+    def rep(name, cond, text):
+        nonlocal ok
+        ok &= bool(cond)
+        print('%s %s %s' % ('PASS' if cond else 'FAIL', name, text))
+
+    rep('finish', 'cycles' in cfg and not cfg.get('errors'), 'cycles %s %s' % (cfg.get('cycles'), cfg.get('errors', '')))
+    if 'cycles' not in cfg:
+        print('RESULT FAIL')
+        return 1
+    grp = e['group']
+    for l in grp:
+        L, X = lanes[l], e['L'][str(l)]
+        fl = dict(late=0, state=RUN, rel_cnt=1, rel_taken=1, eob=X.get('eob', 1), time_err=0, rst_seen=0, arm_ref=0, early=0,
+                  ffull=0, mask_err=0, member_missing=0, up_stall=0, frame_err=0)
+        fl.update(X['flags'])
+        exp, info = expected_core_in(e, l)
+        run, got = core_in(d, l)
+        if X['corein'] == 'exact':
+            good = got == exp
+        elif X['corein'] == 'prefix':
+            good = len(got) > 128 and got == exp[:len(got)] and len(got) < len(exp)
+        else:
+            good = True
+        bad = next((i for i, (u, v) in enumerate(zip(got, exp)) if u != v), None)
+        rep('corein_%d' % l, good, 'lane %d (%s) run %d: %d core input words, model %d (128 zeros + resampler model of '
+            'the samples the time gate must pass)%s' % (l, X['corein'], run, len(got), len(exp),
+                                                         '' if good else ' first difference at %s' % bad))
+        if 'runs' in X:
+            rep('runs_%d' % l, L['runs'] == X['runs'], 'runs %d (expected %d)' % (L['runs'], X['runs']))
+        if X['corein'] != 'none':
+            rep('vita_%d' % l, L['vita_first'] == info['first'] and L['vita_ok'] == 1,
+                'vita_first %d (model %d: the first packet with has_time and time >= T), vita_ok %d'
+                % (L['vita_first'], info['first'], L['vita_ok']))
+        rep('drops_%d' % l, L['stale'] == info['nstale'] and L['notime'] == info['nnot'],
+            'stale %d / notime %d (model %d / %d)' % (L['stale'], L['notime'], info['nstale'], info['nnot']))
+        rep('guards_%d' % l, L['v_rst'] == 0 and L['v_settle'] == 0 and L['v_hold'] == 0 and L['unstable'] == 0
+            and L['v_cfg'] == 0,
+            'core input offered in reset %d / in settle %d / during the PFB tap config %d, resampler input in the arm '
+            'hold %d, unstable source %d' % (L['v_rst'], L['v_settle'], L['v_cfg'], L['v_hold'], L['unstable']))
+        trel_ok = (L['t_rel'] == L['tb_rel']) if fl['rel_taken'] else (L['t_rel'] == 0)
+        rep('release_%d' % l, L['rel_cnt'] == fl['rel_cnt'] and trel_ok and L['late'] == fl['late']
+            and L['state'] == fl['state'],
+            'release pulses %d (exp %d), t_rel %d (testbench %d; 0 if the lane must not take it), late %d (exp %d), '
+            'state %d (exp %d)'
+            % (L['rel_cnt'], fl['rel_cnt'], L['t_rel'], L['tb_rel'], L['late'], fl['late'], L['state'], fl['state']))
+        if X.get('load', 1):
+            rep('load_%d' % l, L['tw_cnt'] == 8224 and L['tw_err'] == 0 and L['tw_sum'] == e['twsum'],
+                'tw_cnt %d tw_err %d tw_sum %d (host %d)' % (L['tw_cnt'], L['tw_err'], L['tw_sum'], e['twsum']))
+        else:
+            rep('load_%d' % l, L['tw_cnt'] == 0 and L['tw_err'] == 0, 'no load: tw_cnt %d tw_err %d' % (L['tw_cnt'], L['tw_err']))
+        ncr = 1 + len(e['arms'][str(l)]) + e['nsoft'][str(l)] + e['nhard']
+        rep('crst_%d' % l, L['crst'] == ncr, 'core reset pulses %d (power-up 1 + accepted arms %d + wrapper soft resets %d '
+            '+ hard resets %d = %d)' % (L['crst'], len(e['arms'][str(l)]), e['nsoft'][str(l)], e['nhard'], ncr))
+        keys = ('eob', 'time_err', 'rst_seen', 'arm_ref', 'early', 'ffull', 'mask_err', 'member_missing', 'up_stall', 'frame_err')
+        rep('flags_%d' % l, all(L[k] == fl[k] for k in keys),
+            ' '.join('%s %d%s' % (k, L[k], '' if L[k] == fl[k] else '(exp %d)' % fl[k]) for k in keys))
+    for t in e['timing']:
+        kind = t[0]
+        if kind in ('kwin', 'tmo'):
+            g = t[1]
+            for l in g:                    # ready = ARMED, FIFO not empty, settled: first ready clock from first principles
+                if lanes[l]['t_rdy']:
+                    want = max(lanes[l]['t_first'] + 1, lanes[l]['t_set'])
+                    rep('ready_%d' % l, lanes[l]['t_rdy'] == want and lanes[l]['t_set'] > 0,
+                        'lane %d first ready at %d = max(first write %d + 1, settled %d)'
+                        % (l, lanes[l]['t_rdy'], lanes[l]['t_first'], lanes[l]['t_set']))
+            rl = [l for l in g if e['L'][str(l)]['flags'].get('rel_taken', 1)]
+            tr = {lanes[l]['t_rel'] for l in rl}
+        if kind == 'kwin':
+            tf = max(lanes[l]['t_rdy'] for l in g)
+            ta = {lanes[l]['t_all'] for l in g}
+            rep('kwin_%s' % '_'.join(map(str, g)), all(lanes[l]['t_rdy'] for l in g) and ta == {tf + 1}
+                and tr == {tf + K},
+                'group %s: AND high at %s (= last first-ready %d + 1), released at %s (= + K - 1, K %d)'
+                % (g, sorted(ta), tf, sorted(tr), K))
+        elif kind == 'tmo':
+            tmo = t[2]
+            tf = min(lanes[l]['t_rdy'] for l in g if lanes[l]['t_rdy'] > 0)
+            rep('tmo_%s' % '_'.join(map(str, g)), tr == {tf + tmo},
+                'lanes %s released at %s (= first ready %d + TMO %d)' % (rl, sorted(tr), tf, tmo))
+        elif kind == 'fill':
+            l, tmo = t[1], t[2]
+            rep('fill_%d' % l, 1024 <= lanes[l]['lvl_rel'] <= 1026 and lanes[l]['t_rel'] < lanes[l]['t_rdy'] + tmo,
+                'lane %d: released at %d with the hold FIFO at %d (half full 1024 + the 2-clock trigger path; TMO %d '
+                'not reached)' % (l, lanes[l]['t_rel'], lanes[l]['lvl_rel'], tmo))
+        elif kind == 'released':
+            rep('released_%d' % t[1], lanes[t[1]]['state'] == RUN and lanes[t[1]]['rel_cnt'] >= 1, 'lane %d released' % t[1])
+        elif kind == 'differ':
+            rep('independent_%d_%d' % (t[1], t[2]), lanes[t[1]]['t_rel'] != lanes[t[2]]['t_rel'],
+                'MON lanes released independently: %d / %d' % (lanes[t[1]]['t_rel'], lanes[t[2]]['t_rel']))
+        elif kind == 'inside_k':
+            g, k = t[1], t[2]
+            tr = {lanes[l]['t_rel'] for l in g}
+            ta = min(lanes[l]['t_all'] for l in g)
+            rep('one_release_%s' % '_'.join(map(str, g)), len(tr) == 1 and min(tr) < ta + k - 1
+                and all(lanes[l]['rel_cnt'] == 1 for l in g),
+                'timeout inside the K window: one release at %s (K window would end at %d), pulses %s'
+                % (sorted(tr), ta + k - 1, [lanes[l]['rel_cnt'] for l in g]))
+    for g in e['same_out']:
+        # GATING 0: the PFB sample memory is not cleared by a reset; the flush zeros (z per lane = leading zero samples
+        # of the run's core input, at most 128) push the old content out, so the z / 2 frames (2 z words at M = 4)
+        # they produce carry it and differ between lanes with different old streams. Compared from the first frame
+        # whose PFB window holds a new sample. A lane without the flush (z 0) is compared from word 0. GATING 1: whole
+        # output (the detector's 256-frame warm-up covers the flush frames).
+        o, sk = [], []
+        for l in g:
+            z = 0
+            if gating == 0:
+                for w in core_in(d, l)[1][:129]:
+                    if w != 0 or z == 128:
+                        break
+                    z += 1
+            sk.append(2 * z)
+            o.append(outs(d, l, lanes[l]['runs'], gating)[2 * z:])
+        rep('same_out_%s' % '_'.join(map(str, g)), all(v == o[0] for v in o) and len(o[0]) > 0 and len(set(sk)) == 1,
+            'final-run core output identical on lanes %s (%s words each%s; GATING %d: %s)'
+            % (g, [len(v) for v in o], ', from word %s = the first frame with a new sample' % sk if gating == 0 else '',
+               gating, 'data' if gating == 0 else 'data + last + user'))
+    if gating == 1:
+        for l in sorted({l for g in e['same_out'] for l in g}):
+            a_ = e['arms'][str(l)][-1]
+            pk = packets(d, l, lanes[l]['runs'])
+            w0 = (0xA5 << 24) | (a_['ant'] << 16)
+            badp = [p[:2] for p in pk if len(p) < 3 or p[0] != w0 or p[1] != a_['lo']]
+            rep('hdr_%d' % l, len(pk) > 0 and not badp,
+                'lane %d final run: %d packets, every W0 == %08x and W1 == LO %08x of its last arm%s'
+                % (l, len(pk), w0, a_['lo'], '' if not badp else ' BAD %s' % badp[:3]))
+    for l in e.get('need_ghold', []):
+        rep('ghold_%d' % l, lanes[l]['ghold'] > 0, 'gate_hold was high %d clocks (the hold path was exercised)' % lanes[l]['ghold'])
+    for l, runs in (e.get('pkt', {}) if gating == 1 else {}).items():
+        l = int(l)
+        for r, (lo, ant) in enumerate(runs, start=1):
+            pk = packets(d, l, r)
+            w0 = (0xA5 << 24) | (ant << 16)
+            badp = [p[:2] for p in pk if len(p) < 3 or p[0] != w0 or p[1] != lo]
+            rep('pkt_%d_run%d' % (l, r), len(pk) > 0 and not badp,
+                'run %d: %d packets, every W0 == %08x and W1 == LO %08x%s' % (r, len(pk), w0, lo, '' if not badp else ' BAD %s' % badp[:3]))
+    print('RESULT', 'PASS' if ok else 'FAIL')
+    return 0 if ok else 1
+
+
+def cmd_cmp(a):
+    """final-run core output of lane --lane identical across run directories"""
+    o = []
+    for d in a.dirs:
+        lanes, _ = parse_log(d)
+        g = int(open(os.path.join(d, 'sim.log')).read().split('SYNC CONFIG GATING ')[1].split()[0])
+        o.append(outs(d, a.lane, lanes[a.lane]['runs'], g))
+    same = all(v == o[0] for v in o) and len(o[0]) > 0
+    print('%s cmp lane %d: final-run core output identical across %d runs (%s words)'
+          % ('PASS' if same else 'FAIL', a.lane, len(o), [len(v) for v in o]))
+    return 0 if same else 1
+
+
+def cmd_gen(a):
+    a.cad = [int(v) for v in a.cad.split(',')]
+    s, H, step = SCN[a.scn](a)
+    s.expect['r'] = a.r
+    s.write(a.dir, H, step, a.extra)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sp = ap.add_subparsers(dest='cmd')
+    p = sp.add_parser('gen')
+    p.add_argument('--scn', default='df'); p.add_argument('--dir'); p.add_argument('--cad', default='1,1,1,1')
+    p.add_argument('--r', type=float, default=0.8137); p.add_argument('--n', type=int, default=3)
+    p.add_argument('--npk', type=int, default=12); p.add_argument('--same', type=int, default=1)
+    p.add_argument('--seed', type=int, default=1); p.add_argument('--extra', default='')
+    p = sp.add_parser('check')
+    p.add_argument('--dir')
+    p = sp.add_parser('cmp')
+    p.add_argument('--lane', type=int, default=0); p.add_argument('dirs', nargs='+')
+    a = ap.parse_args()
+    if a.cmd == 'gen':
+        cmd_gen(a)
+    elif a.cmd == 'cmp':
+        sys.exit(cmd_cmp(a))
+    else:
+        sys.exit(cmd_check(a))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,21 @@
+v6 block 6 gate 20261111_123057
+md5 v6_sync_lane.v fab0e060a7db99fc14630b9fdb7b8e92
+md5 v6_sync_ctrl.v 6289ba3c93415c7ed340782c9e240ca5
+md5 v6_lane.v 8549aad93a68684cefff21720c541986
+md5 v6_sync_group.v 7d5102c7e59da263632ad78e0e81eed3
+md5 tb_sync.v 34bf2840e7215f2c36e47b374cdb55e6
+md5 gen_sync.py e6c4fc88164aa432d78a34596859d0e2
+md5 v6_resampler.v ccba1ce42bfcc6bd4902f27efcd53f1c
+md5 resamp_model.py aa503cd2c266e5c3dfc66d824bc23eb5
+md5 v6_chan_top.v 1bbf43ee09117f67927e747100584521
+md5 v6_chan_activity_det.v 0f145eea53c4f4389a9dc3e026f0682e
+md5 v6_chan_pkt_gate.v 76c02dbec5f9028eee56edaace60f1a9
+md5 v6_pfb_2x.v ba6abc288313934e37fb40a6d5bfa654
+PASS  compile: GATING 1 + GATING 0 benches and 37 mutants build, no warning in a block 6 file
+PASS  GATING 1: all 33 scenarios PASS (1024 checks: core input exact or prefix, vita_first, drops, guards incl. no core input in reset / settle / PFB tap config, release clocks, flags, core reset count, tap load, timing, identical output across DF lanes, packet headers)
+FAIL  GATING 0: qdrain: FAIL flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 1(exp 0) frame_err 0 g_order 0 g_disc 0; sat: FAIL finish cycles None ;
+PASS  cadence, GATING 0: df4 at 5 cadences (1,1,1,1 1,2,3,4 2,2,2,2 4,1,3,2 3,3,3,3) all PASS; core output of every lane identical across the 5 runs ([7328, 7328, 7328, 7328, 7328]); cadence effective per lane (ends [52345, 54709, 59804, 64899, 64899]; lvl_max 1234 [130, 106, 70, 53] 4132 [53, 130, 70, 106])
+PASS  cadence, GATING 1: lanes sharing a cadence (1,1,1,1 / 2,2,2,2 / 3,3,3,3) give identical packets (data + tlast + tuser, headers per lane) in each run
+INFO  GATING 1 across cadences (README finding): 1234: same_out_0_1_2_3 final-run core output identical on lanes [0, 1, 2, 3] ([703, 1404, 703, 703] words each; GATING 1: data + last + user; 4132: same_out_0_1_2_3 final-run core output identical on lanes [0, 1, 2, 3] ([703, 703, 703, 1404] words each; GATING 1: data + last + user; 
+FAIL  restart: failing ' rs1/s2/', cross-cadence identical 1
+PASS  DF pair at DDC N 2 / 7 and resampler r 0.70 / 0.90 / 1.0 (default N 3, r 0.8137): all PASS

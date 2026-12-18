@@ -1,0 +1,22 @@
+PASS finish cycles 124297 
+FAIL corein_0 lane 0 (none) run 1: 128 core input words, model 128 (128 zeros + resampler model of the samples the time gate must pass) first difference at None
+PASS drops_0 stale 10 / notime 10 (model 10 / 10, saturating at 65535)
+PASS guards_0 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0
+FAIL release_0 release pulses 1 (exp 0), t_rel 3329 (testbench 3329; 0 if the lane must not take it), late 1 (exp 0), state 2 (exp 1)
+PASS tgo_0 t_go 3330 (expected None = max(t_rel + 1, settled 2856))
+PASS lvlmax_0 hold FIFO max level 0 (testbench 0)
+PASS open_0 gate_open 0 (expected 0: RUN, no EOB)
+PASS load_0 tw_cnt 8224 tw_err 0 tw_sum 2090567821 (host 2090567821)
+PASS crst_0 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 0 + hard resets 0 = 2)
+FAIL flags_0 eob 0 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 1(exp 0) up_stall 0 frame_err 0 g_order 0 g_disc 0
+FAIL corein_2 lane 2 (none) run 1: 128 core input words, model 128 (128 zeros + resampler model of the samples the time gate must pass) first difference at None
+PASS drops_2 stale 10 / notime 10 (model 10 / 10, saturating at 65535)
+PASS guards_2 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0
+FAIL release_2 release pulses 1 (exp 0), t_rel 5329 (testbench 5329; 0 if the lane must not take it), late 1 (exp 0), state 2 (exp 1)
+PASS tgo_2 t_go 5330 (expected None = max(t_rel + 1, settled 4856))
+PASS lvlmax_2 hold FIFO max level 0 (testbench 0)
+PASS open_2 gate_open 0 (expected 0: RUN, no EOB)
+PASS load_2 tw_cnt 8224 tw_err 0 tw_sum 2090567821 (host 2090567821)
+PASS crst_2 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 0 + hard resets 0 = 2)
+FAIL flags_2 eob 0 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 1(exp 0) up_stall 0 frame_err 0 g_order 0 g_disc 0
+RESULT FAIL

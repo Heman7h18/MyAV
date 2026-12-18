@@ -1,0 +1,31 @@
+PASS finish cycles 16073 
+FAIL corein_0 lane 0 (exact) run 1: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass) first difference at 136
+PASS vita_0 vita_first 10000001 (model 10000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_0 stale 0 / notime 0 (model 0 / 0, saturating at 65535)
+PASS guards_0 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0
+PASS release_0 release pulses 1 (exp 1), t_rel 4864 (testbench 4864; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS tgo_0 t_go 4865 (expected 4865 = max(t_rel + 1, settled 2856))
+PASS lvlmax_0 hold FIFO max level 630 (testbench 630)
+PASS open_0 gate_open 0 (expected 0: RUN, no EOB)
+FAIL load_0 tw_cnt 3 tw_err 1 tw_sum 4293918314 (host 2090567821)
+PASS crst_0 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 0 + hard resets 0 = 2)
+PASS flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 1 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0 g_order 0 g_disc 0
+FAIL corein_2 lane 2 (exact) run 1: 3683 core input words, model 3683 (128 zeros + resampler model of the samples the time gate must pass) first difference at 136
+PASS vita_2 vita_first 10000001 (model 10000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_2 stale 0 / notime 0 (model 0 / 0, saturating at 65535)
+PASS guards_2 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0
+PASS release_2 release pulses 1 (exp 1), t_rel 4864 (testbench 4864; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS tgo_2 t_go 4865 (expected 4865 = max(t_rel + 1, settled 4856))
+PASS lvlmax_2 hold FIFO max level 629 (testbench 629)
+PASS open_2 gate_open 0 (expected 0: RUN, no EOB)
+FAIL load_2 tw_cnt 4 tw_err 1 tw_sum 4293658521 (host 2090567821)
+PASS crst_2 core reset pulses 2 (power-up 1 + accepted arms 1 + wrapper soft resets 0 + hard resets 0 = 2)
+PASS flags_2 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 1 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0 g_order 0 g_disc 0
+PASS ready_0 lane 0 first ready at 3854 = max(first write 3853 + 1, settled 2856)
+PASS ready_2 lane 2 first ready at 4856 = max(first write 3854 + 1, settled 4856)
+PASS kwin_0_2 group [0, 2]: AND high at [4857] (= last first-ready 4856 + 1), released at [4864] (= + K - 1, K 8)
+FAIL same_out_0_2 final-run core output identical on lanes [0, 2] ([1053, 1053] words each; GATING 1: data + last + user)
+FAIL det_0_2 detector state (P, current and previous floor minima, 4 channels) identical on lanes [0, 2] DIFFER: [(9397799145405, 133144327431326, 4977499907349, 3281357271625), (9397791423056, 133144228181589, 4977478435146, 3281337374393)]
+PASS hdr_0 lane 0 final run: 3 packets, every W0 == a5000000 and W1 == LO 12345678 of its last arm
+PASS hdr_2 lane 2 final run: 3 packets, every W0 == a5020000 and W1 == LO 1234567a of its last arm
+RESULT FAIL
