@@ -1,0 +1,7 @@
+ABORTED 2026-11-14 04:5x by Claude (not a failure of the design).
+State at abort: compile PASS, scenarios 11/11 PASS (208 checks), block XML PASS; 14 of 45 mutants finished, all 14 caught
+by real check failures; mutants nolast and tswap were inside a bench wait timeout.
+Reason: every bench wait (tb_noc.sv ops 6 / 10 / 11 / 16) timed out after 20,000,000 ce_clk cycles = ~3.5 h wall each
+(~1,600 cycles/s with the Ettus simulation library); eob125 and ht124 took 211 min each, 4 of 5 df mutants hit it,
+~8 df mutants were still queued -> 8-10 h more. The longest passing scenario is 305,103 cycles (rst).
+Change: timeout 20,000,000 -> 2,000,000 cycles (6.5 x the longest scenario, ~20 min wall); the whole gate is re-run.

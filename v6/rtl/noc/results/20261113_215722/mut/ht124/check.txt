@@ -1,0 +1,52 @@
+FAIL finish cycles 20042642 ['TIMEOUT fed 0 1500']
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 47 readbacks logged, 47 in the script
+PASS readbacks 2 readbacks with an expected value, 0 wrong
+FAIL run1_corein_0 lane 0 run 1: 491 core input words, model 5223 (128 zeros + resampler model of the samples the time gate must pass) first difference 144
+FAIL run1_sync_0 RB_SYNC 0010000000ef010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 2) notime 16 (model 1)
+FAIL run1_vita_0 vita_first 10014197 (model: first passing packet 10000001, T + 1 = 10000001)
+PASS run1_tused_0 RB_T_USED 10000000 == the T written before the arm 10000000
+PASS run1_used_0 RB_USED 000005400d4b82d7 RB_USED2 0000000300000000 == lo 0d4b82d7 ant 64 gmask 5 load 0 step 0 n 3
+PASS run1_live_0 RB lvl_max 239 stale 0 notime 16 sat_cnt 0 == the lane ports [239, 0, 16, 0]
+PASS run1_outpkts_0 out_pkts 0 == the packets the bench saw the core hand to the framer since the last reset, 0
+PASS run1_trel_0 t_rel 13693 is a release event of the lane [13693, 32486], t_go 13694 == t_rel + 1
+FAIL run1_corein_2 lane 2 run 1: 491 core input words, model 5223 (128 zeros + resampler model of the samples the time gate must pass) first difference 144
+FAIL run1_sync_2 RB_SYNC 001000000081010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 2) notime 16 (model 1)
+FAIL run1_vita_2 vita_first 10014197 (model: first passing packet 10000001, T + 1 = 10000001)
+PASS run1_tused_2 RB_T_USED 10000000 == the T written before the arm 10000000
+PASS run1_used_2 RB_USED 000005420d4b82d9 RB_USED2 0000000300000000 == lo 0d4b82d9 ant 66 gmask 5 load 0 step 0 n 3
+PASS run1_live_2 RB lvl_max 129 stale 0 notime 16 sat_cnt 0 == the lane ports [129, 0, 16, 0]
+PASS run1_outpkts_2 out_pkts 0 == the packets the bench saw the core hand to the framer since the last reset, 0
+PASS run1_trel_2 t_rel 13693 is a release event of the lane [13693, 32486], t_go 13694 == t_rel + 1
+PASS run1_kwin group [0, 2] released on one edge [13693, 13693] = last first-ready 13685 + K 8
+PASS run1_tfirst t_first [13464, 13684] (one crossbar port serialises both lanes in this bench: the skew is the bench's, block 9 measures the real one)
+FAIL run2_corein_0 lane 0 run 2: 492 core input words, model 3768 (128 zeros + resampler model of the samples the time gate must pass) first difference 144
+FAIL run2_sync_0 RB_SYNC 000900000082010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 0) notime 9 (model 0)
+FAIL run2_vita_0 vita_first 60009829 (model: first passing packet 60000001, T + 1 = 60000001)
+PASS run2_tused_0 RB_T_USED 60000000 == the T written before the arm 60000000
+PASS run2_used_0 RB_USED 0000054001020304 RB_USED2 0000000300000000 == lo 01020304 ant 64 gmask 5 load 0 step 0 n 3
+PASS run2_live_0 RB lvl_max 130 stale 0 notime 9 sat_cnt 0 == the lane ports [130, 0, 9, 0]
+PASS run2_outpkts_0 out_pkts 0 == the packets the bench saw the core hand to the framer since the last reset, 0
+PASS run2_trel_0 t_rel 32486 is a release event of the lane [13693, 32486], t_go 32487 == t_rel + 1
+FAIL run2_corein_2 lane 2 run 2: 492 core input words, model 3768 (128 zeros + resampler model of the samples the time gate must pass) first difference 144
+FAIL run2_sync_2 RB_SYNC 0009000000ef010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 0) notime 9 (model 0)
+FAIL run2_vita_2 vita_first 60009829 (model: first passing packet 60000001, T + 1 = 60000001)
+PASS run2_tused_2 RB_T_USED 60000000 == the T written before the arm 60000000
+PASS run2_used_2 RB_USED 0000054201020306 RB_USED2 0000000300000000 == lo 01020306 ant 66 gmask 5 load 0 step 0 n 3
+PASS run2_live_2 RB lvl_max 239 stale 0 notime 9 sat_cnt 0 == the lane ports [239, 0, 9, 0]
+PASS run2_outpkts_2 out_pkts 0 == the packets the bench saw the core hand to the framer since the last reset, 0
+PASS run2_trel_2 t_rel 32486 is a release event of the lane [13693, 32486], t_go 32487 == t_rel + 1
+PASS run2_kwin group [0, 2] released on one edge [32486, 32486] = last first-ready 32476 + K 10
+PASS run2_tfirst t_first [32475, 32257] (one crossbar port serialises both lanes in this bench: the skew is the bench's, block 9 measures the real one)
+FAIL npk_0 lane 0: 0 CHDR packets out, 0 core output packets, nothing left open
+PASS pkts_0 lane 0: every packet: type data, no time, no EOB, length 8 + 4 x words, sequence number consecutive from 0, payload == the core beats, W0 == A5 / antenna, W1 == LO / 2 of its run; odd and even lengths: []
+PASS rcv_0 the testbench received 0 packets == the 0 the block sent (header fields)
+FAIL npk_2 lane 2: 0 CHDR packets out, 0 core output packets, nothing left open
+PASS pkts_2 lane 2: every packet: type data, no time, no EOB, length 8 + 4 x words, sequence number consecutive from 0, payload == the core beats, W0 == A5 / antenna, W1 == LO / 2 of its run; odd and even lengths: []
+PASS rcv_2 the testbench received 0 packets == the 0 the block sent (header fields)
+PASS status_0 RB_STATUS 0000000000000000 == the core ports [0, 0, 0, 0, 0]
+FAIL frames_0 RB_FRAME_COUNT [237, 237], the core port at the end 237 (advancing)
+PASS status_2 RB_STATUS 0000000000000000 == the core ports [0, 0, 0, 0, 0]
+PASS frames_2 RB_FRAME_COUNT [237], the core port at the end 237 (advancing)
+RESULT FAIL

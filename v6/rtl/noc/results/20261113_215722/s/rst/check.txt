@@ -1,0 +1,25 @@
+PASS finish cycles 29838 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 36 readbacks logged, 36 in the script
+PASS readbacks 14 readbacks with an expected value, 0 wrong
+PASS port_values 2 port dumps == the register model (thr fcap win step lo ant n_tick gmask; K / TMO at the controller from lane 0), 0 wrong
+PASS run1_corein_0 lane 0 run 2: 3768 core input words, model 3768 (128 zeros + resampler model of the samples the time gate must pass)
+PASS run1_sync_0 RB_SYNC 000000000184010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 0) notime 0 (model 0)
+PASS run1_vita_0 vita_first 30000001 (model: first passing packet 30000001, T + 1 = 30000001)
+PASS run1_tused_0 RB_T_USED 30000000 == the T written before the arm 30000000
+PASS run1_used_0 RB_USED 0000050000000000 RB_USED2 0000000300000000 == lo 00000000 ant 0 gmask 5 load 0 step 0 n 3
+PASS run1_live_0 RB lvl_max 388 stale 0 notime 0 sat_cnt 0 == the lane ports [388, 0, 0, 0]
+PASS run1_outpkts_0 out_pkts 1 == the packets the bench saw the core hand to the framer since the last reset, 1
+PASS run1_trel_0 t_rel 10911 is a release event of the lane [6349, 10911], t_go 10912 == t_rel + 1
+PASS run1_corein_2 lane 2 run 2: 3768 core input words, model 3768 (128 zeros + resampler model of the samples the time gate must pass)
+PASS run1_sync_2 RB_SYNC 0000000001f2010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 0) notime 0 (model 0)
+PASS run1_vita_2 vita_first 30000001 (model: first passing packet 30000001, T + 1 = 30000001)
+PASS run1_tused_2 RB_T_USED 30000000 == the T written before the arm 30000000
+PASS run1_used_2 RB_USED 0000050200000000 RB_USED2 0000000300000000 == lo 00000000 ant 2 gmask 5 load 0 step 0 n 3
+PASS run1_live_2 RB lvl_max 498 stale 0 notime 0 sat_cnt 0 == the lane ports [498, 0, 0, 0]
+PASS run1_outpkts_2 out_pkts 1 == the packets the bench saw the core hand to the framer since the last reset, 1
+PASS run1_trel_2 t_rel 10911 is a release event of the lane [6349, 10911], t_go 10912 == t_rel + 1
+PASS run1_kwin group [0, 2] released on one edge [10911, 10911] = last first-ready 10903 + K 8
+PASS run1_tfirst t_first [10383, 10163] (one crossbar port serialises both lanes in this bench: the skew is the bench's, block 9 measures the real one)
+RESULT PASS

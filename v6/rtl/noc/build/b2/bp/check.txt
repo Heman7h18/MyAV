@@ -1,0 +1,30 @@
+PASS finish cycles 107736 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 22 readbacks logged, 22 in the script
+PASS readbacks 4 readbacks with an expected value, 0 wrong
+PASS run1_corein_0 lane 0 run 1: 21968 core input words, model 21968 (128 zeros + resampler model of the samples the time gate must pass)
+PASS run1_sync_0 RB_SYNC 000000000800050a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 1, stale 0 (model 0) notime 0 (model 0)
+PASS run1_vita_0 vita_first 10000001 (model: first passing packet 10000001, T + 1 = 10000001)
+PASS run1_tused_0 RB_T_USED 10000000 == the T written before the arm 10000000
+PASS run1_used_0 RB_USED 000005000a0b0c0d RB_USED2 0000000300000000 == lo 0a0b0c0d ant 0 gmask 5 load 0 step 0 n 3
+PASS run1_outpkts_0 out_pkts 80 == packets the core handed to the framer up to this run 80
+PASS run1_trel_0 t_rel 5364 is a release event of the lane [5364], t_go 5365 == t_rel + 1
+PASS run1_corein_2 lane 2 run 1: 21968 core input words, model 21968 (128 zeros + resampler model of the samples the time gate must pass)
+PASS run1_sync_2 RB_SYNC 000000000800050a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 1, stale 0 (model 0) notime 0 (model 0)
+PASS run1_vita_2 vita_first 10000001 (model: first passing packet 10000001, T + 1 = 10000001)
+PASS run1_tused_2 RB_T_USED 10000000 == the T written before the arm 10000000
+PASS run1_used_2 RB_USED 000005020a0b0c0f RB_USED2 0000000300000000 == lo 0a0b0c0f ant 2 gmask 5 load 0 step 0 n 3
+PASS run1_outpkts_2 out_pkts 80 == packets the core handed to the framer up to this run 80
+PASS run1_trel_2 t_rel 5364 is a release event of the lane [5364], t_go 5365 == t_rel + 1
+PASS run1_kwin group [0, 2] released on one edge [5364, 5364] = last first-ready 5356 + K 8
+PASS run1_tfirst t_first [4620, 4839] (one crossbar port serialises both lanes in this bench: the skew is the bench's, block 9 measures the real one)
+PASS npk_0 lane 0: 80 CHDR packets out, 80 core output packets, nothing left open
+PASS pkts_0 lane 0: every packet: type data, no time, no EOB, length 8 + 4 x words, sequence number consecutive from 0, payload == the core beats, W0 == A5 / antenna, W1 == LO / 2 of its run; odd and even lengths: [1]
+PASS rcv_0 the testbench received 80 packets == the 80 the block sent (header fields)
+PASS npk_2 lane 2: 80 CHDR packets out, 80 core output packets, nothing left open
+PASS pkts_2 lane 2: every packet: type data, no time, no EOB, length 8 + 4 x words, sequence number consecutive from 0, payload == the core beats, W0 == A5 / antenna, W1 == LO / 2 of its run; odd and even lengths: [1]
+PASS rcv_2 the testbench received 80 packets == the 80 the block sent (header fields)
+PASS ghold_0 gate_hold rose 1 times on lane 0 (the hold path was used)
+PASS ghold_2 gate_hold rose 1 times on lane 2 (the hold path was used)
+RESULT PASS

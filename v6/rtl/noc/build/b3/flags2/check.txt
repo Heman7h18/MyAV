@@ -1,0 +1,9 @@
+PASS finish cycles 30885 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 4 readbacks logged, 4 in the script
+FAIL rb_3 lane 0 sync (addr 144, early data, then a lost packet): 000000000081002e, expected 0000000000000222 under mask 0000000000001233
+FAIL readbacks 4 readbacks with an expected value, 1 wrong
+PASS fill_release fill rose once, at [13857]; next release edge lane 0 [13859] lane 2 [13859] (= fill + 2: registered term, decision, registered release)
+PASS tmo_release first run: released at [5383] = first ready [5083] + TMO 300
+RESULT FAIL

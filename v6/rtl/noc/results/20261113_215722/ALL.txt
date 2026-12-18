@@ -1,0 +1,18 @@
+v6 block 7 gate 20261113_215722
+md5 runscn.sh d05fe65e3f77a7bf60d748859ffec685
+md5 noc_block_channelizer_v6.v fe2fc90e4ecd81de96affab592f678af
+md5 tb_noc.sv 166f8c7fb3f6f24292117dea56d19be6
+md5 gen_noc.py d0931c424036b71950ef28824d4ab2c2
+md5 mutants.py 950e61c1475440619e6fa9ca68f2baad
+md5 pfb_quad_v6.xml ee470058156bbb04034d5846a0f21e90
+md5 v6_sync_lane.v 2dd82ba4becab37b6e8c8f6220ddc74a
+md5 v6_lane.v f56d773e6f7a71a2fd678bf12d90cde2
+md5 v6_sync_ctrl.v ed4bd501c1c36be3d7a9c99d0d76b164
+md5 v6_resampler.v ccba1ce42bfcc6bd4902f27efcd53f1c
+md5 v6_chan_top.v d650cc467fd6a627b85040f5e1a7eb84
+md5 v6_chan_activity_det.v 0f145eea53c4f4389a9dc3e026f0682e
+md5 v6_chan_pkt_gate.v 76c02dbec5f9028eee56edaace60f1a9
+PASS  compile: bench, bench with the real FIFO IP netlists and 45 mutants build; no warning in a v6 file
+PASS  scenarios: all 11 PASS (208 checks: identity + constants, every register field + the value at the lane / controller ports, unknown addresses, flags made 1 and 0, T rules, shadows, faults, tap broadcast + collision, end-to-end DF pairs (core input == model, every CHDR packet == the core beats, header fields, release edge), back-pressure, clears (also on the real FIFO IP), reset of both clocks)
+INFO  clear on an IDLE lane with an old packet inside the deframer: its FIFO reset emptied it 6 clocks after clear_tx_seqnum (Ettus behavioural FIFO), 6 (real FIFO IP netlists); the hold is 64
+PASS  block XML: id == NOC_ID, all 44 RTL registers == the RTL, blockname without a trailing digit, no <arg> actions; the check FAILS on mutants nocid_v5 and armaddr

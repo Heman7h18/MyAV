@@ -1,0 +1,19 @@
+PASS finish cycles 45918 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 20 readbacks logged, 20 in the script
+PASS readbacks 5 readbacks with an expected value, 0 wrong
+PASS run1_corein_0 lane 0 run 2: 3768 core input words, model 3768 (128 zeros + resampler model of the samples the time gate must pass)
+PASS run1_sync_0 RB_SYNC 0000000001f2010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, ffull 0, stale 0 (model 0) notime 0 (model 0)
+FAIL run1_vita_0 vita_first 10000001 (model: first passing packet 40000001, T + 1 = 40000001)
+FAIL run1_tused_0 RB_T_USED 10000000 == the T written before the arm 40000000
+PASS run1_used_0 RB_USED 0000010000000000 RB_USED2 0000000300000000 == lo 00000000 ant 0 gmask 1 load 0 step 0 n 3
+PASS run1_live_0 RB lvl_max 498 stale 0 notime 0 sat_cnt 0 == the lane ports [498, 0, 0, 0]
+FAIL run1_outpkts_0 out_pkts 0 == packets the core handed to the framer up to this run 1
+PASS run1_trel_0 t_rel 8490 is a release event of the lane [8490, 25004], t_go 8491 == t_rel + 1
+PASS run1_kwin group [0] released on one edge [8490] = last first-ready 8482 + K 8
+PASS run1_tfirst t_first [7742] (one crossbar port serialises both lanes in this bench: the skew is the bench's, block 9 measures the real one)
+FAIL clr_hold_beats old beats taken during the hold: 0, the last None clocks after clear_tx_seqnum (hold 64; mutant hold = min(4, L))
+FAIL clr_counts one UHD clear on a quiet IDLE lane: clr_tx_cnt 1 -> 2, clr_rx_cnt 1 -> 2, clr_bad 1
+PASS clr_125 125 <- 1, 0, 2: clr_rx_cnt 4 -> 5 (only bit 0 counts), clr_tx_cnt 4 -> 4, flush_rx 1; 125 <- 0: flush_rx 0
+RESULT FAIL

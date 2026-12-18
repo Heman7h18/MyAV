@@ -1,0 +1,36 @@
+PASS finish cycles 48876 
+PASS xio_0 X in a core input / output beat: 0
+PASS xio_2 X in a core input / output beat: 0
+PASS nreads 43 readbacks logged, 43 in the script
+PASS readbacks 2 readbacks with an expected value, 0 wrong
+PASS corein_0 lane 0 run 2: 3768 core input words, model 3768 (128 zeros + resampler model of the samples the time gate must pass)
+PASS sync_0 RB_SYNC 000000000123010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, stale 0 (model 0) notime 0 (model 0)
+PASS vita_0 vita_first 60000001 (model: first passing packet 60000001, T + 1 = 60000001)
+PASS tused_0 RB_T_USED 60000000 == the T written before the arm 60000000
+PASS used_0 RB_USED 0000054001020304 RB_USED2 0000000300000000 == lo 01020304 ant 64 gmask 5 load 0 step 0 n 3
+PASS trel_0 t_rel 29670 == the release event 29670, t_go 29671 == t_rel + 1
+PASS corein_2 lane 2 run 2: 3768 core input words, model 3768 (128 zeros + resampler model of the samples the time gate must pass)
+PASS sync_2 RB_SYNC 000000000191010a: state 2, vita_ok 1, eob 1, late 0 time_err 0 mask_err 0 member_missing 0, stale 0 (model 0) notime 0 (model 0)
+PASS vita_2 vita_first 60000001 (model: first passing packet 60000001, T + 1 = 60000001)
+PASS tused_2 RB_T_USED 60000000 == the T written before the arm 60000000
+PASS used_2 RB_USED 0000054201020306 RB_USED2 0000000300000000 == lo 01020306 ant 66 gmask 5 load 0 step 0 n 3
+PASS trel_2 t_rel 29670 == the release event 29670, t_go 29671 == t_rel + 1
+PASS kwin group [0, 2] released on one edge [29670, 29670] = last first-ready 29660 + K 10
+PASS tfirst t_first [29337, 29117] (the bench serialises both lanes' packets on one crossbar port: the skew is the bench's, block 9 measures the real one)
+FAIL npk_0 lane 0: 133 CHDR packets out, 9 core output packets, nothing left open
+FAIL pkt_0_0 hdr {'type': 3, 'ht': 0, 'eob': 0, 'seq': 2, 'length': 16, 'src': 0, 'dst': 48, 'lines': 2}, 2 words (core 351), W0 a5400000 W1 0d4b82d7 (expected ant 64 lo 0d4b82d7)
+FAIL pkt_0_1 hdr {'type': 3, 'ht': 0, 'eob': 0, 'seq': 3, 'length': 16, 'src': 0, 'dst': 48, 'lines': 2}, 2 words (core 351), W0 a5400000 W1 0d4b82d7 (expected ant 64 lo 0d4b82d7)
+FAIL pkt_0_2 hdr {'type': 3, 'ht': 0, 'eob': 0, 'seq': 5, 'length': 16, 'src': 0, 'dst': 48, 'lines': 2}, 2 words (core 351), W0 a5400000 W1 0d4b82d7 (expected ant 64 lo 0d4b82d7)
+FAIL pkts_0 lane 0: every packet: type data, no time, no EOB, length 8 + 4 x words, sequence number consecutive from 0, payload == the core beats, W0 == A5 / antenna, W1 == LO / 2 of its run; odd and even lengths: [1]
+FAIL rcv_0 the testbench received 9 packets == the 133 the block sent (header fields)
+FAIL npk_2 lane 2: 130 CHDR packets out, 9 core output packets, nothing left open
+FAIL pkt_2_0 hdr {'type': 3, 'ht': 0, 'eob': 0, 'seq': 16, 'length': 16, 'src': 16, 'dst': 48, 'lines': 2}, 2 words (core 351), W0 a5420000 W1 0d4b82d9 (expected ant 66 lo 0d4b82d9)
+FAIL pkt_2_1 hdr {'type': 3, 'ht': 0, 'eob': 0, 'seq': 17, 'length': 16, 'src': 16, 'dst': 48, 'lines': 2}, 2 words (core 351), W0 a5420000 W1 0d4b82d9 (expected ant 66 lo 0d4b82d9)
+FAIL pkt_2_2 hdr {'type': 3, 'ht': 0, 'eob': 0, 'seq': 19, 'length': 16, 'src': 16, 'dst': 48, 'lines': 2}, 2 words (core 351), W0 a5420000 W1 0d4b82d9 (expected ant 66 lo 0d4b82d9)
+FAIL pkts_2 lane 2: every packet: type data, no time, no EOB, length 8 + 4 x words, sequence number consecutive from 0, payload == the core beats, W0 == A5 / antenna, W1 == LO / 2 of its run; odd and even lengths: [1]
+FAIL rcv_2 the testbench received 9 packets == the 130 the block sent (header fields)
+PASS status_0 RB_STATUS 0001000200070007 == the core ports [7, 7, 2, 1, 0]
+FAIL frames_0 RB_FRAME_COUNT [2098, 1875], the core port at the end 1875 (advancing)
+PASS status_2 RB_STATUS 0001000200070007 == the core ports [7, 7, 2, 1, 0]
+PASS frames_2 RB_FRAME_COUNT [1875], the core port at the end 1875 (advancing)
+RESULT FAIL
