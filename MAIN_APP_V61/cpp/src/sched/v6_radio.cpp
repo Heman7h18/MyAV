@@ -460,6 +460,14 @@ public:
                     cf / 1e6, 2.0 * rate_hz / 1e6, rate_hz / 1e6);
         std::fflush(stdout);
     }
+    // AGC (2026-12-21): one lane's gain while DF has the radio (the host's "gain <dB> <lane>", after "mode df"). L.gain (the
+    // lane's MON gain, returned when a MON gain is refused) is not touched; the core re-sends every MON gain after such a DF visit.
+    std::string df_set_gain(int lane, double db) override {
+        if (lane < 0 || lane >= NLANES || !df_mode_) return "ERR not in DF";
+        char b[64];
+        std::snprintf(b, sizeof b, "gain %.2f %d", db, lane_[lane].l);
+        return cmd(b, CMD_MS);
+    }
     // n samples of channel 0 of every lane. The IQ has no time or frame index, and each lane's FPGA detector opens
     // on its own, so the lanes are aligned in software: every lane is captured for 2 n samples from its first non-zero sample,
     // the lag to the strongest lane comes from an FFT cross-correlation over the whole capture, and a lag is used only when

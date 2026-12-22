@@ -19,6 +19,17 @@ struct Config {
     int         module_port = 5801;   // modules: module request in, P4 (AZ/EL filled) out
     int         aoa_port    = 5802;   // AoA: P2 / P4 (null) out, P3 / P4 (filled) in
     int         sub_port    = 5803;   // sub: P4 (filled) out to the Dashboard UI and any listener
+    int         status_port = -1;     // DF plan 2026-12-21: JSON status lines out (the DF console), 5804 in the cfg; -1 = off, 0 = any free port
+
+    // Priority setup (DF plan 2026-12-21). Group of a band = drone when a request for it came from the drone module (SRC 4), else
+    // "other" (GNSS, IMSI). Each track round: every source of a drone band track_weight_drone looks in a row, then every source of
+    // an other band track_weight_other looks in a row (S1 x5, S2 x5, S4 x2, repeat). The defaults keep the old behaviour.
+    bool     priority_groups    = false;   // drone bands' sources first, then the other group's (false: rank by rank over all bands)
+    uint32_t track_weight_drone = 1;       // looks in a row per drone source per round (plan: 5)
+    uint32_t track_weight_other = 1;       // looks in a row per other source per round (plan: 2)
+    // A batch of requests released together (df_gate, automatic mode) arrives over several connections: from idle, the first cycle waits
+    // this long so they all join it (one CycleStart, one scan period). 0 = start at once.
+    double   gather_s           = 0.0;
 
     // P1 (sent to the radio part for every job). Values until the user sets them.
     double   bw_hz        = 5e6;
@@ -111,6 +122,11 @@ inline Config load_config(const std::string& path) {
         else if (k == "module_port")   c.module_port = int(num());
         else if (k == "aoa_port")      c.aoa_port = int(num());
         else if (k == "sub_port")      c.sub_port = int(num());
+        else if (k == "status_port")   c.status_port = int(num());
+        else if (k == "priority_groups")    c.priority_groups = num() != 0;
+        else if (k == "track_weight_drone") c.track_weight_drone = uint32_t(num());
+        else if (k == "track_weight_other") c.track_weight_other = uint32_t(num());
+        else if (k == "gather_s")      c.gather_s = num();
         else if (k == "bw_hz")         c.bw_hz = num();
         else if (k == "gain_db")       c.gain_db = float(num());
         else if (k == "scan_cycles")   c.scan_cycles = uint16_t(num());
@@ -173,6 +189,10 @@ inline Config load_config(const std::string& path) {
     if (c.track_repeats == 0 && c.request_cycles == 0 && c.request_max_s == 0)
         throw std::runtime_error("track_repeats = 0 with request_cycles = 0 needs request_max_s > 0 (else DF could keep the radio forever)");
     if (c.max_attempts < 1) throw std::runtime_error("max_attempts must be >= 1");
+    if (c.track_weight_drone < 1 || c.track_weight_drone > 100 || c.track_weight_other < 1 || c.track_weight_other > 100)
+        throw std::runtime_error("track_weight_drone / track_weight_other must be 1..100");
+    if (c.gather_s < 0 || c.gather_s > 10) throw std::runtime_error("gather_s must be 0..10 s");
+    if (c.status_port < -1 || c.status_port > 65535) throw std::runtime_error("status_port must be -1 (off), 0 (any) or a port");
     if (c.ant_mask == 0 || (c.ant_mask >> 4)) throw std::runtime_error("ant_mask must be 0x1..0xF");
     if (c.scan_samples == 0 || c.track_samples == 0) throw std::runtime_error("samples must be > 0");
     return c;

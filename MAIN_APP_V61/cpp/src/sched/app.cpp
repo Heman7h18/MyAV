@@ -9,6 +9,8 @@
 //                 [--module-driven L]  lane L follows its module's own schedule (any frequency it holds); [--module-idle-s S] back to the plan after S s
 //                 [--only '1=GNSS']   scan only the bands of a lane whose name contains the text (repeatable; a module test)
 //                 [--df DF.cfg]   run the DF Freq Scheduler inside (ports 5801-5803); monitoring pauses while DF is active
+//                 [--agc-port 5806] the AGC port (2026-12-21): AGC/agc_service connects here like the AoA does; monitoring looks and DF
+//                                 captures then run at its decisions (2945 gain + RFFE words); 0 = no AGC port (plan / P1 gains)
 //                 [--lane0-rate 20e6] [--lane1-rate 2e6] [--lane2-rate 1e6] [--lane3-rate 1e6]   IQ rate per lane (lanes 2, 3 default
 //                                 = --samp-rate)
 //                 [--lane1-module-rate 200e3]   lane 1 IQ rate to its modules (0 = the full lane 1 rate, no host decimation; 2026-12-07)
@@ -28,6 +30,7 @@
 #include "df_config.hpp"
 #include "df_link.hpp"
 #include "df_scheduler.hpp"
+#include "agc_link.hpp"
 
 namespace {
 static volatile std::sig_atomic_t g_stop = 0;
@@ -41,6 +44,7 @@ int run_app(int argc, char** argv, const RadioFactory& make_radio) {
     double lane_rate[4] = {mon::LANE0_BW_HZ, mon::LANE1_STREAM_HZ, -1, -1};   // -1 = --samp-rate
     mon::SchedConfig cfg;
     std::string df_cfg;
+    int agc_port = agcw::DEFAULT_PORT;
     for (int i = 1; i < argc; i++) {
         auto arg = [&](const char* n) { return !std::strcmp(argv[i], n) && i + 1 < argc; };
         if (arg("--addr")) addr = argv[++i];
@@ -86,6 +90,7 @@ int run_app(int argc, char** argv, const RadioFactory& make_radio) {
             cfg.entry_ms.push_back({std::atoi(v.substr(0, c).c_str()), std::atof(v.c_str() + c + 1)});
         }
         else if (arg("--df")) df_cfg = argv[++i];
+        else if (arg("--agc-port")) agc_port = std::atoi(argv[++i]);
         else { std::fprintf(stderr, "unknown or incomplete option: %s\n", argv[i]); return 2; }
     }
     df::Config dfc;
@@ -106,6 +111,13 @@ int run_app(int argc, char** argv, const RadioFactory& make_radio) {
         if (off[0] && off[1] && off[2] && off[3]) { std::fprintf(stderr, "--off: at least one lane must stay on\n"); return 2; }
         auto radio = make_radio(addr, rates, off);
         mon::MonScheduler sched(*radio, cfg);
+        // AGC (2026-12-21): its port opens before the scan starts; no AGC connected = plan gains, exactly as before
+        std::unique_ptr<mon::AgcLink> agc;
+        if (agc_port > 0) {
+            agc.reset(new mon::AgcLink(agc_port));
+            if (agc->start()) sched.set_agc(agc.get());
+            else agc.reset();
+        }
         if (!sched.start()) return 1;
         std::printf("[server] scanning. Ctrl-C to stop.\n");
         // DF inside the main application: the DF Freq Scheduler shares the radio through DfLink
@@ -114,6 +126,7 @@ int run_app(int argc, char** argv, const RadioFactory& make_radio) {
         std::thread df_thread;
         if (!df_cfg.empty()) {
             link.reset(new mon::DfLink(*radio, sched, dfc.max_samp_rate_hz));
+            link->set_agc(agc.get());
             dfs.reset(new df::Scheduler(dfc, *link));
             mon::DfLink* lk = link.get();
             dfs->on_activity = [lk](bool on) {
@@ -149,6 +162,7 @@ int run_app(int argc, char** argv, const RadioFactory& make_radio) {
             if (df_thread.joinable()) df_thread.join();
         }
         sched.stop();
+        if (agc) agc->stop();
         if (sched.failed()) {
             // the radio link failed (a lost control reply / stream packet): leave at once with exit code 3 for the supervisor. Running the UHD
             // destructors now would talk to the radio again and throw from a destructor (seen 2026-11-05: "terminate called ... uhd::io_error", SIGABRT)

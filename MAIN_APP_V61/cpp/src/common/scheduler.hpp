@@ -22,6 +22,8 @@
 
 namespace mon {
 
+class AgcLink;   // agc_link.hpp: the AGC program on the core's AGC port (2026-12-21)
+
 struct SchedConfig {
     double gain = 25.0;                  // RX gain of lanes 0, 2, 3 (plan default)
     double lane1_gain = 10.0;            // lane 1: low, strong close radios clip the ADC otherwise
@@ -69,6 +71,7 @@ public:
     // Parked scan threads keep their liveness tick fresh, so the watchdog does not restart a paused core.
     void pause_mon();                    // throws if the threads do not park within 5 s
     void resume_mon();
+    void resend_gains();                 // AGC (DF gave a lane its own gain): every lane sets its gain again at its next look (call while paused)
     bool mon_paused() const { return paused_; }
     // DfLink: the CF and rate DF tuned all 4 lanes to (one shared LO) - shown on the dashboard while DF has the radio
     void set_df_tuned(double cf_hz, double rate_hz) { df_cf_ = cf_hz; df_rate_ = rate_hz; }
@@ -77,10 +80,18 @@ public:
         std::lock_guard<std::mutex> g(radio_mu_);
         return f(radio_);
     }
+    // AGC (2026-12-21): call before start(). Each look then sends its IQ to the AGC and runs at the AGC's decision for its
+    // LO (the operator's GAIN override still wins); a gain or RFFE change on a band the lane stays on is settled like a retune.
+    void set_agc(AgcLink* agc);
 
 private:
     struct LookTag { uint64_t key = 0; double cf = 0; bool retuned = true; bool wide = false; bool close = false; };
     struct LaneState;
+    struct GainStep;                                       // the gain (and RFFE words) a look runs at
+    GainStep gain_wanted(LaneState& c, const Look& lk);
+    bool gain_changes(const LaneState& c, const GainStep& s) const;
+    void agc_prefetch();                                   // the AGC connected: ask for the lookup of every plan band
+    AgcLink* agc_ = nullptr;
 
     void scan_lane(int lane);
     void measure(int lane, const Look& lk, int idx, int frame_no, bool retune);
@@ -95,7 +106,7 @@ private:
     void close_if_pending(LaneState& c);             // recv thread: a pending look end with no chunk since (closed lane)
     uint64_t begin_look(LaneState& c, double cf, bool retuned, bool wide);
     void end_look(LaneState& c);                          // the look is over: no more samples into its entry before the radio is retuned
-    void apply_gain(LaneState& c, const Look& lk);
+    void apply_gain(LaneState& c, const GainStep& s, const Look& lk);
     void handle_control(const std::string& line);
     std::vector<std::string> hello_lines() const;
     std::string pin_of(LaneState& c);

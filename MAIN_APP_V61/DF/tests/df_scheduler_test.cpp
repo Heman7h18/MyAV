@@ -4,7 +4,7 @@
 // The real radio (UHD / X310) comes in stage 3 and replaces TestPatternRadio.
 //
 //   df_scheduler_test [--config FILE] [--fail-capture N]
-// Prints "READY <module_port> <aoa_port> <sub_port>" on stdout once listening.
+// Prints "READY <module_port> <aoa_port> <sub_port> <status_port>" on stdout once listening (status_port -1 = off).
 #include "df_scheduler.hpp"
 
 #include <csignal>
@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
     g_sched = &sched;
     std::signal(SIGINT, on_signal);
     std::signal(SIGTERM, on_signal);
-    std::printf("READY %d %d %d\n", sched.module_port(), sched.aoa_port(), sched.sub_port());
+    std::printf("READY %d %d %d %d\n", sched.module_port(), sched.aoa_port(), sched.sub_port(), sched.status_port());
     std::fflush(stdout);
     sched.run();
     return 0;

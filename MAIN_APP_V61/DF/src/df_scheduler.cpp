@@ -10,6 +10,8 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cstdlib>
+#include <sstream>
 #include <cerrno>
 #include <cstdarg>
 #include <cstdio>
@@ -62,7 +64,15 @@ int listen_on(const std::string& addr, int port, int& bound) {
     return fd;
 }
 
-const char* role_name(int i) { return i == 0 ? "module" : i == 1 ? "AoA" : "sub"; }
+const char* role_name(int i) { return i == 0 ? "module" : i == 1 ? "AoA" : i == 2 ? "sub" : "status"; }
+
+// status_port JSON: numbers (NaN / inf = null)
+std::string jnum(double v, const char* fmt = "%.6g") {
+    if (!std::isfinite(v)) return "null";
+    char b[64];
+    std::snprintf(b, sizeof b, fmt, v);
+    return b;
+}
 
 std::string fmt_hz(double hz) {
     char b[64];
@@ -113,11 +123,16 @@ Scheduler::~Scheduler() {
 void Scheduler::start() {
     if (pipe2(wake_pipe_, O_CLOEXEC | O_NONBLOCK) < 0 || pipe2(radio_pipe_, O_CLOEXEC | O_NONBLOCK) < 0)
         throw std::runtime_error("pipe failed");
-    const int ports[3] = {cfg_.module_port, cfg_.aoa_port, cfg_.sub_port};
-    for (int i = 0; i < 3; ++i) listen_fd_[i] = listen_on(cfg_.bind_addr, ports[i], bound_[i]);
+    const int ports[4] = {cfg_.module_port, cfg_.aoa_port, cfg_.sub_port, cfg_.status_port};
+    for (int i = 0; i < 4; ++i)
+        if (i < 3 || cfg_.status_port >= 0) listen_fd_[i] = listen_on(cfg_.bind_addr, ports[i], bound_[i]);
     radio_thread_ = std::thread([this] { radio_loop(); });
-    log("Freq Scheduler up: radio=%s  module port %d, AoA port %d, sub port %d (%s)",
-        radio_.name().c_str(), bound_[0], bound_[1], bound_[2], cfg_.bind_addr.c_str());
+    log("Freq Scheduler up: radio=%s  module port %d, AoA port %d, sub port %d, status port %s (%s)",
+        radio_.name().c_str(), bound_[0], bound_[1], bound_[2],
+        bound_[3] >= 0 ? std::to_string(bound_[3]).c_str() : "off", cfg_.bind_addr.c_str());
+    log("priority setup: %s; looks in a row per source: drone %u, other %u; batch gather %.2f s",
+        cfg_.priority_groups ? "drone bands first, then other (GNSS / IMSI)" : "rank by rank over all bands",
+        cfg_.track_weight_drone, cfg_.track_weight_other, cfg_.gather_s);
     log("P1 defaults: BW %.3f MHz, gain %.1f dB, scan frames %u, threshold %.1f dB, antennas 0x%X",
         cfg_.bw_hz / 1e6, cfg_.gain_db, cfg_.scan_cycles, cfg_.threshold_db, cfg_.ant_mask);
     log("cycles: up to %d frequencies per cycle, t_revisit %.3f s, each request %s",
@@ -188,11 +203,11 @@ void Scheduler::run() {
             }
             for (auto& r : results) on_radio_result(std::move(r));
         }
-        for (int i = 0; i < 3; ++i)
-            if (pfds[2 + i].revents & POLLIN) accept_on(i);
+        for (int i = 0; i < 4; ++i)
+            if (pfds[2 + i].revents & POLLIN) accept_on(i);   // an unused port has fd -1: poll ignores it
         for (size_t k = 0; k < ids.size(); ++k) {
             Conn* c = conn(ids[k]);
-            short re = pfds[5 + k].revents;
+            short re = pfds[6 + k].revents;
             if (!c || c->dead || !re) continue;
             if (re & (POLLIN | POLLHUP | POLLERR)) read_conn(*c);
             if (!c->dead && (re & POLLOUT)) write_conn(*c);
@@ -203,6 +218,7 @@ void Scheduler::run() {
         check_timeouts();
         maybe_start_cycle();
         update_activity();
+        publish_status();
     }
     if (activity_ && on_activity) on_activity(false);   // give the radio back on the way out
     log("Freq Scheduler stopping");
@@ -236,7 +252,12 @@ void Scheduler::accept_on(int which) {
         }
         if (c->role == Role::AoA) aoa_conn_ = c->id;
         log("%s connected from %s (conn %d)", role_name(which), c->peer.c_str(), c->id);
+        Conn& added = *c;
         conns_[c->id] = std::move(c);
+        if (added.role == Role::Status) {                    // the current state at once, then changes
+            std::string line = status_json() + "\n";
+            send_to(added, std::vector<uint8_t>(line.begin(), line.end()));
+        }
     }
 }
 
@@ -245,7 +266,19 @@ void Scheduler::read_conn(Conn& c) {
     for (;;) {
         ssize_t n = recv(c.fd, buf.data(), buf.size(), 0);
         if (n > 0) {
-            if (c.role == Role::Sub) continue;   // sub is output only; ignore anything sent
+            if (c.role == Role::Sub) continue;                               // output only; ignore anything sent
+            if (c.role == Role::Status) {                                    // settings lines (df_gate): weights / order
+                c.text_in.append(reinterpret_cast<const char*>(buf.data()), size_t(n));
+                size_t nl;
+                while ((nl = c.text_in.find('\n')) != std::string::npos) {
+                    const std::string line = c.text_in.substr(0, nl);
+                    c.text_in.erase(0, nl + 1);
+                    on_status_command(c, line);
+                    if (c.dead) return;
+                }
+                if (c.text_in.size() > 4096) { close_conn(c, "status port: line too long"); return; }
+                continue;
+            }
             c.in.push(buf.data(), size_t(n));
             try {
                 while (auto p = c.in.next()) {
@@ -324,18 +357,23 @@ void Scheduler::on_packet(Conn& c, Packet&& p) {
 
 // ------------------------------------------------------------------ requests
 // Step 1
+// A refused request closes its connection (DF plan 2026-12-21): df_gate sends each request on its own connection and sees the close
+// at once (before, it waited for a DF that never came). A module connected directly loses its other requests on that connection too.
 void Scheduler::on_module_request(Conn& c, const ModuleRequest& m) {
     if (!std::isfinite(m.cf_hz) || m.cf_hz <= 0) {
         log("step 1: module request from conn %d rejected: bad CF %g", c.id, m.cf_hz);
+        close_conn(c, "request refused (bad CF)");
         return;
     }
     if (!radio_.supports(m.cf_hz)) {
         log("step 1: module request from conn %d rejected: radio cannot tune to %s", c.id,
             fmt_hz(m.cf_hz).c_str());
+        close_conn(c, "request refused (radio cannot tune there)");
         return;
     }
     if (std::isinf(m.velocity)) {   // a number or null (NaN); infinity is neither
         log("step 1: module request from conn %d rejected: bad velocity %g", c.id, m.velocity);
+        close_conn(c, "request refused (bad velocity)");
         return;
     }
     Request r;
@@ -365,6 +403,7 @@ void Scheduler::update_activity() {
     const bool a = cycle_.has_value() || (aoa_conn_ && (!active_.empty() || !waiting_.empty()));
     if (a == activity_) return;
     activity_ = a;
+    if (a) active_since_ = Clock::now();
     log("DF %s", a ? "ACTIVE: needs the radio" : "idle: radio not needed");
     if (on_activity) on_activity(a);
 }
@@ -406,6 +445,17 @@ static double strong_block_db(const Capture& c) {
 // ------------------------------------------------------------------ cycles
 void Scheduler::maybe_start_cycle() {
     if (cycle_ || radio_busy_ || !aoa_conn_) return;   // one radio; cycles wait for an AoA
+    // gather_s (DF plan 2026-12-21): from idle, wait a moment so a batch the gate released together joins this one cycle
+    if (cfg_.gather_s > 0 && active_.empty() && !waiting_.empty()) {
+        const auto now = Clock::now();
+        if (!gather_until_) {
+            gather_until_ = now + std::chrono::microseconds(long(cfg_.gather_s * 1e6));
+            log("step 1: first request from idle: gathering requests for %.2f s (a batch joins one cycle)", cfg_.gather_s);
+            return;
+        }
+        if (now < *gather_until_) return;
+    }
+    gather_until_.reset();
     // Waiting requests join: a CF already in the rotation always joins (same slot); a new CF only
     // while there is room for it (max_freqs).
     auto has_cf = [&](double cf) {
@@ -443,6 +493,7 @@ void Scheduler::maybe_start_cycle() {
             s = cy.slots.end() - 1;
         }
         s->req_ids.push_back(r.req_id);
+        if (r.src == SRC_DRONE) s->drone = true;   // a drone band: a request for it came from the drone module
     }
     CycleStart cs;
     cs.cycle_no = cy.no;
@@ -588,8 +639,7 @@ void Scheduler::on_radio_result(RadioResult&& r) {
     const TrackItem& it = cy.track[cy.tidx];
     const Slot& s = cy.slots[it.slot];
     if (s.dead) {   // its requesters left while the capture ran
-        ++cy.tidx;
-        track_next();
+        skip_track_item();
         return;
     }
     if (const double bw = cfg_.channel_bw(s.src); bw > 0) {   // stage 2: channel only; channel SNR = is the radio there?
@@ -603,8 +653,8 @@ void Scheduler::on_radio_result(RadioResult&& r) {
             log("step 8: cycle %u req_id=%u S%u: NO SIGNAL in the channel (SNR %.1f dB < %.1f dB): not sent to the AoA, counted "
                 "as not found (%u%s in a row)", cy.no, s.lead, it.source, st.snr_db, cfg_.min_snr_db, ti.misses,
                 cfg_.lost_after ? (" of " + std::to_string(cfg_.lost_after)).c_str() : "");
-            ++cy.tidx;
-            track_next();
+            ++ti.looks;
+            advance_track();
             return;
         }
     }
@@ -616,8 +666,8 @@ void Scheduler::on_radio_result(RadioResult&& r) {
             log("step 8: cycle %u req_id=%u S%u: NO SIGNAL in the track look (%.1f dB, scan %.1f dB, limit -%.1f dB): not sent "
                 "to the AoA, counted as not found (%u%s in a row)", cy.no, s.lead, it.source, lv, s.scan_level_db,
                 cfg_.lost_drop_db, ti.misses, cfg_.lost_after ? (" of " + std::to_string(cfg_.lost_after)).c_str() : "");
-            ++cy.tidx;
-            track_next();
+            ++ti.looks;
+            advance_track();
             return;
         }
     }
@@ -645,6 +695,7 @@ void Scheduler::on_radio_result(RadioResult&& r) {
         bytes.size());
     cy.waiting_p4 = true;
     cy.p4_deadline = Clock::now() + std::chrono::milliseconds(long(cfg_.p4_timeout_s * 1000));
+    ++cy.track[cy.tidx].looks;
     send_to(*aoa, std::move(bytes));
 }
 
@@ -693,10 +744,28 @@ void Scheduler::check_scan_done() {
     size_t max_rank = 0;
     for (auto& s : cy.slots)
         if (!s.dead) max_rank = std::max(max_rank, s.order.size());
-    for (size_t rank = 0; rank < max_rank; ++rank)
-        for (size_t i = 0; i < cy.slots.size(); ++i)
-            if (!cy.slots[i].dead && rank < cy.slots[i].order.size())
-                cy.track.push_back({i, cy.slots[i].order[rank]});
+    // Rank by rank over the bands (S1 of every band first, then S2 ...). DF plan 2026-12-21 (priority_groups): the drone bands'
+    // sources first, then the other group's; each source gets its group's weight in looks in a row per round. With a source order
+    // from the status port (the operator's, through df_gate) the bands go in that order instead: one pass per place in the order.
+    auto pass_of = [&](const Slot& sl) -> int {
+        if (!order_.empty()) {
+            const int src = sl.drone ? int(SRC_DRONE) : int(sl.src);    // a band a drone asked for counts as a drone band
+            const auto it = std::find(order_.begin(), order_.end(), src);
+            return int(it - order_.begin());                             // a source not in the order: after all of them
+        }
+        return cfg_.priority_groups && !sl.drone ? 1 : 0;
+    };
+    const int n_pass = !order_.empty() ? int(order_.size()) + 1 : (cfg_.priority_groups ? 2 : 1);
+    for (int pass = 0; pass < n_pass; ++pass)
+        for (size_t rank = 0; rank < max_rank; ++rank)
+            for (size_t i = 0; i < cy.slots.size(); ++i) {
+                const Slot& sl = cy.slots[i];
+                if (sl.dead || rank >= sl.order.size()) continue;
+                if (pass_of(sl) != pass) continue;
+                TrackItem t{i, sl.order[rank]};
+                t.weight = sl.drone ? cfg_.track_weight_drone : cfg_.track_weight_other;
+                cy.track.push_back(t);
+            }
     if (cy.track.empty()) {
         end_cycle("AoA found no sources", true);
         return;
@@ -704,11 +773,23 @@ void Scheduler::check_scan_done() {
     std::string ord;
     for (auto& t : cy.track)
         ord += (ord.empty() ? "" : " > ") + std::string("S") + std::to_string(t.source) + "@" +
-               fmt_hz(cy.slots[t.slot].cf_hz);
-    log("step 6: cycle %u priority %s; TRACK period (each ID once per round, %s)", cy.no, ord.c_str(),
+               fmt_hz(cy.slots[t.slot].cf_hz) + (t.weight > 1 ? " x" + std::to_string(t.weight) : "");
+    std::string src_order;
+    for (int s : order_) src_order += (src_order.empty() ? "" : " > ") + std::string(src_name(uint8_t(s)));
+    if (!src_order.empty()) ord += " (source order " + src_order + ")";
+    log("step 6: cycle %u priority %s; TRACK period (%s per round, %s)", cy.no, ord.c_str(),
+        cfg_.track_weight_drone > 1 || cfg_.track_weight_other > 1
+            ? ("drone sources " + std::to_string(cfg_.track_weight_drone) + " looks, other " + std::to_string(cfg_.track_weight_other)).c_str()
+            : "each ID once",
         cfg_.track_repeats ? (std::to_string(cfg_.track_repeats) + " round(s)").c_str() : "rounds until a new request");
     cy.phase = Phase::Track;
     cy.round = 0;
+    // A request that arrived during the scan period (it could not join this cycle) starts a new scanning period after the first round,
+    // as one arriving now would (it used to wait until this track period ended, possibly for good).
+    if (waiting_can_join()) {
+        cy.new_request = true;
+        log("step 6: cycle %u: a request arrived during the scan period: new scanning period after this round", cy.no);
+    }
     begin_round();
 }
 
@@ -719,6 +800,7 @@ void Scheduler::begin_round() {
     for (auto& t : cy.track) t.answered = false;
     cy.round_start = Clock::now();
     cy.tidx = 0;
+    cy.trep = 0;
     if (cy.round > 0) log("step 6: cycle %u track round %u", cy.no, cy.round + 1);
     track_next();
 }
@@ -809,15 +891,51 @@ void Scheduler::track_next() {
     Cycle& cy = *cycle_;
     cy.waiting_p4 = false;
     cy.p4_deadline.reset();
-    while (cy.tidx < cy.track.size() && (cy.slots[cy.track[cy.tidx].slot].dead || cy.track[cy.tidx].dropped)) ++cy.tidx;
+    while (cy.tidx < cy.track.size() && (cy.slots[cy.track[cy.tidx].slot].dead || cy.track[cy.tidx].dropped)) {
+        ++cy.tidx;
+        cy.trep = 0;
+    }
     if (cy.tidx >= cy.track.size()) {
         round_done();
         return;
     }
     const TrackItem& it = cy.track[cy.tidx];
     const Slot& s = cy.slots[it.slot];
-    log("step 7: cycle %u req_id=%u S%u: P1 -> radio  CF %s", cy.no, s.lead, it.source, fmt_hz(s.cf_hz).c_str());
+    if (it.weight > 1)
+        log("step 7: cycle %u req_id=%u S%u look %u/%u: P1 -> radio  CF %s", cy.no, s.lead, it.source, cy.trep + 1, it.weight,
+            fmt_hz(s.cf_hz).c_str());
+    else
+        log("step 7: cycle %u req_id=%u S%u: P1 -> radio  CF %s", cy.no, s.lead, it.source, fmt_hz(s.cf_hz).c_str());
     submit_capture(s.cf_hz, 1, cfg_.track_samples);
+}
+
+// DF plan 2026-12-21: a source gets its weight in looks in a row (drone x5, other x2), unless it is lost on the way (lost_after
+// misses in a row: the rest of its looks this round are skipped; round_done() then applies lost_rescan as before).
+void Scheduler::advance_track() {
+    Cycle& cy = *cycle_;
+    const TrackItem& t = cy.track[cy.tidx];
+    const bool lost = cfg_.lost_after && t.misses >= cfg_.lost_after;
+    if (++cy.trep >= t.weight || lost || t.dropped || cy.slots[t.slot].dead) {
+        cy.trep = 0;
+        ++cy.tidx;
+    }
+    track_next();
+}
+
+void Scheduler::skip_track_item() {
+    Cycle& cy = *cycle_;
+    cy.trep = 0;
+    ++cy.tidx;
+    track_next();
+}
+
+bool Scheduler::waiting_can_join() const {
+    std::vector<double> cfs;
+    for (auto& r : active_)
+        if (std::find(cfs.begin(), cfs.end(), r.cf_hz) == cfs.end()) cfs.push_back(r.cf_hz);
+    for (auto& w : waiting_)
+        if (std::find(cfs.begin(), cfs.end(), w.cf_hz) != cfs.end() || cfs.size() < size_t(cfg_.max_freqs)) return true;
+    return false;
 }
 
 // Steps 10/11/12
@@ -839,7 +957,13 @@ void Scheduler::on_p4_back(const Header& h, P4&& p) {
     const uint32_t cno = cy.no;
     log("step 10: cycle %u req_id=%u P4 S%u from AoA: AZ %s, EL %s", cno, s.lead, p.source_no,
         fmt_angle(p.az_deg).c_str(), fmt_angle(p.el_deg).c_str());
-    if (!std::isnan(p.az_deg) && !std::isnan(p.el_deg)) cy.track[cy.tidx].answered = true;
+    if (!std::isnan(p.az_deg) && !std::isnan(p.el_deg)) {
+        TrackItem& ti = cy.track[cy.tidx];
+        ti.answered = true;
+        ++ti.answers;
+        ti.az = p.az_deg;
+        ti.el = p.el_deg;
+    }
     if (cfg_.lost_after) {   // the AoA's "not found" (AZ/EL null) in a row
         TrackItem& ti = cy.track[cy.tidx];
         if (std::isnan(p.az_deg) || std::isnan(p.el_deg)) {
@@ -870,13 +994,15 @@ void Scheduler::on_p4_back(const Header& h, P4&& p) {
     log("step 12: cycle %u req_id=%u P4 S%u -> sub (%d listener%s)", cno, s.lead, p.source_no, n_sub,
         n_sub == 1 ? "" : "s");
     if (!cycle_ || cycle_->token != token) return;
-    ++cycle_->tidx;
-    track_next();
+    advance_track();
 }
 
 // completed = the cycle ran to its end (counts towards request_cycles); otherwise it was stopped
 // (AoA loss, radio error) and counts as a failure for its requests.
 void Scheduler::end_cycle(const std::string& why, bool completed) {
+    // the cycle's last answers go out on the status port first: when the round's last P4 and the cycle's end come in one step
+    // (the next cycle starts at once), the DF console otherwise keeps the plan from before that answer
+    if (cycle_ && !cycle_->track.empty()) publish_status();
     Cycle cy = std::move(*cycle_);
     cycle_.reset();
     log("cycle %u end: %s", cy.no, why.c_str());
@@ -901,7 +1027,11 @@ void Scheduler::end_cycle(const std::string& why, bool completed) {
 }
 
 int Scheduler::timeout_ms() const {
-    if (!cycle_) return 1000;
+    if (!cycle_) {
+        if (!gather_until_) return 1000;   // the status line still goes out every second
+        auto left = std::chrono::duration_cast<std::chrono::milliseconds>(*gather_until_ - Clock::now()).count();
+        return int(std::clamp<long long>(left + 1, 0, 1000));
+    }
     std::optional<Clock::time_point> first;
     auto take = [&](const std::optional<Clock::time_point>& t) {
         if (t && (!first || *t < *first)) first = t;
@@ -944,8 +1074,7 @@ void Scheduler::check_timeouts() {
         const TrackItem& it = cycle_->track[cycle_->tidx];
         log("step 10: cycle %u req_id=%u no P4 for S%u within %.1f s, moving on", cycle_->no,
             cycle_->slots[it.slot].lead, it.source, cfg_.p4_timeout_s);
-        ++cycle_->tidx;
-        track_next();
+        advance_track();
     }
 }
 
@@ -986,9 +1115,155 @@ void Scheduler::on_module_lost(int conn_id) {
     if (cycle_->phase == Phase::WaitP3) check_scan_done();
     else if (cycle_->phase == Phase::Track && cycle_->waiting_p4 &&
              cycle_->slots[cycle_->track[cycle_->tidx].slot].dead) {
-        ++cycle_->tidx;
-        track_next();
+        skip_track_item();
     }
+}
+
+// ------------------------------------------------------------------ status port (DF plan 2026-12-21, the DF console)
+// One JSON object per line:
+//   {"type":"df_status","phase":"idle|waiting_aoa|gather|starting|scan|wait_p3|track|track_wait","aoa":true,"active":true,
+//    "active_s":12,"cycle":3,"frame":2,"round":1,"priority_groups":true,"weights":{"drone":5,"other":2},
+//    "bands":[{"cf":2437000000,"src":4,"group":"drone","req_ids":[1],"state":"scan|wait_p3|p3|no_source|no_p3|ended","sources":[1,2]}],
+//    "track":[{"cf":..,"src":4,"group":"drone","source":1,"weight":5,"looks":3,"answers":3,"misses":0,"dropped":false,"az":41.5,"el":3.2}],
+//    "current":0,"rep":2,"requests":[{"req_id":1,"cf":..,"src":4,"group":"drone","state":"active|waiting"}]}
+// "active_s" = seconds since DF took the radio (monitoring paused); "current" / "rep" = the source being looked at and its look in a row.
+std::string Scheduler::status_json() const {
+    auto group = [](bool drone) { return std::string(drone ? "\"drone\"" : "\"other\""); };
+    std::string phase = "idle";
+    unsigned frame = 0;
+    if (cycle_) {
+        const size_t n = cycle_->slots.size();
+        if (cycle_->phase == Phase::Scan) {
+            phase = "scan";
+            frame = n ? unsigned(std::min<size_t>(cycle_->step / n, 2)) + 1 : 1;
+        } else if (cycle_->phase == Phase::WaitP3) {
+            phase = "wait_p3";
+        } else {
+            phase = cycle_->track_wait_until ? "track_wait" : "track";
+        }
+    } else if (!active_.empty() || !waiting_.empty()) {
+        phase = !aoa_conn_ ? "waiting_aoa" : gather_until_ ? "gather" : "starting";
+    }
+    const long active_s = activity_ ? long(std::chrono::duration<double>(Clock::now() - active_since_).count()) : 0;
+    std::string s = "{\"type\":\"df_status\",\"phase\":\"" + phase + "\",\"aoa\":" + (aoa_conn_ ? "true" : "false") +
+                    ",\"active\":" + (activity_ ? "true" : "false") + ",\"active_s\":" + std::to_string(active_s) +
+                    ",\"cycle\":" + std::to_string(cycle_ ? cycle_->no : 0) + ",\"frame\":" + std::to_string(frame) +
+                    ",\"round\":" + std::to_string(cycle_ && cycle_->phase == Phase::Track ? cycle_->round + 1 : 0) +
+                    ",\"priority_groups\":" + (cfg_.priority_groups ? "true" : "false") +
+                    ",\"weights\":{\"drone\":" + std::to_string(cfg_.track_weight_drone) + ",\"other\":" +
+                    std::to_string(cfg_.track_weight_other) + "},\"order\":[";
+    for (size_t i = 0; i < order_.size(); ++i) s += (i ? "," : "") + std::to_string(order_[i]);
+    s += "],\"bands\":[";
+    if (cycle_)
+        for (size_t i = 0; i < cycle_->slots.size(); ++i) {
+            const Slot& sl = cycle_->slots[i];
+            const char* st = sl.dead ? "ended"
+                             : sl.state == Slot::State::Scanning ? "scan"
+                             : sl.state == Slot::State::WaitP3   ? "wait_p3"
+                             : sl.state == Slot::State::NoP3     ? "no_p3"
+                             : sl.order.empty()                  ? "no_source"
+                                                                 : "p3";
+            s += std::string(i ? "," : "") + "{\"cf\":" + jnum(sl.cf_hz, "%.1f") + ",\"src\":" + std::to_string(sl.src) +
+                 ",\"group\":" + group(sl.drone) + ",\"req_ids\":[";
+            for (size_t k = 0; k < sl.req_ids.size(); ++k) s += (k ? "," : "") + std::to_string(sl.req_ids[k]);
+            s += std::string("],\"state\":\"") + st + "\",\"sources\":[";
+            for (size_t k = 0; k < sl.order.size(); ++k) s += (k ? "," : "") + std::to_string(sl.order[k]);
+            s += "]}";
+        }
+    s += "],\"track\":[";
+    const bool tracking = cycle_ && cycle_->phase == Phase::Track;
+    if (tracking)
+        for (size_t i = 0; i < cycle_->track.size(); ++i) {
+            const TrackItem& t = cycle_->track[i];
+            const Slot& sl = cycle_->slots[t.slot];
+            s += std::string(i ? "," : "") + "{\"cf\":" + jnum(sl.cf_hz, "%.1f") + ",\"src\":" + std::to_string(sl.src) +
+                 ",\"group\":" + group(sl.drone) + ",\"source\":" + std::to_string(t.source) + ",\"weight\":" +
+                 std::to_string(t.weight) + ",\"looks\":" + std::to_string(t.looks) + ",\"answers\":" + std::to_string(t.answers) +
+                 ",\"misses\":" + std::to_string(t.misses) + ",\"dropped\":" + (t.dropped || sl.dead ? "true" : "false") +
+                 ",\"az\":" + jnum(t.az, "%.2f") + ",\"el\":" + jnum(t.el, "%.2f") + "}";
+        }
+    s += "],\"current\":" + std::to_string(tracking && cycle_->tidx < cycle_->track.size() ? long(cycle_->tidx) : -1L) +
+         ",\"rep\":" + std::to_string(tracking ? cycle_->trep : 0) + ",\"requests\":[";
+    bool first = true;
+    auto add_req = [&](const Request& r, const char* st) {
+        s += std::string(first ? "" : ",") + "{\"req_id\":" + std::to_string(r.req_id) + ",\"cf\":" + jnum(r.cf_hz, "%.1f") +
+             ",\"src\":" + std::to_string(r.src) + ",\"group\":" + group(r.src == SRC_DRONE) + ",\"state\":\"" + st + "\"}";
+        first = false;
+    };
+    for (auto& r : active_) add_req(r, "active");
+    for (auto& r : waiting_) add_req(r, "waiting");
+    s += "]}";
+    return s;
+}
+
+// Settings from the status port (df_gate sends them when it connects and whenever the operator changes them in the DF console).
+void Scheduler::on_status_command(Conn& c, const std::string& raw) {
+    std::string line = raw;
+    while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+    if (line.empty()) return;
+    std::istringstream in(line);
+    std::string cmd, err;
+    in >> cmd;
+    if (cmd == "weights") {
+        long d = 0, o = 0;
+        in >> d >> o;
+        std::string extra;
+        if (in.fail() || (in >> extra) || d < 1 || d > 100 || o < 1 || o > 100) {
+            err = "weights D O: two numbers 1..100";
+        } else {
+            cfg_.track_weight_drone = uint32_t(d);
+            cfg_.track_weight_other = uint32_t(o);
+            if (cycle_)                                   // the current track plan too (a source past its new count moves on)
+                for (auto& t : cycle_->track) t.weight = cycle_->slots[t.slot].drone ? cfg_.track_weight_drone : cfg_.track_weight_other;
+            log("settings (conn %d, %s): looks per round: drone sources %ld, other sources %ld", c.id, c.peer.c_str(), d, o);
+        }
+    } else if (cmd == "order") {
+        std::string list, extra;
+        in >> list;
+        std::vector<int> o;
+        std::istringstream ls(list);
+        for (std::string t; std::getline(ls, t, ',');) {
+            char* end = nullptr;
+            const long v = std::strtol(t.c_str(), &end, 10);
+            if (t.empty() || *end || v < 0 || v > 8 || std::find(o.begin(), o.end(), int(v)) != o.end()) { err = "order: bad source '" + t + "'"; break; }
+            o.push_back(int(v));
+        }
+        if (err.empty() && (o.empty() || (in >> extra))) err = "order S,S,...: source numbers 0..8 (4 drone, 1 GNSS, 7 IMSI), each once";
+        if (err.empty()) {
+            order_ = o;
+            std::string names;
+            for (int s : order_) names += (names.empty() ? "" : " > ") + std::string(src_name(uint8_t(s)));
+            log("settings (conn %d, %s): track order %s (from the next track plan)", c.id, c.peer.c_str(), names.c_str());
+        }
+    } else {
+        err = "unknown command (weights D O | order S,S,...)";
+    }
+    std::string esc;                                       // the command, JSON-escaped, in the answer
+    for (char ch : line) {
+        if (ch == '"' || ch == '\\') esc += '\\';
+        if (static_cast<unsigned char>(ch) >= 0x20) esc += ch;
+    }
+    const std::string ack = std::string("{\"type\":\"df_ack\",\"ok\":") + (err.empty() ? "true" : "false") + ",\"cmd\":\"" + esc + "\"" +
+                            (err.empty() ? "" : ",\"error\":\"" + err + "\"") + "}\n";
+    if (!err.empty()) log("status port conn %d: '%s' refused: %s", c.id, esc.c_str(), err.c_str());
+    send_to(c, std::vector<uint8_t>(ack.begin(), ack.end()));
+    publish_status();                                      // the new settings show at once (the line differs)
+}
+
+void Scheduler::publish_status() {
+    if (listen_fd_[3] < 0) return;
+    bool any = false;
+    for (auto& [id, c] : conns_) any = any || (c->role == Role::Status && !c->dead);
+    if (!any) return;
+    const auto now = Clock::now();
+    std::string js = status_json();
+    if (js == last_status_ && now - last_status_t_ < std::chrono::seconds(1)) return;
+    last_status_ = std::move(js);
+    last_status_t_ = now;
+    const std::string line = last_status_ + "\n";
+    const std::vector<uint8_t> bytes(line.begin(), line.end());
+    for (auto& [id, c] : conns_)
+        if (c->role == Role::Status && !c->dead) send_to(*c, bytes);
 }
 
 // ------------------------------------------------------------------ radio worker

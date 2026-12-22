@@ -24,6 +24,10 @@
 #                             Needs config/lanes.conf lane1_rate=50000000 lane1_raw=1 lane1_schedule=module. Air-maritime is NOT
 #                             started (lane 1 is the search's; HemP 2026-12-15: AIS / ADS-B come back on lane 1 later).
 #                             TERR_MODE=receive = the band plan receivers (ingest on the core buffer, 200 kHz per band, carrier lock).
+#   AGC=1                     (2026-12-21) the RFFE AGC (AGC/build/agc_service, the AGC team's agc_core) on the core's AGC port 5806, connected
+#                             like the AoA: every monitoring look and DF capture then runs at its decision (2945 gain + RFFE LNA / DCA words)
+#                             instead of the plan / P1 gain. Default 0 (off): the radio has no RFFE control yet (FPGA), so on hardware only
+#                             the 2945 gain would follow the AGC. The core's AGC port is open either way; control lines AGC ON / OFF / RESET.
 #   IMSI_DF=1 (default)       the cellular / IMSI module's alerts (exposure ratio >= its Alert threshold) ask DF for a direction
 #                             (list_monitor -> scheduler_address tcp://127.0.0.1:5700 -> DF/imsi_df_req -> gate as src 7). IMSI_DF=0 = off.
 # Every program runs detached from the terminal (setsid) with its log in run_logs/, so closing a terminal (or the app it runs in)
@@ -382,12 +386,26 @@ start() {
         [ "${AOA_BRIDGE_CFG:-}" = flowtest ] && cfg=config/aoa_bridge_flowtest.cfg
         say "starting the AoA bridge ($cfg)"; bg aoa_bridge.log "$HERE/AOA/aoa_bridge" ./build/aoa_bridge --config "$cfg"
     fi
+    # 3b. AGC (2026-12-21): connects to the core's AGC port (5806) like the AoA to its port; opt-in, AGC=1 (see the header)
+    if [ "${AGC:-0}" = 1 ]; then
+        if running agc_service; then say "AGC already running"
+        elif [ -x "$HERE/AGC/build/agc_service" ]; then say "starting the AGC (agc_service -> core AGC port 5806)"
+            bg agc_service.log "$HERE/AGC" ./build/agc_service --core 127.0.0.1:5806 --comp-is-lane 2   # measured table (RF1 RX1) = lane 2 (host lane map)
+        else say "AGC=1 but AGC/build/agc_service is not built (cmake -S AGC -B AGC/build && cmake --build AGC/build)"; fi
+    fi
     # DF request gate (2026-11-30, user): every module request waits in its window for the user's Approve; only the terrestrial
-    # module may ask (user: "not for AIRMARIN, only for Terrestrial"); 2026-12-01 user: the DRONE too (its decoded DroneID) -> --allow 2,4. The module requesters below send to it (5811), never straight to the DF scheduler (5801).
+    # module may ask (user: "not for AIRMARIN, only for Terrestrial"); 2026-12-01 user: the DRONE too (its decoded DroneID) -> --allow 2,4; DF plan 2026-12-21: drone + GNSS + IMSI -> --allow 1,4,7. The module requesters below send to it (5811), never straight to the DF scheduler (5801).
     if running df_gate; then say "DF request gate already running"
     else say "starting the DF request gate (approve before DF)"
-        bg df_gate.log "$HERE/DF/df_gate" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./build/df_gate --allow 1,2,4,6,7; fi   # D2 2026-12-11: + radar (6), IMSI (7); 2026-12-15: + GNSS (1); priority + AUTO in DF/config/df_priority.conf
-    if [ "${TERR_DF:-0}" = 1 ]; then
+        bg df_gate.log "$HERE/DF/df_gate" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./build/df_gate --allow 1,4,7; fi   # DF plan 2026-12-21: only the two groups, drone (4) and other = GNSS (1) + IMSI (7); terrestrial (2) and radar (6) are refused. Mode, priority, 5-cycle switch, order, looks: DF/config/df_priority.conf; order + looks go to the core's DF scheduler status port 5804 (--df-status)
+    # DF console (DF plan 2026-12-21): the operator's one DF window (switch mode, priority, queue, current run, STOP). It only talks to the
+    # gate (5812), the DF scheduler's status (5804) and the core feed (5310); the main UI embeds it (entry "DF console").
+    if [ -x "$HERE/DF/df_console/build/df_console" ]; then
+        if running df_console; then say "DF console already running"
+        else say "starting the DF console"
+            bg df_console.log "$HERE/DF/df_console" env QT_QPA_PLATFORM=xcb QT_PLUGIN_PATH="$HOME/Downloads/tutorials/cpp_ui_devroot6/prefix/usr/lib/x86_64-linux-gnu/qt6/plugins" ./build/df_console; fi
+    fi
+    if [ "${TERR_DF:-0}" = 1 ]; then                                       # DF plan 2026-12-21: terrestrial is out of DF; the gate refuses src 2 anyway
         if running terr_df_request; then say "terrestrial DF requests already running"
         else say "starting terrestrial DF requests (decoded ${TERR_DF_BANDS:-dmr} -> DF)"
             bg terr_df_request.log "$HERE/modules/terrestrial" backend/build/terr_df_request/terr_df_request --bands "${TERR_DF_BANDS:-dmr}" --df 127.0.0.1:5811; fi
@@ -395,7 +413,7 @@ start() {
     if [ "${DRONE_DF:-1}" = 1 ]; then                                      # 2026-12-01: on by default (the user approves each request in the gate)
         if running drone_df_req; then say "drone DF requests already running"
         else say "starting drone DF requests (decoded DJI DroneID -> gate -> your Approve -> DF)"
-            bg drone_df_req.log "$HERE/modules/drone/df_request" ./build/drone_df_req --data "$HERE/modules/drone/data" --df 127.0.0.1:5811; fi   # the gate allows terrestrial + drone (--allow 2,4)
+            bg drone_df_req.log "$HERE/modules/drone/df_request" ./build/drone_df_req --data "$HERE/modules/drone/data" --df 127.0.0.1:5811; fi   # the gate allows drone + GNSS + IMSI (--allow 1,4,7)
     fi
     if [ "${GNSS_DF:-1}" = 1 ]; then                                       # 2026-12-15 (HemP): GNSS jamming / spoofing -> gate (src 1) -> DF; bearings back to GNSS :5559
         if running gnss_df_req; then say "GNSS DF requests already running"
@@ -425,8 +443,10 @@ stop() {
     pkill -TERM -x drone_df_req                                        # drone DF requests (drone_df_req)
     pkill -TERM -x gnss_df_req                                         # GNSS DF requests (gnss_df_req)
     pkill -TERM -x imsi_df_req                                         # IMSI DF requests (imsi_df_req)
+    pkill -TERM -x df_console                                          # the DF console (DF plan 2026-12-21)
     pkill -TERM -x df_gate                                             # the DF request gate (its window)
     pkill -INT -x aoa_bridge
+    pkill -TERM -x agc_service                                         # the AGC (2026-12-21); the core keeps its last decisions until it stops
     SECURECOM_MODULE_DIR="$HERE/modules/air_maritime" "$HERE/modules/air_maritime/tools/build/air_maritime_ctl" stop >/dev/null 2>&1
     SECURECOM_MODULE_DIR="$HERE/modules/terrestrial" "$HERE/modules/terrestrial/tools/build/terrestrial_ctl" stop >/dev/null 2>&1
     stop_terr_search
@@ -438,7 +458,7 @@ stop() {
 status() {
     local p
     for p in mon_supervisor mon_scheduler mon_dashboard securecom_inges securecom_terr_ securecom_air_b securecom_air_d list_monitor \
-             imsi_dashboard_ rf_monitor_gui aoa_bridge terr_df_request drone_df_req gnss_df_req imsi_df_req df_gate main_ui terr_ui simple_terrestr air_ui df_desktop df_desktop_live; do
+             imsi_dashboard_ rf_monitor_gui aoa_bridge agc_service terr_df_request drone_df_req gnss_df_req imsi_df_req df_gate df_console main_ui terr_ui simple_terrestr air_ui df_desktop df_desktop_live; do
         printf '  %-16s %s\n' "$p" "$(running "$p" && echo "running ($(pgrep -x "$p" | tr '\n' ' '))" || echo -)"
     done
     grep '^\[hb\]' "$HERE/cpp/mon_scheduler.log" 2>/dev/null | tail -1 | sed 's/^/  core: /'

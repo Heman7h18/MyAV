@@ -30,6 +30,21 @@
 //
 // A frequency's packets carry its slot's req_id (the first request for that CF in the cycle) and
 // always the same cf_hz value (guide rule 6). One radio: cycles run one at a time.
+//
+// DF plan 2026-12-21 (priority setup, all off by default, on in config/df_scheduler.cfg):
+//   priority_groups     step 6 puts the sources of DRONE bands (a request from SRC 4) first, then the OTHER group's (GNSS, IMSI)
+//   track_weight_*      each source gets that many looks in a row per round: drone x5, other x2 -> S1 x5, S2 x5, S4 x2, repeat.
+//                       A source with lost_after misses in a row stops its looks for that round (then lost_rescan applies).
+//   gather_s            from idle, the first cycle waits this long, so a batch the gate releases together joins ONE cycle
+//   status_port (5804)  JSON lines out, one per change and at least every second: phase, bands, sources, track plan with
+//                       looks / misses / last AZ-EL, requests, seconds of DF (monitoring paused), for the DF console. It also takes two
+//                       settings lines (df_gate sends them; the operator sets them in the DF console), answered with a "df_ack" line:
+//                         weights D O       looks in a row per round: drone sources D, other sources O (1..100); the current track plan too
+//                         order S,S,...     track order by request source (4 = drone, 1 = GNSS, 7 = IMSI ...), from the next track plan;
+//                                           without it: drone bands first, then the other group (priority_groups)
+//   A request the scheduler refuses (bad CF, untunable, bad velocity) now closes that connection, so the gate sees it at once.
+//   Requests that arrive during the scan period join the next scanning period after the first track round (they waited
+//   until the track period ended before).
 #pragma once
 #include "df_channel.hpp"
 #include "df_config.hpp"
@@ -68,6 +83,7 @@ public:
     int module_port() const { return bound_[0]; }
     int aoa_port() const { return bound_[1]; }
     int sub_port() const { return bound_[2]; }
+    int status_port() const { return bound_[3]; }   // -1 when off
 
     // Step 6, per frequency. Default: the order AoA gave in P3 (S1 first), duplicates removed.
     std::function<std::vector<uint16_t>(const P3&)> priority_rule;
@@ -79,7 +95,7 @@ public:
 
 private:
     using Clock = std::chrono::steady_clock;
-    enum class Role { Module, AoA, Sub };
+    enum class Role { Module, AoA, Sub, Status };
     struct Conn {
         int id = 0;
         int fd = -1;
@@ -90,6 +106,7 @@ private:
         size_t out_off = 0;
         size_t out_bytes = 0;
         bool dead = false;
+        std::string text_in;              // status port: settings lines not yet complete
     };
     // One module request.
     struct Request {
@@ -110,6 +127,7 @@ private:
         uint32_t lead = 0;                // req_id carried by this frequency's packets
         uint8_t src = 0;                  // from the lead request
         float velocity = std::nanf("");   // from the lead request
+        bool drone = false;               // DF plan group: a request for this CF came from the drone module (SRC 4)
         std::vector<uint32_t> req_ids;    // every request for this CF in this cycle
         bool dead = false;                // all its requesters left: skipped
         State state = State::Scanning;
@@ -124,6 +142,9 @@ private:
         uint32_t misses = 0;              // AoA "not found" answers in a row (lost_after)
         bool answered = false;            // an AZ/EL answer in the current round
         bool dropped = false;             // lost and not rescanned (lost_rescan = 0): no longer tracked
+        uint32_t weight = 1;              // looks in a row per round (track_weight_drone / track_weight_other)
+        uint32_t looks = 0, answers = 0;  // in this cycle: looks sent to the AoA, AZ/EL answers (status only)
+        float az = std::nanf(""), el = std::nanf("");   // last AZ/EL answer (status only)
     };
     enum class Phase { Scan, WaitP3, Track };
     struct Cycle {
@@ -136,6 +157,7 @@ private:
         std::optional<Clock::time_point> wait_until;   // t_revisit pause before the next frame
         std::vector<TrackItem> track;
         size_t tidx = 0;
+        uint32_t trep = 0;                 // looks done of track[tidx] in this round (its weight in a row)
         bool waiting_p4 = false;
         uint32_t p4_seq = 0;
         std::optional<Clock::time_point> p4_deadline;
@@ -175,6 +197,12 @@ private:
     void on_p3(const Header& h, const P3& p);
     void check_scan_done();
     void track_next();
+    void advance_track();                  // after a look of track[tidx]: its next look in a row, or the next source
+    void skip_track_item();                // track[tidx] cannot be looked at (its band ended): the next source
+    bool waiting_can_join() const;         // a waiting request would join the next cycle (its CF is in, or there is room)
+    void publish_status();                 // status_port: a line when something changed, at least every second
+    void on_status_command(Conn& c, const std::string& line);   // status_port settings: weights D O | order S,S,...
+    std::string status_json() const;
     void begin_round();
     void round_done();
     void on_p4_back(const Header& h, P4&& p);
@@ -196,8 +224,13 @@ private:
 
     Config cfg_;
     Radio& radio_;
-    int listen_fd_[3] = {-1, -1, -1};
-    int bound_[3] = {0, 0, 0};
+    int listen_fd_[4] = {-1, -1, -1, -1};
+    int bound_[4] = {0, 0, 0, -1};
+    std::optional<Clock::time_point> gather_until_;   // gather_s: the first cycle from idle starts at this time
+    Clock::time_point active_since_{};                // when DF last became active (status: seconds of monitoring paused)
+    Clock::time_point last_status_t_{};               // status_port: when the last line went out, and what it said
+    std::string last_status_;
+    std::vector<int> order_;                          // track order by request source (status port "order"); empty = groups
     int wake_pipe_[2] = {-1, -1};
     int radio_pipe_[2] = {-1, -1};
     std::atomic<bool> stop_{false};

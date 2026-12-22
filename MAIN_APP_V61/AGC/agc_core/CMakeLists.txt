@@ -1,0 +1,48 @@
+cmake_minimum_required(VERSION 3.16)
+project(RffeAgc CXX)
+
+# C++ port of the RFFE AGC logic (../../rx_level_monitor.py RffeAGC + ../../agc.py).
+# No dependencies: no UHD, no Qt, no GNU Radio. The scheduler links agc_core and does the I/O.
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+add_library(agc_core STATIC src/agc.cpp src/packet.cpp src/iq_power.cpp src/v61_packet.cpp)
+target_include_directories(agc_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(agc_core PUBLIC cxx_std_17)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(agc_core PRIVATE -Wall -Wextra)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+    target_compile_options(agc_core PRIVATE /W4)
+endif()
+
+# Tests and examples only when built on its own (not when the scheduler add_subdirectory()s it)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(AGC_BUILD_TESTS_AND_EXAMPLES_DEFAULT ON)
+else()
+    set(AGC_BUILD_TESTS_AND_EXAMPLES_DEFAULT OFF)
+endif()
+option(AGC_BUILD_TESTS_AND_EXAMPLES "Build agc_tests and the examples" ${AGC_BUILD_TESTS_AND_EXAMPLES_DEFAULT})
+if(NOT AGC_BUILD_TESTS_AND_EXAMPLES)
+    return()
+endif()
+
+enable_testing()
+add_executable(agc_tests tests/test_main.cpp tests/test_agc.cpp tests/test_packet.cpp tests/test_iq_power.cpp tests/test_v61_packet.cpp)
+target_link_libraries(agc_tests PRIVATE agc_core)
+target_include_directories(agc_tests PRIVATE tests)
+target_compile_definitions(agc_tests PRIVATE AGC_PROJECT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}" AGC_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}")
+add_test(NAME agc_tests COMMAND agc_tests)
+
+foreach(ex agc_cli agc_scheduler_demo)
+    add_executable(${ex} examples/${ex}.cpp)
+    target_link_libraries(${ex} PRIVATE agc_core)
+    target_compile_definitions(${ex} PRIVATE AGC_PROJECT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${ex} PRIVATE -Wall -Wextra)
+    endif()
+endforeach()

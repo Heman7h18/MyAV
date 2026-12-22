@@ -18,15 +18,21 @@ find_library(ZMQ_LIB zmq REQUIRED)
 find_path(ZMQ_INC zmq.h REQUIRED)
 
 # ---- common library: plan, DSP, wire protocol, module buffers, dashboard feed (MAIN_APP_V6: no detector) ----
+# ---- AGC (2026-12-21): the AGC team's agc_core (AGC/agc_core, unchanged) for the agreed packet formats; the AGC itself runs in
+#      AGC/agc_service, connected to the core's AGC port like the AoA (src/agclink/agc_link.cpp, AGC/include/agc_wire.hpp) ----
+set(MON_AGC_DIR "${CMAKE_SOURCE_DIR}/../AGC")
+add_subdirectory("${MON_AGC_DIR}/agc_core" agc_core)
+
 add_library(mon_common STATIC
   src/common/net.cpp
   src/common/plan.cpp
   src/common/dsp.cpp
   src/common/module_server.cpp
   src/common/feed_server.cpp
-  src/common/scheduler.cpp)
-target_include_directories(mon_common PUBLIC src/common)
-target_link_libraries(mon_common PUBLIC ${FFTW3F} Threads::Threads)
+  src/common/scheduler.cpp
+  src/agclink/agc_link.cpp)
+target_include_directories(mon_common PUBLIC src/common src/agclink "${MON_AGC_DIR}/include")
+target_link_libraries(mon_common PUBLIC ${FFTW3F} Threads::Threads agc_core)
 
 # ---- DF (2026-11-25): the DF Freq Scheduler (MAIN_APP/DF) runs inside mon_scheduler, sharing the radio via DfLink ----
 set(MON_DF_DIR "${CMAKE_SOURCE_DIR}/../DF")

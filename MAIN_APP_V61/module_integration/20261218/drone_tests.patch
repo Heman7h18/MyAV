@@ -1,0 +1,247 @@
+diff -ruN /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests/test_coordinated_panel.cpp drone/tests/test_coordinated_panel.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests/test_coordinated_panel.cpp	2026-12-12 16:53:21.000000000 +0530
++++ drone/tests/test_coordinated_panel.cpp	2026-12-18 12:34:39.371844979 +0530
+@@ -842,6 +842,16 @@
+                 require(has("Lock in at 5733.60 MHz") && has("The scan pauses while locked in"),
+                         "FPV: Lock in at the camera's frequency, and what it does");
+                 snapshot("fpv-row");
++                // Expanded details window: the camera's screen (Lock in there) beside the details, live.
++                require(has("Expand"), "Expanded details: the details panel has an Expand button");
++                page.popout = vr.id;
++                page_frame();
++                page_frame();
++                for (const char* want : {"Drone details: ", "Updating live", "Follow the table selection",
++                                         "Live video", "Lock in at 5733.60 MHz", "Signal and identity"})
++                    require(has(want), std::string("Expanded details: a video row shows ") + want);
++                snapshot("popout-fpv-row");
++                page.popout.clear();
+ 
+                 // The search box: words in the row's text, or a frequency within 2 MHz of its range.
+                 const drones_page::Grouping no_groups;
+@@ -896,6 +906,13 @@
+                             has("Unlock and resume the scan"),
+                         "FPV: the picture's status and Unlock in the panel");
+                 snapshot("fpv-locked");
++                page.popout = vr.id;
++                page_frame();
++                page_frame();
++                require(has("Updating live") && has("Unlock and resume the scan") && has("Radio held at 5733.60 MHz"),
++                        "Expanded details: the locked-in camera's picture at full size");
++                snapshot("popout-fpv-locked");
++                page.popout.clear();
+                 session.stop();
+                 in.fpv = nullptr;
+                 in.fpv_locked_row.clear();
+@@ -909,6 +926,24 @@
+             in.rows = &rows;
+             page.selected = "pkt";
+             page_frame();
++            page.popout = "pkt";
++            page.popout_follow = true;
++            page_frame();
++            page_frame();
++            require(has("Updating live") && has("Signal and identity") && has("Serial 1581F6Z0TEST"),
++                    "Expanded details: a DroneID row's details in the large window");
++            snapshot("popout-droneid");
++            page.popout_follow = false;
++            page.selected = "clf";
++            page_frame();
++            require(page.popout == "pkt", "Expanded details: pinned, it stays on its row when the selection changes");
++            page.popout_follow = true;
++            page_frame();
++            require(page.popout == page.selected, "Expanded details: following, it shows the selected row");
++            page.popout.clear();
++            page.selected = "pkt";
++            page_frame();
++            require(!has("Updating live"), "Expanded details: closed");
+         }
+         in.rows = &rows;
+         page_frame();
+diff -ruN /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests/test_diy_monitor.cpp drone/tests/test_diy_monitor.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests/test_diy_monitor.cpp	2026-12-12 16:53:21.000000000 +0530
++++ drone/tests/test_diy_monitor.cpp	2026-12-18 12:03:59.666693409 +0530
+@@ -4,8 +4,10 @@
+ // machine (dronedet's data is not part of this repository).
+ #include "drones/diy_monitor.hpp"
+ #include "drones/diy_visits.hpp"
++#include "drones/fpv_followup.hpp"
+ #include "four_band_schedule.hpp"
+ 
++#include <algorithm>
+ #include <cmath>
+ #include <filesystem>
+ #include <fstream>
+@@ -108,6 +110,62 @@
+     diy::OptionalVisits none;
+     require(!none.any(), "optional visits are off by default");
+ 
++    // --- the FPV survey follow-up (drones/fpv_followup.hpp) ---
++    {
++        fpv_followup::Hints h;
++        h.hint(5436e6, 0.0);
++        h.hint(5437e6, 0.5);  // the same carrier, already counting down: no restart
++        int n = 0;
++        for (int c = 0; c < 6; ++c) n += int(h.take().size());
++        require(n == 3, "a hint brings its carrier's window back on the next 3 cycles");
++        h.hint(5436e6, 10.0);
++        require(h.take().empty(), "the same carrier is hinted at most once per 15 s");
++        h.hint(5435e6, 16.0);
++        require(h.take().size() == 1 && h.stats().started == 2 && h.stats().visits == 4, "after the cooldown it is hinted again");
++        h.hint(0.0, 16.0);
++        h.hint(1240e6, 16.0);
++        const auto t = h.take();
++        require(t.size() == 2, "windows are hinted independently, a frame with no centre is ignored");
++    }
++
++    // --- the full FPV video survey (docs/DETECTION_COVERAGE_PLAN.md) ---
++    require(diy::band_of(1240e6, 50e6) == "1.2G" && diy::band_of(1080e6, 50e6) == "1.2G", "1.2 GHz visits are DIY (video)");
++    require(diy::band_of(5400e6, 50e6) == "5.8G" && diy::band_of(5930e6, 50e6) == "5.8G", "5.3-5.96 GHz visits are DIY (video)");
++    for (double rate : {50e6, 20e6}) {
++        diy::OptionalVisits fpv;
++        fpv.fpv = true;
++        fpv.video = true;  // fpv replaces it
++        const auto base = coord::schedule_for_rate(rate);
++        const auto s = diy::with_optional_visits(base, rate, fpv);
++        const std::string at = " at " + std::to_string(int(rate / 1e6)) + " MS/s";
++        require(coord::validate(s, rate).empty(), "FPV survey validates" + at);
++        std::size_t extra = 0, other = 0, before = 0;
++        for (const auto& slot : s.slots)
++            for (const auto& v : slot.visits) (v.kind == coord::VisitKind::Extra ? extra : other)++;
++        for (const auto& slot : base.slots) before += slot.visits.size();
++        require(other == before, "FPV survey leaves the existing visits unchanged" + at);
++        require(std::none_of(s.slots.begin(), s.slots.end(), [](const coord::Slot& x) { return x.name == "DIY video survey (optional)"; }),
++                "fpv replaces the 5.65-5.95 GHz video survey" + at);
++        // Every FPV channel +-10 MHz is inside some 5 GHz visit (ordinary or survey); 1.2 GHz likewise.
++        std::vector<double> c58, c12;
++        for (const auto& slot : s.slots)
++            for (const auto& v : slot.visits) {
++                if (v.band == BAND_WIFI_5G) c58.push_back(v.center_hz);
++                if (v.kind == coord::VisitKind::Extra && v.center_hz > 1e9 && v.center_hz < 1.45e9) c12.push_back(v.center_hz);
++            }
++        const double half = coord::usable_half_span(rate);
++        require(coord::uncovered(5352e6, 5955e6, c58, half).empty(), "5.8 GHz FPV channels covered" + at);
++        require(coord::uncovered(1070e6, 1370e6, c12, half).empty(), "1.2 GHz FPV channels covered" + at);
++        bool all_1g2 = true, all_diy = true;
++        for (double c : c12) all_1g2 = all_1g2 && diy::band_of(c, rate) == "1.2G";
++        for (const auto& slot : s.slots)
++            if (slot.name.rfind("FPV survey", 0) == 0)
++                for (const auto& v : slot.visits)
++                    all_diy = all_diy && v.kind == coord::VisitKind::Extra && !diy::band_of(v.center_hz, v.sample_rate_hz).empty();
++        require(all_1g2, "every 1.2 GHz survey visit reaches the DIY monitor" + at);
++        require(all_diy, "FPV survey visits are Extra and on a DIY band" + at);
++    }
++
+     // --- round trip ---
+     if (!std::filesystem::exists(kFixture)) {
+         std::cout << "SKIP round trip: " << kFixture << " not on this machine\n";
+diff -ruN /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/golden/diy/check_d.py drone/golden/diy/check_d.py
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/golden/diy/check_d.py	2026-12-12 16:53:21.000000000 +0530
++++ drone/golden/diy/check_d.py	2026-12-18 11:32:47.075750806 +0530
+@@ -53,6 +53,10 @@
+     "sik_915_64": iq8("sik_915_64"),
+     "video_r5": sigmf("synthetic/video_r5_5802.50"),
+     "video_dji10": sigmf("synthetic/video_dji10_5778.27"),
++    # Made here with dronedet's txsim video.py (not copies; docs/DETECTION_COVERAGE_PLAN.md): channels only the
++    # full FPV survey reaches, L3 (5436 MHz) and 1240 MHz (the 1.2 GHz plan).
++    "video_l3": sigmf("synthetic/video_l3_5436.00"),
++    "video_g5": sigmf("synthetic/video_g5_1240.00"),
+ }
+ # The links dronedet_detect decodes from each fixture (golden/work/diy_ab.txt). "any" = at least one.
+ EXPECT = {
+@@ -71,6 +75,8 @@
+     "sik_915_64": [("SiK MAVLink", "sys1"), ("SiK MAVLink", "sys255")],
+     "video_r5": [("Analog FPV video", "R5")],
+     "video_dji10": [("Digital FPV video", "DJI 5770")],
++    "video_l3": [("Analog FPV video", "L3")],
++    "video_g5": [("Analog FPV video", "1240 MHz")],  # dronedet names channels on the 5.8 GHz plans only
+ }
+ # SiK's ground station (sys255) sends about one frame in 2 s, so SiK fixtures get 4 s.
+ SECONDS = {"heltec_lora": 6.0, "sik_mavlink": 4.0, "sik_868_64": 4.0, "sik_915_64": 4.0, "mlrs_fsk_868": 4.0}  # else 1 s
+@@ -82,6 +88,7 @@
+     "d4": ["frsky_access"],
+     "d5": ["sfhss"],
+     "d6": ["dsmx"],
++    "d7": ["video_l3", "video_g5"],  # the full FPV survey (fpv in --visits)
+ }
+ 
+ 
+@@ -203,7 +210,7 @@
+     ap.add_argument("--rate", type=float, action="append")
+     ap.add_argument("--scene", action="append")
+     ap.add_argument("--seconds", type=float, default=60)
+-    ap.add_argument("--visits", default="433,868,915,video")
++    ap.add_argument("--visits", default="433,868,915,fpv")  # fpv: the app's default since 18 Dec
+     ap.add_argument("--keep", action="store_true")
+     ap.add_argument("--links-only", action="store_true")
+     ap.add_argument("--rejudge", action="store_true", help="judge the saved outputs again without running")
+diff -ruN /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests/test_scanner_wifi_lane.cpp drone/tests/test_scanner_wifi_lane.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests/test_scanner_wifi_lane.cpp	2026-12-12 16:53:21.000000000 +0530
++++ drone/tests/test_scanner_wifi_lane.cpp	2026-12-19 11:23:18.579838354 +0530
+@@ -624,7 +624,8 @@
+ 
+     size_t observer_calls=0, frame_observer_calls=0;
+     Outcome observer = run_mode(Mode::Lane,base / "observer",[&](const auto& iq,const auto& record) {
+-        check(!iq.empty() && record.processed,"observer_gets_completed_capture");
++        // 2026-12-17 (E1): the drone decoders get the IQ BEFORE the Wi-Fi packet work, so the record is not processed yet
++        check(!iq.empty() && record.samples_received==iq.size() && !record.processed,"observer_gets_whole_capture_before_wifi_work");
+         ++observer_calls;
+         throw std::runtime_error("optional add-on failure injection");
+     }, [&](const auto& frame) {
+diff -ruN /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests/test_scanner_coordinated.cpp drone/tests/test_scanner_coordinated.cpp
+--- /home/avgarde-imsi-2/module_drops_20261215/drone/coordinated-wideband/tests/test_scanner_coordinated.cpp	2026-12-12 16:53:21.000000000 +0530
++++ drone/tests/test_scanner_coordinated.cpp	2026-12-19 11:27:41.848461263 +0530
+@@ -62,6 +62,8 @@
+     std::atomic<int> radio_mode{0};
+     std::atomic<int> connects{0};
+     std::atomic<size_t> calls_at_last_connect{0};
++    // 2026-12-17 (E1): the radio is read on the acquisition thread; an observer call there = a visit the busy Wi-Fi lane dropped
++    std::atomic<std::thread::id> acquisition_thread{};
+     std::vector<Call> snapshot() { std::lock_guard<std::mutex> l(mu); return calls; }
+ };
+ 
+@@ -74,6 +76,7 @@
+     explicit FakeRadio(std::shared_ptr<Shared> s) : s_(std::move(s)) {}
+     CaptureResult capture_detailed(double center, double rate, double duration, double settle, bool retune) override {
+         const double t0 = now_s();
++        s_->acquisition_thread = std::this_thread::get_id();
+         std::this_thread::sleep_for(std::chrono::duration<double>(settle + duration));  // real-time pacing
+         if (const int mode = s_->radio_mode.load(); mode == 2 || mode == 3 || (mode == 1 && center > 4.4e9)) {
+             CaptureResult r;
+@@ -207,6 +210,7 @@
+     std::mutex seen_mu;
+     std::vector<Seen> seen;
+     std::atomic<int> observer_sleep_ms{0};
++    std::atomic<uint64_t> observed_on_acquisition{0};
+     // Declared before the scanner so it outlives it.
+     droneid_followup::Config followup_config;
+     followup_config.dwell_s = 0.2;
+@@ -219,6 +223,9 @@
+                 std::lock_guard<std::mutex> l(seen_mu);
+                 seen.push_back({r.capture_center_hz, r.band, iq.empty() ? 0.f : iq[0].real()});
+             }
++            // E1: the observer runs first in the Wi-Fi lane job, so a slow observer there = slow Wi-Fi analysis.
++            // A dropped visit reaches it on the acquisition thread: the real observers only queue it, so no sleep there.
++            if (std::this_thread::get_id() == shared->acquisition_thread.load()) { ++observed_on_acquisition; return; }
+             if (int ms = observer_sleep_ms.load()) std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+         });
+         ScannerTestAccess::set_device_factory(scanner, [shared](const DeviceProfile&, std::optional<double>) {
+@@ -321,6 +328,7 @@
+         // --- Slow analysis drops visits instead of stalling acquisition ---
+         const auto before = scanner.coordinated_status();
+         const size_t calls_before = shared->snapshot().size();
++        const uint64_t on_acquisition_before = observed_on_acquisition.load();
+         observer_sleep_ms = 500;
+         check(wait_for([&] { return scanner.coordinated_status().cycle >= before.cycle + 2; }, 30), "Cycles continue under slow analysis");
+         observer_sleep_ms = 0;
+@@ -329,6 +337,11 @@
+         uint64_t drops = 0;
+         for (size_t i = 1; i < slow.slots.size(); ++i) drops += slow.slots[i].lane_drops - before.slots[i].lane_drops;
+         check(drops > 0, "Busy Wi-Fi lane drops visits and counts them", std::to_string(drops) + " dropped");
++        // E1: the dropped visits' IQ still reaches the drone decoders
++        const uint64_t observed_dropped = slow.observed_dropped - before.observed_dropped;
++        const uint64_t on_acquisition = observed_on_acquisition.load() - on_acquisition_before;
++        check(observed_dropped > 0 && on_acquisition > 0, "Dropped visits still reach the IQ observer (E1)",
++              std::to_string(observed_dropped) + " visits counted, " + std::to_string(on_acquisition) + " observer calls");
+         double worst_gap = 0;
+         for (size_t i = calls_before + 1; i < slow_calls.size(); ++i)
+             worst_gap = std::max(worst_gap, slow_calls[i].t_start - slow_calls[i - 1].t_end);

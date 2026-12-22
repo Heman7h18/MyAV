@@ -17,6 +17,13 @@
 //   * calls a DF method while the monitoring streams run, or df_tune/df_capture outside DF mode
 //   * tunes / sets a gain for monitoring while in DF mode, or starts the streams before df_exit
 // Every radio event is printed as "test radio: ..." so the tests can check the sequence.
+// AGC (2026-12-21): set_rffe() is supported (printed); --test-agc-level P_DBM,COMP_DB makes the monitoring noise follow the gains
+// as the AGC's model of the hardware does (agc_scheduler_demo): ADC dBm = P - 3 (RFFE loss) + RFFE gain + (2945 setting - COMP),
+// RFFE gain = 22 dB x LNAs on - DCA (0 before any set_rffe). The lane then carries a complex tone (as agc_scheduler_demo's
+// FakeHardware) at dBFS = ADC dBm - 10 by the AGC's formula 10 log10(mean(I^2+Q^2) / 2^31): a tone has an exact level (noise
+// read over 347 samples moves it by +-0.3 dB, a DCA step). --test-agc-level P_DBM,COMP_DB,O0:O1:O2:O3 adds O dB to lane L's
+// level. In DF the simulated sources are scaled per lane to that level (phases kept): df_tune sets the gain of all four lanes,
+// df_set_gain (supported, printed) one lane's.
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -43,8 +50,10 @@ struct Source {
 
 class TestRadio : public mon::Radio {
 public:
-    TestRadio(std::vector<Source> src, int fail_capture, const double* offs_deg = nullptr, double gap_every_s = 0, const bool* off = nullptr)
+    TestRadio(std::vector<Source> src, int fail_capture, const double* offs_deg = nullptr, double gap_every_s = 0, const bool* off = nullptr,
+              const double* agc_level = nullptr)
         : src_(std::move(src)), fail_capture_(fail_capture), t0_(clk::now()), gap_every_(gap_every_s) {
+        if (agc_level) { agc_p_dbm_ = agc_level[0]; agc_comp_ = agc_level[1]; agc_model_ = true; for (int l = 0; l < 4; l++) agc_off_[l] = agc_level[2 + l]; }
         for (const std::vector<int>& grp : std::vector<std::vector<int>>{{2, 3}, {1}, {0}}) {
             std::vector<int> keep;
             for (int lane : grp) if (!off || !off[lane]) keep.push_back(lane);
@@ -84,7 +93,18 @@ public:
         std::lock_guard<std::mutex> g(mu_);
         if (in_df_) error("monitoring set_gain(lane " + std::to_string(lane) + ") while in DF mode");
         gain_[lane] = db;
+        if (agc_model_) { char b[64]; std::snprintf(b, sizeof b, "set_gain lane %d %.1f dB", lane, db); say(b); }
         return db;
+    }
+    std::string set_rffe(int lane, uint8_t lna, uint8_t dca) override {
+        std::lock_guard<std::mutex> g(mu_);
+        if (lane < 0 || lane > 3 || dca > 63) error("set_rffe: bad lane / DCA code");
+        rffe_g_[lane] = 22.0 * __builtin_popcount(lna & 0xF) - 0.5 * dca;
+        char b[96];
+        std::snprintf(b, sizeof b, "rffe lane %d lna %d%d%d%d dca %u (%.1f dB) -> RFFE gain %.1f dB%s", lane, lna >> 3 & 1, lna >> 2 & 1,
+                      lna >> 1 & 1, lna & 1, dca, 0.5 * dca, rffe_g_[lane], in_df_ ? " (DF)" : "");
+        say(b);
+        return "OK";
     }
     void gain_range(int, double* lo, double* hi) override { *lo = 0; *hi = 60; }
     double set_bandwidth(int lane, double) override { return rate(lane); }
@@ -108,8 +128,21 @@ public:
         std::this_thread::sleep_until(due);
         if (!on_) return 0;
         std::normal_distribution<float> nd(0.f, 0.003f);
-        for (size_t i = 0; i < lane_ids.size(); i++)
+        for (size_t i = 0; i < lane_ids.size(); i++) {
+            if (agc_model_) {   // AGC test: a tone at the level the gains give (|x|^2 = 2 x 10^(dBFS / 10), 1.0 = full scale)
+                double adc;
+                {
+                    std::lock_guard<std::mutex> lk(mu_);
+                    const int l = lane_ids[i];
+                    adc = agc_level_adc(l);
+                }
+                const double amp = std::sqrt(2.0) * std::pow(10.0, (adc - 10.0) / 20.0);
+                for (size_t s = 0; s < n; s++)
+                    bufs[i][s] = cf(std::polar(amp, 2 * M_PI * 0.0195 * double(n_[g] + s)));
+                continue;
+            }
             for (size_t s = 0; s < n; s++) bufs[i][s] = cf(nd(rng_[g]), nd(rng_[g]));
+        }
         *t0_ns = base_ns_[g] + (int64_t)std::llround(n_[g] * 1e9 / r);     // the stream's sample clock
         n_[g] += n;
         return long(n);
@@ -130,9 +163,25 @@ public:
         if (on_) error("df_tune() while streaming");
         df_cf_ = cf_hz;
         df_rate_ = rate_hz;
+        for (int lane = 0; lane < 4; lane++) gain_[lane] = gain_db;   // one gain on all four lanes (df_exit restores monitoring's)
         char b[160];
         std::snprintf(b, sizeof b, "df_tune %.6f MHz gain %.1f dB rate %.6f MS/s", cf_hz / 1e6, gain_db, rate_hz / 1e6);
         say(b);
+    }
+    std::string set_antennas(const std::string& sel) override {   // the antenna switch (control line ANT): accepted, printed
+        say("antennas " + sel);
+        return "OK ant " + sel;
+    }
+    std::string df_set_gain(int lane, double db) override {
+        std::lock_guard<std::mutex> g(mu_);
+        if (!in_df_ || df_cf_ <= 0) error("df_set_gain() outside DF mode / before df_tune");
+        if (on_) error("df_set_gain() while streaming");
+        if (lane < 0 || lane > 3) error("df_set_gain: bad lane");
+        gain_[lane] = db;
+        char b[64];
+        std::snprintf(b, sizeof b, "df_set_gain lane %d %.1f dB", lane, db);
+        say(b);
+        return "OK";
     }
     void df_capture(uint32_t n, DfCapture* out) override {
         std::lock_guard<std::mutex> g(mu_);
@@ -160,6 +209,15 @@ public:
         std::normal_distribution<double> nd(0.0, 0.1 * std::sqrt(std::pow(10.0, -20.0 / 10.0) / 2.0));   // 20 dB SNR
         for (int a = 0; a < 4; a++)
             for (uint32_t m = 0; m < n; m++) out->lane[a][m] += mon::cf32(float(nd(rng_[3])), float(nd(rng_[3])));
+        if (agc_model_)                                               // AGC test: each lane at the level its gains give, phases kept
+            for (int a = 0; a < 4; a++) {
+                double p = 0;
+                for (uint32_t m = 0; m < n; m++) p += std::norm(out->lane[a][m]);
+                p /= std::max<uint32_t>(n, 1);
+                const double want = 2.0 * std::pow(10.0, (agc_level_adc(a) - 10.0) / 10.0);
+                const float k = p > 0 ? float(std::sqrt(want / p)) : 0.f;
+                for (uint32_t m = 0; m < n; m++) out->lane[a][m] *= k;
+            }
         for (int a = 0; a < 4; a++)                                   // simulated receive-path phases (--test-phase-offsets)
             if (off_rad_[a] != 0.0) {
                 const mon::cf32 r(float(std::cos(off_rad_[a])), float(std::sin(off_rad_[a])));
@@ -204,6 +262,11 @@ private:
     double gain_[4] = {0, 0, 0, 0}, saved_gain_[4] = {0, 0, 0, 0};
     int mon_tunes_ = 0;
     double off_rad_[4] = {0, 0, 0, 0};
+    double rffe_g_[4] = {0, 0, 0, 0};                 // AGC: RFFE gain per lane from set_rffe
+    bool agc_model_ = false;
+    double agc_p_dbm_ = -90, agc_comp_ = 0, agc_off_[4] = {0, 0, 0, 0};
+    // ADC dBm of lane l by the AGC's model: P - 3 (RFFE loss) + RFFE gain + (2945 setting - comp); caller holds mu_
+    double agc_level_adc(int l) const { return agc_p_dbm_ + agc_off_[l] - 3.0 + rffe_g_[l] + (gain_[l] - agc_comp_); }
     std::mt19937 rng_[4] = {std::mt19937(1), std::mt19937(2), std::mt19937(3), std::mt19937(4)};
 };
 
@@ -215,6 +278,8 @@ int main(int argc, char** argv) {
     double gap_every = 0;
     double offs[4] = {0, 0, 0, 0};
     bool have_offs = false;
+    double agc_level[6] = {0, 0, 0, 0, 0, 0};
+    bool have_agc = false;
     std::vector<char*> rest{argv[0]};
     for (int i = 1; i < argc; i++) {
         if (!std::strcmp(argv[i], "--test-source") && i + 1 < argc) {
@@ -230,6 +295,14 @@ int main(int argc, char** argv) {
                 return 2;
             }
             have_offs = true;
+        } else if (!std::strcmp(argv[i], "--test-agc-level") && i + 1 < argc) {
+            const int got = std::sscanf(argv[++i], "%lf,%lf,%lf:%lf:%lf:%lf", &agc_level[0], &agc_level[1], &agc_level[2], &agc_level[3],
+                                        &agc_level[4], &agc_level[5]);
+            if (got != 2 && got != 6) {
+                std::fprintf(stderr, "--test-agc-level P_DBM,COMP_DB[,O0:O1:O2:O3]\n");
+                return 2;
+            }
+            have_agc = true;
         } else if (!std::strcmp(argv[i], "--test-gap-every") && i + 1 < argc) {
             gap_every = std::atof(argv[++i]);
         } else if (!std::strcmp(argv[i], "--test-df-fail-capture") && i + 1 < argc) {
@@ -242,6 +315,6 @@ int main(int argc, char** argv) {
     for (auto& s : src) std::printf(" (az %.1f, el %.1f, %.1f dB)", s.az, s.el, s.p_db);
     std::printf("\n");
     return run_app(int(rest.size()), rest.data(), [&](const std::string&, const double*, const bool* off) {
-        return std::unique_ptr<mon::Radio>(new TestRadio(src, fail, have_offs ? offs : nullptr, gap_every, off));
+        return std::unique_ptr<mon::Radio>(new TestRadio(src, fail, have_offs ? offs : nullptr, gap_every, off, have_agc ? agc_level : nullptr));
     });
 }

@@ -78,6 +78,15 @@ public:
     // live lane bandwidth (2026-12-15, HemP: "BW should change in real time, no restarts"): the lane's MON bandwidth from now on;
     // the radio flags rate_changed() so the scheduler re-announces the lane's rate to its modules; "" = not supported
     virtual std::string set_lane_bw(int lane, double bw_hz) { (void)lane; (void)bw_hz; return ""; }
+    // AGC (2026-12-21): the RFFE words of the lane's RF front end, from the AGC's decision: lna_bits bit 3 = LNA1 ... bit 0 = LNA4
+    // (1 = on), dca_code = DCA attenuation in 0.5 dB steps (0..63). They go FPGA -> RFFE lines. Returns the radio's reply,
+    // "" = not supported (V6Radio today: the FPGA has no RFFE lines yet; the core then applies only the 2945 gain and tells
+    // the AGC it does not know the RFFE gain). Called in monitoring (one lane) and in DF mode (all four lanes).
+    virtual std::string set_rffe(int lane, uint8_t lna_bits, uint8_t dca_code) { (void)lane; (void)lna_bits; (void)dca_code; return ""; }
+    // AGC (2026-12-21): in DF mode, after df_tune (which sets one gain on all four lanes), the 2945 gain of ONE lane (each DF
+    // lane has its own AGC: SCHEDULER_INTEGRATION.md 3.4, the A6 packet's lane picks the RFFE chain). Returns the radio's
+    // reply ("OK..." = in effect), "" = not supported (the lane then stays at the df_tune gain).
+    virtual std::string df_set_gain(int lane, double db) { (void)lane; (void)db; return ""; }
     // look info (2026-12-03, HemP: per look the dBFS of the lane's open channels and the CF / BW settle times): text for the
     // core's look log line about the look that just ended on this lane ("" = not supported); *other_open = a channel other
     // than channel 0 (the one the core reads) was open in it; *ch0_open = the radio saw channel 0 samples in it

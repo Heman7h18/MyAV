@@ -18,15 +18,18 @@ int main() {
         {"P25 450.09375", "450093750.0", "1000.0"}, {"NXDN 451.09375", "451093750.0", "1000.0"}, {"NXDN48 451.00625", "451006250.0", "1000.0"},
         {"X2-TDMA 452.0", "452000000.0", "1000.0"}, {"ProVoice 453.0", "453000000.0", "1000.0"}};
     // CH1 (user 2026-12-01: "remove the old drone completely, adopt only the new drone work") is NOT the Python plan any more: it is the new
-    // drone module's own 11 coordinated-schedule windows at 50 MS/s (2026-12-15, final_drone_v1: four_band_schedule.hpp), 256 ms each, 10 ms switch.
+    // drone module's own 11 coordinated-schedule windows at 50 MS/s (2026-12-15, final_drone_v1: four_band_schedule.hpp), 256 ms each, 10 ms switch,
+    // + 2 FPV survey windows (2026-12-18: 1220.0 and 5527.0 MHz, the middle windows of the drone's 1.2 GHz and 5.3-5.7 GHz FPV surveys).
     static const char* lane0_drone[] = {
         "Sub-GHz ISM 865.5|865500000.0",
+        "FPV 1.2 GHz 1220.0|1220000000.0",
         "2.4 GHz 2418.5|2418500000.0",
         "2.4 GHz 2442.5|2442500000.0",
         "2.4 GHz 2465.5|2465500000.0",
         "5.1 GHz 5172.0|5172000000.0",
         "5.1 GHz 5208.0|5208000000.0",
         "5.1 GHz 5242.0|5242000000.0",
+        "FPV 5.5 GHz 5527.0|5527000000.0",
         "5.8 GHz 5743.0|5743000000.0",
         "5.8 GHz 5775.0|5775000000.0",
         "5.8 GHz 5806.0|5806000000.0",
@@ -37,7 +40,7 @@ int main() {
     std::vector<std::string> py_cell, py_radar;
     while (std::getline(in, l)) {
         if (l.empty() || l[0] == '#') continue;
-        if (l.rfind("CH1 looks=", 0) == 0) { want.push_back("lane 0 looks=11 frame_ms=2926.0"); continue; }   // 11 x (256 + 10) ms
+        if (l.rfind("CH1 looks=", 0) == 0) { want.push_back("lane 0 looks=13 frame_ms=3458.0"); continue; }   // 13 x (256 + 10) ms
         if (l.rfind("CH1|", 0) == 0) continue;                                                                // the old Python CH1 bands: gone
         if (l.rfind("CH2", 0) == 0) {
             if (lane1_done) continue;

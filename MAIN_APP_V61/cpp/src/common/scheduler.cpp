@@ -1,5 +1,7 @@
 #include "scheduler.hpp"
 
+#include "agc_link.hpp"
+
 #include <algorithm>
 #include <cstdarg>
 #include <cstdio>
@@ -54,6 +56,9 @@ constexpr size_t SPEC_N = 256, SPEC_KEEP = 16 * SPEC_N;
 // thread spent ~80 % of its time in process_chunk (offline: 43 % of real time grow-from-empty, 8 % pooled). A released entry now goes
 // back to its lane's pool (at most POOL_MAX buffers kept) and the next entry starts from one with its memory already mapped.
 constexpr size_t POOL_MAX = 8;
+// AGC (2026-12-21): a look on the LO the previous look of the lane was on waits at most this long for the AGC's answer to it
+// (the AGC answers in about a millisecond; a look on another LO never waits: that LO's decision is in long before its next visit)
+constexpr int AGC_WAIT_MS = 20;
 struct EntryPool {
     std::mutex m;
     std::vector<std::vector<cf32>> free;
@@ -148,6 +153,7 @@ struct MonScheduler::LaneState {
     bool tag_pending = false;
     LookTag tag;
     std::unique_ptr<ModuleServer> mods;
+    std::atomic<uint64_t> module_cycles{0};   // DF plan 2026-12-21: 'C' (CYCLE_DONE) bytes from this lane's modules (lane 0: drone cycles)
     // UI controls
     std::atomic<double> gain_override{NAN};
     bool off = false;                    // --off: the radio sends no monitoring stream for this lane (always disabled)
@@ -179,8 +185,28 @@ struct MonScheduler::LaneState {
     double lo_t = -10;
     int lo_v = -1;
     bool bw_warned = false;
+    // AGC (2026-12-21)
+    std::vector<cf32> agc_iq;            // the look's last raw samples (non-zero, after the retune transient), under st_mu: the AGC input
+    uint8_t rffe_lna = 0, rffe_dca = 0;  // RFFE words in effect (scan thread)
+    bool rffe_set = false;               // the radio took RFFE words (false: never set, or the radio has no RFFE control)
+    bool rffe_none = false;              // the radio said it has no RFFE control: not asked again
+    bool agc_gain = false;               // the gain in effect is an AGC decision (scan thread): stepping off it settles too
+    bool gain_resend = false;            // DF set this lane's gain on its own: the next look sets the gain again (scan thread)
+    std::map<uint32_t, uint32_t> agc_seen;   // LO / 2 -> the decision last applied there (LNA, DCA, gain x 2), for the change log (scan thread)
+    std::atomic<bool> agc_seen_clear{false};   // AGC ON / OFF / RESET: the scan thread empties agc_seen
+    std::mutex agc_mu;
+    std::string agc_action;              // the AGC decision of the lane's last look ("" = none), under agc_mu (status line)
+    double agc_sent_cf = 0;              // the last look's input (scan thread): its LO and look key, so a look right after it on the
+    uint32_t agc_sent_tag = 0;           // same LO waits for its answer (at most AGC_WAIT_MS)
 
     LaneState(int c, double alpha) : lane(c), dc_on(alpha > 0), dc((float)alpha) {}
+};
+
+// AGC (2026-12-21): the gain a look runs at. Precedence: the operator's GAIN override > the AGC's decision for this LO > the plan.
+struct MonScheduler::GainStep {
+    double gain = NAN;
+    bool agc = false;                    // from the AGC: rffe words below, d = the decision
+    AgcLink::Decision d;
 };
 
 MonScheduler::MonScheduler(Radio& radio, const SchedConfig& cfg) : radio_(radio), cfg_(cfg) {
@@ -222,6 +248,11 @@ MonScheduler::MonScheduler(Radio& radio, const SchedConfig& cfg) : radio_(radio)
         c->mods.reset(new ModuleServer(lane, cfg_.module_base_port + lane_port_offset(lane), c->rate_out));
         c->mods->set_hold_handlers([this, lane](const std::string& m, double cf, uint32_t ms) { on_hold(lane, m, cf, ms); },
                                    [this, lane](const std::string& m) { on_release(lane, m); });
+        LaneState* cp = c.get();
+        c->mods->set_cycle_handler([this, cp, lane](const std::string& m) {   // DF plan 2026-12-21: shown as "module_cycles" in the status
+            const uint64_t n = ++cp->module_cycles;
+            log("[cycle] lane %d: '%s' finished cycle %llu", lane, m.c_str(), (unsigned long long)n);
+        });
         lanes_.push_back(std::move(c));
     }
     for (const auto& p : cfg_.pins) {
@@ -324,9 +355,14 @@ void MonScheduler::pause_locked() {
     if (!reanchoring_) log("[df] MONITORING PAUSED: the radio is given to DF");
 }
 
+void MonScheduler::resend_gains() {
+    for (auto& c : lanes_) c->gain_resend = true;   // the scan threads are parked (DF has the radio)
+}
+
 void MonScheduler::resume_mon() {
     if (!paused_) return;
     for (int lane = 0; lane < NLANES; lane++) force_retune_[lane] = true;   // DF left the LOs elsewhere: every lane retunes
+    for (auto& c : lanes_) c->rffe_set = false;   // AGC: DF set its own RFFE words: each lane sends its own again (threads are parked)
     {
         std::lock_guard<std::mutex> g(radio_mu_);
         radio_.start();
@@ -570,7 +606,7 @@ void MonScheduler::process_chunk(LaneState& c, const cf32* x, size_t n, int64_t 
         const double r = c.cur_wide ? c.rate_in.load() : c.rate_out.load();                   // rate of the IQ of this look
         {
             std::lock_guard<std::mutex> g(c.st_mu);
-            c.st_key = nt.key; c.st_n = c.st_nz = 0; c.st_pow = 0; c.specbuf.clear();
+            c.st_key = nt.key; c.st_n = c.st_nz = 0; c.st_pow = 0; c.specbuf.clear(); c.agc_iq.clear();
         }
         const double settle = radio_.settle_ms() < 0 ? SETTLE_MS : radio_.settle_ms();
         c.skip = nt.retuned ? (size_t)(settle / 1000.0 * r) : 0;                // no retune (locked band): no transient
@@ -591,8 +627,23 @@ void MonScheduler::process_chunk(LaneState& c, const cf32* x, size_t n, int64_t 
         double pw = 0;
         for (size_t i = k0; i < n; i++)
             if (x[i].real() != 0.f || x[i].imag() != 0.f) { nz++; pw += std::norm(x[i]); }
+        // AGC (2026-12-21): the last raw samples of the look as the radio gave them (no DC removal, no host decimation), only
+        // what the FPGA sent (a closed channel arrives as exact zeros), after the transient: the IQ of the AGC's v6.1 input
+        thread_local std::vector<cf32> tail;
+        tail.clear();
+        if (nz && agc_ && agc_->active()) {
+            for (size_t i = n; i > k0 && tail.size() < agcw::V61_MAX_IQ_WORDS;) {
+                --i;
+                if (x[i].real() != 0.f || x[i].imag() != 0.f) tail.push_back(x[i]);
+            }
+            std::reverse(tail.begin(), tail.end());
+        }
         std::lock_guard<std::mutex> g(c.st_mu);
         c.st_n += n - k0; c.st_nz += nz; c.st_pow += pw;
+        if (!tail.empty()) {
+            c.agc_iq.insert(c.agc_iq.end(), tail.begin(), tail.end());
+            if (c.agc_iq.size() > agcw::V61_MAX_IQ_WORDS) c.agc_iq.erase(c.agc_iq.begin(), c.agc_iq.end() - long(agcw::V61_MAX_IQ_WORDS));
+        }
     }
     if (c.dec && !c.cur_wide) {
         c.decbuf.clear();
@@ -683,16 +734,73 @@ void MonScheduler::recv_group(int g) {
 }
 
 // ---------------------------------------------------------------- scheduling (one thread per lane)
-void MonScheduler::apply_gain(LaneState& c, const Look& lk) {
-    double ov = c.gain_override;
-    double want = std::isfinite(ov) ? ov : lk.gain_db;
-    want = std::max(c.glo, std::min(c.ghi, want));
-    if (std::fabs(want - c.cur_gain) > 0.01) {
+MonScheduler::GainStep MonScheduler::gain_wanted(LaneState& c, const Look& lk) {
+    GainStep s;
+    const double ov = c.gain_override;
+    if (std::isfinite(ov)) s.gain = ov;
+    else if (agc_ && agc_->on() && agc_->decision(agcw::MON, uint8_t(c.lane), lk.cf_hz, &s.d)) { s.gain = s.d.gain; s.agc = true; }
+    else s.gain = lk.gain_db;
+    s.gain = std::max(c.glo, std::min(c.ghi, s.gain));
+    return s;
+}
+
+bool MonScheduler::gain_changes(const LaneState& c, const GainStep& s) const {
+    if (c.gain_resend || std::fabs(s.gain - c.cur_gain) > 0.01) return true;
+    return s.agc && !c.rffe_none && (!c.rffe_set || c.rffe_lna != s.d.lna_bits || c.rffe_dca != s.d.dca_code);
+}
+
+// The AGC guide's order (SCHEDULER_INTEGRATION.md section 2): the RFFE words (LNA, DCA) first, then the 2945 gain.
+void MonScheduler::apply_gain(LaneState& c, const GainStep& s, const Look& lk) {
+    if (s.agc && !c.rffe_none && (!c.rffe_set || c.rffe_lna != s.d.lna_bits || c.rffe_dca != s.d.dca_code)) {   // RFFE words (FPGA -> RFFE)
+        std::string r;
+        { std::lock_guard<std::mutex> g(radio_mu_); r = radio_.set_rffe(c.lane, s.d.lna_bits, s.d.dca_code); }
+        if (r.empty()) {
+            c.rffe_none = true;
+            c.rffe_set = false;
+            log("[agc] lane %d: this radio has no RFFE control: LNA / DCA words not sent, only the 2945 gain is applied "
+                "(the AGC is told the RFFE gain is not known)", c.lane);
+        } else {
+            c.rffe_set = true;
+            c.rffe_lna = s.d.lna_bits;
+            c.rffe_dca = s.d.dca_code;
+        }
+    }
+    if (c.gain_resend || std::fabs(s.gain - c.cur_gain) > 0.01) {
         std::lock_guard<std::mutex> g(radio_mu_);
-        c.cur_gain = radio_.set_gain(c.lane, want);
+        c.cur_gain = radio_.set_gain(c.lane, s.gain);
         c.gain_now = c.cur_gain;
+        c.gain_resend = false;
     }
     c.cf_gain[lk.cf_hz] = c.cur_gain;
+    c.agc_gain = s.agc;
+    if (!s.agc) return;
+    agc_->note_applied();
+    const uint32_t packed = uint32_t(s.d.lna_bits) << 16 | uint32_t(s.d.dca_code) << 8 | uint32_t(std::lround(2 * s.d.gain) & 0xFF);
+    const uint32_t lo = agcw::lo_half(lk.cf_hz);
+    if (c.agc_seen_clear.exchange(false)) c.agc_seen.clear();
+    auto it = c.agc_seen.find(lo);
+    if (it == c.agc_seen.end() || it->second != packed) {   // the change log: once per new decision at this LO
+        if (c.agc_seen.size() > 4096) c.agc_seen.clear();
+        c.agc_seen[lo] = packed;
+        log("[agc] lane %d %-18s %.4f MHz: %-10s 2945 gain %.1f dB (set %.1f), LNA %s, DCA %.1f dB%s  (seq %d, P %s dBm)", c.lane,
+            lk.name.c_str(), lk.cf_hz / 1e6, s.d.action.c_str(), s.d.gain, c.cur_gain, s.d.lna_word().c_str(), s.d.dca_db(),
+            c.rffe_set ? "" : " [RFFE not set]", s.d.seq, jnum(s.d.p_dbm, "%.1f").c_str());
+    }
+}
+
+void MonScheduler::set_agc(AgcLink* agc) {
+    agc_ = agc;
+    if (agc_) agc_->on_connect = [this] { agc_prefetch(); };
+}
+
+void MonScheduler::agc_prefetch() {
+    size_t n = 0;
+    for (auto& c : lanes_) {
+        if (c->off) continue;
+        for (const Look& b : c->bands)
+            if (!agc_->has_decision(agcw::MON, uint8_t(c->lane), b.cf_hz)) { agc_->send_mon(c->lane, b.cf_hz, 0, {}, NAN, NAN); n++; }
+    }
+    log("[agc] AGC connected: lookups asked for %zu plan bands (each band's first look then runs at its lookup gain)", n);
 }
 
 void MonScheduler::measure(int lane, const Look& lk, int idx, int frame_no, bool retune) {
@@ -710,8 +818,16 @@ void MonScheduler::measure(int lane, const Look& lk, int idx, int frame_no, bool
     }
     c.tm_m0 = steady_s();
     c.tm_hold_of = c.tm_hold;
-    if (retune) end_look(c);                                // before the first command to the radio (gain, bandwidth, tune)
-    apply_gain(c, lk);
+    // AGC (2026-12-21): a gain / RFFE step on a band the lane stays on (no retune) is settled like a retune: the look ends
+    // before the step, and the first samples after it are skipped (SCHEDULER_INTEGRATION.md 3.3: capture after the gains settled)
+    if (agc_ && agc_->active() && c.agc_sent_tag && agcw::lo_half(c.agc_sent_cf) == agcw::lo_half(lk.cf_hz))
+        agc_->wait_decision(agcw::MON, uint8_t(lane), lk.cf_hz, c.agc_sent_tag, AGC_WAIT_MS);   // the same LO again at once
+    c.agc_sent_tag = 0;
+    const GainStep gs = gain_wanted(c, lk);
+    // only steps to or from an AGC decision; without the AGC a gain step is not settled, exactly as before (operator GAIN)
+    const bool settle = retune || ((gs.agc || c.agc_gain) && gain_changes(c, gs));
+    if (settle) end_look(c);                                // before the first command to the radio (gain, bandwidth, tune)
+    apply_gain(c, gs, lk);
     double bw;
     {   // every control command goes through the one radio lock (see radio_mu_ in scheduler.hpp)
         std::lock_guard<std::mutex> g(radio_mu_);
@@ -727,8 +843,8 @@ void MonScheduler::measure(int lane, const Look& lk, int idx, int frame_no, bool
     }
     if (c.driven && retune && c.tm_hold_of > 0) { c.tm_tuned = steady_s(); c.tm_first = 0; c.tm_pending = true; }
     const bool wide = c.wide_ok && lk.rate_hz > c.rate_out + 1.0;      // the ADS-B look: full 2 MS/s
-    uint64_t key = begin_look(c, lk.cf_hz, retune, wide);
-    if (retune && !sleep_look_ms(SWITCH_MS, &c.disabled, &c.retarget)) return;
+    uint64_t key = begin_look(c, lk.cf_hz, settle, wide);
+    if (settle && !sleep_look_ms(SWITCH_MS, &c.disabled, &c.retarget)) return;
     if (!sleep_look_ms(lk.dwell_ms, &c.disabled, &c.retarget, &c.last_tick, &c.last_rx, lane)) return;      // stopped, or paused for DF: this look is dropped
 
     // verdict of THIS look = the FPGA's: ACTIVE when it sent non-zero samples of the lane's channel 0 (its last samples may still
@@ -795,6 +911,28 @@ void MonScheduler::measure(int lane, const Look& lk, int idx, int frame_no, bool
         }
         spec = look_spectrum(tail);                         // empty (null) when fewer than 256 samples arrived in this look
     }
+    // AGC (2026-12-21): this look's IQ + the gains it ran at -> the AGC; its decision is used at the lane's next look on this LO.
+    // A look without IQ (the FPGA sent nothing) is sent only while there is no decision for this LO yet: the AGC answers the lookup.
+    if (agc_ && agc_->active()) {
+        std::vector<cf32> iq;
+        {
+            std::lock_guard<std::mutex> g(c.st_mu);
+            if (c.st_key == key) iq = c.agc_iq;
+        }
+        // the AGC guide (3.3, 5): a level counts only with the gains it was taken at. A look that ran neither at an AGC
+        // decision nor with known RFFE words (a radio with RFFE control) is no measurement: at most a lookup request.
+        if (!(gs.agc || c.rffe_set || c.rffe_none)) iq.clear();
+        if (!iq.empty() || !agc_->has_decision(agcw::MON, uint8_t(lane), lk.cf_hz)) {
+            agc_->send_mon(lane, lk.cf_hz, uint32_t(key), iq, c.cur_gain,
+                           c.rffe_set ? 22.0 * __builtin_popcount(c.rffe_lna & 0xF) - 0.5 * c.rffe_dca : NAN);
+            c.agc_sent_cf = lk.cf_hz;
+            c.agc_sent_tag = uint32_t(key);
+        }
+    }
+    {
+        std::lock_guard<std::mutex> g(c.agc_mu);
+        c.agc_action = gs.agc ? gs.d.action : "";
+    }
     std::ostringstream o;
     o << "{\"type\":\"look\",\"lane\":" << lane << ",\"band\":" << jstr(lk.name) << ",\"cf\":" << jnum(lk.cf_hz)
       << ",\"idx\":" << idx << ",\"frame\":" << frame_no << ",\"peak\":" << jnum(db, "%.1f")
@@ -802,7 +940,12 @@ void MonScheduler::measure(int lane, const Look& lk, int idx, int frame_no, bool
       << ",\"nb_active\":" << jbool(nb_on) << ",\"nb_db\":null,\"nb_mhz\":null,\"nb_dbfs\":null,\"nb_bw_khz\":null"
       << ",\"gain\":" << jnum(c.cur_gain, "%.1f") << ",\"dwell\":" << jnum(lk.dwell_ms)
       << ",\"lo_locked\":" << (c.lo_v < 0 ? "null" : jbool(c.lo_v == 1)) << ",\"time\":" << jnum(epoch_s(), "%.3f")
-      << ",\"span_hz\":" << jnum(wide ? c.rate_in.load() : c.rate_out.load()) << ",\"spec\":";
+      << ",\"span_hz\":" << jnum(wide ? c.rate_in.load() : c.rate_out.load()) << ",\"agc\":";
+    if (!gs.agc) o << "null";   // AGC (2026-12-21): the decision this look ran at
+    else o << "{\"action\":" << jstr(gs.d.action) << ",\"gain\":" << jnum(gs.d.gain, "%.1f") << ",\"lna\":" << jstr(gs.d.lna_word())
+           << ",\"dca_db\":" << jnum(gs.d.dca_db(), "%.1f") << ",\"rffe_set\":" << jbool(c.rffe_set) << ",\"seq\":" << int(gs.d.seq)
+           << ",\"p_dbm\":" << jnum(gs.d.p_dbm, "%.1f") << ",\"dbfs\":" << jnum(gs.d.dbfs, "%.1f") << "}";
+    o << ",\"spec\":";
     if (spec.empty()) o << "null";
     else {
         o << "[";
@@ -1034,11 +1177,25 @@ void MonScheduler::stat_loop() {
         for (int i = 0; i < NLANES; i++) s << (i ? "," : "") << jstr(hold_of(*lanes_[i]));
         s << "],\"plan_gain\":[";
         for (int i = 0; i < NLANES; i++) s << (i ? "," : "") << jnum(lanes_[i]->plan_gain, "%.1f");
+        s << "],\"module_cycles\":[";                    // DF plan 2026-12-21: 'C' bytes per lane (lane 0 = drone cycles, df_gate's switch)
+        for (int i = 0; i < NLANES; i++) s << (i ? "," : "") << (unsigned long long)lanes_[i]->module_cycles;
         s << "],\"df_active\":" << jbool(paused_ && !reanchoring_);
         s << ",\"thr_db\":" << jnum(thr_db_, "%.1f") << ",\"antennas\":";   // MAIN_APP_V6: FPGA detector threshold, antenna switch
         { std::lock_guard<std::mutex> g(ant_mu_); s << jstr(antennas_); }
         if (paused_ && df_cf_ > 0)   // all 4 lanes on this CF (shared LO, DDC 0 Hz) while DF has the radio
             s << ",\"df_cf\":" << jnum(df_cf_, "%.1f") << ",\"df_rate\":" << jnum(df_rate_, "%.1f");
+        s << ",\"agc\":";            // AGC (2026-12-21): the AGC link and the decision each lane's last look ran at ("" = none)
+        if (!agc_) s << "null";
+        else {
+            s << "{" << agc_->status_fields() << ",\"lane_action\":[";
+            for (int i = 0; i < NLANES; i++) {
+                std::lock_guard<std::mutex> g(lanes_[i]->agc_mu);
+                s << (i ? "," : "") << jstr(lanes_[i]->agc_action);
+            }
+            s << "],\"rffe_set\":[";
+            for (int i = 0; i < NLANES; i++) s << (i ? "," : "") << jbool(lanes_[i]->rffe_set);
+            s << "]}";
+        }
         s << "}";
         feed_->broadcast(s.str());
     }
@@ -1071,12 +1228,29 @@ void MonScheduler::handle_control(const std::string& line) {
             log("[ctl] lane %d live BW %.3f MS/s: %s", bl, bw / 1e6, r.empty() ? "not supported by this radio" : r.c_str());
             return;
         }
+        if (c0 == "AGC") {                              // 2026-12-21: AGC ON | OFF | RESET [lane 0..3 | DF]
+            if (!agc_) { log("[ctl] AGC: the core runs without an AGC port (--agc-port 0)"); return; }
+            if (rest0 == "ON") agc_->set_on(true);
+            else if (rest0 == "OFF") agc_->set_on(false);
+            else if (rest0 == "RESET") { agc_->reset(agcw::MON, agcw::LANE_ALL); agc_->reset(agcw::DF, agcw::LANE_ALL); }
+            else if (rest0 == "RESET DF") agc_->reset(agcw::DF, agcw::LANE_ALL);
+            else if (rest0.size() == 7 && rest0.compare(0, 6, "RESET ") == 0 && rest0[6] >= '0' && rest0[6] <= '3')
+                agc_->reset(agcw::MON, uint8_t(rest0[6] - '0'));
+            else { log("[ctl] AGC needs ON, OFF, RESET, RESET <lane 0..3> or RESET DF: '%s'", line.c_str()); return; }
+            for (auto& lp : lanes_) lp->agc_seen_clear = true;   // the change log starts again (the scan thread clears its map)
+            return;
+        }
         if (c0 == "ANT") {
             if (rest0.empty()) { log("[ctl] ANT needs antennas (1..7 list, all or none)"); return; }
             std::string r;
             { std::lock_guard<std::mutex> g(radio_mu_); r = radio_.set_antennas(rest0); }
             if (r.compare(0, 2, "OK") == 0) { std::lock_guard<std::mutex> g(ant_mu_); antennas_ = rest0; }
             log("[ctl] antennas %s: %s", rest0.c_str(), r.empty() ? "not supported by this radio" : r.c_str());
+            if (r.compare(0, 2, "OK") == 0 && agc_ && (agc_->connected() || agc_->holds(agcw::MON))) {   // AGC guide rule 5: the antennas changed, the levels learnt do not hold
+                log("[agc] antennas changed: the monitoring AGC starts again from its lookup (AGC guide rule 5)");
+                agc_->reset(agcw::MON, agcw::LANE_ALL);
+                for (auto& lp : lanes_) lp->agc_seen_clear = true;
+            }
             return;
         }
     }

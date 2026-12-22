@@ -129,6 +129,8 @@ void ModuleServer::reader_loop(Client* c) {
             if (on_hold_) on_hold_(c->name, h.cf_hz, h.hold_ms);
         } else if (b == HOLD_RELEASE) {
             if (on_release_) on_release_(c->name);
+        } else if (b == CYCLE_DONE) {                       // DF plan 2026-12-21: the module finished one pass over its bands
+            if (on_cycle_) on_cycle_(c->name);
         }                                                   // any other byte is ignored
     }
     c->dead = true;

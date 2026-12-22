@@ -1,0 +1,227 @@
+<title>DF Priority and AGC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column; every idea = one picture + 2-3 short lines under it. */
+:root{
+  --bg:#eef0ee; --card:#fbfcfb; --ink:#1f2622; --soft:#56605a; --line:#c9cfca;
+  --drone:#c2410c; --other:#1d6fa3; --no:#a1a1aa; --ok:#2f7d4f; --accent:#7a4fd0; --warn:#b7791f;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Atkinson Hyperlegible",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141917; --card:#1c2320; --ink:#e7ece9; --soft:#a3aea8; --line:#36403b;
+  --drone:#f08a4b; --other:#5fb0e6; --no:#71717a; --ok:#5cc489; --accent:#b39af0; --warn:#e3b04f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --card:#1c2320; --ink:#e7ece9; --soft:#a3aea8; --line:#36403b;
+  --drone:#f08a4b; --other:#5fb0e6; --no:#71717a; --ok:#5cc489; --accent:#b39af0; --warn:#e3b04f; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 60px}
+main{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:800;font-size:28px;margin:18px 0 0;text-wrap:balance}
+h3{font-family:var(--display);font-weight:600;font-size:20px;margin:0 0 6px}
+p{margin:0;max-width:66ch}
+.lede{color:var(--soft);font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.fig{overflow-x:auto}
+svg{display:block;width:100%;height:auto;min-width:560px}
+svg text{font-family:var(--body);fill:var(--ink)}
+.mono{font-family:var(--mono);font-size:14px}
+.say{border-left:4px solid var(--accent);padding:4px 0 4px 12px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-family:var(--mono);font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--soft)}
+table{border-collapse:collapse;font-size:15px;min-width:520px}
+td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{font-family:var(--display);font-weight:600}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.toc{display:flex;gap:16px;flex-wrap:wrap}
+.toc a{color:var(--accent);font-weight:700}
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <h1>DF Priority and AGC, told simply</h1>
+    <p class="lede">Two new things in the main application (from Shankar's "2nd cuts", added 2026-12-22). One decides <b>who gets the direction finder, and when</b>. The other turns the <b>volume knob</b> so every signal arrives at the right loudness.</p>
+    <div class="toc"><a href="#df">Part 1 &middot; DF priority</a><a href="#agc">Part 2 &middot; AGC</a></div>
+  </header>
+
+  <h2 id="df">Part 1. DF priority: who gets the arrow</h2>
+  <p>The antennas can do one of two jobs: <b>listen everywhere</b> (monitoring, MON) or <b>point an arrow at one transmitter</b> (direction finding, DF). Both can't happen at once, so the modules have to queue for the arrow.</p>
+
+  <div class="card">
+    <h3>1. Only three may ask</h3>
+    <div class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Drone, GNSS and IMSI send DF requests into the gate's waiting line; terrestrial and radar are turned away">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+      <g style="color:var(--drone)"><rect x="10" y="20" width="150" height="44" rx="8" fill="var(--drone)" opacity=".15" stroke="var(--drone)"/><text x="85" y="48" text-anchor="middle" font-weight="700">DRONE</text>
+        <line x1="160" y1="42" x2="330" y2="100" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar)"/></g>
+      <g style="color:var(--other)"><rect x="10" y="76" width="150" height="44" rx="8" fill="var(--other)" opacity=".15" stroke="var(--other)"/><text x="85" y="104" text-anchor="middle" font-weight="700">GNSS</text>
+        <rect x="10" y="132" width="150" height="44" rx="8" fill="var(--other)" opacity=".15" stroke="var(--other)"/><text x="85" y="160" text-anchor="middle" font-weight="700">IMSI</text>
+        <line x1="160" y1="98" x2="330" y2="118" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar)"/>
+        <line x1="160" y1="154" x2="330" y2="134" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar)"/></g>
+      <g style="color:var(--no)"><rect x="10" y="194" width="150" height="40" rx="8" fill="none" stroke="var(--no)" stroke-dasharray="5 4"/><text x="85" y="219" text-anchor="middle" fill="var(--no)">terrestrial, radar</text>
+        <line x1="160" y1="214" x2="250" y2="214" stroke="currentColor" stroke-width="2"/><text x="262" y="220" font-size="26" fill="var(--no)" font-weight="800">&#10005;</text><text x="290" y="219" fill="var(--no)" font-size="14">turned away</text></g>
+      <rect x="335" y="70" width="210" height="96" rx="10" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <text x="440" y="62" text-anchor="middle" font-weight="700">df_gate: the waiting line</text>
+      <rect x="350" y="86" width="56" height="64" rx="6" fill="var(--drone)" opacity=".85"/><rect x="414" y="86" width="56" height="64" rx="6" fill="var(--other)" opacity=".85"/><rect x="478" y="86" width="56" height="64" rx="6" fill="var(--other)" opacity=".55"/>
+      <text x="378" y="123" text-anchor="middle" fill="#fff" font-weight="700" font-size="13">drone</text><text x="442" y="123" text-anchor="middle" fill="#fff" font-weight="700" font-size="13">gnss</text><text x="506" y="123" text-anchor="middle" fill="#fff" font-weight="700" font-size="13">imsi</text>
+      <g style="color:var(--ink)"><line x1="545" y1="118" x2="640" y2="118" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar)"/></g>
+      <rect x="645" y="92" width="105" height="52" rx="8" fill="var(--accent)" opacity=".18" stroke="var(--accent)"/><text x="697" y="114" text-anchor="middle" font-weight="700">DF</text><text x="697" y="133" text-anchor="middle" font-size="13">scheduler</text>
+    </svg></div>
+    <p class="say">Drone, GNSS and IMSI may ask for the arrow. Everyone else is told no.</p>
+    <p>The drone is its own group. GNSS and IMSI together form the group "other". Requests wait in the gate's line; nothing points the arrow straight away.</p>
+  </div>
+
+  <div class="card">
+    <h3>2. The drone counts laps. Every 5 laps, the gate opens</h3>
+    <div class="fig"><svg viewBox="0 0 760 210" role="img" aria-label="Five drone laps each send a C byte; on the fifth the gate releases up to three waiting requests, drone first">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+      <text x="10" y="24" font-weight="700">monitoring time &#8594;</text>
+      <g font-family="var(--mono)">
+        <circle cx="70" cy="80" r="30" fill="none" stroke="var(--drone)" stroke-width="3"/><text x="70" y="86" text-anchor="middle" font-weight="700">C</text><text x="70" y="132" text-anchor="middle" font-size="13" fill="var(--soft)">lap 1</text>
+        <circle cx="170" cy="80" r="30" fill="none" stroke="var(--drone)" stroke-width="3"/><text x="170" y="86" text-anchor="middle" font-weight="700">C</text><text x="170" y="132" text-anchor="middle" font-size="13" fill="var(--soft)">lap 2</text>
+        <circle cx="270" cy="80" r="30" fill="none" stroke="var(--drone)" stroke-width="3"/><text x="270" y="86" text-anchor="middle" font-weight="700">C</text><text x="270" y="132" text-anchor="middle" font-size="13" fill="var(--soft)">lap 3</text>
+        <circle cx="370" cy="80" r="30" fill="none" stroke="var(--drone)" stroke-width="3"/><text x="370" y="86" text-anchor="middle" font-weight="700">C</text><text x="370" y="132" text-anchor="middle" font-size="13" fill="var(--soft)">lap 4</text>
+        <circle cx="470" cy="80" r="30" fill="var(--drone)" stroke="var(--drone)" stroke-width="3"/><text x="470" y="86" text-anchor="middle" font-weight="700" fill="#fff">C</text><text x="470" y="132" text-anchor="middle" font-size="13" fill="var(--drone)" font-weight="700">lap 5!</text>
+      </g>
+      <g style="color:var(--ink)"><line x1="502" y1="80" x2="560" y2="80" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar2)"/></g>
+      <rect x="565" y="40" width="185" height="80" rx="10" fill="var(--ok)" opacity=".15" stroke="var(--ok)"/>
+      <text x="657" y="66" text-anchor="middle" font-weight="700">gate looks at line</text>
+      <text x="657" y="88" text-anchor="middle" font-size="14">empty: keep listening</text>
+      <text x="657" y="108" text-anchor="middle" font-size="14">waiting: take up to 3</text>
+      <text x="10" y="172" font-size="15" fill="var(--soft)">"C" = one byte the drone module sends to the core after every full lap of its bands.</text>
+      <text x="10" y="195" font-size="15" fill="var(--soft)">No laps for 60 s (drone off)? The gate looks every 60 s instead, so nobody waits forever.</text>
+    </svg></div>
+    <p class="say">The drone finishes 5 laps, then the gate checks its line. Nothing waiting means keep listening. Something waiting means up to 3 requests go to DF, drone first.</p>
+    <p>Our drone module now sends that <span class="mono">C</span> byte (added 2026-12-22), so this works today.</p>
+  </div>
+
+  <div class="card">
+    <h3>3. Inside one DF run: look at drones more</h3>
+    <div class="fig"><svg viewBox="0 0 760 200" role="img" aria-label="A DF run: one scan, then repeated rounds of five drone looks and two looks for each other source, until sources are lost or STOP">
+      <rect x="10" y="40" width="110" height="60" rx="8" fill="var(--accent)" opacity=".18" stroke="var(--accent)"/><text x="65" y="66" text-anchor="middle" font-weight="700">scan</text><text x="65" y="86" text-anchor="middle" font-size="13">find them</text>
+      <g transform="translate(140,0)">
+        <text x="0" y="30" font-weight="700" font-size="14">one round (repeats):</text>
+        <g fill="var(--drone)"><rect x="0" y="45" width="44" height="50" rx="5"/><rect x="50" y="45" width="44" height="50" rx="5"/><rect x="100" y="45" width="44" height="50" rx="5"/><rect x="150" y="45" width="44" height="50" rx="5"/><rect x="200" y="45" width="44" height="50" rx="5"/></g>
+        <g fill="var(--other)"><rect x="262" y="45" width="44" height="50" rx="5"/><rect x="312" y="45" width="44" height="50" rx="5"/><rect x="372" y="45" width="44" height="50" rx="5" opacity=".6"/><rect x="422" y="45" width="44" height="50" rx="5" opacity=".6"/></g>
+        <text x="122" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="var(--drone)">drone: 5 looks in a row</text>
+        <text x="309" y="118" text-anchor="middle" font-size="13" fill="var(--other)">GNSS: 2</text>
+        <text x="419" y="118" text-anchor="middle" font-size="13" fill="var(--other)">IMSI: 2</text>
+        <path d="M466,70 C520,70 520,150 233,150 C40,150 0,120 0,100" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="300" y="172" text-anchor="middle" font-size="14" fill="var(--soft)">again and again</text>
+      </g>
+      <text x="10" y="194" font-size="14" fill="var(--soft)">Ends when every source is lost (3 misses each), or someone presses STOP DF. Then back to monitoring, and the lap count restarts.</text>
+    </svg></div>
+    <p class="say">Scan once, then keep looking: 5 looks for each drone, 2 for each of the others, round after round.</p>
+  </div>
+
+  <div class="card">
+    <h3>4. The human always wins: the DF console</h3>
+    <div class="tw"><table>
+      <tr><th>Switch</th><th>What it does</th></tr>
+      <tr><td><b>Automatic</b> (default)</td><td>The 5-lap rule above. N laps can be changed.</td></tr>
+      <tr><td><b>Manual</b></td><td>Nothing goes to DF until you press <b>Approve</b>.</td></tr>
+      <tr><td><b>Order</b></td><td>Up / Down buttons: drone &gt; GNSS &gt; IMSI is the default.</td></tr>
+      <tr><td><b>Looks</b></td><td>Drone 5, other 2 per round; change live (1..100).</td></tr>
+      <tr><td><b>Custom</b></td><td>Only one group, or only chosen frequencies, get through.</td></tr>
+      <tr><td><b>STOP DF</b> / <b>Back to MON</b></td><td>Ends the run at once.</td></tr>
+    </table></div>
+    <p>Safety nets: a run that never starts within 30 s goes back to waiting (after 3 tries it's marked FAILED). A module that leaves takes its requests with it.</p>
+  </div>
+
+  <h2 id="agc">Part 2. AGC: the volume knob</h2>
+  <p>Signals arrive at the antenna anywhere from a whisper to a shout. The digitiser (ADC) likes one loudness: <b>-10 dBm, which reads as -20 dBFS</b>. Too quiet and the signal drowns in noise; too loud and it clips. The AGC turns the knobs so every frequency lands there.</p>
+
+  <div class="card">
+    <h3>1. Three knobs on the way in</h3>
+    <div class="fig"><svg viewBox="0 0 760 250" role="img" aria-label="Signal chain: antenna, RFFE with 4 LNAs and a DCA attenuator, the 2945 gain, ADC, IQ to the AGC, which sends the three knob settings back">
+      <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+      <g style="color:var(--ink)">
+        <path d="M30,40 L30,110 M14,40 L30,64 L46,40" fill="none" stroke="currentColor" stroke-width="3"/><text x="30" y="132" text-anchor="middle" font-size="13">antenna</text>
+        <line x1="46" y1="90" x2="86" y2="90" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar3)"/>
+        <rect x="90" y="40" width="270" height="100" rx="10" fill="var(--drone)" opacity=".10" stroke="var(--drone)"/>
+        <text x="225" y="32" text-anchor="middle" font-weight="700" fill="var(--drone)">RFFE (front end box)</text>
+        <g fill="var(--drone)"><polygon points="105,70 135,90 105,110"/><polygon points="145,70 175,90 145,110"/><polygon points="185,70 215,90 185,110"/><polygon points="225,70 255,90 225,110"/></g>
+        <text x="180" y="130" text-anchor="middle" font-size="13">KNOB 1: 4 LNAs, +22 dB each</text>
+        <rect x="270" y="66" width="74" height="48" rx="5" fill="none" stroke="var(--drone)" stroke-width="2"/><text x="307" y="95" text-anchor="middle" font-size="13" font-weight="700">DCA</text>
+        <text x="307" y="160" text-anchor="middle" font-size="13">KNOB 2: -0..31.5 dB</text>
+        <line x1="360" y1="90" x2="400" y2="90" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar3)"/>
+        <rect x="404" y="54" width="120" height="72" rx="10" fill="var(--other)" opacity=".12" stroke="var(--other)"/><text x="464" y="84" text-anchor="middle" font-weight="700" fill="var(--other)">USRP-2945</text><text x="464" y="106" text-anchor="middle" font-size="13">KNOB 3: gain</text>
+        <line x1="524" y1="90" x2="564" y2="90" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar3)"/>
+        <rect x="568" y="62" width="70" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="603" y="95" text-anchor="middle" font-weight="700">ADC</text>
+        <line x1="638" y1="90" x2="672" y2="90" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar3)"/>
+        <rect x="676" y="62" width="74" height="56" rx="8" fill="var(--accent)" opacity=".18" stroke="var(--accent)"/><text x="713" y="95" text-anchor="middle" font-weight="700">AGC</text>
+        <path d="M713,118 L713,210 L225,210 L225,170" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#ar3)" style="color:var(--accent)"/>
+        <path d="M464,210 L464,130" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#ar3)" style="color:var(--accent)"/>
+        <text x="600" y="232" text-anchor="middle" font-size="14" fill="var(--accent)" font-weight="700">AGC sends back: LNA word + DCA word + 2945 gain</text>
+      </g>
+    </svg></div>
+    <p class="say">The AGC hears how loud it is, then sets three knobs: how many LNAs are on, how much the DCA cuts, and the USRP gain.</p>
+  </div>
+
+  <div class="card">
+    <h3>2. The loop: guess first, then measure and fix</h3>
+    <div class="fig"><svg viewBox="0 0 760 170" role="img" aria-label="First visit uses a lookup guess; each later visit measures and corrects; when within one dB it keeps">
+      <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+      <g style="color:var(--ink)">
+        <rect x="10" y="40" width="200" height="80" rx="10" fill="var(--warn)" opacity=".15" stroke="var(--warn)"/><text x="110" y="70" text-anchor="middle" font-weight="700">1st visit: GUESS</text><text x="110" y="92" text-anchor="middle" font-size="13">from the lookup table</text><text x="110" y="110" text-anchor="middle" font-size="13">(distance 100 m model)</text>
+        <line x1="210" y1="80" x2="270" y2="80" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar4)"/>
+        <rect x="275" y="40" width="200" height="80" rx="10" fill="var(--other)" opacity=".15" stroke="var(--other)"/><text x="375" y="70" text-anchor="middle" font-weight="700">next visit: MEASURE</text><text x="375" y="92" text-anchor="middle" font-size="13">how loud was the IQ?</text><text x="375" y="110" text-anchor="middle" font-size="13">work back to the antenna</text>
+        <line x1="475" y1="80" x2="535" y2="80" stroke="currentColor" stroke-width="2.5" marker-end="url(#ar4)"/>
+        <rect x="540" y="40" width="210" height="80" rx="10" fill="var(--ok)" opacity=".15" stroke="var(--ok)"/><text x="645" y="70" text-anchor="middle" font-weight="700">FIX the knobs</text><text x="645" y="92" text-anchor="middle" font-size="13">or KEEP, if already</text><text x="645" y="110" text-anchor="middle" font-size="13">within 1 dB of target</text>
+        <path d="M645,120 C645,160 375,160 375,124" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ar4)" style="color:var(--soft)"/>
+        <text x="510" y="160" text-anchor="middle" font-size="13" fill="var(--soft)">every time that frequency comes round again</text>
+      </g>
+    </svg></div>
+    <p class="say">The first time, it guesses from a table. After that it measures and corrects, every time the scheduler comes back to that frequency.</p>
+    <p>Each lane keeps its own memory, one per frequency. It usually lands in <b>one step</b>, because it works out the real antenna power instead of nudging.</p>
+  </div>
+
+  <div class="card">
+    <h3>3. Who turns which knob: the front end first</h3>
+    <div class="fig"><svg viewBox="0 0 760 175" role="img" aria-label="Gain needed on a scale from -40 to 130 dB: below -31.5 the USRP lowers its gain, from -31.5 to 88 the RFFE does it all, above 88 the USRP adds the rest">
+      <line x1="40" y1="70" x2="730" y2="70" stroke="var(--line)" stroke-width="2"/>
+      <!-- scale: x = 40 + (dB + 40) * 4.06 ; -40..130 -->
+      <rect x="40" y="50" width="34.5" height="40" fill="var(--other)" opacity=".55"/>
+      <rect x="74.5" y="50" width="485" height="40" fill="var(--drone)" opacity=".55"/>
+      <rect x="559.5" y="50" width="170.5" height="40" fill="var(--other)" opacity=".55"/>
+      <g font-size="13" font-family="var(--mono)" text-anchor="middle" fill="var(--soft)">
+        <text x="40" y="110">-40</text><text x="74.5" y="110">-31.5</text><text x="202" y="110">0</text><text x="559.5" y="110">88</text><text x="730" y="110">130</text></g>
+      <text x="317" y="75" text-anchor="middle" font-weight="700" fill="#fff">RFFE does it all (USRP stays at its "zero")</text>
+      <text x="645" y="75" text-anchor="middle" font-weight="700" fill="#fff">+USRP extra</text>
+      <text x="40" y="40" font-size="13">USRP lowers</text>
+      <text x="40" y="140" font-size="15">gain needed T = -10 - P + 3 (P = power at the antenna, dBm; 3 dB = front-end loss)</text>
+      <text x="40" y="162" font-size="15" fill="var(--soft)">Max RFFE = 4 x 22 = 88 dB. Min = all LNAs off + DCA 31.5 = -31.5 dB.</text>
+    </svg></div>
+    <p class="say">Work out the gain needed. The front end gives it if it can; the USRP only covers what the front end can't.</p>
+  </div>
+
+  <div class="card">
+    <h3>4. One real example: a walkie at 446 MHz, -90 dBm</h3>
+    <div class="tw"><table>
+      <tr><th>Visit</th><th>What the AGC sees</th><th>What it does</th></tr>
+      <tr><td class="num">1</td><td>Nothing yet</td><td>Guess: LNA <span class="mono">0110</span> (2 on), DCA 17.5 dB, USRP 26 dB = 26.5 dB of front-end gain</td></tr>
+      <tr><td class="num">2</td><td>IQ at <span class="num">-76.5 dBFS</span>: too quiet</td><td>Works back: antenna = <span class="num">-90 dBm</span>. Needs 83 dB: LNA <span class="mono">1111</span>, DCA 5 dB, USRP 26</td></tr>
+      <tr><td class="num">3</td><td>IQ at <span class="num">-20 dBFS</span>: just right</td><td><b>Keep</b>. Done in one correction.</td></tr>
+    </table></div>
+    <p>USRP "26" is that frequency's compensation: the setting where the 2945 adds nothing. It's measured per frequency in a table.</p>
+  </div>
+
+  <div class="card">
+    <h3>5. In DF: one knob setting for all four antennas</h3>
+    <p class="say">In DF all 4 antennas listen to the same frequency. The AGC listens to the loudest one and gives all four the same knob settings, so their phases stay matched for the arrow.</p>
+  </div>
+
+  <div class="card">
+    <h3>6. Where it stands today</h3>
+    <div class="tw"><table>
+      <tr><th>Piece</th><th>State</th></tr>
+      <tr><td>AGC brain (<span class="mono">agc_service</span>) and its link to the scheduler (port 5806)</td><td style="color:var(--ok)"><b>Built and tested offline</b></td></tr>
+      <tr><td>Measured compensation table</td><td>Belongs to <b>lane 2</b> (RF1 RX1); lanes 0, 1 and 3 borrow it until they are measured</td></tr>
+      <tr><td>LNA and DCA words reach the RFFE</td><td style="color:var(--warn)"><b>Waiting for the FPGA register</b> (in a few days)</td></tr>
+      <tr><td>Switched on?</td><td><b>OFF by default.</b> Without knobs 1 and 2, the AGC can't measure, so it would only set the USRP to its guess. Turn it on with <span class="mono">AGC=1 ./run_all.sh start</span> once the register is in.</td></tr>
+    </table></div>
+  </div>
+
+  <div class="row"><span class="chip">MAIN_APP_V61, 2026-12-22</span><span class="chip">source: shankarjatti/hemanthparty- 88c8eed</span><span class="chip">AGC guide: SCHEDULER_INTEGRATION.md</span></div>
+</main>

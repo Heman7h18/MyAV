@@ -1,0 +1,30 @@
+source: final_drone_v1.zip (sha256 in ~/module_drops_20261215/SHA256_zips.txt), coordinated-wideband/ at git 14d03db, copied 2026-12-15 without build/ golden/ (only golden/diy) testdata/.
+MAIN_APP_V61 on top (the previous module's MAIN_APP integration, ported): the lane 0 core-buffer input (src/buffer_capture.*, DRONE_BUFFER_INPUT, UHD compiled out), auto-start in coordinated mode at the lane 0 rate (RF_MONITOR_RATE_MSPS from lanes.conf via run_drone.sh), quiet-visit (gated channelizer) handling, event-driven frames + embedding fixes in main.cpp, df_request/ (drone_df_req), run_drone.sh, build_this_pc.sh (+ nlohmann_json config, SQLite header, the team's DIY / Lightbridge / cyclo options). Patch of the previous module: ~/module_drops_20261215/scratch/drone_ours.patch. data/ = the team's (the previous module's data is in ../drone_prev_20261215/data).
+Previous module: ../drone_prev_20261215.
+2026-12-15 (later, HemP '2a'): src/drones/addon.hpp: RFMON_LEGACY_DJI=0 keeps the legacy Python DJI decoder off at start-up (run_drone.sh sets it); the native DroneID decoder runs. Backup addon.hpp.bak_pre_nolegacy_20261215.
+2026-12-17 (HemP: radio time + stale data, plan A1-A4 / B1 / C1-C4 / D1-D2): src/buffer_capture.* -- hold = capture length (settle +
+duration + 0.3 s, was 3000 ms) and a release ('U') when the capture is complete (the core parks lane 0 until the next hold), entries
+already waiting before a hold are drained (stale), wrong-band entries dropped through one reused 4 MB buffer, accepted entries read
+straight into the capture (one buffer, no per-entry zero fill / copy), one "[buffer]" line per capture (hold -> first entry, entries,
+wrong band, stale, radio time, gaps, timeout, link-loss cause; RFMON_BUFFER_LOG=0 = off). src/main.cpp: "[drone]" line every 10 s
+(visits valid / analysed / lane drops, native offered / omitted / unhealthy / queue drops / decodes). Radio time itself comes from the
+core (ENTRY_TIME_VALID from the v6.1 host's indexed stream v2). Test tests_main_app/test_buffer_capture_rt.py. Backups *.bak_pre_radiotime_20261217.
+2026-12-17 (later, HemP "do these", live runs 3/4): src/scanner.* E1 -- drone observers get each Wi-Fi visit's IQ BEFORE the Wi-Fi
+packet work, and visits the busy Wi-Fi lane drops still go to the observers ("dropped visits observed" in [drone]). src/buffer_capture.*:
+credits follow what a capture still needs (+2 spare) instead of 8 always outstanding. src/main.cpp: "[decoders]" line every 10 s (DIY +
+Lightbridge offered / accepted / skipped busy-unhealthy-band-long / decoded). run_drone.sh: LIBGL_ALWAYS_SOFTWARE default 0 (NVIDIA T1000,
+595.112.07: 0.7 ms frames vs llvmpipe 80-200 ms) and RFMON_DECODER_NICE=0; tools/drone_native_worker.cpp + tools/diy/diy_worker.cpp read
+RFMON_DECODER_NICE (default stays 10). Backups *.bak_pre_{e1,credits,deccount,nice,gpu}_20261217.
+2026-12-18 (HemP, drone + RF monitor changes of 17-18 Dec, made in coordinated-wideband on top of 14d03db, uncommitted there): full FPV video
+survey on the one X310 (option A): src/drones/diy_visits.hpp "FPV survey 5.3-5.96 GHz" (14 windows at 50 MS/s, 2 per cycle) + "FPV survey
+1.2 GHz" (9 windows 1082.2-1357.8 MHz, 1 per cycle), 50 ms each, Extra visits (DIY monitor only); on by default with DIY at >= 40 MS/s (lane 0
+runs 50 MS/s: on), RFMON_DIY_VISITS "...,fpv" opt-in below. New DIY band "1.2G" (diy_monitor.cpp, diy_state.hpp page "1.2 GHz",
+tools/diy/diy_worker.cpp: dronedet video scanner on 1.04-1.40 GHz + stable 1.2 GHz names Names1g2). FPV follow-up: new
+src/drones/fpv_followup.hpp, scanner.hpp / scanner.cpp / main.cpp (a video frame brings the nearest survey window back on the next 3 cycles,
+once per 15 s per carrier). Drones page Expand window (drones_page.hpp / .cpp draw_popout). tools/golden_scanner.cpp +
+tools/coordinated_live_check.cpp: fpv option + hints. Docs: docs/DETECTION_COVERAGE_PLAN.md (new), DIY_PAGE.md, FPV_LOCK_IN.md.
+NOT taken from that tree (other work): docs/ENCRYPTED_DRONEID_AND_MICRODOPPLER_PLAN.md, lora_fingerprints.ndjson, tools/microdoppler/.
+Merged onto the 2026-12-17 MAIN_APP integration: every hunk of 20261217/drone.patch applied exactly (line offsets only, no fuzz).
+Lane 0 is module-driven (any CF 10 MHz - 6 GHz); the core's lane 0 plan (MAIN_APP_V61 cpp/src/common/plan.cpp) got "FPV 1.2 GHz 1220.0" and
+"FPV 5.5 GHz 5527.0" so the survey holds take the gain of a near band (default --gain 25 until air_gain.csv has rows for them).
+Tests / golden / testdata (excluded from drone.patch) are in drone_tests.patch + make_fpv_fixtures.py.

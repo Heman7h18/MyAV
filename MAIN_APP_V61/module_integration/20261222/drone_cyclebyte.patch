@@ -1,0 +1,117 @@
+--- a/src/sdr_capture.hpp
++++ b/src/sdr_capture.hpp
+@@ -77,6 +77,9 @@
+                                            double settle_s = RETUNE_SETTLE_S, bool retune_always = true) = 0;
+     // Change gain live (nullopt = switch to AGC). Safe to call between captures.
+     virtual void set_gain(std::optional<double> gain_db) = 0;
++    // MAIN_APP_V61 2026-12-22 (DF plan item B, 2nd cuts): the scanner finished one coordinated cycle. The core's buffer input counts
++    // these ('C' byte -> module_cycles) for df_gate's "DF every N drone cycles" switch; other radios ignore it.
++    virtual void cycle_done() {}
+ 
+     // Tune to center_hz and return duration_s worth of IQ samples.
+     // Returns (samples, actual_sample_rate_hz, overflow_flag) - a thin
+--- a/src/buffer_capture.hpp
++++ b/src/buffer_capture.hpp
+@@ -33,6 +33,7 @@
+     CaptureResult capture_detailed(double center_hz, double sample_rate_hz, double duration_s,
+                                    double settle_s = RETUNE_SETTLE_S, bool retune_always = true) override;
+     void set_gain(std::optional<double> gain_db) override;
++    void cycle_done() override;                       // 2026-12-22: one 'C' byte to the core per finished coordinated cycle
+ 
+     static std::string default_addr();
+ 
+--- a/src/buffer_capture.cpp
++++ b/src/buffer_capture.cpp
+@@ -104,6 +104,15 @@
+ 
+ void BufferCapture::send_release() { const char u = 'U'; send_all(&u, 1); }
+ 
++// 2026-12-22 (DF plan item B, 2nd cuts): one 'C' byte per finished coordinated cycle -> the core's module_cycles -> df_gate's
++// automatic switch (DF every N drone cycles). Only on a live link: it never connects for it, and a lost link just skips the byte.
++void BufferCapture::cycle_done() {
++    std::lock_guard<std::mutex> g(mu_);
++    if (fd_ < 0 || link_lost_) return;
++    const char c = 'C';
++    send_all(&c, 1);
++}
++
+ // 2026-12-17 (step 4): the core sends an entry only against a credit. With 8 credits always outstanding, up to 8 entries (~320 ms at
+ // 40 ms entries) were already on their way when a capture ended: read and thrown away at the next capture (8.1 GB of stale + 9.6 GB of
+ // other-band entries in 10 min). Now the outstanding credits follow what the capture still needs (+ 2 spare against a gap-split entry).
+--- a/src/scanner.cpp
++++ b/src/scanner.cpp
+@@ -2409,6 +2409,7 @@
+         }
+         if (abandoned) continue;  // restarts with the new schedule / exits on mode change
+         ++cycle;
++        if (sdr_) sdr_->cycle_done();   // 2026-12-22: the core counts drone cycles for the DF gate (buffer input: 'C' byte)
+         {
+             std::lock_guard<std::mutex> lock(status_mutex_);
+             coordinated_status_.cycle = cycle;
+--- a/tests_main_app/test_buffer_capture_rt.cpp
++++ b/tests_main_app/test_buffer_capture_rt.cpp
+@@ -21,6 +21,7 @@
+         std::printf("CAP %.0f %zu %zu %d %lld %d %zu %d %d %.0f\n", cf, (size_t)t.requested_samples, r.samples.size(), t.device_time_valid ? 1 : 0,
+                     (long long)t.device_time_ns, r.overflow ? 1 : 0, t.overflows.size(), t.timed_out ? 1 : 0, t.exception ? 1 : 0, r.sample_rate_hz);
+         std::fflush(stdout);
++        cap.cycle_done();   // 2026-12-22: one 'C' byte per capture here (the scanner sends one per coordinated cycle)
+     }
+     return 0;
+ }
+--- a/tests_main_app/test_buffer_capture_rt.py
++++ b/tests_main_app/test_buffer_capture_rt.py
+@@ -3,10 +3,11 @@
+ stand-in host with radio time (indexed header v2). Lane 0 raw 400 kS/s, module-driven, 40 ms entries, as run_all runs it (scaled down).
+   1. clean host: 12 visits (5 centres back to back, then one centre 3 times): every capture complete, radio time valid, no gap, no
+      timeout, no link loss; the drone log shows the hold -> first entry time, the stale entries drained and 'radio time yes'
++  3. (2026-12-22, DF plan item B) BufferCapture::cycle_done() after each capture -> the core's status shows module_cycles[0] = captures
+   2. host with index gaps (a discarded raw packet every 40 messages): captures that span a gap are marked overflow at the right sample
+      (so the decoders treat them as not contiguous), the others not
+     python3 modules/drone/tests_main_app/test_buffer_capture_rt.py"""
+-import os, re, subprocess, sys, tempfile, time
++import json, os, re, socket, subprocess, sys, tempfile, time
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ APP = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+ sys.path.insert(0, os.path.join(APP, "cpp", "tests", "v6"))
+@@ -33,7 +34,7 @@
+         return 1
+     cfs = [865.5e6, 2418.5e6, 2442.5e6, 5172e6, 5743e6, 5806e6, 5806e6, 5806e6, 2418.5e6, 865.5e6, 2442.5e6, 2442.5e6]
+     for tag, gap_every in (("clean", 0), ("gaps", 40)):
+-        fake, core, base, log = start(tmp, gap_every, tag)
++        fake, core, base, log, feed = start(tmp, gap_every, tag)
+         try:
+             time.sleep(3.0)
+             r = subprocess.run([exe, "127.0.0.1:%d" % (base + T.LANE_PORT_OFFSET[0]), "0.168"] + ["%.0f" % c for c in cfs],
+@@ -55,6 +56,9 @@
+             st = [int(m) for m in re.findall(r"stale (\d+) ", "\n".join(blog))]
+             check(len(blog) == len(cfs) and all("radio time yes" in l for l in blog), "%s: the drone logs one [buffer] line per capture, 'radio time yes'" % tag)
+             print("    %s: hold -> first entry ms %s; stale drained %s" % (tag, [round(x) for x in ms], st))
++            mc = module_cycles(feed, len(cfs))
++            check(mc is not None and mc[0] == len(cfs) and mc[1:] == [0, 0, 0], "%s: one 'C' per cycle_done() -> core module_cycles [%d,0,0,0] (%s)"
++                  % (tag, len(cfs), mc))
+             text = open(log, errors="replace").read()
+             check(core.poll() is None and "fatal" not in text, "%s: core alive, no fatal" % tag)
+         finally:
+@@ -80,7 +84,21 @@
+                      "--lane0-rate", "400000", "--lane1-rate", "200000", "--lane2-rate", "100000", "--lane3-rate", "100000",
+                      "--v6-mon-raw-lanes", "0", "--module-driven", "0", "--entry-ms", "0:40", "--module-idle-s", "10"],
+                     stdout=open(log, "w"), stderr=sp.STDOUT)
+-    return fake, core, base, log
++    return fake, core, base, log, feed
++
++
++def module_cycles(feed, want, timeout=5):
++    """the core's status on its feed port: module_cycles once lane 0 reaches want (or the last seen)"""
++    s = socket.create_connection(("127.0.0.1", feed), timeout=5); f = s.makefile(); mc = None; end = time.time() + timeout
++    try:
++        while time.time() < end:
++            o = json.loads(f.readline())
++            if o.get("type") == "status":
++                mc = o.get("module_cycles")
++                if mc and mc[0] >= want: break
++    finally:
++        s.close()
++    return mc
+ 
+ 
+ if __name__ == "__main__":

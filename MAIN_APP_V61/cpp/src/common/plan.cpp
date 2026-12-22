@@ -26,14 +26,22 @@ struct B { const char* name; double cf; double dwell; };
 // this list is the MON dashboard table, the fallback plan after module_idle_s and the nearest-band gain lookup (air_gain.csv). Dwell here is
 // the plan's 256 ms; the module's own dwells are 512 ms sub-GHz and 160 ms (+ 20 ms settle) per window. The old 38 per-channel centres
 // (20 MS/s, Wi-Fi channel + 1.5 MHz, DroneID and gap centres) are gone.
+// 2026-12-18 (HemP, drone FPV survey: 5.3-5.96 GHz + 1.2 GHz, modules/drone/src/drones/diy_visits.hpp, 50 ms visits): two survey windows
+// added so the survey's holds get a gain of their own band (module_look takes gain / BW / rate from the nearest band here): without them
+// every 1.2 GHz visit (1082.2-1357.8 MHz) took the 865.5 MHz sub-GHz gain. "FPV 1.2 GHz 1220.0" = the middle of the 9 windows at 50 MS/s
+// (nearest band for all of them); "FPV 5.5 GHz 5527.0" = the middle of the 11 windows in the Wi-Fi DFS gap 5347.9-5706.1 MHz (5347.9 /
+// 5383.7 stay nearest 5242.0, 5670.3 / 5706.1 nearest 5743.0, 5869.2-5941.8 nearest 5832.0). Gain = --gain (25 dB) until air_gain.csv
+// has a measured row for them.
 const B LANE0_DRONE[] = {
     {"Sub-GHz ISM 865.5", 865.5e6, 256.0},            // the module's sub-GHz (LoRa IN865) centre
+    {"FPV 1.2 GHz 1220.0", 1220.0e6, 256.0},          // the module's 1.2 GHz FPV survey (analog video 1080-1360 MHz)
     {"2.4 GHz 2418.5", 2418.5e6, 256.0},
     {"2.4 GHz 2442.5", 2442.5e6, 256.0},
     {"2.4 GHz 2465.5", 2465.5e6, 256.0},
     {"5.1 GHz 5172.0", 5172.0e6, 256.0},
     {"5.1 GHz 5208.0", 5208.0e6, 256.0},
     {"5.1 GHz 5242.0", 5242.0e6, 256.0},
+    {"FPV 5.5 GHz 5527.0", 5527.0e6, 256.0},          // the module's 5.3-5.7 GHz FPV survey (the Wi-Fi DFS gap)
     {"5.8 GHz 5743.0", 5743.0e6, 256.0},
     {"5.8 GHz 5775.0", 5775.0e6, 256.0},
     {"5.8 GHz 5806.0", 5806.0e6, 256.0},

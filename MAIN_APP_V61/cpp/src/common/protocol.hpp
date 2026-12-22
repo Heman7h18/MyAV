@@ -28,6 +28,10 @@ constexpr char RECV_READY = 'R';
 // CF that is not a band of the lane is refused and counted. The core answers nothing: the held band shows in its status and in the looks.
 constexpr char HOLD_REQUEST = 'H';
 constexpr char HOLD_RELEASE = 'U';
+// Cycle done (DF plan 2026-12-21, one byte, no payload): the module has finished one pass over all of its bands (the drone module: one
+// "drone cycle"). The core counts them per lane and shows the count in its status ("module_cycles"); df_gate checks its DF queue after
+// every 5 drone cycles. A core older than this ignores the byte (any unknown byte is ignored), so a module may always send it.
+constexpr char CYCLE_DONE = 'C';
 // Timed entries (2026-12-01, opt-in): a module that says hello with "MODT" instead of "MODH" gets TimedEntryHeader ("MONT") instead of
 // EntryHeader ("MONB"), everything else the same. Modules saying "MODH" see no change. Every entry is contiguous: the core ends an entry
 // at a radio overflow, so sample i of an entry is at t0_ns + i / samp_rate (radio time, ns). The time is the first packet's stamp after

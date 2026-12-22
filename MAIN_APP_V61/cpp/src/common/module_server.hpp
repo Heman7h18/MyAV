@@ -36,6 +36,8 @@ public:
     typedef std::function<void(const std::string& module, double cf_hz, uint32_t hold_ms)> HoldFn;
     typedef std::function<void(const std::string& module)> ReleaseFn;
     void set_hold_handlers(HoldFn h, ReleaseFn r) { on_hold_ = std::move(h); on_release_ = std::move(r); }   // call before start()
+    typedef std::function<void(const std::string& module)> CycleFn;
+    void set_cycle_handler(CycleFn c) { on_cycle_ = std::move(c); }   // 'C' (CYCLE_DONE) from a module; call before start()
     std::vector<ModuleInfo> clients() const;
     int port() const { return port_; }
     // MAIN_APP_V61: a new IQ rate for this port. Every connected module is disconnected; each reconnects and gets a
@@ -51,6 +53,7 @@ private:
 
     HoldFn on_hold_;
     ReleaseFn on_release_;
+    CycleFn on_cycle_;
     int ch_, port_;
     std::atomic<double> rate_;
     int lfd_ = -1;

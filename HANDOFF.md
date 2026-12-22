@@ -2,7 +2,7 @@
 
 **Purpose:** The one file both Cowork (planning) and Claude Code (coding/debugging) read at the start of every session and update at checkpoints. Keep this SHORT — current snapshot only. Deep history lives in `pfb_channelizer_roadmap.md`, `master_project_memory_handover.md`, and the definitive architectural reference `PFB_1_16_MASTER_TECHNICAL_BIBLE.md` in this same folder.
 
-Last updated: 2026-12-17 evening (drone live runs 1-4: decoders get IQ reliably; earlier 12-17: X310 radio time end to end + stale-data fixes, OFFLINE-verified; earlier 12-16 evening: terrestrial Dec-16 radio-ID module on lane 1 + air-maritime cycle + Receive via core; earlier 12-16: terrestrial Search: live walkie identified DMR + DF request; earlier 12-15: new downstream modules swapped in: IMSI v2, GNSS v3, drone final_v1, terrestrial search-decoder in receive mode; earlier: v6.1 image built, timing MET, deltas accepted, FLASHED on the 2945 + verified v6.1 on all 4 lanes; both links 10 Gb/s; earlier 12-11: DF integration verified on the 2945: LO-share proof, D2 priority, D3 track until lost; earlier 12-08: all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
+Last updated: 2026-12-22 (Shankar's 2nd cuts integrated: DF priority + DF console + AGC pipeline, drone C byte; earlier 12-21: drone FPV survey integrated from Sudeep's commit; earlier 12-17 evening: drone live runs 1-4: decoders get IQ reliably; earlier 12-17: X310 radio time end to end + stale-data fixes, OFFLINE-verified; earlier 12-16 evening: terrestrial Dec-16 radio-ID module on lane 1 + air-maritime cycle + Receive via core; earlier 12-16: terrestrial Search: live walkie identified DMR + DF request; earlier 12-15: new downstream modules swapped in: IMSI v2, GNSS v3, drone final_v1, terrestrial search-decoder in receive mode; earlier: v6.1 image built, timing MET, deltas accepted, FLASHED on the 2945 + verified v6.1 on all 4 lanes; both links 10 Gb/s; earlier 12-11: DF integration verified on the 2945: LO-share proof, D2 priority, D3 track until lost; earlier 12-08: all lanes raw on the 2945, resource monitors for the SBC choice; earlier 12-07: FPGA operator UI in the main UI; main UI typing / tabs / pop-out fixed; offline only; earlier 12-05: lane 3 raw 20 MS/s, channelizer bypassed; LTE decodes live in the IMSI module incl. a 20 MHz cell: 5 causes fixed; earlier 12-04: MAIN_APP_V6 UIs fixed, all 8 embedded in the main UI; earlier 12-03: MAIN_APP_V6 renamed to the FPGA terms lane / channel; earlier 12-02: MAIN_APP_V6 on the v6 channelizer; earlier 11-26: 2945 dual 4 x 72 at 98 % with CPU placement in the host; DF/MON switch; BW 50-65 allowed; integration guide for the scheduler team; earlier 11-25: DUAL 10 GbE working: each NIC 98 % with 0 PC loss, link B wire errors, 100 + 100 limited by one core per lane; earlier: PERMANENT FIX in the host: plain host 72 + 72 10 min x 2 at 9.7 Gb/s, 0 drops; lanes always restart; 72 + 72 brutal at >= 9.7 Gb/s with 0 drops once the two lanes are kept on separate NIC queues; NIC drops = one shared queue; ROOT CAUSE of the BW 80 lane deaths = UHD 3.15's 2-deep receive hand-off; fixed by `num_recv_frames=256`, HW-verified on one lane), by Claude Code. Vivado licence ends 04-Jan-2027 (`~/.Xilinx/Xilinx.lic`).
 
 **Read this on any device (phone, tablet, another laptop) -- no terminal needed:**
 
@@ -33,6 +33,39 @@ Validate the 1:16 PFB channelizer on real hardware: **NI USRP-2942** (X310, Kint
 Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (325B957 / 325B9BA, 10-6000 MHz, 160 MHz
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
+
+## 2026-12-22 -- SHANKAR'S "2nd cuts" INTEGRATED: DF priority (drone vs other, every 5 drone cycles, DF console) + AGC pipeline (OFFLINE-verified)
+- Source: https://github.com/shankarjatti/hemanthparty- (88c8eed; clone `~/ext_repos/hemanthparty-`): 2 patches on our MAIN_APP_V61 snapshot
+  (ce4ba29) + the AGC team's `agc_core` (same zip as `~/Downloads/agc-cpp.zip`). Applied to the live `~/MAIN_APP_V61` (c0fd235 + the 12-21 FPV
+  work, committed first as 0a1714a): 0 offsets / fuzz. Backups `*.bak_pre_2ndcuts_20261222`; notes `module_integration/20261222/README.txt`.
+- **DF:** df_gate rewritten: only drone (4) + other = GNSS (1) / IMSI (7) may ask (`--allow 1,4,7`; terrestrial / radar refused: HemP OK);
+  AUTO releases up to 3 bands every 5 drone cycles (60 s fallback), order drone > gnss > imsi, looks 5 / 2 per round, Default / Custom,
+  no pre-emption, start timeout 30 s; new Qt6 `DF/df_console` (gate :5812 + DF scheduler status :5804), main_ui entry; config `DF/config/df_priority.conf`.
+  Core: module byte `C` = one drone cycle -> status `module_cycles`. **Our drone module now sends it** (BufferCapture::cycle_done after every
+  coordinated cycle; `module_integration/20261222/drone_cyclebyte.patch`; drone GUI + workers rebuilt).
+- **AGC:** `AGC/agc_service` (agc_core unchanged) on the core's AGC port 5806 like the AoA bridge: lookup per plan band on connect, then
+  per-look IQ (last <= 347 samples) -> decision (LNA / DCA / 2945 gain); DF one common decision (strongest antenna). `Radio::set_rffe` = the
+  FPGA hand-off, NOT implemented for V6Radio yet. **Measured table = lane 2** (RF1 RX1 = Radio_1 port 0; 2nd cuts said lane 3 -> fixed:
+  default `--comp-is-lane 2`, run_all, README, test E2). **AGC stays OFF by default** (`AGC=1 ./run_all.sh start`): without the RFFE
+  register the core sends no measurement and would only pin the 2945 to the lookup gain (24-51 dB) instead of air_gain.csv. Turn on with the FPGA register.
+- Builds: core, DF (`make`), df_gate + df_console in `build_v61` against the transfer's Qt6 devroot with `-Wl,--allow-shlib-undefined`
+  (runtime = system Qt 6.10; the devroot's Qt 6.2 needs ICU 70), copied to `build/`; AGC `cmake -S AGC -B AGC/build`.
+- Tests (offline): DF make test OK; agc_core 30/30; AGC pipeline all PASS; gate priority 46/46; GNSS/IMSI DF 13/13; module cycles 13/13;
+  DF console 34/34; module_queue ALL PASS; radio time PASS; v61 switch PASS; drone BufferCapture + C byte PASS (module_cycles [12,0,0,0]);
+  ctest = the known pipeline 8; short_bursts B (retune losses, limit 2): old core 3/3 PASS (one run at exactly 2 lost), new core 2/3 (one run 3 lost) = same spread, not shown to be a regression: watch it.
+- **NEXT:** hardware run with the gate in AUTO (check `[cycle]` lines + a DF run after 5 cycles); FPGA RFFE register -> V6Radio::set_rffe ->
+  AGC=1 on hardware (settling time, compensation tables of lanes 0 / 1 / 3); Shankar's open DF items A, C, F, G, H.
+
+## 2026-12-18 / 21 -- DRONE: FPV survey 5.3-5.96 GHz + 1.2 GHz, follow-up, Expand window (Sudeep Hiremath, subeep/MyAV c793122) INTEGRATED 12-21
+- Source: Sudeep's 17-18 Dec drone / RF monitor change log (coordinated-wideband on 14d03db), merged by him as `MAIN_APP_V61/module_integration/20261218/`
+  (`drone.patch` supersedes 20261217's and keeps all our 12-17 work; `drone_tests.patch`; `make_fpv_fixtures.py`; README, ORIGIN_drone.txt). His commit is one commit on
+  our 5c49664. What it adds: 14-window 5.3-5.96 GHz + 9-window 1.2 GHz FPV survey (50 ms Extra visits, DIY monitor only, on at >= 40 MS/s), DIY band "1.2G" + page,
+  FPV follow-up (`fpv_followup.hpp`: a video frame brings the nearest window back on the next 3 cycles, once per 15 s per carrier), Drones page Expand window.
+  Core: lane 0 plan + "FPV 1.2 GHz 1220.0" and "FPV 5.5 GHz 5527.0" (plan.cpp, test_plan_golden 13 looks / 3458 ms). His 12-19 update also fixes our E1 tests.
+- **Integrated here 12-21:** 14 drone files copied (module == fresh 14d03db + his drone.patch), tests patched, core plan.cpp + golden test, `air_gain.csv` + 55 dB row for the
+  5.5 GHz band (without it nine windows would drop 55 -> 25 dB; NO row for 1.2 GHz until the antenna / front end is checked), module_integration/20261218 added.
+  Gotcha found: air_gain.csv rows must not carry a trailing comment (parser: "bad gain") and a row for a band the core's plan lacks is refused. Backups `*.bak_pre_fpvsurvey_20261221`.
+- Offline: core build OK, plan golden PASS, ctest = the known pipeline 8; drone GUI + 3 workers built; test_diy_monitor 33 PASS / 0 FAIL, test_diy_state 47 checks PASS.
 
 ## 2026-12-17 (afternoon/evening) -- DRONE LIVE RUNS 1-4 on the 2945: IQ now reaches the decoders reliably (HW)
 - Runs of 10 min each, DF gate MANUAL (df_demo.sh:84 resets it to AUTO at every start; set via control port 5812 "mode manual").

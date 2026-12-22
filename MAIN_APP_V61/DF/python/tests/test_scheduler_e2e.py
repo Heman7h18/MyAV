@@ -5,6 +5,7 @@ cycle flow the AoA module expects (AOA/original/SCHEDULER_INTEGRATION.md): Cycle
 (frames 1-3 over all frequencies), P3 per frequency, track period (each ID once), repeat. The "AoA" here is a test stand-in: the AZ/EL values it returns are chosen by
 the test only to check they arrive unchanged at the module and the UI. They are not results.
 """
+import json
 import math
 import os
 import re
@@ -58,6 +59,7 @@ class Sched:
         if not ready or ready[0] != "READY":
             raise RuntimeError("scheduler did not start: " + self.log())
         self.module_port, self.aoa_port, self.sub_port = map(int, ready[1:4])
+        self.status_port = int(ready[4]) if len(ready) > 4 else -1   # DF plan 2026-12-21 (-1 = off)
 
     def _pump(self):
         for line in self.p.stderr:
@@ -818,6 +820,164 @@ class E2E(unittest.TestCase):
             p = self.track_reply(aoa, 2, F2, 1, 30.0 + rnd, 102.0)
             self.expect_result(m2, 2, 1, 30.0 + rnd, 102.0)
         self.assertFalse(self.s.has_log(r"cycle 1 end"), "F2 keeps being tracked in the same cycle")
+
+
+    # ---------------------------------------------------------------- DF plan 2026-12-21: priority setup, batch, status port
+    PLAN = {"priority_groups": 1, "track_weight_drone": 5, "track_weight_other": 2}
+
+    def test_plan_priority_drone_x5_other_x2(self):
+        """Default priority: the drone band's sources first, 5 looks each in a row, then the other band's (IMSI) 2 looks each:
+        S1 x5, S2 x5, S4 x2 - whatever order the requests came in. Both requests join ONE cycle (gather_s)."""
+        self.start(dict(self.PLAN, gather_s=0.5, track_repeats=1, request_cycles=1))
+        aoa = self.conn(self.s.aoa_port)
+        m_imsi = self.request(F2, dp.SRC_IMSI)                        # the other group first ...
+        self.s.wait_log(r"req_id=1 .*joins the next cycle")
+        m_drone = self.request(F1, dp.SRC_DRONE)                      # ... the drone 0.1 s later: still the same cycle
+        self.cycle_start(aoa, 1, [F2, F1])
+        self.assertTrue(self.s.has_log(r"gathering requests for 0.50 s"))
+        self.scan(aoa, [(1, F2, dp.SRC_IMSI, VEL), (2, F1, dp.SRC_DRONE, VEL)])
+        dp.send_packet(aoa, dp.P3(F2, [4]), req_id=1)
+        dp.send_packet(aoa, dp.P3(F1, [1, 2]), req_id=2)
+        self.s.wait_log(r"step 6: cycle 1 priority S1@2437.* x5 > S2@2437.* x5 > S4@915.* x2")
+        for req_id, cf, mod, source, n in ((2, F1, m_drone, 1, 5), (2, F1, m_drone, 2, 5), (1, F2, m_imsi, 4, 2)):
+            for k in range(n):
+                self.track_reply(aoa, req_id, cf, source, 10.0 * source + k, 100.0 + k)
+                self.expect_result(mod, req_id, source, 10.0 * source + k, 100.0 + k)
+        self.s.wait_log(r"cycle 1 end: track period done")
+        self.assertTrue(nothing_arrives(aoa), "one round: 5 + 5 + 2 looks, then the cycle ends")
+
+    def test_plan_priority_only_drones(self):
+        """No other source: only the drone sources, 5 looks each, repeat (rounds)."""
+        self.start(dict(self.PLAN, track_repeats=2, request_cycles=1))
+        aoa = self.conn(self.s.aoa_port)
+        mod = self.request(F1, dp.SRC_DRONE)
+        self.cycle_start(aoa, 1, [F1])
+        self.scan(aoa, [(1, F1, dp.SRC_DRONE, VEL)])
+        dp.send_packet(aoa, dp.P3(F1, [1, 2]), req_id=1)
+        for rnd in range(2):
+            for source in (1, 2):
+                for k in range(5):
+                    self.track_reply(aoa, 1, F1, source, 1.0 + k, 90.0)
+                    self.expect_result(mod, 1, source, 1.0 + k, 90.0)
+        self.s.wait_log(r"cycle 1 end: track period done \(2 round\(s\)\): rescan")
+
+    def test_plan_lost_source_stops_its_looks(self):
+        """A source 'not found' lost_after times in a row stops its looks for that round: S1 gets 3 looks, not 5, then S2."""
+        self.start(dict(self.PLAN, lost_after=3, track_repeats=1, request_cycles=1))
+        aoa = self.conn(self.s.aoa_port)
+        mod = self.request(F1, dp.SRC_DRONE)
+        nan = float("nan")
+        self.cycle_start(aoa, 1, [F1])
+        self.scan(aoa, [(1, F1, dp.SRC_DRONE, VEL)])
+        dp.send_packet(aoa, dp.P3(F1, [1, 2]), req_id=1)
+        for _ in range(3):
+            self.track_reply(aoa, 1, F1, 1, nan, nan)
+            recv(mod)
+        for k in range(5):                                              # straight to S2 after the third miss
+            self.track_reply(aoa, 1, F1, 2, 20.0 + k, 95.0)
+            self.expect_result(mod, 1, 2, 20.0 + k, 95.0)
+        self.s.wait_log(r"cycle 1 end: track period done")
+
+    def test_plan_request_during_scan_joins_after_first_round(self):
+        """A request that arrives during the scan period starts a new scanning period after the first track round (it used to wait
+        until the whole track period ended, which with track_repeats = 0 can be never)."""
+        self.start({"track_repeats": 0, "request_cycles": 0, "request_max_s": 60, "t_revisit_s": 0.5})
+        aoa = self.conn(self.s.aoa_port)
+        m1 = self.request(F1, dp.SRC_DRONE)
+        self.cycle_start(aoa, 1, [F1])
+        self.assertEqual(recv(aoa).body.cycle, 1)                       # frame 1 ...
+        m2 = self.request(F2, dp.SRC_IMSI)                              # ... and a new request during the scan period
+        self.s.wait_log(r"req_id=2 .*joins the next cycle")
+        for frame in (2, 3):
+            self.assertEqual(recv(aoa).body.cycle, frame)
+        dp.send_packet(aoa, dp.P3(F1, [1]), req_id=1)
+        self.s.wait_log(r"a request arrived during the scan period: new scanning period after this round")
+        self.track_reply(aoa, 1, F1, 1, 33.0, 101.0)
+        self.expect_result(m1, 1, 1, 33.0, 101.0)
+        self.s.wait_log(r"cycle 1 end: track period done \(1 round\(s\)\): a new module request starts a new scanning period")
+        self.cycle_start(aoa, 2, [F1, F2])
+
+    def test_plan_refused_request_closes_connection(self):
+        """A refused request closes its connection, so df_gate sees the refusal at once (no packet change)."""
+        self.start()
+        self.conn(self.s.aoa_port)
+        m = self.request(7e9)
+        self.s.wait_log(r"rejected: radio cannot tune to 7000.000000 MHz")
+        m.settimeout(3)
+        self.assertEqual(m.recv(1), b"", "the scheduler closes the connection of a refused request")
+        self.s.wait_log(r"closed: request refused \(radio cannot tune there\)")
+
+    def test_plan_status_port(self):
+        """status_port: JSON lines for the DF console - idle, then scan frames, P3, the track plan with weight / looks / AZ-EL, idle again."""
+        self.start(dict(self.PLAN, status_port=0, track_repeats=1, request_cycles=1))
+        self.assertGreater(self.s.status_port, 0)
+        st = self.conn(self.s.status_port).makefile("r")
+        def wait_status(pred, what, timeout=5.0):
+            end = time.time() + timeout
+            while time.time() < end:
+                o = json.loads(st.readline())
+                self.assertEqual(o["type"], "df_status")
+                if pred(o):
+                    return o
+            raise AssertionError("status never showed " + what)
+        first = wait_status(lambda o: True, "a first line")
+        self.assertEqual((first["phase"], first["active"], first["requests"]), ("idle", False, []))
+        mod = self.request(F1, dp.SRC_DRONE)
+        o = wait_status(lambda o: o["phase"] == "waiting_aoa", "waiting for the AoA")
+        self.assertEqual(o["requests"][0]["group"], "drone")
+        aoa = self.conn(self.s.aoa_port)
+        self.cycle_start(aoa, 1, [F1])
+        self.scan(aoa, [(1, F1, dp.SRC_DRONE, VEL)])
+        dp.send_packet(aoa, dp.P3(F1, [1]), req_id=1)
+        for k in range(2):
+            self.track_reply(aoa, 1, F1, 1, 40.0 + k, 99.0)
+            self.expect_result(mod, 1, 1, 40.0 + k, 99.0)
+        o = wait_status(lambda o: o["phase"] == "track" and o["track"] and o["track"][0]["answers"] == 2, "two answers")
+        t = o["track"][0]
+        self.assertEqual((t["source"], t["group"], t["weight"], t["az"], t["el"]), (1, "drone", 5, 41.0, 99.0))
+        self.assertEqual((o["bands"][0]["state"], o["bands"][0]["sources"], o["current"], o["rep"]), ("p3", [1], 0, 2))
+        self.assertTrue(o["active"] and o["aoa"])
+        for k in range(2, 5):
+            self.track_reply(aoa, 1, F1, 1, 40.0 + k, 99.0)
+            self.expect_result(mod, 1, 1, 40.0 + k, 99.0)
+        o = wait_status(lambda o: o["phase"] == "idle" and not o["active"], "idle after the request")
+        self.assertEqual(o["requests"], [])
+
+    def test_plan_settings_on_status_port(self):
+        """The DF console's settings, through the gate, on the status port: 'weights D O' and 'order S,S,...' change step 6 live
+        (IMSI first, then the drone; drone 3 looks, other 1), each answered with a df_ack; a bad value is refused, nothing changes."""
+        self.start(dict(self.PLAN, status_port=0, gather_s=0.5, track_repeats=1, request_cycles=1))
+        sock = self.conn(self.s.status_port)
+        st = sock.makefile("r")
+        def line(pred, what, timeout=5.0):
+            end = time.time() + timeout
+            while time.time() < end:
+                o = json.loads(st.readline())
+                if pred(o):
+                    return o
+            raise AssertionError("never saw " + what)
+        for cmd, ok in (("weights 0 5", False), ("order 4,x", False), ("frobnicate", False), ("weights 3 1", True), ("order 7,4", True)):
+            sock.sendall((cmd + "\n").encode())
+            a = line(lambda o: o["type"] == "df_ack", "the answer to " + cmd)
+            self.assertEqual((a["cmd"], a["ok"]), (cmd, ok), a)
+        o = line(lambda o: o["type"] == "df_status" and o["order"] == [7, 4], "the new order in the status")
+        self.assertEqual(o["weights"], {"drone": 3, "other": 1})
+        self.assertTrue(self.s.has_log(r"settings \(conn \d+, .*\): track order IMSI > DRONE"))
+        aoa = self.conn(self.s.aoa_port)
+        m_drone = self.request(F1, dp.SRC_DRONE)
+        self.s.wait_log(r"req_id=1 .*joins the next cycle")
+        m_imsi = self.request(F2, dp.SRC_IMSI)
+        self.cycle_start(aoa, 1, [F1, F2])
+        self.scan(aoa, [(1, F1, dp.SRC_DRONE, VEL), (2, F2, dp.SRC_IMSI, VEL)])
+        dp.send_packet(aoa, dp.P3(F1, [1, 2]), req_id=1)
+        dp.send_packet(aoa, dp.P3(F2, [4]), req_id=2)
+        self.s.wait_log(r"step 6: cycle 1 priority S4@915.* > S1@2437.* x3 > S2@2437.* x3 \(source order IMSI > DRONE\)")
+        for req_id, cf, mod, source, n in ((2, F2, m_imsi, 4, 1), (1, F1, m_drone, 1, 3), (1, F1, m_drone, 2, 3)):
+            for k in range(n):
+                self.track_reply(aoa, req_id, cf, source, 10.0 * source + k, 100.0 + k)
+                self.expect_result(mod, req_id, source, 10.0 * source + k, 100.0 + k)
+        self.s.wait_log(r"cycle 1 end: track period done")
+        self.assertTrue(nothing_arrives(aoa), "one round: 1 + 3 + 3 looks, then the cycle ends")
 
 
 if __name__ == "__main__":

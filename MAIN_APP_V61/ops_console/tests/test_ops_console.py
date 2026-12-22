@@ -72,7 +72,8 @@ def main():
         # DF config: the real one with test ports and small captures; the 12.5 kHz channel filter off (the test radio's
         # source is a wide test signal, not a DMR radio)
         over = {"module_port": dm, "aoa_port": da, "sub_port": ds, "scan_samples": 8192, "track_samples": 8192,
-                "p3_timeout_s": 5, "p4_timeout_s": 5, "channel_bw_terrestrial": 0}
+                "p3_timeout_s": 5, "p4_timeout_s": 5, "channel_bw_terrestrial": 0,
+                "status_port": -1}   # DF plan 2026-12-21: the real file opens the status port 5804 (live); off in this test
         lines = []
         for line in open(os.path.join(APP, "DF", "config", "df_scheduler.cfg")):
             k = line.split("=", 1)[0].strip() if "=" in line and not line.lstrip().startswith("#") else None
@@ -99,8 +100,13 @@ def main():
         if not wait_file(blog, r"connected to the scheduler", 20):
             sys.exit("bridge did not connect:\n" + open(blog).read()[-2000:])
         glog = os.path.join(tmp, "gate.log")
+        # DF plan 2026-12-21: the gate's defaults are now drone / GNSS / IMSI only and AUTOMATIC every 5 drone cycles; this test sends
+        # a terrestrial request and Approves it by hand, so: terrestrial allowed, MANUAL, in a priority file of its own
+        gprio = os.path.join(tmp, "df_priority.conf")
+        open(gprio, "w").write("mode = manual\norder = terrestrial\n")
         procs.append(subprocess.Popen([GATE, "--listen", str(gl), "--control", str(gc), "--df", f"127.0.0.1:{dm}",
-                                       "--core", f"127.0.0.1:{feed}"], stdout=open(glog, "w"), stderr=subprocess.STDOUT, env=env_qt))
+                                       "--core", f"127.0.0.1:{feed}", "--allow", "2", "--df-status", "off", "--prio-file", gprio],
+                                      stdout=open(glog, "w"), stderr=subprocess.STDOUT, env=env_qt))
         time.sleep(2)
         # settings file + a fake run_all.sh (records its arguments)
         conf = os.path.join(tmp, "lanes.conf")

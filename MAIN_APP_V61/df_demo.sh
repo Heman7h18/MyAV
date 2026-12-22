@@ -82,10 +82,11 @@ start)
     else say "lanes.conf: all 4 lanes on the channelizer (MON and DF)"; fi
     PF="$HERE/DF/config/df_priority.conf"           # the gate's "Back to MON" button switches to MANUAL and saves it: AUTO again
     if grep -q '^mode = manual' "$PF" 2>/dev/null && ! pgrep -x df_gate > /dev/null; then sed -i 's/^mode = manual$/mode = auto/' "$PF"; fi
-    say "DF gate: $(grep -E '^(mode|order)' "$PF" | tr '\n' ' ')"
+    say "DF gate: $(grep -E '^(mode|order|looks_drone|looks_other)' "$PF" | tr '\n' ' ')"
     pgrep -x mon_scheduler > /dev/null && pgrep -x rx_channelize_v > /dev/null && say "NOTE the stack is already running: lanes.conf changes apply only after: bash $HERE/df_demo.sh stop, then start"
-    say "4/5 starting the stack (DMR + drone DF requests, gate AUTO, AoA flowtest = UNCALIBRATED angles)"
-    (cd "$HERE" && AOA_BRIDGE_CFG=flowtest TERR_DF=1 ./run_all.sh start) || { say "run_all.sh start failed (see run_logs/)"; exit 1; }
+    say "4/5 starting the stack (drone + GNSS + IMSI DF requests, gate AUTO, AoA flowtest = UNCALIBRATED angles)"
+    # DF plan 2026-12-21: terrestrial is out of DF (no TERR_DF=1 here any more; the gate refuses src 2)
+    (cd "$HERE" && AOA_BRIDGE_CFG=flowtest ./run_all.sh start) || { say "run_all.sh start failed (see run_logs/)"; exit 1; }
     say "5/5 live DF proof below. Key a DMR walkie on 446.118 MHz (or a DJI drone): MODULE -> GATE -> USRP -> CORE lines appear."
     say "    Ctrl+C closes this view only; stop everything with: bash $HERE/df_demo.sh stop"
     watch ;;

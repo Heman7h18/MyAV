@@ -9,12 +9,22 @@
 //   DF scheduler on_activity(false) -> release(): Radio::df_exit() (own LOs, monitoring rates and gains back),
 //                                                  MonScheduler::resume_mon() (streams restarted, every lane retuned)
 // tune / capture also enter DF mode by themselves if a radio task arrives before on_activity(true).
+//
+// AGC (2026-12-21): with an AGC on the core's AGC port, every capture's IQ goes to the AGC (scope DF, one input per lane), and
+// each lane runs at the AGC's decision for it at this CF instead of the P1 gain. agc_service gives the four lanes ONE common
+// decision by default (user 2026-12-21: DF works on one frequency, the gain is the same; the strongest antenna sets it):
+// df_tune with that gain + the same RFFE words on every lane. (agc_service --df lane: each lane its own decision; then
+// df_tune sets lane 0's gain and df_set_gain a lane whose gain differs.) A new decision for the CF in use is applied before the next capture (re-tune). The
+// first tune of a CF asks the AGC for its lookup at once. Without an AGC or a decision: the P1 gain on every lane.
 #pragma once
+#include <array>
+#include <map>
 #include <mutex>
 #include <string>
 
 #include "df_radio.hpp"   // DF scheduler's radio interface (MAIN_APP/DF/src)
 #include "scheduler.hpp"  // MonScheduler (core)
+#include "agc_link.hpp"   // AGC link (core)
 
 namespace mon {
 
@@ -30,6 +40,7 @@ public:
 
     void set_active(bool on);   // from the DF scheduler's on_activity
     bool in_df() const;
+    void set_agc(AgcLink* agc) { agc_ = agc; }   // before the DF scheduler starts
 
 private:
     void enter_locked();
@@ -45,6 +56,25 @@ private:
     bool have_p1_ = false;
     df::P1 last_p1_;
     double rate_ = 0;
+    // AGC, per lane (antenna / RFFE chain)
+    struct LaneAgc {
+        double gain = 0;            // 2945 gain the lane runs at (P1's or the AGC's, as the radio took it)
+        bool used = false;          // gain / RFFE words come from the AGC decision `d`
+        AgcLink::Decision d;
+        bool rffe_set = false;      // the RFFE words below are in effect
+        uint8_t lna = 0, dca = 0;
+    };
+    AgcLink* agc_ = nullptr;
+    std::array<LaneAgc, 4> lane_{};
+    bool rffe_none_ = false;        // the radio has no RFFE control (V6Radio today)
+    bool gain_none_ = false;        // the radio cannot set one lane's gain in DF: every lane at lane 0's gain
+    bool lane_gains_ = false;       // a lane got its own gain in this DF visit: monitoring re-sends every lane's gain after it
+    uint32_t agc_tag_ = 0;
+    uint32_t agc_sent_tag_ = 0;    // the last capture's input: the next capture on the same CF waits for its answer (<= 20 ms)
+    double agc_sent_cf_ = 0;
+    std::map<uint32_t, std::array<uint32_t, 4>> agc_seen_;   // LO / 2 -> the decisions last logged there (change log)
+    bool agc_newer_locked(int lane, const AgcLink::Decision& d) const;   // d differs from what the lane runs now
+    void agc_wait_locked(double cf_hz, uint32_t tag) const;              // the four lanes' answers to input `tag` (<= 20 ms in all)
 };
 
 }  // namespace mon

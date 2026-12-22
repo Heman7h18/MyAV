@@ -39,7 +39,7 @@
       "start": [
         "${ROOT}/DF/df_gate/build/df_gate",
         "--allow",
-        "2,4"
+        "1,4,7"
       ],
       "cwd": "${ROOT}/DF/df_gate",
       "env": {
@@ -48,7 +48,22 @@
         "QT_QPA_PLATFORM": "xcb"
       },
       "autostart": true,
-      "note": "The DF request buffer: every module request (only the terrestrial module) waits here; DF starts only after Approve. Modules send to 5811, the gate to the DF scheduler 5801."
+      "note": "The DF request queue (DF plan 2026-12-21): requests from the drone module (src 4) and the other group, GNSS (1) + IMSI (7), wait here. Automatic: released every 5 drone cycles; manual: on Approve. Modules send to 5811, the gate to the DF scheduler 5801. Same --allow as run_all.sh."
+    },
+    {
+      "name": "DF console",
+      "match_class": "^df_console$",
+      "start": [
+        "${ROOT}/DF/df_console/build/df_console"
+      ],
+      "cwd": "${ROOT}/DF/df_console",
+      "env": {
+        "LD_LIBRARY_PATH": "${QT6}/lib/x86_64-linux-gnu:${ROOT}/runtime/lib",
+        "QT_PLUGIN_PATH": "${QT6}/lib/x86_64-linux-gnu/qt6/plugins",
+        "QT_QPA_PLATFORM": "xcb"
+      },
+      "autostart": true,
+      "note": "The operator's DF window (DF plan 2026-12-21): MON <-> DF switch (automatic every 5 drone cycles / manual), priority (default drone x5, other x2 / custom group + bands), request queue, current run with AZ / EL, STOP. Reads the gate 5812, the DF scheduler status 5804 and the core feed 5310."
     },
     {
       "name": "Drone (lane 0)",
