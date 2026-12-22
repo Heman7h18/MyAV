@@ -1,0 +1,756 @@
+{
+ "checks": [
+  {
+   "ok": true,
+   "what": "E1 single-sample Pfa at a = 3.00: measured 4.983e-02, exp(-a) = 4.979e-02 (n = 7998400)"
+  },
+  {
+   "ok": true,
+   "what": "E1 single-sample Pfa at a = 4.61: measured 9.970e-03, exp(-a) = 9.952e-03 (n = 7998400)"
+  },
+  {
+   "ok": true,
+   "what": "E1 single-sample Pfa at a = 6.00: measured 2.484e-03, exp(-a) = 2.479e-03 (n = 7998400)"
+  },
+  {
+   "ok": true,
+   "what": "E1 single-sample Pfa at a = 6.91: measured 1.009e-03, exp(-a) = 9.978e-04 (n = 7998400)"
+  },
+  {
+   "ok": true,
+   "what": "E1 single-sample Pfa at a = 9.21: measured 9.714e-05, exp(-a) = 1.000e-04 (n = 7998400)"
+  },
+  {
+   "ok": true,
+   "what": "E1 L = 2 moving sum: measured tail 1.128e-01 vs Gamma(L_eff = 1.40) 1.163e-01 at a = 2.0"
+  },
+  {
+   "ok": true,
+   "what": "E1 L = 2 moving sum: measured tail 6.172e-02 vs Gamma(L_eff = 1.40) 6.199e-02 at a = 2.5"
+  },
+  {
+   "ok": true,
+   "what": "E1 L = 2 moving sum: measured tail 3.373e-02 vs Gamma(L_eff = 1.40) 3.270e-02 at a = 3.0"
+  },
+  {
+   "ok": true,
+   "what": "E1 L = 4 moving sum: measured tail 7.807e-02 vs Gamma(L_eff = 2.39) 7.851e-02 at a = 2.0"
+  },
+  {
+   "ok": true,
+   "what": "E1 L = 4 moving sum: measured tail 3.170e-02 vs Gamma(L_eff = 2.39) 3.078e-02 at a = 2.5"
+  },
+  {
+   "ok": true,
+   "what": "E1 L = 4 moving sum: measured tail 1.257e-02 vs Gamma(L_eff = 2.39) 1.159e-02 at a = 3.0"
+  },
+  {
+   "ok": true,
+   "what": "E1 L = 8 moving sum: measured tail 3.747e-02 vs Gamma(L_eff = 4.38) 3.682e-02 at a = 2.0"
+  },
+  {
+   "ok": true,
+   "what": "E1 L = 8 moving sum: measured tail 8.562e-03 vs Gamma(L_eff = 4.38) 8.051e-03 at a = 2.5"
+  },
+  {
+   "ok": true,
+   "what": "E1 L = 8 moving sum: measured tail 1.819e-03 vs Gamma(L_eff = 4.38) 1.579e-03 at a = 3.0"
+  },
+  {
+   "ok": true,
+   "what": "E1 3-sample confirm on 2x-oversampled channels is WORSE than Pfa^3: 6.85e-05 measured vs 9.86e-07 (x 70): adjacent samples are correlated (power corr lag 1 = 0.43)"
+  },
+  {
+   "ok": true,
+   "what": "E2 L = 1 per-sample Pd matches Marcum Q1 at every SNR (-2..16 dB)"
+  },
+  {
+   "ok": true,
+   "what": "E3 notes T_lo = 3 N: after the pulse noise keeps reloading the 80-sample hangover -> PW over-read (median 9.23 us for a 2.00 us pulse); theory: gate closes within H with prob (1-e^-3)^80 = 0.017"
+  },
+  {
+   "ok": true,
+   "what": "E3 proposed: 78 of 78 pulses, PW median 2.00 us (true 2.00)"
+  },
+  {
+   "ok": true,
+   "what": "E3 proposed: false PDWs on 4 x 50 ms of noise = 0 (design 1e-3 /s per channel)"
+  },
+  {
+   "ok": true,
+   "what": "E4 crossover +10 MHz: ch0 -6.02 dB, ch1 -6.02 dB"
+  },
+  {
+   "ok": true,
+   "what": "E5 SNR 15 dB: PW from the 50 % edges: constant offset -32.1 ns (calibrated out), std 11.1 ns; END50 std 7.5 ns vs raw FPGA END std 48.8 ns"
+  },
+  {
+   "ok": true,
+   "what": "E5 SNR 15 dB: 100 % reported; TOA (50 % refined) bias 16.9 ns std 8.0 ns; raw threshold TOA bias 54 ns (SNR-dependent: 101 ns at 12 dB, 11 ns at 30 dB)"
+  },
+  {
+   "ok": true,
+   "what": "E6 E1 CW pulse: 56 / 56 (not collided) pulses, class right 56 ['cw'], masks [1], PW 1.02 us, f 3.0 MHz, BW 0.5 MHz, TOA std 9 ns"
+  },
+  {
+   "ok": true,
+   "what": "E6 E2 LFM 60 MHz: 5 / 5 (not collided) pulses, class right 5 ['lfm'], masks [15], PW 20.02 us, f -4.8 MHz, BW 56.5 MHz, TOA std 7 ns"
+  },
+  {
+   "ok": true,
+   "what": "E6 E3 Barker-13: 18 / 18 (not collided) pulses, class right 18 ['barker13'], masks [8], PW 6.53 us, f -20.0 MHz, BW 0.8 MHz, TOA std 5 ns"
+  },
+  {
+   "ok": true,
+   "what": "E6 E4 NB at crossover: 29 / 29 (not collided) pulses, class right 29 ['cw'], masks [2, 3], PW 2.08 us, f 10.6 MHz, BW 1.3 MHz, TOA std 6 ns"
+  },
+  {
+   "ok": true,
+   "what": "E6 notes neighbour rule |ch_a - ch_b| == 1 misses the ch3 <-> ch0 pair (-20 / 0 MHz): the 20 us chirp is cut at 0 MHz -> PW 8.47 us + 16 orphan pieces (proposed rule: PW 20.02 us, 0 orphans)"
+  },
+  {
+   "ok": true,
+   "what": "E6 PRI CW pulse: 50.001 us const (truth 50 const)"
+  },
+  {
+   "ok": true,
+   "what": "E6 PRI crossover NB: 80.000 us const (truth 80 const)"
+  },
+  {
+   "ok": true,
+   "what": "E6 PRI LFM: stagger levels ['180.01', '229.99'] us (truth stagger 180 / 230)"
+  },
+  {
+   "ok": true,
+   "what": "E6 PRI Barker: 128.57 us jitter, spread 2.7 % (truth: nominal 125 jitter +-5 % uniform; this draw median 127.92 us, rms spread 3.0 %)"
+  },
+  {
+   "ok": true,
+   "what": "E7 data: continuous 4 channels 5.12 Gb/s; pulses only (IQ + 16 B PDW) 644.9 Mb/s in this scenario"
+  }
+ ],
+ "numbers": {
+  "E1_power_corr_lag1_4": [
+   0.43167308177004904,
+   0.0022871537445785578,
+   0.046001640987675285,
+   0.001544281564307873
+  ],
+  "E1_L_eff": {
+   "2": 1.3957373096614143,
+   "4": 2.391113848133761,
+   "8": 4.376832255928169
+  },
+  "E1_confirm_C1_rate": 0.008235647129425885,
+  "E1_confirm_C2_rate": 0.0016523304660932187,
+  "E1_confirm_C3_rate": 6.851370274054811e-05,
+  "E1_confirm_C4_rate": 6.001200240048009e-06,
+  "E1_confirm_ratio_C3": 69.5136549453854,
+  "E2_snr_pd90_L1_db": 11.748954715431026,
+  "E2_meas_pd_L4": [
+   0.005750431282346176,
+   0.0074505587919093934,
+   0.014976123209240693,
+   0.027977098282371177,
+   0.04762857214291072,
+   0.08395629672225417,
+   0.1437607820586544,
+   0.24951871390354277,
+   0.39580468535140134,
+   0.5750431282346176,
+   0.7834337575318149,
+   0.9187689076680751,
+   0.97914843613271,
+   0.997874840613046,
+   0.999924994374578,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "E3_notes_p_lo": 0.049787068367863944,
+  "E3_notes_close_prob_H80": 0.016814150164031278,
+  "E3_notes_mean_close_samples": 1174.4759917441677,
+  "E3_design": {
+   "a_hi": 12.098775330986943,
+   "a_lo": 4.853363778414301,
+   "p_hi": 2.5e-11,
+   "p_lo": 0.00025122683359024567,
+   "a_hi8": 97,
+   "a_lo8": 39
+  },
+  "E3_notes_n": 75,
+  "E3_notes_pw_us_median": 9.225000000000001,
+  "E3_notes_pw_us_max": 92.5,
+  "E3_prop_n": 78,
+  "E3_prop_pw_us_median": 2.0,
+  "E3_prop_pw_us_max": 2.025,
+  "E3_prop_false_pdw_in_200ms_channel_time": 0,
+  "proposed_params": {
+   "L": 4,
+   "K": 10,
+   "F": 10,
+   "a_hi8": 97,
+   "a_lo8": 39,
+   "C": 2,
+   "H": 40,
+   "min_pw": 4,
+   "max_pw": 40000,
+   "warmup": 2048,
+   "name": "proposed (L4, 12.1x/4.88x, C2, H40)"
+  },
+  "E4_centres_mhz": [
+   0.0,
+   20.0,
+   -40.0,
+   -20.0
+  ],
+  "E5_rows": [
+   {
+    "snr": 9,
+    "pd": 0.08503401360544217,
+    "n": 294,
+    "false": 5,
+    "raw": [
+     244.49999999996828,
+     115.00434774393763
+    ],
+    "t50": [
+     9.09014039125115,
+     68.299263567327
+    ],
+    "end": [
+     -22.000000000067757,
+     52.59277516926517
+    ],
+    "end50": [
+     11.629439357671972,
+     113.55157228947331
+    ],
+    "pw": [
+     2.5392989664208137,
+     126.58761268859897
+    ]
+   },
+   {
+    "snr": 10,
+    "pd": 0.3707482993197279,
+    "n": 294,
+    "false": 27,
+    "raw": [
+     235.89449541285802,
+     123.5129542921001
+    ],
+    "t50": [
+     13.373179697688139,
+     41.038260640109215
+    ],
+    "end": [
+     3.4403669724810015,
+     26.333231940861484
+    ],
+    "end50": [
+     -6.782832654215819,
+     48.02035647886556
+    ],
+    "pw": [
+     -20.15601235190396,
+     65.1534246538425
+    ]
+   },
+   {
+    "snr": 11,
+    "pd": 0.9013605442176871,
+    "n": 294,
+    "false": 16,
+    "raw": [
+     162.68867924528493,
+     98.31103061083508
+    ],
+    "t50": [
+     15.630634606006907,
+     28.073232130204804
+    ],
+    "end": [
+     23.301886792445984,
+     56.60974811235676
+    ],
+    "end50": [
+     -6.2925702889169335,
+     92.63081299704407
+    ],
+    "pw": [
+     -21.923204894923842,
+     100.0404749451924
+    ]
+   },
+   {
+    "snr": 12,
+    "pd": 0.9931972789115646,
+    "n": 294,
+    "false": 2,
+    "raw": [
+     101.36986301372079,
+     42.6067175388303
+    ],
+    "t50": [
+     16.69974450850182,
+     19.239331093543758
+    ],
+    "end": [
+     30.22260273971428,
+     23.328397858624818
+    ],
+    "end50": [
+     -12.883130503867127,
+     38.53117308850825
+    ],
+    "pw": [
+     -29.582875012368945,
+     42.89208187264815
+    ]
+   },
+   {
+    "snr": 15,
+    "pd": 1.0,
+    "n": 294,
+    "false": 0,
+    "raw": [
+     53.57142857142444,
+     12.835630150504642
+    ],
+    "t50": [
+     16.86544314757993,
+     7.975398413442372
+    ],
+    "end": [
+     51.27551020407703,
+     48.800115829899624
+    ],
+    "end50": [
+     -15.189313541893368,
+     7.489252734371205
+    ],
+    "pw": [
+     -32.0547566894733,
+     11.122171461858528
+    ]
+   },
+   {
+    "snr": 20,
+    "pd": 1.0,
+    "n": 294,
+    "false": 0,
+    "raw": [
+     28.401360544209062,
+     12.028330991809122
+    ],
+    "t50": [
+     16.543104213448398,
+     4.28349265792907
+    ],
+    "end": [
+     64.03061224488997,
+     46.162192782418984
+    ],
+    "end50": [
+     -15.21916202828104,
+     3.9398621252522488
+    ],
+    "pw": [
+     -31.762266241729435,
+     5.89281202309124
+    ]
+   },
+   {
+    "snr": 30,
+    "pd": 1.0,
+    "n": 294,
+    "false": 0,
+    "raw": [
+     11.224489795922327,
+     5.500984350196635
+    ],
+    "t50": [
+     17.13798442738286,
+     1.3048084407240337
+    ],
+    "end": [
+     76.70068027210259,
+     8.825531119268328
+    ],
+    "end50": [
+     -15.742674034185027,
+     1.3437027787367308
+    ],
+    "pw": [
+     -32.88065846156788,
+     1.8891244012175696
+    ]
+   }
+  ],
+  "E5_calibration_ns": {
+   "toa50": 16.86544314757993,
+   "end50": -15.189313541893368,
+   "pw": -32.0547566894733
+  },
+  "E6_collided": 68,
+  "E6_summary": {
+   "proposed": {
+    "per": {
+     "E1 CW pulse": {
+      "truth": 56,
+      "found": 56,
+      "class_ok": 56,
+      "classes": [
+       "cw"
+      ],
+      "masks": [
+       1
+      ],
+      "pw_us": 1.025,
+      "f_mhz": 2.964714481027678,
+      "bw_mhz": 0.49391338290294584,
+      "toa_err_ns": 9.261773703808997
+     },
+     "E2 LFM 60 MHz": {
+      "truth": 5,
+      "found": 5,
+      "class_ok": 5,
+      "classes": [
+       "lfm"
+      ],
+      "masks": [
+       15
+      ],
+      "pw_us": 20.025,
+      "f_mhz": -4.763160043987704,
+      "bw_mhz": 56.52290861660567,
+      "toa_err_ns": 6.750101512989857
+     },
+     "E3 Barker-13": {
+      "truth": 18,
+      "found": 18,
+      "class_ok": 18,
+      "classes": [
+       "barker13"
+      ],
+      "masks": [
+       8
+      ],
+      "pw_us": 6.525,
+      "f_mhz": -20.00318958981145,
+      "bw_mhz": 0.8413475716883727,
+      "toa_err_ns": 4.7120628919720975
+     },
+     "E4 NB at crossover": {
+      "truth": 29,
+      "found": 29,
+      "class_ok": 29,
+      "classes": [
+       "cw"
+      ],
+      "masks": [
+       2,
+       3
+      ],
+      "pw_us": 2.075,
+      "f_mhz": 10.636369254732184,
+      "bw_mhz": 1.2568711197156905,
+      "toa_err_ns": 6.068236072590936
+     }
+    },
+    "unmatched": 0,
+    "n_pdw": 248,
+    "n_pulses": 143,
+    "n_truth": 176
+   },
+   "notes |dch|=1": {
+    "per": {
+     "E1 CW pulse": {
+      "truth": 56,
+      "found": 56,
+      "class_ok": 56,
+      "classes": [
+       "cw"
+      ],
+      "masks": [
+       1
+      ],
+      "pw_us": 1.025,
+      "f_mhz": 2.964714481027678,
+      "bw_mhz": 0.49391338290294584,
+      "toa_err_ns": 9.261773703808997
+     },
+     "E2 LFM 60 MHz": {
+      "truth": 5,
+      "found": 5,
+      "class_ok": 5,
+      "classes": [
+       "lfm"
+      ],
+      "masks": [
+       12
+      ],
+      "pw_us": 8.475,
+      "f_mhz": -22.131937791910772,
+      "bw_mhz": 23.07531373448367,
+      "toa_err_ns": 6.750101512989857
+     },
+     "E3 Barker-13": {
+      "truth": 18,
+      "found": 18,
+      "class_ok": 18,
+      "classes": [
+       "barker13"
+      ],
+      "masks": [
+       8
+      ],
+      "pw_us": 6.525,
+      "f_mhz": -20.00318958981145,
+      "bw_mhz": 0.8413475716883727,
+      "toa_err_ns": 4.7120628919720975
+     },
+     "E4 NB at crossover": {
+      "truth": 29,
+      "found": 29,
+      "class_ok": 29,
+      "classes": [
+       "cw"
+      ],
+      "masks": [
+       2,
+       3
+      ],
+      "pw_us": 2.075,
+      "f_mhz": 10.636369254732184,
+      "bw_mhz": 1.2568711197156905,
+      "toa_err_ns": 6.068236072590936
+     }
+    },
+    "unmatched": 16,
+    "n_pdw": 248,
+    "n_pulses": 172,
+    "n_truth": 176
+   }
+  },
+  "E6_pri": [
+   {
+    "cls": "cw",
+    "f_mhz": 2.0,
+    "pw_us": 1.025,
+    "n": 48,
+    "pri_us": 50.00104968061348,
+    "pattern": "const",
+    "levels_us": [],
+    "spread": 0.00025137184465667193
+   },
+   {
+    "cls": "cw",
+    "f_mhz": 10.0,
+    "pw_us": 2.075,
+    "n": 31,
+    "pri_us": 80.0002385471396,
+    "pattern": "const",
+    "levels_us": [],
+    "spread": 0.00012633151012390287
+   },
+   {
+    "cls": "barker13",
+    "f_mhz": -20.0,
+    "pw_us": 6.525,
+    "n": 21,
+    "pri_us": 128.57268614742293,
+    "pattern": "jitter",
+    "levels_us": [
+     129.65935899175844
+    ],
+    "spread": 0.027461457071088696
+   },
+   {
+    "cls": "lfm",
+    "f_mhz": -4.0,
+    "pw_us": 20.025,
+    "n": 10,
+    "pri_us": 180.00894211956825,
+    "pattern": "stagger",
+    "levels_us": [
+     180.00894211956825,
+     229.99371542818756
+    ],
+    "spread": 4.6062727650509136e-05
+   },
+   {
+    "cls": "nlfm",
+    "f_mhz": 10.0,
+    "pw_us": 3.05,
+    "n": 9,
+    "pri_us": 399.9932998275434,
+    "pattern": "const",
+    "levels_us": [],
+    "spread": 1.7473010526659026e-05
+   },
+   {
+    "cls": "cw",
+    "f_mhz": 4.0,
+    "pw_us": 1.0,
+    "n": 8,
+    "pri_us": 349.99801287816274,
+    "pattern": "jitter",
+    "levels_us": [],
+    "spread": 0.07142985776966225
+   },
+   {
+    "cls": "nlfm",
+    "f_mhz": -20.0,
+    "pw_us": 6.525,
+    "n": 4,
+    "pri_us": 497.5803743542139,
+    "pattern": "stagger",
+    "levels_us": [
+     497.5803743542139,
+     754.1845975118887,
+     895.327674162006
+    ],
+    "spread": 0.0
+   },
+   {
+    "cls": "nlfm",
+    "f_mhz": -2.0,
+    "pw_us": 20.0,
+    "n": 4,
+    "pri_us": 179.99736316704102,
+    "pattern": "stagger",
+    "levels_us": [
+     179.99736316704102,
+     639.9947800269407,
+     2460.0020255894015
+    ],
+    "spread": 0.0
+   },
+   {
+    "cls": "nlfm",
+    "f_mhz": -14.0,
+    "pw_us": 20.025,
+    "n": 2,
+    "pri_us": null,
+    "pattern": "too few",
+    "levels_us": [],
+    "spread": null
+   },
+   {
+    "cls": "phase-coded",
+    "f_mhz": -20.0,
+    "pw_us": 8.549999999999999,
+    "n": 2,
+    "pri_us": null,
+    "pattern": "too few",
+    "levels_us": [],
+    "spread": null
+   },
+   {
+    "cls": "nlfm",
+    "f_mhz": -20.0,
+    "pw_us": 7.85,
+    "n": 1,
+    "pri_us": null,
+    "pattern": "too few",
+    "levels_us": [],
+    "spread": null
+   },
+   {
+    "cls": "nlfm",
+    "f_mhz": -4.0,
+    "pw_us": 20.025,
+    "n": 1,
+    "pri_us": null,
+    "pattern": "too few",
+    "levels_us": [],
+    "spread": null
+   },
+   {
+    "cls": "nlfm",
+    "f_mhz": -10.0,
+    "pw_us": 20.025,
+    "n": 1,
+    "pri_us": null,
+    "pattern": "too few",
+    "levels_us": [],
+    "spread": null
+   },
+   {
+    "cls": "nlfm",
+    "f_mhz": -16.0,
+    "pw_us": 20.025,
+    "n": 1,
+    "pri_us": null,
+    "pattern": "too few",
+    "levels_us": [],
+    "spread": null
+   }
+  ],
+  "E6_barker_true_d1_median_us": 127.91874999999996,
+  "E7": {
+   "continuous_gbps": 5.12,
+   "gated_mbps": 644.872,
+   "duty_channel_time": 0.1250578125
+  },
+  "theory_table": [
+   {
+    "pfa": 0.01,
+    "alpha": 4.605170185988091,
+    "alpha_db": 6.6324568436344435,
+    "false_per_s": 400000.0
+   },
+   {
+    "pfa": 0.001,
+    "alpha": 6.907755278982137,
+    "alpha_db": 8.393369434191255,
+    "false_per_s": 40000.0
+   },
+   {
+    "pfa": 0.0001,
+    "alpha": 9.210340371976182,
+    "alpha_db": 9.642756800274256,
+    "false_per_s": 4000.0
+   },
+   {
+    "pfa": 1e-06,
+    "alpha": 13.815510557964274,
+    "alpha_db": 11.403669390831068,
+    "false_per_s": 40.0
+   },
+   {
+    "pfa": 1e-08,
+    "alpha": 18.420680743952367,
+    "alpha_db": 12.653056756914067,
+    "false_per_s": 0.4
+   }
+  ],
+  "iir": {
+   "8": {
+    "tau_us": 6.3999999999999995,
+    "m_eff": 511.0,
+    "ca_alpha_pfa1e6": 14.003964707851354
+   },
+   "10": {
+    "tau_us": 25.599999999999998,
+    "m_eff": 2047.0,
+    "ca_alpha_pfa1e6": 13.862237098550418
+   },
+   "12": {
+    "tau_us": 102.39999999999999,
+    "m_eff": 8191.0,
+    "ca_alpha_pfa1e6": 13.827168211964757
+   }
+  },
+  "gated_floor_bias_db": {
+   "3": -0.7426882032621079,
+   "6": -0.06523855899974038,
+   "9.21": -0.004003458833565985
+  }
+ },
+ "verdict": "PASS",
+ "seconds": 36.23295021057129
+}
