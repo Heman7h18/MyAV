@@ -12,8 +12,9 @@
 #                             default config/aoa_bridge.cfg: no angles until a phase calibration in this session
 #   TERR_DF=1                 the terrestrial module asks DF for a direction when it DECODES a radio (terr_df_request, DMR by
 #                             default; TERR_DF_BANDS=dmr,nxdn,... or all). Each request pauses ALL monitoring for ~42 s (10 DF cycles x ~4.1 s, measured 2026-11-28).
-#   DRONE_DF=1 (default)      the drone module asks DF for a direction when it DECODES a DJI DroneID (drone_df_req: one request per drone serial,
-#                             300 s per drone, 20 s per channel, 10 s between requests; the request waits for your Approve in the gate).
+#   DRONE_DF=1 (default)      the drone module asks DF for a direction for every Drones-page row heard in enough coordinated cycles in a row
+#                             (Confirmed: 1, other tiers: 3; GUI -> data/drone_df_ready.jsonl -> drone_df_req: one request per drone, refreshed every
+#                             120 s while ready, kept while DF has the radio, 300 s after a DF run on it; MANUAL gate: waits for your Approve).
 #                             DRONE_DF=0 turns it off. (Wi-Fi devices as a trigger: drone_df_req --wifi, not used here.)
 #   GNSS_DF=1 (default)       the GNSS module (gnss_desktop, u-blox) asks DF for a direction when it detects jamming / spoofing
 #                             (DF/gnss_df_req: GNSS TCP 5557 -> gate as src 1; bearings back to GNSS 5559). GNSS_DF=0 turns it off.
@@ -28,6 +29,11 @@
 #                             like the AoA: every monitoring look and DF capture then runs at its decision (2945 gain + RFFE LNA / DCA words)
 #                             instead of the plan / P1 gain. Default 0 (off): the radio has no RFFE control yet (FPGA), so on hardware only
 #                             the 2945 gain would follow the AGC. The core's AGC port is open either way; control lines AGC ON / OFF / RESET.
+#                             2026-12-22 (HemP: "just show what the AGC is ready to send"): AGC=1 is the DEFAULT and the core starts in
+#                             AGC SHOW mode (--agc-show): every look's IQ goes to the AGC, its decision (LNA / DCA / 2945 gain packets) is
+#                             calculated and shown in the look lines / MON dashboard, NOT applied (plan gains, nothing to UHD / FPGA; the
+#                             AGC is told the RFFE adds 0 dB). AGC_APPLY=1 = decisions applied (as 2nd cuts). AGC=0 = no AGC process.
+#                             Control lines: AGC SHOW / AGC ON (apply) / AGC OFF.
 #   IMSI_DF=1 (default)       the cellular / IMSI module's alerts (exposure ratio >= its Alert threshold) ask DF for a direction
 #                             (list_monitor -> scheduler_address tcp://127.0.0.1:5700 -> DF/imsi_df_req -> gate as src 7). IMSI_DF=0 = off.
 # Every program runs detached from the terminal (setsid) with its log in run_logs/, so closing a terminal (or the app it runs in)
@@ -126,6 +132,7 @@ core_args() {
         c[$k]="$v"
     done < "$LANE_CONF"
     CORE_ARGS=("${CORE_BASE[@]}")
+    [ "${AGC_APPLY:-0}" = 1 ] || CORE_ARGS+=(--agc-show)   # 2026-12-22: the AGC's decisions are calculated + shown, not applied (AGC_APPLY=1 applies)
     for l in 0 1 2 3; do
         en="${c[lane${l}_enabled]:-1}"
         r="${c[lane${l}_rate]:-}"
@@ -387,7 +394,7 @@ start() {
         say "starting the AoA bridge ($cfg)"; bg aoa_bridge.log "$HERE/AOA/aoa_bridge" ./build/aoa_bridge --config "$cfg"
     fi
     # 3b. AGC (2026-12-21): connects to the core's AGC port (5806) like the AoA to its port; opt-in, AGC=1 (see the header)
-    if [ "${AGC:-0}" = 1 ]; then
+    if [ "${AGC:-1}" = 1 ]; then                            # 2026-12-22: on by default (the core runs it in SHOW mode unless AGC_APPLY=1)
         if running agc_service; then say "AGC already running"
         elif [ -x "$HERE/AGC/build/agc_service" ]; then say "starting the AGC (agc_service -> core AGC port 5806)"
             bg agc_service.log "$HERE/AGC" ./build/agc_service --core 127.0.0.1:5806 --comp-is-lane 2   # measured table (RF1 RX1) = lane 2 (host lane map)
@@ -412,7 +419,7 @@ start() {
     fi
     if [ "${DRONE_DF:-1}" = 1 ]; then                                      # 2026-12-01: on by default (the user approves each request in the gate)
         if running drone_df_req; then say "drone DF requests already running"
-        else say "starting drone DF requests (decoded DJI DroneID -> gate -> your Approve -> DF)"
+        else say "starting drone DF requests (drones heard 1 cycle (Confirmed) / 3 cycles (other tiers) -> gate -> DF)"
             bg drone_df_req.log "$HERE/modules/drone/df_request" ./build/drone_df_req --data "$HERE/modules/drone/data" --df 127.0.0.1:5811; fi   # the gate allows drone + GNSS + IMSI (--allow 1,4,7)
     fi
     if [ "${GNSS_DF:-1}" = 1 ]; then                                       # 2026-12-15 (HemP): GNSS jamming / spoofing -> gate (src 1) -> DF; bearings back to GNSS :5559

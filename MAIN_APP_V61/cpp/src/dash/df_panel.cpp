@@ -1,10 +1,12 @@
 #include "df_panel.h"
+#include "agc_text.h"
 
 #include <QDateTime>
 #include <QDoubleSpinBox>
 #include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QJsonArray>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -56,6 +58,9 @@ DfPanel::DfPanel(const QString& host, quint16 sub_port, quint16 module_port, QWi
     top->addWidget(mon_);
     top->addStretch(1);
     v->addLayout(top);
+    agc_ = new QLabel;                          // 2026-12-22: the AGC's packets per DF antenna, exact bytes (5 lines, never wrapped)
+    agcview::setupLabel(agc_);
+    v->addWidget(agc_);
     auto* req = new QHBoxLayout;
     req->addWidget(new QLabel("Operator request:  CF MHz"));
     cf_ = new QDoubleSpinBox;
@@ -106,7 +111,48 @@ DfPanel::DfPanel(const QString& host, quint16 sub_port, quint16 module_port, QWi
     tick_.start(500);
     sub_.connectToHost(host_, sub_port_);
     setMonPaused(false, false);
+    setAgc(QJsonObject(), false);
     updateState();
+}
+
+// 2026-12-22: the same exit fault as the dashboard's feed socket: req_ is destroyed before sub_, and either one's disconnected()
+// from its destructor ran updateState() on members already destroyed. Cut the sockets' connections to this panel first.
+DfPanel::~DfPanel() {
+    sub_.disconnect(this);
+    req_.disconnect(this);
+    reconnect_.stop();
+    tick_.stop();
+}
+
+void DfPanel::setAgc(const QJsonObject& d, bool df_active) {
+    // the AGC's 3 packets per DF antenna, exact bytes as sent (user 2026-12-22: no decoding); one line each, never wrapped
+    if (d.isEmpty()) {
+        agc_->setText("AGC packets &rarr; FPGA (DF): none yet<br>&nbsp;<br>&nbsp;<br>&nbsp;<br>&nbsp;");
+        agc_->setToolTip(agcview::packetsLayout());
+        return;
+    }
+    const QJsonArray lanes = d.value("lanes").toArray();
+    QString s = df_active ? QString("AGC packets &rarr; FPGA (DF") : QString("AGC packets &rarr; FPGA (last DF");
+    const double t = d.value("time").toDouble(0);
+    if (!df_active && t > 0) s += " at " + QDateTime::fromMSecsSinceEpoch(qint64(t * 1000)).toString("HH:mm:ss");
+    s += QString(") <b>%1 MHz</b>").arg(d.value("cf").isDouble() ? QString::number(d.value("cf").toDouble() / 1e6, 'f', 3) : DASH);
+    QString tip = "The packets the DF antennas run at";
+    int first = -1;
+    for (int l = 0; l < lanes.size(); ++l)
+        if (lanes[l].toObject().value("used").toBool(false) && first < 0) first = l;
+    s += ": " + (first >= 0 ? agcview::writtenHtml(lanes[first].toObject()) : QString("no AGC decision (P1 gain)"));
+    for (int l = 0; l < 4; ++l) {
+        const QJsonObject L = l < lanes.size() ? lanes[l].toObject() : QJsonObject();
+        s += QString("<br>lane %1 &nbsp;").arg(l);
+        if (L.value("used").toBool(false)) {
+            s += agcview::packetsHtml(L);
+            tip += QString("\n\nlane %1:\n").arg(l) + agcview::detailsText(L).section("\n\n", 0, 0);
+        } else {
+            s += QString("none (no AGC decision: P1 gain %1)").arg(agcview::num(L, "gain_set", 1, " dB"));
+        }
+    }
+    agc_->setText(s);
+    agc_->setToolTip(tip + "\n\n" + agcview::packetsLayout());
 }
 
 void DfPanel::updateState() {

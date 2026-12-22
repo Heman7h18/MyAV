@@ -1,0 +1,487 @@
+--- a/ui/terr_ui/plots.cpp
++++ b/ui/terr_ui/plots.cpp
+@@ -1,5 +1,6 @@
+ #include "plots.h"
+ 
++#include <QImage>
+ #include <QMouseEvent>
+ #include <QPainter>
+ #include <QWheelEvent>
+@@ -19,6 +20,12 @@
+     return QColor(235, 35, 25);
+ }
+ 
++// heatColor in 256 steps, for the waterfalls' pixel loops (2026-12-22: one QColor + fillRect per cell cost 9-13 ms per paint)
++static const QVector<QRgb>& heatLut() {
++    static const QVector<QRgb> lut = [] { QVector<QRgb> l(256); for (int i = 0; i < 256; ++i) l[i] = heatColor(i / 255.0).rgb(); return l; }();
++    return lut;
++}
++
+ ZoomPlot::ZoomPlot(const QString& label, double lo, double hi, QWidget* parent)
+     : QWidget(parent), fmin_(lo), fmax_(hi), vmin_(lo), vmax_(hi), label_(label) {
+     setMouseTracking(false);
+@@ -29,7 +36,7 @@
+     bool full = vmin_ == fmin_ && vmax_ == fmax_;
+     fmin_ = lo;
+     fmax_ = hi;
+-    if (full) { vmin_ = lo; vmax_ = hi; }
++    if (full || vmin_ < lo || vmax_ > hi || vmax_ <= vmin_) { vmin_ = lo; vmax_ = hi; }   // a zoom outside the new range: the whole range
+     update();
+ }
+ 
+@@ -93,16 +100,16 @@
+         p.drawText(QPointF(3, y - 2), QString::number(db));
+         p.drawText(QPointF(r.width() - 22, y - 2), QString::number(db));
+     }
+-    double perMhz = r.width() / (vmax_ - vmin_);                    // label every 1/2/5/10/... MHz, at least ~90 px apart
+-    double step = 1;
+-    for (double c : {1.0, 2.0, 5.0, 10.0, 20.0}) { step = c; if (c * perMhz >= 90) break; }
+-    if (perMhz > 400) step = 0.1 * std::ceil(90 / perMhz / 0.1);       // deep zoom: sub-MHz steps
+-    for (double f = std::ceil(vmin_ / step) * step; f <= vmax_; f += step) {
+-        double x = (f - vmin_) / (vmax_ - vmin_) * r.width();
++    double perMhz = r.width() / (vmax_ - vmin_);                    // label every 1/2/5 x 10^k MHz, at least ~90 px apart
++    double step = 20;                                              // (2026-12-22: down to 1 kHz, the view is one 200 kHz band now)
++    for (double c : {0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0}) { step = c; if (c * perMhz >= 90) break; }
++    const int dec = step < 1 ? (int)std::ceil(-std::log10(step) - 1e-9) : 0;
++    for (long long k = (long long)std::ceil(vmin_ / step - 1e-9); k * step <= vmax_ + 1e-12; ++k) {
++        const double f = k * step, x = (f - vmin_) / (vmax_ - vmin_) * r.width();
+         p.setPen(QColor(120, 130, 145, 41));
+         p.drawLine(QPointF(x, 0), QPointF(x, r.height()));
+         p.setPen(QColor("#9aa3af"));
+-        p.drawText(QPointF(x + 2, r.height() - 3), QString::number(f, 'f', step < 1 ? 1 : 0) + " MHz");
++        p.drawText(QPointF(x + 2, r.height() - 3), QString::number(f, 'f', dec) + " MHz");
+     }
+     for (const Carrier& c : carriers_) {                          // grey band per channel, level and number on occupied ones
+         if (c.f_mhz < vmin_ || c.f_mhz > vmax_) continue;
+@@ -115,7 +122,7 @@
+         }
+     }
+     if (!bins_.isEmpty()) {                                       // the single yellow trace across the span
+-        p.setPen(QPen(QColor("#f2e200"), 1.2));
++        p.setPen(QPen(QColor("#f2e200"), 1));                     // 1 px: a 1.2 px pen took the slow stroker, 24 ms per paint (2026-12-22)
+         QPolygonF poly;
+         int n = bins_.size();
+         double full = fmax_ - fmin_;
+@@ -138,25 +145,32 @@
+ 
+ // ---------------------------------------------------------------- waterfall
+ void WaterfallPlot::paintPlot(QPainter& p, const QRectF& r) {
+-    const double BAR = 34, DB_LO = -100, DB_HI = -30;
++    const double BAR = 34, DB_LO = lo_, DB_HI = hi_;              // setScale (the window follows the floor), default -100..-30
+     double plotW = r.width() - BAR;
+     p.fillRect(QRectF(0, 0, plotW, r.height()), heatColor(0));
+-    if (rows_ && !rows_->isEmpty()) {
+-        double rowH = r.height() / maxRows_;
+-        int n = rows_->at(0).size();
+-        double full = fmax_ - fmin_, colW = std::max(1.2, plotW / n * 2);
+-        for (int ri = 0; ri < rows_->size(); ++ri) {
++    const QVector<QRgb>& lut = heatLut();
++    if (rows_ && !rows_->isEmpty() && rows_->at(0).size() > 0) {
++        // one pixel per bin and row, scaled to the plot (2026-12-22: was one fillRect per cell, 9 ms per paint, every 90 ms); bin i
++        // covers fmin + i/n .. (i+1)/n of the range, as before
++        const int n = rows_->at(0).size();
++        QImage img(n, maxRows_, QImage::Format_RGB32);
++        img.fill(lut[0]);
++        for (int ri = 0; ri < rows_->size() && ri < maxRows_; ++ri) {
+             const QVector<float>& row = rows_->at(ri);
+-            for (int i = 0; i < n; i += 2) {
+-                double f = fmin_ + (double)i / n * full;
+-                if (f < vmin_ || f > vmax_) continue;
+-                p.fillRect(QRectF((f - vmin_) / (vmax_ - vmin_) * plotW, ri * rowH, colW, rowH + 0.6), heatColor((row[i] - DB_LO) / (DB_HI - DB_LO)));
+-            }
++            QRgb* line = reinterpret_cast<QRgb*>(img.scanLine(ri));
++            for (int i = 0, m = std::min(n, (int)row.size()); i < m; ++i)
++                line[i] = lut[std::max(0, std::min(255, (int)((row[i] - DB_LO) / (DB_HI - DB_LO) * 255)))];
+         }
++        const double full = fmax_ - fmin_;
++        p.drawImage(QRectF(0, 0, plotW, r.height()), img, QRectF((vmin_ - fmin_) / full * n, 0, (vmax_ - vmin_) / full * n, maxRows_));
+     }
+     double bx = plotW + 6, bw = BAR - 12;                          // colour bar with a dB scale
+     p.fillRect(QRectF(plotW, 0, BAR, r.height()), Qt::black);
+-    for (int y = 0; y < r.height(); ++y) p.fillRect(QRectF(bx, y, bw, 1), heatColor(1 - y / r.height()));
++    {
++        QImage bar(1, 256, QImage::Format_RGB32);
++        for (int i = 0; i < 256; ++i) bar.setPixel(0, i, lut[255 - i]);
++        p.drawImage(QRectF(bx, 0, bw, r.height()), bar);
++    }
+     p.setFont(QFont("DejaVu Sans Mono", 7));
+     p.setPen(QColor("#c9ced6"));
+     for (int k = 0; k <= 4; ++k) {
+@@ -173,7 +187,7 @@
+     int n = buf_.size();
+     if (n < 2) return;
+     int i0 = (int)std::floor(vmin_ * n), i1 = std::min(n, (int)std::ceil(vmax_ * n));
+-    p.setPen(QPen(color_, 1.2));
++    p.setPen(QPen(color_, 1));
+     float mx = 1e-4f;                                                // autoscale: the IQ is tiny (-45 dBFS) and would be a flat line at full scale
+     for (int i = i0; i < i1; ++i) mx = std::max(mx, std::fabs(buf_[i]));
+     QPolygonF poly;
+--- a/ui/terr_ui/plots.h
++++ b/ui/terr_ui/plots.h
+@@ -50,11 +50,13 @@
+ public:
+     explicit WaterfallPlot(QWidget* p = nullptr) : ZoomPlot("WATERFALL", 419, 454, p) {}
+     void setRows(const QVector<QVector<float>>* rows, int maxRows) { rows_ = rows; maxRows_ = maxRows; update(); }
++    void setScale(double lo, double hi) { lo_ = lo; hi_ = hi > lo + 10 ? hi : lo + 10; }   // colour scale in dB (default -100..-30)
+ protected:
+     void paintPlot(QPainter& p, const QRectF& r) override;
+ private:
+     const QVector<QVector<float>>* rows_ = nullptr;     // newest first, owned by the window
+     int maxRows_ = 160;
++    double lo_ = -100, hi_ = -30;
+ };
+ 
+ class TimePlot : public ZoomPlot {
+--- a/ui/terr_ui/mainwindow.cpp
++++ b/ui/terr_ui/mainwindow.cpp
+@@ -376,6 +376,32 @@
+ 
+ void MainWindow::rebuildSpectrum() {
+     if (bands_.isEmpty()) return;
++    // 2026-12-22 (HemP: "waterfall is not working correctly"): the graphs show the band(s) receiving IQ (viewBands_), at their own FFT
++    // resolution. The group view below put the one 200 kHz band the radio receives into ~4 of 900 bins of a 42 MHz axis (419-461 MHz):
++    // the waterfall was a 4-pixel line. The group view stays for the time before any IQ.
++    double vlo = 1e9, vhi = -1e9, binMhz = 1e9;
++    QVector<QPair<QString, QColor>> vleg;
++    for (const QString& k : viewBands_) {
++        const int i = bandIndex(k);
++        if (i < 0) continue;
++        const BandState& b = bands_[i];
++        vlo = std::min(vlo, b.freq - b.rate / 2e6);
++        vhi = std::max(vhi, b.freq + b.rate / 2e6);
++        if (!b.spec.isEmpty()) binMhz = std::min(binMhz, b.rate / 1e6 / b.spec.size());
++        vleg.push_back({b.name, b.color});
++    }
++    if (vhi > vlo) {
++        const double pad = std::max(0.005, 0.04 * (vhi - vlo));
++        fmin_ = vlo - pad;
++        fmax_ = vhi + pad;
++        spec_->setFullRange(fmin_, fmax_);
++        wf_->setFullRange(fmin_, fmax_);
++        bins_.fill(-95, std::max(256, std::min(4096, (int)std::ceil((fmax_ - fmin_) / binMhz))));   // ~one bin per FFT point
++        wfRows_.clear();
++        wfT_.clear();
++        spec_->setLegend(vleg);
++        return;
++    }
+     // The radio receives one band at a time, and the bands can be far apart (DMR-VHF 155 MHz vs the UHF bands ~420-460 MHz): one
+     // range over all of them would squeeze each 200 kHz band into less than one of the 900 bins. So the spectrum shows the GROUP of
+     // bands around the anchor band (neighbours closer than 50 MHz chain together); onFrame() moves the anchor when the IQ moves.
+@@ -394,6 +420,7 @@
+     wf_->setFullRange(fmin_, fmax_);
+     bins_.fill(-95, 900);
+     wfRows_.clear();
++    wfT_.clear();
+     QVector<QPair<QString, QColor>> leg;
+     for (int k = first; k <= last; ++k) leg.push_back({bands_[ord[k]].name, bands_[ord[k]].color});
+     spec_->setLegend(leg);
+@@ -427,6 +454,8 @@
+         b.chanK.clear();
+         for (const QJsonValue& v : f.hdr.value("chan_k").toArray()) b.chanK.push_back(v.toInt());
+         b.tIq = now;
++        ++b.iqSeq;
++        ++specSeq_;
+         for (const BandState& x : bands_) if (x.active && now - x.tIq < 400) { activeBand_ = x.key; break; }
+     } else if (p.size() == 3 && p[1] == "audio") {
+         int i = bandIndex(p[2]);
+@@ -510,32 +539,57 @@
+         return;
+     }
+ 
+-    // the band whose IQ arrived last (the one the radio is tuned to): when NO band of the shown group receives IQ any more and one
+-    // outside it does, show that band's group (a replay feeding every band at once keeps the current group: no flipping)
++    // the bands receiving IQ: the graphs show them (rebuildSpectrum). A band joins when its IQ arrives and leaves 5 s after it stops
++    // (short gaps do not clear the waterfall); with no IQ at all the last view stays.
+     {
+-        int rx = -1;
+-        bool shownLive = false;
+-        for (int i = 0; i < bands_.size(); ++i) {
+-            if (now - bands_[i].tIq >= 400) continue;
+-            if (bands_[i].freq >= fmin_ && bands_[i].freq <= fmax_) shownLive = true;
+-            if (rx < 0 || bands_[i].tIq > bands_[rx].tIq) rx = i;
++        QStringList want;
++        for (const BandState& b : bands_)
++            if (b.tIq > 0 && !b.spec.isEmpty() && now - b.tIq < (viewBands_.contains(b.key) ? 5000 : 1500)) want << b.key;
++        want.sort();
++        if (!want.isEmpty() && want != viewBands_) { viewBands_ = want; rebuildSpectrum(); }
++    }
++    // 2026-12-22 (HemP: waterfall lags): a waterfall row per NEW spectrum, not per 90 ms tick (spectra come ~8/s at 90-150 ms: the
++    // tick doubled some and dropped others, the time plot repeated frames), and the graphs are redrawn only then (or once a second)
++    const bool fresh = specSeq_ != rowSeq_;
++    if (fresh) {
++        rowSeq_ = specSeq_;
++        // each band's FFT into the shared spectrum: every composite bin takes the strongest FFT point it covers (no empty bins, a
++        // narrow carrier is not lost when the view is wide); only bands with IQ now, the rest of the axis is the -95 dB floor
++        const int NB = bins_.size();
++        bins_.fill(-95);
++        std::vector<float> inBand;                                    // the bins written now: the waterfall's colour scale
++        for (const BandState& b : bands_) {
++            if (b.spec.isEmpty() || now - b.tIq >= 1500) continue;
++            const int n = b.spec.size();
++            const double blo = b.freq - b.rate / 2e6, bspan = b.rate / 1e6, binw = (fmax_ - fmin_) / NB;
++            const int j0 = std::max(0, (int)std::floor((blo - fmin_) / binw)), j1 = std::min(NB - 1, (int)std::ceil((blo + bspan - fmin_) / binw) - 1);
++            for (int j = j0; j <= j1; ++j) {
++                const double f0 = fmin_ + j * binw, f1 = f0 + binw;
++                int i0 = (int)std::floor((f0 - blo) / bspan * n), i1 = (int)std::ceil((f1 - blo) / bspan * n);
++                i0 = std::max(0, i0);
++                i1 = std::min(n, std::max(i0 + 1, i1));
++                if (i0 >= n) continue;
++                float best = b.spec[i0];
++                for (int i = i0 + 1; i < i1; ++i) best = std::max(best, b.spec[i]);
++                bins_[j] = best;
++                inBand.push_back(best);
++            }
+         }
+-        if (!shownLive && rx >= 0) { viewAnchor_ = bands_[rx].key; rebuildSpectrum(); }
+-    }
+-    // scatter each band's real FFT into the shared spectrum (frequency from the band list)
+-    int NB = bins_.size();
+-    for (const BandState& b : bands_) {
+-        if (b.spec.isEmpty()) continue;
+-        int n = b.spec.size();
+-        double half = b.rate / 2e6;
+-        for (int i = 0; i < n; ++i) {
+-            double f = b.freq - half + (double)i / n * half * 2;
+-            int idx = (int)std::lround((f - fmin_) / (fmax_ - fmin_) * NB);
+-            if (idx >= 0 && idx < NB) bins_[idx] = b.spec[i];
++        wfRows_.prepend(bins_);
++        wfT_.prepend(now);
++        while (wfRows_.size() > 160) wfRows_.removeLast();
++        while (wfT_.size() > wfRows_.size()) wfT_.removeLast();
++        // colour scale from the band itself (as the Search waterfall): the noise floor dark blue, the strongest signal red. The fixed
++        // -100..-30 dB put the band's -60 dB floor in the middle: all green, a radio hardly stood out. Floor = median of the band.
++        if (inBand.size() >= 16) {
++            std::nth_element(inBand.begin(), inBand.begin() + inBand.size() / 2, inBand.end());
++            const double floorDb = inBand[inBand.size() / 2], top = *std::max_element(inBand.begin(), inBand.end());
++            const double lo = floorDb - 8, hi = std::max(lo + 40, top + 3);
++            wfLo_ = wfLo_ < -500 ? lo : wfLo_ + 0.2 * (lo - wfLo_);
++            wfHi_ = hi > wfHi_ ? hi : wfHi_ + 0.05 * (hi - wfHi_);    // up at once (a strong radio is not cut), down slowly
++            wf_->setScale(wfLo_, wfHi_);
+         }
+     }
+-    wfRows_.prepend(bins_);
+-    if (wfRows_.size() > 160) wfRows_.removeLast();
+     // time plot: the band with a signal right now; with no signal anywhere, the band whose IQ is arriving (the one the radio is tuned to),
+     // so its noise is shown too — never a band whose IQ stopped (e.g. after "Tune radio to band")
+     int ai = bandIndex(activeBand_);
+@@ -545,27 +599,32 @@
+             if (!bands_[i].tim.isEmpty() && now - bands_[i].tIq < 400 && (best < 0 || bands_[i].tIq > bands_[best].tIq)) best = i;
+         if (best >= 0) { ai = best; activeBand_ = bands_[best].key; }
+     }
+-    if (ai >= 0 && !bands_[ai].tim.isEmpty() && now - bands_[ai].tIq < 400) {
++    if (ai >= 0 && !bands_[ai].tim.isEmpty() && now - bands_[ai].tIq < 400 && (bands_[ai].key != timeBand_ || bands_[ai].iqSeq != timeSeq_)) {
++        timeBand_ = bands_[ai].key;                                   // each frame once
++        timeSeq_ = bands_[ai].iqSeq;
+         const QVector<float>& t = bands_[ai].tim;
+-        int n = timeBuf_.size(), k = t.size();
++        int n = timeBuf_.size(), k = std::min((int)t.size(), (int)timeBuf_.size());
+         for (int i = 0; i + k < n; ++i) timeBuf_[i] = timeBuf_[i + k];
+         for (int i = 0; i < k; ++i) timeBuf_[n - k + i] = t[i];
+     }
+-    // carrier markers from bands active in the last 2.5 s
+-    QVector<Carrier> carriers;
+-    for (const BandState& b : bands_) {
+-        if (b.chan.isEmpty() || now - b.tIq > 2500) continue;
+-        int n = b.chan.size();
+-        QVector<float> s(b.chan);
+-        std::sort(s.begin(), s.end());
+-        double med = s[n / 2], bw = b.chanBwHz / 1000.0;
+-        for (int i = 0; i < n; ++i) carriers.push_back({b.freq + b.chanStep(i) * bw / 1000.0, i, b.chan[i] - med, b.occ.contains(i)});
+-    }
+-    spec_->setData(bins_, carriers);
+-    spec_->setReadout(QString("span %1 MHz").arg(spec_->viewMax() - spec_->viewMin(), 0, 'f', 3));
+-    wf_->setRows(&wfRows_, 160);
+-    wf_->setReadout("last 30s");
+-    time_->setData(timeBuf_, ai >= 0 ? bands_[ai].color : QColor("#1a5f8a"), ai >= 0 ? activeBand_ : QString());
++    if (fresh || now - plotsAt_ >= 1000) {
++        plotsAt_ = now;
++        // carrier markers from bands active in the last 2.5 s
++        QVector<Carrier> carriers;
++        for (const BandState& b : bands_) {
++            if (b.chan.isEmpty() || now - b.tIq > 2500) continue;
++            int n = b.chan.size();
++            QVector<float> s(b.chan);
++            std::sort(s.begin(), s.end());
++            double med = s[n / 2], bw = b.chanBwHz / 1000.0;
++            for (int i = 0; i < n; ++i) carriers.push_back({b.freq + b.chanStep(i) * bw / 1000.0, i, b.chan[i] - med, b.occ.contains(i)});
++        }
++        spec_->setData(bins_, carriers);
++        spec_->setReadout(QString("span %1 MHz").arg(spec_->viewMax() - spec_->viewMin(), 0, 'f', 3));
++        wf_->setRows(&wfRows_, 160);
++        wf_->setReadout(wfT_.size() > 1 ? QString("last %1 s").arg((wfT_.first() - wfT_.last()) / 1000.0, 0, 'f', 0) : QString());
++        time_->setData(timeBuf_, ai >= 0 ? bands_[ai].color : QColor("#1a5f8a"), ai >= 0 ? activeBand_ : QString());
++    }
+     updateSignalTables();
+     for (BandState& b : bands_) {
+         MeterBar* m = meters_.value(b.key);
+--- a/ui/terr_ui/mainwindow.h
++++ b/ui/terr_ui/mainwindow.h
+@@ -42,6 +42,7 @@
+     int best = -1;
+     QVector<int> occ;
+     qint64 tIq = 0;
++    long long iqSeq = 0;                             // IQ frames received (the time plot takes each frame once)
+     bool audActive = false;
+     double audRms = -120;
+     qint64 tAud = 0;
+@@ -117,6 +118,13 @@
+     QMap<QString, int> index_;
+     QVector<float> bins_;                           // composite spectrum
+     QVector<QVector<float>> wfRows_;
++    QVector<qint64> wfT_;                           // when each waterfall row was made (newest first): the "last N s" readout
++    long long specSeq_ = 0, rowSeq_ = 0;            // spectra received / the last one made into a waterfall row
++    qint64 plotsAt_ = 0;                            // last refresh of the graphs
++    double wfLo_ = -1000, wfHi_ = -1000;            // the waterfall's colour scale (follows the band's floor and strongest signal)
++    QStringList viewBands_;                         // the bands the graphs show: the ones receiving IQ (sorted); empty = no IQ yet
++    QString timeBand_;                              // the band (and its frame) the time plot took last
++    long long timeSeq_ = -1;
+     QVector<float> timeBuf_;
+     QString activeBand_;
+     bool decoderRunning_ = false;
+--- a/ui/simple_terrestrial_radios/searchplots.cpp
++++ b/ui/simple_terrestrial_radios/searchplots.cpp
+@@ -27,6 +27,8 @@
+     bins.fill(-200.f);
+     binT.fill(-1000000);
+     rows.clear();
++    gen = 0;
++    ++clears;
+ }
+ 
+ void SearchData::addLook(int look, const QString& name, double cfHz, double spanHz, double usableHz, bool locked, const float* sp, int n,
+@@ -59,6 +61,7 @@
+         else row[i] = std::nanf("");
+     }
+     rows.push_front(row);
++    ++gen;
+     while ((int)rows.size() > ROWS) rows.pop_back();
+     if (live.size() < 50) return;
+     std::nth_element(live.begin(), live.begin() + live.size() / 2, live.end());
+@@ -128,7 +131,7 @@
+     QPolygonF poly;
+     int polyState = -1;                                                     // 1 fresh, 0 stale
+     auto flush = [&]() {
+-        if (poly.size() > 1) { p.setPen(QPen(polyState ? QColor("#f2e200") : QColor(110, 116, 126), 1.2)); p.drawPolyline(poly); }
++        if (poly.size() > 1) { p.setPen(QPen(polyState ? QColor("#f2e200") : QColor(110, 116, 126), 1)); p.drawPolyline(poly); }   // 1 px: 1.2 cost 41 ms per paint
+         poly.clear();
+     };
+     for (int x = 0; x < (int)w; ++x) {
+@@ -186,18 +189,36 @@
+         a[x] = std::max(0, (int)(v0 / tot * SearchData::NB));
+         b[x] = std::min(SearchData::NB - 1, std::max(a[x], (int)std::ceil(v1 / tot * SearchData::NB) - 1));
+     }
+-    QVector<QRgb> lut(256);
+-    for (int i = 0; i < 256; ++i) lut[i] = heatColor(i / 255.0).rgb();
+-    int ri = 0;
+-    for (const QVector<float>& row : d_->rows) {
+-        QRgb* line = reinterpret_cast<QRgb*>(img.scanLine(ri++));
++    static const QVector<QRgb> lut = [] { QVector<QRgb> l(256); for (int i = 0; i < 256; ++i) l[i] = heatColor(i / 255.0).rgb(); return l; }();
++    auto reduce = [&](const QVector<float>& row) {                         // per column the strongest bin; NaN = no data
++        QVector<float> o(W, std::nanf(""));
+         for (int x = 0; x < W; ++x) {
+             float best = std::nanf("");
+             for (int i = a[x]; i <= b[x]; ++i)
+                 if (!std::isnan(row[i]) && (std::isnan(best) || row[i] > best)) best = row[i];
+-            if (std::isnan(best) || best <= -199.f) continue;
+-            line[x] = lut[std::max(0, std::min(255, (int)((best - lo) / (hi - lo) * 255)))];
++            if (!std::isnan(best) && best > -199.f) o[x] = best;
+         }
++        return o;
++    };
++    const long long add = d_->gen - pxGen_;
++    if (W != pxW_ || vmin_ != pxV0_ || vmax_ != pxV1_ || d_->clears != pxClears_ || add < 0 || add > (long long)d_->rows.size()) {
++        px_.clear();                                                        // new width / zoom / data: every row again
++        for (const QVector<float>& row : d_->rows) px_.push_back(reduce(row));
++    } else {
++        for (long long k = add - 1; k >= 0; --k) px_.push_front(reduce(d_->rows[(size_t)k]));   // only the rows added since the last paint
++    }
++    while (px_.size() > d_->rows.size()) px_.pop_back();
++    pxW_ = W;
++    pxV0_ = vmin_;
++    pxV1_ = vmax_;
++    pxGen_ = d_->gen;
++    pxClears_ = d_->clears;
++    int ri = 0;
++    for (const QVector<float>& row : px_) {                                 // colours every paint: the scale (lo / hi) moves
++        if (ri >= H) break;
++        QRgb* line = reinterpret_cast<QRgb*>(img.scanLine(ri++));
++        for (int x = 0; x < W; ++x)
++            if (!std::isnan(row[x])) line[x] = lut[std::max(0, std::min(255, (int)((row[x] - lo) / (hi - lo) * 255)))];
+     }
+     p.drawImage(QRectF(0, 0, w, h), img);
+     searchAxis(p, w, h, vmin_, vmax_, nullptr, false);
+--- a/ui/simple_terrestrial_radios/searchplots.h
++++ b/ui/simple_terrestrial_radios/searchplots.h
+@@ -45,6 +45,8 @@
+     bool fresh(int bin, qint64 now) const { return now - binT[bin] <= STALE_MS; }
+     void clear();
+     qint64 now = 0;                                  // time of the last addRow (for the plots)
++    long long gen = 0;                               // rows added since the last clear (the waterfall reduces each new row once)
++    long long clears = 0;
+ };
+ 
+ class SearchSpectrum : public ZoomPlot {
+@@ -71,6 +73,12 @@
+ private:
+     const SearchData* d_;
+     QVector<SearchMark> marks_;
++    // per screen column, the strongest bin of each row (NaN = no data), newest first; kept between paints so a new row is reduced once
++    // (2026-12-22: all 160 rows x ~5 bins per column on every paint = 13 ms)
++    std::deque<QVector<float>> px_;
++    int pxW_ = -1;
++    double pxV0_ = 0, pxV1_ = 0;
++    long long pxGen_ = 0, pxClears_ = -1;
+ };
+ 
+ // shared by both plots: frequency labels (MHz) inside each span, the cut between VHF and UHF, the looks' names
+--- a/ui/simple_terrestrial_radios/testwindow.cpp
++++ b/ui/simple_terrestrial_radios/testwindow.cpp
+@@ -337,7 +337,13 @@
+     if (live && !loaded_ && !busy_ && now - loadAt_ > 3000) {               // first connection: show the saved values
+         loadProtocol();
+         command({{"cmd", "scan_state"}}, [this](const QJsonObject& h, const QByteArray&) {
+-            if (h.value("scanning").toBool()) { autoSearchDone_ = true; setSearching(true); }
++            // 2026-12-22: the hardware service streaming one band (mode receive) is a Receive in progress (e.g. after DF took the radio
++            // and Connect USRP was pressed; the bridge's "scanning" stays true then): leave it, neither the Search view nor a new Search
++            const bool receiving = hwAt_ && hw_.value("mode").toString() == "receive" && hw_.value("state").toString() == "streaming";
++            if (receiving) {
++                autoSearchDone_ = true;
++                log("start: the radio is receiving one band (Receive) - left as it is, no Search");
++            } else if (h.value("scanning").toBool()) { autoSearchDone_ = true; setSearching(true); }
+             else if (autoSearch_ && !autoSearchDone_ && !searching_ && !searchBusy_ && !t_.on) {   // Search all bands is the default
+                 autoSearchDone_ = true;
+                 log("search: started by default");
+--- a/ui/simple_terrestrial_radios/main.cpp
++++ b/ui/simple_terrestrial_radios/main.cpp
+@@ -3,7 +3,8 @@
+ //   self-test (e.g. QT_QPA_PLATFORM=offscreen): --selftest SECONDS [--test-receive proto:MHz[:channels:width_Hz[:squelch_dB]]] [--test-report S] [--test-squelch S:dBFS,S:dBFS (999 = Set above noise)] [--test-listen S]
+ //   [--test-hw S:start,S:stop] (press Start / Stop hardware) [--test-search S,S] (press Search all bands / Stop search)
+ //   [--shot file.png --shot-after S]   prints the summary as JSON at the end   [--test-tab S:N] (Search / Radios / Talkgroups tab N at second S)
+-//   Without self-test options, Search all bands starts by itself when the window first reaches the backend.
++//   Without self-test options, Search all bands starts by itself when the window first reaches the backend (not while the radio
++//   receives one band, and never with --no-auto-search).
+ #include <QApplication>
+ #include <QJsonDocument>
+ #include <QTimer>
+@@ -15,6 +16,7 @@
+     QApplication app(argc, argv);
+     QString sub = "tcp://127.0.0.1:5560", cmd = "tcp://127.0.0.1:5561", rx, shot, sqlMoves, hwPresses, cfTests, searchPresses, tabs;
+     double selftest = 0, reportAt = 0, shotAfter = -1, listenAt = 0, closeAt = 0, playAt = 0;
++    bool noAutoSearch = false;
+     for (int i = 1; i < argc; ++i) {
+         QString a = argv[i];
+         auto next = [&]() { return i + 1 < argc ? QString(argv[++i]) : QString(); };
+@@ -33,11 +35,12 @@
+         else if (a == "--shot-after") shotAfter = next().toDouble();
+         else if (a == "--test-search") searchPresses = next();         // "S,S": press Search / Stop search at second S
+         else if (a == "--test-tab") tabs = next();                     // "S:N,...": show tab N (0 Search, 1 Radios, 2 Talkgroups) at second S
++        else if (a == "--no-auto-search") noAutoSearch = true;          // a restart that must not change what the radio does
+     }
+     TestWindow w(sub, cmd);
+     // Search all bands is the default (2026-12-12); a self-test presses the buttons itself
+     if (selftest > 0 || !rx.isEmpty() || !sqlMoves.isEmpty() || !cfTests.isEmpty() || !hwPresses.isEmpty() || !searchPresses.isEmpty() ||
+-        listenAt > 0 || closeAt > 0 || playAt > 0 || reportAt > 0)
++        listenAt > 0 || closeAt > 0 || playAt > 0 || reportAt > 0 || noAutoSearch)
+         w.setAutoSearch(false);
+     w.show();
+     if (!rx.isEmpty()) QTimer::singleShot(3000, [&] { w.testReceive(rx); });

@@ -75,6 +75,9 @@ public:
     bool mon_paused() const { return paused_; }
     // DfLink: the CF and rate DF tuned all 4 lanes to (one shared LO) - shown on the dashboard while DF has the radio
     void set_df_tuned(double cf_hz, double rate_hz) { df_cf_ = cf_hz; df_rate_ = rate_hz; }
+    // DfLink (2026-12-22, AGC words in the MON dashboard): the AGC words the DF lanes run at, as one JSON object (the status
+    // line's df_agc; "" = none yet). Kept after DF ends: the dashboard shows it as the last DF.
+    void set_df_agc(const std::string& json) { std::lock_guard<std::mutex> g(df_agc_mu_); df_agc_ = json; }
     // run f(radio) under the one radio lock (the DF link's radio calls)
     template <class F> auto with_radio(F f) -> decltype(f(std::declval<Radio&>())) {
         std::lock_guard<std::mutex> g(radio_mu_);
@@ -135,6 +138,8 @@ private:
     bool take_force_retune(int lane);
     std::atomic<bool> paused_{false};
     std::atomic<double> df_cf_{0.0}, df_rate_{0.0};   // what DF tuned ALL 4 lanes to (status line, for the dashboard)
+    std::mutex df_agc_mu_;
+    std::string df_agc_;                              // set_df_agc (status line df_agc)
     std::mutex park_mu_;
     std::condition_variable park_cv_;
     int parked_ = 0;

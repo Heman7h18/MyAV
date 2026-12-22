@@ -68,16 +68,22 @@ public:
     void setStatus(double gain, bool haveGain, const QString& pin, double planGain, bool havePlanGain);
     // DF has the radio: this lane is on the DF CF with the other 3 (shared LO); cf 0 = not tuned yet
     void setDf(bool on, double cf_hz, double rate_hz);
+    // AGC words (2026-12-22): the AGC link state from the status line (-1 no AGC port / unknown, 0 not connected, 1 OFF, 2 ON)
+    // and, while DF has the radio, the words this lane's DF antenna runs at (one lane of the status line's df_agc)
+    void setAgcState(int st);
+    void setDfAgc(const QJsonObject& lane, bool have);
     void refreshAge();
 
 signals:
     void command(const QString& line);  // control line for the scheduler (no newline)
+    void agcChanged(const QString& line);   // a band's AGC words changed (one line for the activity log)
 
 private:
     struct Band {
         QString name;
         double cf = 0, dwell = 0, peak = 0, floor = 0, gain = 0;
         bool hasLook = false, active = false, hasGain = false;
+        QString pkt;                        // the AGC's 3 packets of the band's last look, exact bytes ("" = no AGC decision)
         qint64 lastMs = 0;
     };
     int lane_;
@@ -87,6 +93,10 @@ private:
     QLabel* now_;
     bool dfOn_ = false;
     QString nowSaved_;
+    QLabel* agc_;                               // AGC words the lane's last look ran at (2026-12-22)
+    QString agcSaved_;                          // agc_ while DF shows the DF words
+    int agcState_ = -1;
+    QHash<QString, QString> agcKey_;            // band -> its last words (change log)
     QLabel* pinLabel_;
     SpectrumWidget* spec_;
     WaterfallWidget* fall_ = nullptr;
@@ -105,6 +115,7 @@ class Dashboard : public QMainWindow {
     Q_OBJECT
 public:
     Dashboard(const QString& host, quint16 port, quint16 df_sub_port, quint16 df_module_port, QWidget* p = nullptr);
+    ~Dashboard() override;
     DfPanel* dfPanel() const { return df_; }
 
 private slots:
@@ -128,7 +139,7 @@ private:
     QTimer reconnect_, tick_;
     LaneCard* cards_[4];
     QLabel* top_;                               // the feed state line (wraps at large fonts instead of widening the window)
-    QString conn_, uptime_, overflows_, skipped_, rate_;
+    QString conn_, uptime_, overflows_, skipped_, rate_, agcTop_;
     void updateTop();
     QPlainTextEdit* log_;
     DfPanel* df_;

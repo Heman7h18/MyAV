@@ -1,0 +1,1024 @@
+--- a/modules/drone/src/main.cpp
++++ b/modules/drone/src/main.cpp
+@@ -2,6 +2,7 @@
+ #include "drones/diy_visits.hpp"
+ #include "drones/drone_tracks_panel.hpp"
+ #include "drones/drone_track_log.hpp"
++#include "drones/df_trigger.hpp"
+ #include "drones/evidence_remote_id.hpp"
+ #include "drones/classifier_hint.hpp"
+ #include "drones/universal_claim.hpp"
+@@ -360,6 +361,9 @@
+     rfmon::drone_claims::OffsetLog drone_offset_log(data_root / "drone_offsets.jsonl");
+     rfmon::drone_claims::DroneTracks drone_tracks;
+     rfmon::drone_claims::DroneTrackLog drone_track_log(data_root / "drone_tracks.jsonl");
++    // Rows heard in enough coordinated cycles in a row -> data/drone_df_ready.jsonl -> drone_df_req -> DF gate (2026-12-22).
++    rfmon::drone_claims::DfTrigger drone_df_trigger;
++    rfmon::drone_claims::DfReadyLog drone_df_ready_log(data_root / "drone_df_ready.jsonl");
+     rfmon::drone_claims::Clock::time_point last_drone_refresh{};
+     std::set<std::string> unmapped_hint_candidates;
+     rfmon::drone_claims::ClassifierSightings classifier_sightings;
+@@ -1208,6 +1212,9 @@
+             }
+             drone_log.record(drone_rows);
+             drone_track_log.record(drone_tracks.update(drone_rows, now));
++            if (coordinated_mode)
++                drone_df_ready_log.record(drone_df_trigger.update(drone_rows, uint64_t(std::max(status.cycle_count, 0)),
++                                                                  scanner.coordinated_visits(), now, Scanner::now_steady_s()));
+         }
+         gui::draw_workspace(ui,context,drones_available,[&](gui::Page page){
+             if(page==gui::Page::Settings || ui.legacy)draw_setup();
+@@ -1263,6 +1270,7 @@
+                 }
+                 draw_drone_history(drone_tracks, now);
+                 if (drone_track_log.failed()) ImGui::TextUnformatted("Could not write drone track log");
++                if (drone_df_ready_log.failed()) ImGui::TextUnformatted("Could not write drone DF ready log");
+                 const auto timing = symbol_timing.snapshot();
+                 ImGui::Text("Timing drops | full %llu | busy %llu | invalid %llu | unavailable %llu",
+                     (unsigned long long)timing.full, (unsigned long long)timing.contention,
+@@ -1547,6 +1555,7 @@
+ #endif
+                 if(drone_log.failed())in.problems.push_back("Could not write the drone detection log.");
+                 if(drone_track_log.failed())in.problems.push_back("Could not write the drone track log.");
++                if(drone_df_ready_log.failed())in.problems.push_back("Could not write the drone DF ready log (no DF requests).");
+                 if(drone_offset_log.failed())in.problems.push_back("Could not write the carrier offset log.");
+                 rfmon::drones_page::Actions act;
+                 act.open_setup=[&]{ui.page=gui::Page::Settings;};
+--- a/modules/drone/df_request/main.cpp
++++ b/modules/drone/df_request/main.cpp
+@@ -12,17 +12,26 @@
+ // Rule (defaults in brackets): a device (MAC; anonymous fingerprints only with --fingerprints) with >= --frames N [3] decoded
+ // frames within --window S [10] on one channel -> one request; then --device-cooldown S [300] for that device, --cooldown S [20]
+ // for that CF, --gap S [10] between any two requests. Only frames decoded after this program started count.
+-// DroneID (2026-12-01, user: "the Mini 2 is detected and decoded: after the decoding the drone module should send the request, I approve it
+-// for DF, like terrestrial"): the new drone module writes every DJI DroneID it DECODES (CRC24 valid: model, serial) to data/drone_detections.jsonl
+-// ("appeared" / "updated" events with evidence.droneid.carrier_offset.latest_channel_hz = the DJI channel centre it was decoded on). One decoded
+-// drone -> ONE request (CF = that channel centre), then --device-cooldown S [300] for that serial; --cooldown / --gap as for Wi-Fi. The DF request
+-// gate (5811) shows it as WAITING; DF starts only after the user's Approve. This is now the DEFAULT trigger; the Wi-Fi-device trigger above is
+-// only with --wifi (every decoded router / phone would otherwise queue in the approval list). --no-droneid turns the DroneID trigger off.
++// Drones (2026-12-22, HemP: "Confirmed after 1 drone cycle, any other tier after 3 drone cycles in a row"; replaces the 12-01 rule "one request
++// per CRC-valid DroneID serial"): the drone GUI counts, per Drones-page row, the coordinated cycles it was heard in (drones/df_trigger.hpp) and
++// writes every READY row to data/drone_df_ready.jsonl (tier, name, CFs best first marked exact / hopping / slot / band only; again every 20 s while it
++// stays ready). This program follows that file (from its END) and sends ONE request per ready drone (CF = its first CF, src 4 = DRONE) to the DF gate
++// (run_all: 5811), which shows it as WAITING (MANUAL: your Approve; AUTO: its own order). No ordering here: the gate decides.
++//   - a drone that becomes ready while DF has the radio, or while the gate / DF connection is down, waits here and is sent after
++//   - its gate row is refreshed every --refresh S [120] while the drone stays ready (the gate drops a WAITING row after 300 s without a repeat)
++//   - no ready line for --stale S [60] -> no more requests for it (a still-open gate row then expires by itself)
++//   - after a DF run on its CF (DF done, or an AoA answer, within 1 MHz) -> --device-cooldown S [300] before it is asked for again
++//   - after a reconnect to the gate every waiting drone is sent again (the gate marks the old rows MODULE GONE)
++//   - its CF moving by more than 1 MHz (a hopping remote) -> sent at once with the new CF
++// --cooldown / --gap no longer apply to drones (they dropped a 2nd drone heard close in time); they stay for --wifi. --no-drones (or the
++// old --no-droneid) turns this trigger off.
+ // Honest limit: a DroneID is a short burst (well under 1 ms every ~0.6 s); DF's scan looks at ~40 ms per frame and ends the request when it finds no
+ // source ("end_on_no_source"), so a parked drone may be requested often and found rarely; a flying drone's continuous link is the usable target.
++// A "band only" CF is a capture centre: the source is somewhere within about +-20 MHz of it.
+ //
+ // Module only: the core and the drone UI are unchanged. Options:
+-//   --data DIR [<this module>/data]   --frames N   --window S   --device-cooldown S   --cooldown S   --gap S   --fingerprints
++//   --data DIR [<this module>/data]   --device-cooldown S   --refresh S   --stale S   --no-drones
++//   --wifi   --frames N   --window S   --cooldown S   --gap S   --fingerprints   (Wi-Fi trigger only)
+ //   --core H:P [127.0.0.1:5310]   --df H:P [127.0.0.1:5801]   --once (stop after the first answered request)   --dry-run
+ #include <arpa/inet.h>
+ #include <netinet/in.h>
+@@ -114,6 +123,12 @@
+     double last_snr = NAN;
+     double last_req = -1e9;
+ };
++struct Drone {                                              // one ready Drones-page row (by its df_trigger key)
++    std::string row, tier, name, mark;
++    double cf = 0, sent_cf = 0;
++    int cycles = 0, need = 0;
++    double last_ready = -1e9, last_sent = -1e9, df_done = -1e9;
++};
+ 
+ int main(int argc, char** argv) {
+     std::signal(SIGINT, on_signal);
+@@ -121,7 +136,7 @@
+     std::signal(SIGPIPE, SIG_IGN);
+     std::string data = std::string(DRONE_MODULE_DIR) + "/data", core = "127.0.0.1:5310", df = "127.0.0.1:5801";
+     int need = 3;
+-    double window = 10.0, dev_cooldown = 300.0, cooldown = 20.0, gap = 10.0;
++    double window = 10.0, dev_cooldown = 300.0, cooldown = 20.0, gap = 10.0, refresh = 120.0, stale = 60.0;
+     bool once = false, dry = false, fingerprints = false, wifi_trigger = false, droneid_trigger = true;
+     for (int i = 1; i < argc; ++i) {
+         std::string a = argv[i];
+@@ -134,7 +149,9 @@
+         else if (a == "--gap") gap = std::atof(next().c_str());
+         else if (a == "--fingerprints") fingerprints = true;
+         else if (a == "--wifi") wifi_trigger = true;
+-        else if (a == "--no-droneid") droneid_trigger = false;
++        else if (a == "--no-droneid" || a == "--no-drones") droneid_trigger = false;
++        else if (a == "--refresh") refresh = std::atof(next().c_str());
++        else if (a == "--stale") stale = std::atof(next().c_str());
+         else if (a == "--core") core = next();
+         else if (a == "--df") df = next();
+         else if (a == "--once") once = true;
+@@ -143,11 +160,11 @@
+     }
+     const fs::path wifi_dir = fs::path(data) / "wifi_master";
+     if (wifi_trigger && !fs::is_directory(wifi_dir)) { say("no %s: is the drone module installed here?", wifi_dir.c_str()); return 1; }
+-    const fs::path det_path = fs::path(data) / "drone_detections.jsonl";
++    const fs::path det_path = fs::path(data) / "drone_df_ready.jsonl";
+     if (droneid_trigger && !fs::is_directory(data)) { say("no %s: is the drone module installed here?", data.c_str()); return 1; }
+-    FileTail det_tail;                                     // the decoded-DroneID file: followed from its END (only drones decoded after this start)
++    FileTail det_tail;                                     // the drone GUI's ready file: followed from its END (ready rows are written again every 20 s)
+     { std::error_code ec; if (fs::exists(det_path, ec)) det_tail.off = fs::file_size(det_path, ec); }
+-    std::map<std::string, double> id_last;                 // DroneID serial -> last request time
++    std::map<std::string, Drone> drones;                   // ready drones, waiting or asked for
+ 
+     std::map<std::string, FileTail> tails;
+     std::map<std::string, Device> devs;
+@@ -164,9 +181,9 @@
+     };
+     if (wifi_trigger) scan_files(true);
+     if (droneid_trigger)
+-        say("drone -> DF requests: decoded DJI DroneID in %s (followed from its end): one request per drone (serial) -> ModuleRequest(channel centre it was "
+-            "decoded on, src 4 DRONE) to %s; serial cooldown %.0f s, CF cooldown %.0f s, gap %.0f s%s", det_path.c_str(), df.c_str(), dev_cooldown, cooldown, gap,
+-            dry ? "  DRY RUN" : "");
++        say("drone -> DF requests: ready drones in %s (Confirmed: 1 cycle, other tiers: 3 cycles in a row; followed from its end): one request per "
++            "drone -> ModuleRequest(its first CF, src 4 DRONE) to %s; refreshed every %.0f s while ready, stale after %.0f s, %.0f s after a DF run on it; "
++            "kept while DF has the radio%s", det_path.c_str(), df.c_str(), refresh, stale, dev_cooldown, dry ? "  DRY RUN" : "");
+     if (wifi_trigger) say("drone -> DF requests: decoded Wi-Fi devices in %s (%zu files followed from their end): >= %d frames within %.0f s on one channel "
+         "-> ModuleRequest(channel centre, src 4 DRONE) to %s; device cooldown %.0f s, CF cooldown %.0f s, gap %.0f s%s%s",
+         wifi_dir.c_str(), tails.size(), need, window, df.c_str(), dev_cooldown, cooldown, gap, fingerprints ? ", fingerprints too" : ", MAC devices only",
+@@ -175,6 +192,14 @@
+     int core_fd = -1, df_fd = -1;
+     std::string core_buf, df_buf;
+     bool df_active = false;
++    double df_cf = 0;
++    auto df_ran = [&](double cf, double t) {               // DF worked on cf: its drones wait --device-cooldown
++        for (auto& [key, d] : drones)
++            if (d.sent_cf > 0 && std::fabs(d.sent_cf - cf) <= 1e6 && d.df_done < t - 1) {
++                d.df_done = t;
++                say("   drone %s (%s): DF ran on %.3f MHz -> not asked again for %.0f s", d.name.c_str(), key.c_str(), cf / 1e6, dev_cooldown);
++            }
++    };
+     double last_any = -1e9, last_try = 0, last_scan = 0;
+     uint32_t seq = 0;
+     int answered = 0;
+@@ -183,7 +208,10 @@
+         if (t - last_try > 2.0) {                             // (re)connect the core feed and the DF scheduler
+             last_try = t;
+             if (core_fd < 0 && (core_fd = tcp_connect(core)) >= 0) say("connected to the core's feed %s", core.c_str());
+-            if (!dry && df_fd < 0 && (df_fd = tcp_connect(df)) >= 0) say("connected to the DF scheduler %s", df.c_str());
++            if (!dry && df_fd < 0 && (df_fd = tcp_connect(df)) >= 0) {
++                say("connected to the DF scheduler %s", df.c_str());
++                for (auto& [key, d] : drones) d.last_sent = -1e9;   // the gate lost our rows: send every waiting drone again
++            }
+         }
+         pollfd pf[2];
+         int npf = 0;
+@@ -212,9 +240,10 @@
+                     if (o.is_discarded() || o.value("type", "") != "status") continue;
+                     const bool was = df_active;
+                     df_active = o.value("df_active", false);
++                    if (df_active && o.value("df_cf", 0.0) > 0) df_cf = o.value("df_cf", 0.0);
+                     if (was != df_active) {
+-                        if (df_active) say("DF has the radio: monitoring paused, all 4 lanes on %.3f MHz", o.value("df_cf", 0.0) / 1e6);
+-                        else say("DF done: monitoring resumed");
++                        if (df_active) say("DF has the radio: monitoring paused, all 4 lanes on %.3f MHz", df_cf / 1e6);
++                        else { say("DF done: monitoring resumed"); df_ran(df_cf, t); }
+                     }
+                 }
+                 if (core_buf.size() > (8u << 20)) core_buf.clear();
+@@ -238,6 +267,7 @@
+                         std::memcpy(&az, &df_buf[32 + 29], 4);
+                         std::memcpy(&el, &df_buf[32 + 33], 4);
+                         ++answered;
++                        if (src == SRC_DRONE) df_ran(cf, t);
+                         say("   AoA answer %.4f MHz (src %u, source S%u): AZ %s  EL %s", cf / 1e6, src, sno,
+                             std::isnan(az) ? "null" : std::to_string(az).substr(0, 6).c_str(),
+                             std::isnan(el) ? "null" : std::to_string(el).substr(0, 6).c_str());
+@@ -250,7 +280,7 @@
+ 
+         if (t - last_scan < 0.5) continue;                     // follow the drone module's files twice a second
+         last_scan = t;
+-        if (droneid_trigger) {                                  // a DJI DroneID decoded by the drone module -> one request
++        if (droneid_trigger) {                                  // ready drones from the drone GUI -> queue
+             std::error_code ec;
+             const std::uintmax_t sz = fs::file_size(det_path, ec);
+             if (!ec) {
+@@ -267,35 +297,48 @@
+                     while ((nl = det_tail.part.find('\n')) != std::string::npos) {
+                         json o = json::parse(det_tail.part.substr(0, nl), nullptr, false);
+                         det_tail.part.erase(0, nl + 1);
+-                        if (o.is_discarded() || !o.is_object()) continue;
+-                        const std::string ev = o.value("event", "");
+-                        if ((ev != "appeared" && ev != "updated") || !o.contains("evidence") || !o["evidence"].is_object()) continue;
+-                        const json& e = o["evidence"];
+-                        if (!e.contains("droneid") || !e["droneid"].is_object()) continue;
+-                        const json& d = e["droneid"];
+-                        if (!d.value("outer_crc24", false)) continue;       // only a checksum-valid DroneID counts as decoded
+-                        double ch = 0;
+-                        if (d.contains("carrier_offset") && d["carrier_offset"].is_object() && d["carrier_offset"].contains("latest_channel_hz") &&
+-                            d["carrier_offset"]["latest_channel_hz"].is_number())
+-                            ch = d["carrier_offset"]["latest_channel_hz"].get<double>();
+-                        if (ch <= 0) ch = d.value("center_hz", 0.0);
+-                        if (ch <= 0) continue;
+-                        const std::string serial = d.value("serial", ""), model = d.value("model", "");
+-                        const std::string key = serial.empty() ? model : serial;
+-                        if (df_active) continue;
+-                        if (t - id_last[key] < dev_cooldown || t - cf_last[ch] < cooldown || t - last_any < gap) continue;
+-                        const double cf = std::round(ch);
+-                        say("DECODED DJI DroneID %s%s%s (CRC24 ok, channel %.3f MHz) -> DF request %.3f MHz", model.c_str(), serial.empty() ? "" : ", serial ",
+-                            serial.c_str(), cf / 1e6, cf / 1e6);
+-                        id_last[key] = cf_last[ch] = last_any = t;
+-                        if (dry) continue;
+-                        if (df_fd < 0) { say("   not sent: not connected to the DF scheduler (%s)", df.c_str()); continue; }
+-                        const std::string pk = module_request(cf, SRC_DRONE, ++seq);
+-                        if (write(df_fd, pk.data(), pk.size()) != (ssize_t)pk.size()) { say("   send failed"); close(df_fd); df_fd = -1; }
++                        if (o.is_discarded() || !o.is_object() || o.value("event", "") != "ready" || !o.contains("cfs") || !o["cfs"].is_array() ||
++                            o["cfs"].empty() || !o["cfs"][0].is_object() || !o["cfs"][0].contains("hz") || !o["cfs"][0]["hz"].is_number()) continue;
++                        const double cf = std::round(o["cfs"][0]["hz"].get<double>());
++                        const std::string key = o.value("key", "");
++                        if (cf <= 0 || key.empty()) continue;
++                        Drone& d = drones[key];
++                        const bool fresh = t - d.last_ready > stale;
++                        d.row = o.value("row", ""); d.tier = o.value("tier", ""); d.name = o.value("name", "");
++                        d.mark = o["cfs"][0].value("mark", ""); d.cycles = o.value("cycles", 0); d.need = o.value("need", 0);
++                        d.cf = cf; d.last_ready = t;
++                        if (fresh) say("READY drone %s [%s] (%s): heard %d of %d cycles, CF %.3f MHz (%s)%s", d.name.c_str(), d.tier.c_str(), key.c_str(),
++                                       d.cycles, d.need, cf / 1e6, d.mark.c_str(), df_active ? " -> waits: DF has the radio" : "");
+                     }
+                     if (det_tail.part.size() > (1u << 20)) det_tail.part.clear();
+                 }
+             }
++            for (auto it = drones.begin(); it != drones.end();) {   // forget drones not ready for 10 min
++                if (t - it->second.last_ready > 600) it = drones.erase(it);
++                else ++it;
++            }
++            if (!df_active)
++                for (auto& [key, d] : drones) {                // one request per ready drone; refreshed while it stays ready
++                    if (t - d.last_ready > stale || t - d.df_done < dev_cooldown) continue;
++                    const bool moved = d.sent_cf > 0 && std::fabs(d.cf - d.sent_cf) > 1e6;
++                    if (t - d.last_sent < refresh && !moved) continue;
++                    const bool first = d.last_sent < 0 || moved;
++                    if (dry) {
++                        say("%s drone %s [%s] -> DF request %.3f MHz (%s)  DRY RUN", first ? "ASK" : "refresh", d.name.c_str(), d.tier.c_str(), d.cf / 1e6, d.mark.c_str());
++                        d.last_sent = t; d.sent_cf = d.cf;
++                        continue;
++                    }
++                    if (df_fd < 0) continue;                    // waits for the reconnect
++                    const std::string pk = module_request(d.cf, SRC_DRONE, ++seq);
++                    if (write(df_fd, pk.data(), pk.size()) != (ssize_t)pk.size()) {
++                        say("   send failed (drone %s waits for the reconnect)", d.name.c_str());
++                        close(df_fd); df_fd = -1;
++                        break;
++                    }
++                    say("%s drone %s [%s] (%s) -> DF request %.3f MHz (%s)", first ? "ASK" : "refresh", d.name.c_str(), d.tier.c_str(), key.c_str(),
++                        d.cf / 1e6, d.mark.c_str());
++                    d.last_sent = t; d.sent_cf = d.cf;
++                }
+         }
+         if (!wifi_trigger) continue;
+         scan_files(false);
+--- a/modules/drone/CMakeLists.txt
++++ b/modules/drone/CMakeLists.txt
+@@ -1230,6 +1230,11 @@
+ target_link_libraries(test_drone_tracks PRIVATE rfmon_symbol_timing)
+ target_include_directories(test_drone_tracks PRIVATE ${WIFI_JSON_INCLUDE_DIR})
+ add_test(NAME drone_tracks COMMAND test_drone_tracks)
++# DF requests: rows ready after 1 (Confirmed) / 3 heard coordinated cycles in a row (2026-12-22).
++add_executable(test_df_trigger tests/test_df_trigger.cpp)
++target_link_libraries(test_df_trigger PRIVATE rfmon_symbol_timing)
++target_include_directories(test_df_trigger PRIVATE ${WIFI_JSON_INCLUDE_DIR})
++add_test(NAME df_trigger COMMAND test_df_trigger)
+ # Lightbridge downlink in the app without the decoder: state, rows, verdict, band bar, follow-up.
+ add_executable(test_lightbridge tests/test_lightbridge.cpp)
+ target_link_libraries(test_lightbridge PRIVATE rfmon_symbol_timing)
+--- /dev/null
++++ b/modules/drone/src/drones/df_trigger.hpp
+@@ -0,0 +1,317 @@
++#pragma once
++
++// Which Drones-page rows are ready for a direction-finding (DF) request (MAIN_APP_V61 2026-12-22, HemP).
++//
++// A row is ready once it was heard in enough drone cycles in a row:
++//   Confirmed (or a CRC-valid DroneID with an unknown model)  1 cycle
++//   any other tier                                             3 cycles
++// Per completed coordinated cycle c, for one row:
++//   heard in c (its newest observation falls inside c)              +1
++//   a valid visit of c covered the row's frequency, row not heard    the run ends (count 0)
++//   frequency not visited / visit invalid (DF pause) / not judged    no change
++// A cycle with no hearing is judged only `grace_s` after its last visit ended, so late decoder
++// results still count. Rows stay on the page 45-60 s after their last signal, so being shown
++// does not count. The count follows a row across an id change (serial, Remote ID, link id).
++// "Visited" uses VisitRecord::valid, not analysed: since 12-17 (E1) a lane-dropped visit's IQ
++// still reaches the drone decoders.
++//
++// Ready rows are written to data/drone_df_ready.jsonl (one line when a row becomes ready, then every
++// `refresh_s` while it stays ready); drone_df_req (df_request/main.cpp) turns them into DF requests.
++// The CF list is best first: exact channels, then a hopping remote's last channel, then a classifier
++// slot centre, then the capture centres the link was heard in ("band only": no IQ is kept to find
++// the strongest 5 MHz piece inside the window).
++//
++// Pure logic, no ImGui and no radio, so tests/test_df_trigger.cpp can drive it.
++
++#include "../coordinated_schedule.hpp"
++#include "drone_tracks.hpp"
++
++#include <algorithm>
++#include <cmath>
++#include <deque>
++#include <filesystem>
++#include <fstream>
++#include <limits>
++#include <map>
++#include <nlohmann/json.hpp>
++#include <optional>
++#include <set>
++#include <string>
++#include <vector>
++
++namespace rfmon::drone_claims {
++
++struct DfCf {
++    double hz{};
++    std::string mark;  // "exact", "hopping", "slot", "band only"
++};
++
++// Frequencies a DF request could aim at for one row, best first.
++inline std::vector<DfCf> df_cfs(const Detection& row) {
++    std::vector<DfCf> out;
++    const auto add = [&](double hz, const char* mark) {
++        if (!(hz > 0)) return;
++        for (const auto& c : out)
++            if (std::abs(c.hz - hz) < 0.5e6) return;
++        out.push_back({hz, mark});
++    };
++    // Lightbridge: the downlink channel when decoded; otherwise only the capture it was heard in.
++    if (row.lightbridge && row.lightbridge->channel_hz > 0) add(row.lightbridge->channel_hz, "exact");
++    // DroneID: the documented channel the packet was decoded on.
++    if (row.packet) {
++        const double hz = row.packet->frequency > 0 ? row.packet->frequency
++                          : row.packet->channel_hz > 0 ? row.packet->channel_hz : row.packet_key.center;
++        add(hz, "exact");
++    }
++    for (const auto& rid : row.remote_id) add(rid.frequency, "exact");
++    if (row.diy) {
++        const auto& l = *row.diy;
++        if (diy::is_video(l.protocol)) add(l.hz(), "exact");
++        else add(!l.recent.empty() && l.recent.back().freq_mhz > 0 ? l.recent.back().freq_mhz * 1e6 : l.hz(), "hopping");
++    }
++    if (row.universal && row.universal->classifier_only && row.link_low_hz > 0)
++        add((row.link_low_hz + row.link_high_hz) / 2, "slot");
++    if (row.lightbridge && !(row.lightbridge->channel_hz > 0)) add(row.lightbridge->rx_center_hz, "band only");
++    if (row.timing && row.link_low_hz > 0) {
++        add(row.link_low_hz, "band only");
++        add(row.link_high_hz, "band only");
++    }
++    return out;
++}
++
++inline int df_cycles_needed(const Detection& row) {
++    return verdict(row).tier == Tier::Confirmed || (row.packet && row.packet->readable) ? 1 : 3;
++}
++
++struct DfReady {
++    std::string key, row_id, tier, name;
++    std::vector<DfCf> cfs;
++    int cycles{}, need{};
++    uint64_t cycle{};  // newest completed cycle it was judged on
++};
++
++class DfTrigger {
++public:
++    explicit DfTrigger(double grace_s = 2.0, double refresh_s = 20.0) : grace_s_(grace_s), refresh_s_(refresh_s) {}
++
++    // Once per page refresh. `cycle_count` = cycles completed (ScannerStatus::cycle_count), `visits` =
++    // Scanner::coordinated_visits(), `now_s` = coord::now_steady_s() (the clock of `now`).
++    // Returns the rows that need a ready line now (became ready, or the refresh time passed).
++    std::vector<DfReady> update(const std::map<std::string, Detection>& rows, uint64_t cycle_count,
++                                const std::deque<coord::VisitRecord>& visits, Clock::time_point now, double now_s) {
++        std::vector<DfReady> out;
++        if (cycle_count < cycle_count_) {  // coordinated mode restarted: cycle numbers start again
++            visits_.clear();
++            states_.clear();
++            last_run_.clear();
++        }
++        cycle_count_ = cycle_count;
++        for (const auto& v : visits) visits_[{v.cycle, v.visit_seq}] = v;
++        while (!visits_.empty() && cycle_count > keep_cycles && visits_.begin()->first.first < cycle_count - keep_cycles)
++            visits_.erase(visits_.begin());
++        rebuild_cycles();
++
++        const double clock_offset = now_s - seconds(now.time_since_epoch());
++        std::set<std::string> present;
++        std::map<std::string, std::string> key_of;
++        for (const auto& [id, row] : rows) key_of[id] = row_key(id, row);
++        carry(rows, key_of);
++        for (const auto& [id, row] : rows) {
++            const auto& key = key_of[id];
++            present.insert(key);
++            auto& s = states_[key];
++            s.row_id = id;
++            s.last_present_s = now_s;
++            s.cfs = df_cfs(row);
++            const double t = seconds(row_observed(row, now).time_since_epoch()) + clock_offset;
++            if (t > s.last_obs_s) {
++                s.last_obs_s = t;
++                s.pending.push_back(t);
++            }
++            for (auto it = s.pending.begin(); it != s.pending.end();) {  // attribute once the visit is recorded
++                const auto c = cycle_of(*it);
++                if (c) { s.heard.insert(*c); it = s.pending.erase(it); }
++                else if (now_s - *it > 30) it = s.pending.erase(it);
++                else ++it;
++            }
++            while (s.heard.size() > keep_cycles) s.heard.erase(s.heard.begin());
++            const int need = df_cycles_needed(row);
++            const int n = run_length(key, s, now_s);
++            const bool ready = n >= need && !s.cfs.empty();
++            if (!ready) { s.ready = false; continue; }
++            const bool moved = !s.ready || s.cfs.front().hz != s.sent_hz;
++            if (s.ready && !moved && now_s - s.written_s < refresh_s_) continue;
++            s.ready = true;
++            s.written_s = now_s;
++            s.sent_hz = s.cfs.front().hz;
++            const auto answer = verdict(row);
++            out.push_back({key, id, tier_name(answer.tier), answer.model.empty() ? display_identity(row) : answer.model,
++                           s.cfs, n, need, cycle_count ? cycle_count - 1 : 0});
++        }
++        for (auto it = states_.begin(); it != states_.end();)
++            if (!present.count(it->first) && now_s - it->second.last_present_s > forget_s) {
++                last_run_.erase(it->first);
++                it = states_.erase(it);
++            } else {
++                ++it;
++            }
++        return out;
++    }
++
++    // Cycles in a row the row (by its current id) was heard in; -1 if unknown. For the page and tests.
++    int cycles(const std::string& row_id) const {
++        for (const auto& [key, s] : states_)
++            if (s.row_id == row_id) return last_run_.count(key) ? last_run_.at(key) : 0;
++        return -1;
++    }
++
++    static constexpr std::size_t keep_cycles = 32;
++    static constexpr double forget_s = 120;
++
++private:
++    struct Look { double center, half; bool valid; };
++    struct Cycle { double start = std::numeric_limits<double>::infinity(), end = -std::numeric_limits<double>::infinity(); std::vector<Look> looks; };
++    struct State {
++        std::string row_id;
++        std::vector<DfCf> cfs;
++        std::set<uint64_t> heard;
++        std::vector<double> pending;
++        double last_obs_s = -1e18, last_present_s = 0, written_s = 0, sent_hz = 0;
++        bool ready{};
++    };
++
++    static double seconds(Clock::duration d) { return std::chrono::duration<double>(d).count(); }
++
++    static std::string row_key(const std::string& id, const Detection& row) {
++        if (id.rfind("serial:", 0) == 0) return id;
++        if (!row.remote_id.empty()) {
++            const auto& rid = row.remote_id.front();
++            return rid.reported_id.empty() ? "rid:" + rid.track : "rid-id:" + std::to_string(rid.id_type) + "/" + rid.reported_id;
++        }
++        return row.link_id.empty() ? id : row.link_id;
++    }
++
++    // A new key takes the count of an old one it names (its link id, its Remote ID track) when that
++    // old key has no row of its own now and exactly one row claims it (as DroneTracks does).
++    void carry(const std::map<std::string, Detection>& rows, const std::map<std::string, std::string>& key_of) {
++        std::set<std::string> keys;
++        for (const auto& [id, k] : key_of) keys.insert(k);
++        std::map<std::string, std::vector<std::string>> claims;
++        for (const auto& [id, row] : rows) {
++            const auto& key = key_of.at(id);
++            std::set<std::string> aliases;
++            if (!row.link_id.empty()) aliases.insert(row.link_id);
++            for (const auto& rid : row.remote_id) aliases.insert("rid:" + rid.track);
++            aliases.insert(id);
++            for (const auto& a : aliases)
++                if (a != key) claims[a].push_back(key);
++        }
++        for (const auto& [alias, by] : claims) {
++            if (by.size() != 1 || keys.count(alias) || states_.count(by.front())) continue;
++            const auto old = states_.find(alias);
++            if (old == states_.end()) continue;
++            states_[by.front()] = std::move(old->second);
++            states_.erase(old);
++        }
++    }
++
++    void rebuild_cycles() {
++        cycles_.clear();
++        for (const auto& [k, v] : visits_) {
++            auto& c = cycles_[v.cycle];
++            c.start = std::min(c.start, v.start_s);
++            if (v.in_progress) continue;
++            c.end = std::max(c.end, v.end_s);
++            c.looks.push_back({v.center_hz, v.usable_half_span_hz, v.valid});
++        }
++    }
++
++    // The cycle an observation time belongs to: from its first visit's start to the next cycle's.
++    std::optional<uint64_t> cycle_of(double t) const {
++        std::optional<uint64_t> found;
++        for (const auto& [n, c] : cycles_) {
++            if (c.start > t) break;
++            found = n;
++        }
++        return found;
++    }
++
++    int run_length(const std::string& key, const State& s, double now_s) {
++        int n = 0;
++        for (auto it = cycles_.rbegin(); it != cycles_.rend(); ++it) {
++            const auto c = it->first;
++            if (c >= cycle_count_) continue;  // not complete yet
++            if (s.heard.count(c)) { ++n; continue; }
++            if (now_s < it->second.end + grace_s_) continue;  // late results may still arrive
++            const bool visited = std::any_of(it->second.looks.begin(), it->second.looks.end(), [&](const Look& l) {
++                return l.valid && std::any_of(s.cfs.begin(), s.cfs.end(), [&](const DfCf& f) { return std::abs(f.hz - l.center) <= l.half; });
++            });
++            if (visited) break;
++        }
++        last_run_[key] = n;
++        return n;
++    }
++
++    double grace_s_, refresh_s_;
++    uint64_t cycle_count_{};
++    std::map<std::pair<uint64_t, uint64_t>, coord::VisitRecord> visits_;
++    std::map<uint64_t, Cycle> cycles_;
++    std::map<std::string, State> states_;
++    std::map<std::string, int> last_run_;
++};
++
++// One JSON line per ready row: data/drone_df_ready.jsonl (rotated at 64 MB like the track log).
++class DfReadyLog {
++public:
++    explicit DfReadyLog(std::filesystem::path path, std::uintmax_t max_bytes = 64ull << 20)
++        : path_(std::move(path)), max_bytes_(max_bytes),
++          run_(std::chrono::system_clock::now().time_since_epoch().count()) {}
++
++    void record(const std::vector<DfReady>& ready) {
++        for (const auto& r : ready) {
++            if (failed_ || !open()) return;
++            const auto unix_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
++                std::chrono::system_clock::now().time_since_epoch()).count();
++            nlohmann::json cfs = nlohmann::json::array();
++            for (const auto& c : r.cfs) cfs.push_back({{"hz", c.hz}, {"mark", c.mark}});
++            nlohmann::json data{{"schema", "rfmon.drone_df_ready.v1"}, {"event", "ready"}, {"run", run_}, {"unix_ms", unix_ms},
++                {"key", r.key}, {"row", r.row_id}, {"tier", r.tier}, {"name", r.name}, {"cfs", cfs},
++                {"cycles", r.cycles}, {"need", r.need}, {"cycle", r.cycle}};
++            const auto line = data.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
++            if (written_ && written_ + line.size() + 1 > max_bytes_) {
++                output_.close();
++                auto previous = path_;
++                previous += ".1";
++                std::error_code error;
++                std::filesystem::rename(path_, previous, error);
++                if (error) { failed_ = true; return; }
++                if (!open()) return;
++            }
++            output_ << line << '\n';
++            output_.flush();
++            written_ += line.size() + 1;
++            failed_ = !output_;
++        }
++    }
++
++    bool failed() const { return failed_; }
++
++private:
++    bool open() {
++        if (output_.is_open()) return true;
++        std::error_code error;
++        if (path_.has_parent_path()) std::filesystem::create_directories(path_.parent_path(), error);
++        if (!error) output_.open(path_, std::ios::app);
++        if (!output_) { failed_ = true; return false; }
++        const auto size = std::filesystem::file_size(path_, error);
++        written_ = error ? 0 : size;
++        return true;
++    }
++
++    std::filesystem::path path_;
++    std::uintmax_t max_bytes_, written_{};
++    std::chrono::system_clock::rep run_;
++    std::ofstream output_;
++    bool failed_{};
++};
++}  // namespace rfmon::drone_claims
+--- /dev/null
++++ b/modules/drone/tests/test_df_trigger.cpp
+@@ -0,0 +1,237 @@
++// DfTrigger (drones/df_trigger.hpp): rows become ready for a DF request after 1 heard cycle (Confirmed or a CRC-valid DroneID)
++// or 3 heard cycles in a row (any other tier); a valid visit of the row's frequency without a hearing ends the run, an invalid
++// or missing visit changes nothing, a cycle is judged only after the grace time, the count follows an id change.
++#include "drones/df_trigger.hpp"
++#include "drones/evidence_packet.hpp"
++#include "drones/evidence_remote_id.hpp"
++
++#include <cstdio>
++#include <iostream>
++#include <stdexcept>
++#include <unistd.h>
++
++using namespace rfmon::drone_claims;
++using namespace std::chrono_literals;
++namespace coord = rfmon::coord;
++
++static int checks = 0;
++static void require(bool condition, const std::string& message) {
++    ++checks;
++    if (!condition) throw std::runtime_error(message);
++}
++
++// A scan: cycle c = visit 2418.5 MHz then 5775 MHz, 0.5 s each, starting at T0 + 1.2 c s.
++struct Scan {
++    Clock::time_point t0 = Clock::now();
++    double t0_s = std::chrono::duration<double>(t0.time_since_epoch()).count();
++    std::deque<coord::VisitRecord> visits;
++    uint64_t seq = 0, done = 0;
++    void cycle(uint64_t c, bool valid24 = true, bool valid58 = true) {
++        for (int k = 0; k < 2; ++k) {
++            coord::VisitRecord v;
++            v.cycle = c;
++            v.visit_seq = ++seq;
++            v.center_hz = k ? 5775e6 : 2418.5e6;
++            v.rate_hz = 50e6;
++            v.usable_half_span_hz = coord::usable_half_span(50e6);
++            v.start_s = t0_s + 1.2 * double(c) + 0.6 * k;
++            v.end_s = v.start_s + 0.5;
++            v.valid = k ? valid58 : valid24;
++            visits.push_back(v);
++        }
++        done = c + 1;
++    }
++    Clock::time_point at(double s) const { return t0 + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(s)); }
++    double s(double s) const { return t0_s + s; }
++    // time inside cycle c's first (2.4 GHz) visit, and just past the grace of cycle c
++    double in(uint64_t c) const { return 1.2 * double(c) + 0.25; }
++    double judged(uint64_t c) const { return 1.2 * double(c) + 1.1 + 2.1; }
++};
++
++static Detection band_row(const std::string& id, double hz, Clock::time_point observed) {
++    Detection r;
++    r.id = r.link_id = id;
++    r.band = "2.4 GHz";
++    r.group = "15kHz";
++    r.link_low_hz = r.link_high_hz = hz;
++    r.timing.emplace();
++    r.timing->center = hz;
++    r.timing->observed = observed;
++    return r;
++}
++
++int main() try {
++    // ---- 1. a link-only row (not Confirmed): ready after 3 heard cycles, not 2
++    {
++        Scan sc;
++        DfTrigger trig;
++        Detection row = band_row("band:2.4 GHz/15kHz@2410", 2410e6, sc.at(sc.in(0)));
++        require(df_cycles_needed(row) == 3, "a link-only row needs 3 cycles");
++        std::vector<DfReady> out;
++        for (uint64_t c = 0; c < 3; ++c) {
++            sc.cycle(c);
++            row.timing->observed = sc.at(sc.in(c));
++            out = trig.update({{row.id, row}}, sc.done, sc.visits, sc.at(sc.in(c) + 1.0), sc.s(sc.in(c) + 1.0));
++            if (c < 2) require(out.empty() && trig.cycles(row.id) == int(c + 1), "not ready before 3 cycles (cycle " + std::to_string(c) + ")");
++        }
++        require(out.size() == 1 && out[0].cycles == 3 && out[0].need == 3 && out[0].cfs.size() == 1 && out[0].cfs[0].hz == 2410e6 &&
++                out[0].cfs[0].mark == "band only", "ready after the 3rd heard cycle, CF = capture centre marked band only");
++        // the same row again 1 s later: no new line (refresh 20 s), then after 20 s one line
++        sc.cycle(3);
++        row.timing->observed = sc.at(sc.in(3));
++        require(trig.update({{row.id, row}}, sc.done, sc.visits, sc.at(sc.in(3) + 1.0), sc.s(sc.in(3) + 1.0)).empty(), "no repeat inside the refresh time");
++        require(trig.update({{row.id, row}}, sc.done, sc.visits, sc.at(sc.in(3) + 25.0), sc.s(sc.in(3) + 25.0)).size() == 1, "one refresh line after 20 s");
++    }
++    // ---- 2. Confirmed (readable DroneID naming the model): 1 cycle; an incomplete cycle does not count yet
++    {
++        Scan sc;
++        DfTrigger trig;
++        Detection row;
++        row.id = "serial:SERIAL1";
++        row.band = "2.4 GHz";
++        row.packet = Packet{"Mini 2", "SERIAL1", true, sc.at(sc.in(0)), 2, 2414.5e6};
++        row.packet_key.center = 2418.5e6;
++        require(df_cycles_needed(row) == 1 && verdict(row).tier == Tier::Confirmed, "Confirmed row needs 1 cycle");
++        sc.cycle(0);
++        require(trig.update({{row.id, row}}, 0, sc.visits, sc.at(sc.in(0) + 0.1), sc.s(sc.in(0) + 0.1)).empty(), "cycle 0 not complete: not ready");
++        const auto out = trig.update({{row.id, row}}, 1, sc.visits, sc.at(1.15), sc.s(1.15));
++        require(out.size() == 1 && out[0].tier == "Confirmed" && out[0].name.find("Mini 2") != std::string::npos && out[0].cfs[0].hz == 2414.5e6 &&
++                out[0].cfs[0].mark == "exact", "Confirmed row ready after its first complete cycle, exact DroneID channel");
++        // a CRC-valid DroneID with an unknown model also needs only 1 cycle
++        Detection unknown = row;
++        unknown.packet = Packet{"", "SERIAL2", true, sc.at(sc.in(0)), 2, 2414.5e6};
++        require(df_cycles_needed(unknown) == 1, "CRC-valid DroneID with an unknown model needs 1 cycle");
++    }
++    // ---- 3. reset by a valid visit without a hearing; grace; invalid visit and unvisited frequency change nothing
++    {
++        Scan sc;
++        DfTrigger trig;
++        Detection row = band_row("band:2.4 GHz/15kHz@2420", 2420e6, sc.at(sc.in(0)));
++        auto step = [&](uint64_t c, bool heard, double at, bool valid24 = true) {
++            sc.cycle(c, valid24);
++            if (heard) row.timing->observed = sc.at(sc.in(c));
++            return trig.update({{row.id, row}}, sc.done, sc.visits, sc.at(at), sc.s(at));
++        };
++        step(0, true, sc.in(0) + 1.0);
++        step(1, true, sc.in(1) + 1.0);
++        require(trig.cycles(row.id) == 2, "2 heard cycles");
++        step(2, false, 1.2 * 2 + 1.2);               // cycle 2 complete, not heard, inside the grace time
++        require(trig.cycles(row.id) == 2, "a cycle without a hearing is not judged inside the grace time");
++        trig.update({{row.id, row}}, sc.done, sc.visits, sc.at(sc.judged(2)), sc.s(sc.judged(2)));
++        require(trig.cycles(row.id) == 0, "valid visit of its frequency without a hearing ends the run");
++        step(3, true, sc.in(3) + 1.0);
++        step(4, false, sc.judged(4), false);          // 2.4 GHz visit invalid (DF pause): no change
++        require(trig.cycles(row.id) == 1, "an invalid visit changes nothing (" + std::to_string(trig.cycles(row.id)) + ")");
++        step(5, true, sc.in(5) + 1.0);
++        require(trig.cycles(row.id) == 2, "count continues after the invalid cycle");
++        const auto out = step(6, true, sc.in(6) + 1.0);
++        require(out.size() == 1 && out[0].cycles == 3, "ready after 3 heard cycles around an invalid one");
++        // a row whose frequency no visit covers (1.2 GHz) is never reset
++        Scan sc2;
++        DfTrigger trig2;
++        Detection far = band_row("band:1.2 GHz/x@1240", 1240e6, sc2.at(sc2.in(0)));
++        sc2.cycle(0);
++        trig2.update({{far.id, far}}, sc2.done, sc2.visits, sc2.at(sc2.in(0) + 1.0), sc2.s(sc2.in(0) + 1.0));
++        for (uint64_t c = 1; c < 4; ++c) {
++            sc2.cycle(c);
++            trig2.update({{far.id, far}}, sc2.done, sc2.visits, sc2.at(sc2.judged(c)), sc2.s(sc2.judged(c)));
++        }
++        require(trig2.cycles(far.id) == 1, "unvisited frequency: count unchanged");
++    }
++    // ---- 4. the count follows an id change: link row -> Remote ID row carrying the same link id
++    {
++        Scan sc;
++        DfTrigger trig;
++        Detection row = band_row("band:2.4 GHz/15kHz@2430", 2430e6, sc.at(sc.in(0)));
++        for (uint64_t c = 0; c < 2; ++c) {
++            sc.cycle(c);
++            row.timing->observed = sc.at(sc.in(c));
++            trig.update({{row.id, row}}, sc.done, sc.visits, sc.at(sc.in(c) + 1.0), sc.s(sc.in(c) + 1.0));
++        }
++        Detection rid = row;
++        rid.id = "rid:T1";
++        RemoteIdSighting s;
++        s.track = "T1";
++        s.frequency = 2437e6;
++        s.observed = sc.at(sc.in(2));
++        rid.remote_id.push_back(s);
++        sc.cycle(2);
++        rid.timing->observed = sc.at(sc.in(2));
++        const auto out = trig.update({{rid.id, rid}}, sc.done, sc.visits, sc.at(sc.in(2) + 1.0), sc.s(sc.in(2) + 1.0));
++        require(out.size() == 1 && out[0].cycles == 3 && out[0].row_id == "rid:T1" && out[0].cfs[0].hz == 2437e6,
++                "count carried from the link row to the Remote ID row (3 cycles), Remote ID channel first");
++    }
++    // ---- 5. coordinated restart (cycle count drops): counts start again
++    {
++        Scan sc;
++        DfTrigger trig;
++        Detection row = band_row("band:2.4 GHz/15kHz@2440", 2440e6, sc.at(sc.in(0)));
++        for (uint64_t c = 0; c < 2; ++c) {
++            sc.cycle(c);
++            row.timing->observed = sc.at(sc.in(c));
++            trig.update({{row.id, row}}, sc.done, sc.visits, sc.at(sc.in(c) + 1.0), sc.s(sc.in(c) + 1.0));
++        }
++        Scan again = sc;
++        again.visits.clear();
++        again.t0_s = sc.s(10);
++        again.t0 = sc.at(10);
++        again.cycle(0);
++        row.timing->observed = again.at(again.in(0));
++        trig.update({{row.id, row}}, again.done, again.visits, again.at(again.in(0) + 1.0), again.s(again.in(0) + 1.0));
++        require(trig.cycles(row.id) == 1, "restart: count starts again (" + std::to_string(trig.cycles(row.id)) + ")");
++    }
++    // ---- 6. CF order per kind
++    {
++        const auto now = Clock::now();
++        Detection lb;
++        lb.id = "lightbridge:1";
++        auto a = std::make_shared<rfmon::lightbridge::Aircraft>();
++        a->channel_hz = 2423.5e6;
++        a->rx_center_hz = 2418.5e6;
++        lb.lightbridge = a;
++        auto c = df_cfs(lb);
++        require(c.size() == 1 && c[0].hz == 2423.5e6 && c[0].mark == "exact", "Lightbridge: decoded channel, exact");
++        auto b = std::make_shared<rfmon::lightbridge::Aircraft>();
++        b->rx_center_hz = 2418.5e6;
++        lb.lightbridge = b;
++        c = df_cfs(lb);
++        require(c.size() == 1 && c[0].hz == 2418.5e6 && c[0].mark == "band only", "Lightbridge without a channel: capture centre, band only");
++        Detection hop;
++        hop.id = "diy:flysky";
++        auto l = std::make_shared<rfmon::diy::Link>();
++        l->protocol = "FlySky AFHDS 2A";
++        l->low_mhz = 2405;
++        l->high_mhz = 2475;
++        rfmon::diy::Packet p;
++        p.freq_mhz = 2441.0;
++        p.observed = now;
++        l->recent.push_back(p);
++        hop.diy = l;
++        c = df_cfs(hop);
++        require(c.size() == 1 && c[0].hz == 2441e6 && c[0].mark == "hopping", "hopping remote: last heard channel, marked hopping");
++        Detection both = band_row("band:5 GHz/x@5775", 5775e6, now);
++        both.packet = Packet{"Mavic 2", "S3", true, now, 2, 5756.5e6};
++        c = df_cfs(both);
++        require(c.size() == 2 && c[0].hz == 5756.5e6 && c[0].mark == "exact" && c[1].mark == "band only", "DroneID channel before the link's capture centre");
++    }
++    // ---- 7. the ready file
++    {
++        char dir[] = "/tmp/dftrigXXXXXX";
++        require(mkdtemp(dir) != nullptr, "temp dir");
++        const auto path = std::filesystem::path(dir) / "sub" / "drone_df_ready.jsonl";
++        DfReadyLog log(path);
++        log.record({DfReady{"k", "serial:S", "Confirmed", "Mini 2", {{2414.5e6, "exact"}}, 1, 1, 7}});
++        std::ifstream in(path);
++        std::string line;
++        std::getline(in, line);
++        const auto j = nlohmann::json::parse(line);
++        require(!log.failed() && j["schema"] == "rfmon.drone_df_ready.v1" && j["cfs"][0]["hz"] == 2414.5e6 && j["cfs"][0]["mark"] == "exact" &&
++                j["tier"] == "Confirmed" && j["need"] == 1 && j["cycle"] == 7, "ready line written with schema, CF, tier");
++        std::filesystem::remove_all(dir);
++    }
++    std::cout << "test_df_trigger: " << checks << " checks PASS\n";
++    return 0;
++} catch (const std::exception& e) {
++    std::cerr << "test_df_trigger FAIL after " << checks << " checks: " << e.what() << "\n";
++    return 1;
++}
+--- /dev/null
++++ b/modules/drone/tests_main_app/test_df_ready_bridge.py
+@@ -0,0 +1,173 @@
++#!/usr/bin/env python3
++"""MAIN_APP_V61 (2026-12-22): drone_df_req (df_request/main.cpp) against a fake DF gate and a fake core feed, driven by lines written to
++data/drone_df_ready.jsonl the way the drone GUI writes them (drones/df_trigger.hpp). Checks:
++  A. a ready drone -> one ModuleRequest (src 4, its first CF)
++  B. two drones ready at the same moment -> both sent (no 10 s gap / 20 s CF rule any more)
++  C. a drone that stays ready -> its request is repeated every --refresh s
++  D. a drone ready while DF has the radio waits, and is sent once DF is done
++  E. DF ran on a drone's CF -> not asked again for --device-cooldown s, then asked again
++  F. the gate connection drops -> after the reconnect every waiting drone is sent again; a drone ready while it was down is sent too
++  G. no ready line for --stale s -> no more requests for it
++  H. its CF moving by more than 1 MHz (hopping) -> sent at once with the new CF
++    python3 modules/drone/tests_main_app/test_df_ready_bridge.py [path/to/drone_df_req]"""
++import json, os, socket, struct, subprocess, sys, tempfile, threading, time
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++fails = []
++
++
++def check(cond, text):
++    print("  %s  %s" % ("PASS" if cond else "FAIL", text))
++    if not cond:
++        fails.append(text)
++
++
++def free_port():
++    s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
++
++
++class FakeGate:
++    """accepts the bridge, records (time, cf, src) per ModuleRequest; kick() drops the connection"""
++    def __init__(self, port):
++        self.reqs, self.lock, self.conn = [], threading.Lock(), None
++        self.srv = socket.socket(); self.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
++        self.srv.bind(("127.0.0.1", port)); self.srv.listen(4)
++        threading.Thread(target=self.run, daemon=True).start()
++
++    def run(self):
++        while True:
++            try:
++                c, _ = self.srv.accept()
++            except OSError:
++                return
++            self.conn = c
++            buf = b""
++            while True:
++                try:
++                    b = c.recv(4096)
++                except OSError:
++                    break
++                if not b:
++                    break
++                buf += b
++                while len(buf) >= 32:
++                    plen = struct.unpack("<I", buf[24:28])[0]
++                    if len(buf) < 32 + plen:
++                        break
++                    typ = struct.unpack("<H", buf[6:8])[0]
++                    if buf[:4] == b"DFPK" and typ == 1 and plen >= 9:
++                        cf = struct.unpack("<d", buf[32:40])[0]
++                        with self.lock:
++                            self.reqs.append((time.time(), cf, buf[40]))
++                    buf = buf[32 + plen:]
++
++    def kick(self):
++        if self.conn:
++            try:
++                self.conn.shutdown(socket.SHUT_RDWR); self.conn.close()
++            except OSError:
++                pass
++
++    def since(self, t0, cf=None):
++        with self.lock:
++            return [r for r in self.reqs if r[0] >= t0 and (cf is None or abs(r[1] - cf) < 1)]
++
++
++class FakeCore:
++    """the core's feed: a status line every 0.2 s with df_active / df_cf"""
++    def __init__(self, port):
++        self.df_active, self.df_cf = False, 0.0
++        self.srv = socket.socket(); self.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
++        self.srv.bind(("127.0.0.1", port)); self.srv.listen(4)
++        threading.Thread(target=self.run, daemon=True).start()
++
++    def run(self):
++        c, _ = self.srv.accept()
++        while True:
++            try:
++                c.sendall((json.dumps({"type": "status", "df_active": self.df_active, "df_cf": self.df_cf}) + "\n").encode())
++            except OSError:
++                return
++            time.sleep(0.2)
++
++
++def main():
++    exe = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "df_request", "build", "drone_df_req")
++    tmp = tempfile.mkdtemp(prefix="dfready_")
++    ready = os.path.join(tmp, "drone_df_ready.jsonl")
++    open(ready, "w").write(json.dumps({"event": "ready", "key": "old", "cfs": [{"hz": 1e9, "mark": "exact"}]}) + "\n")  # before start: ignored
++    gp, cp = free_port(), free_port()
++    gate, core = FakeGate(gp), FakeCore(cp)
++    log = open(os.path.join(tmp, "bridge.log"), "w")
++    br = subprocess.Popen([exe, "--data", tmp, "--df", "127.0.0.1:%d" % gp, "--core", "127.0.0.1:%d" % cp, "--refresh", "3", "--stale", "4",
++                           "--device-cooldown", "6"], stdout=log, stderr=subprocess.STDOUT)
++    keep = {}                                          # key -> cf: re-written every second (the GUI writes every 20 s; scaled down)
++
++    def write(key, cf, tier="Likely", mark="exact"):
++        with open(ready, "a") as f:
++            f.write(json.dumps({"schema": "rfmon.drone_df_ready.v1", "event": "ready", "key": key, "row": key, "tier": tier, "name": key,
++                                "cfs": [{"hz": cf, "mark": mark}], "cycles": 3, "need": 3, "cycle": 9}) + "\n")
++
++    stop = threading.Event()
++
++    def writer():
++        while not stop.is_set():
++            for k, cf in list(keep.items()):
++                write(k, cf)
++            time.sleep(1.0)
++    try:
++        time.sleep(3.0)                                # connect to gate + core
++        check(len(gate.since(0)) == 0, "a ready line written before the start is not sent")
++        # A
++        t0 = time.time(); write("A", 2414.5e6, "Confirmed"); keep["A"] = 2414.5e6
++        threading.Thread(target=writer, daemon=True).start()
++        time.sleep(1.5)
++        r = gate.since(t0, 2414.5e6)
++        check(len(r) == 1 and r[0][2] == 4, "A: ready drone -> one ModuleRequest, src 4, CF 2414.5 MHz (%s)" % r)
++        # B
++        t0 = time.time(); write("B", 5756.5e6); write("C", 2441e6); keep["B"] = 5756.5e6; keep["C"] = 2441e6
++        time.sleep(1.5)
++        check(len(gate.since(t0, 5756.5e6)) == 1 and len(gate.since(t0, 2441e6)) == 1, "B: two drones ready at the same moment -> both sent")
++        # C
++        t0 = time.time(); time.sleep(3.6)
++        check(len(gate.since(t0, 2414.5e6)) >= 1, "C: a drone that stays ready is refreshed every --refresh s (%d)" % len(gate.since(t0, 2414.5e6)))
++        # D
++        core.df_cf = 900e6; core.df_active = True; time.sleep(0.8)
++        t0 = time.time(); write("D", 5800e6); keep["D"] = 5800e6
++        time.sleep(4.0)
++        check(len(gate.since(t0)) == 0, "D: nothing sent while DF has the radio (%d)" % len(gate.since(t0)))
++        t1 = time.time(); core.df_active = False; time.sleep(1.5)
++        check(len(gate.since(t1, 5800e6)) == 1, "D: the drone that became ready during DF is sent once DF is done")
++        # E: DF on A's CF
++        core.df_cf = 2414.5e6; core.df_active = True; time.sleep(0.8); core.df_active = False
++        t0 = time.time(); time.sleep(4.5)
++        check(len(gate.since(t0, 2414.5e6)) == 0, "E: DF ran on A -> A not asked again inside --device-cooldown (%d)" % len(gate.since(t0, 2414.5e6)))
++        check(len(gate.since(t0, 5756.5e6)) >= 1, "E: the other drones are still refreshed")
++        time.sleep(2.5)
++        check(len(gate.since(t0, 2414.5e6)) == 1, "E: after --device-cooldown A is asked again (%d)" % len(gate.since(t0, 2414.5e6)))
++        # F: gate connection drops; a new drone becomes ready meanwhile
++        gate.kick(); t0 = time.time(); write("F", 2460e6); keep["F"] = 2460e6
++        time.sleep(3.5)
++        got = {round(r[1]) for r in gate.since(t0)}
++        check({2414500000, 5756500000, 2441000000, 5800000000, 2460000000} <= got,
++              "F: after the reconnect every waiting drone is sent again, incl. one ready while the gate was down (%s)" % sorted(got))
++        # G: stop B's ready lines
++        del keep["B"]; time.sleep(4.5)
++        t0 = time.time(); time.sleep(4.0)
++        check(len(gate.since(t0, 5756.5e6)) == 0, "G: no ready line for --stale s -> no more requests (%d)" % len(gate.since(t0, 5756.5e6)))
++        # H: C hops by 3 MHz
++        t0 = time.time(); keep["C"] = 2444e6; time.sleep(1.6)
++        check(len(gate.since(t0, 2444e6)) == 1, "H: CF moved by 3 MHz -> sent at once with the new CF")
++        check(br.poll() is None, "bridge still running")
++    finally:
++        stop.set()
++        br.terminate(); br.wait(timeout=10)
++        log.close()
++    print(open(os.path.join(tmp, "bridge.log")).read()[-2500:])
++    print("logs:", tmp)
++    print("== %s (%d failed)" % ("PASS" if not fails else "FAIL", len(fails)))
++    return 1 if fails else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())

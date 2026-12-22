@@ -13,6 +13,12 @@ model does (ADC dBm = P - 3 + RFFE gain + 2945 setting - comp), with P = -90 dBm
   B  a FAKE AGC on the same core: the INPUT format (envelope, v6.1 A7 packet, IQ, applied gains); a decision of its own is
      applied; bad decisions are rejected (order, seq, LNA word) or dropped as stale; AGC OFF / ON / RESET 1 on the control
      line; ANT (antennas changed) resets the monitoring AGC (guide rule 5); a second AGC is refused; clean stop.
+  W  (2026-12-22, the AGC words in the MON dashboard) the look lines and the status line carry what the dashboard shows: the LNA /
+     DCA words, the 2945 gain and the three 6-byte packets byte-exact as the AGC sent them (A6, B3, C6, C7); with
+     AGC_DASH_SHOT=DIR the real mon_dashboard is started on the feed and screenshots (MON converged, DF running) go to DIR.
+  F  (2026-12-22) the real 2945's path today: a test radio WITHOUT RFFE control (--test-no-rffe, as V6Radio: no FPGA register
+     path for the LNA / DCA words): the core logs it once, never writes the words, still applies the 2945 gain, and the look line
+     says rffe_none with the packets byte-exact - the dashboard shows them red "NOT written".
   E  agc_service against a FAKE core: --df lane gives each DF lane its own decision; --comp-lane gives a lane its own
      compensation table (guide rule 4), the measured table being lane 2's (RF1 RX1).
     python3 AGC/tests/test_agc_pipeline.py
@@ -110,6 +116,23 @@ def decision(seq, lo_hz, lna, dca_code, gain_db, types=(1, 2, 3), seqs=None):
     pay = {1: lna, 2: dca_code, 3: int(round(gain_db * 2))}
     return b"".join(bytes([(t << 6) | s]) + struct.pack("<I", int(lo_hz // 2)) + bytes([pay[t]]) for t, s in zip(types, seqs)) \
         + json.dumps({"action": "test", "p_dbm": -50.0}).encode()
+
+
+def hexs(b):                             # the first 18 bytes as the core shows them: 3 x "41 D7 82 4B 0D 0F" (agc::toHex)
+    return [" ".join("%02X" % x for x in b[6 * i:6 * i + 6]) for i in range(3)]
+
+
+SHOT_DIR = os.environ.get("AGC_DASH_SHOT")
+DASH = os.environ.get("AGC_DASH_BIN") or os.path.join(APP, "cpp", "build", "mon_dashboard")
+
+
+def dash_shot(name, wait_ms=4000, port=None):   # the real dashboard on the feed, offscreen, one screenshot (only with AGC_DASH_SHOT)
+    if not SHOT_DIR: return
+    out = os.path.join(SHOT_DIR, name)
+    r = subprocess.run([DASH, "--port", str(port or feed_port), "--df-sub-port", str(ds), "--df-module-port", str(dm), "--screenshot", out,
+                        "--wait", str(wait_ms)], env=dict(os.environ, QT_QPA_PLATFORM="offscreen"), capture_output=True, timeout=60)
+    open(out + ".log", "wb").write(r.stderr)
+    print(f"   dashboard screenshot {out}: rc {r.returncode} (its output: {out}.log)", flush=True)
 
 
 class Feed(threading.Thread):           # the dashboard feed: looks + status; control lines go back on it
@@ -211,6 +234,16 @@ try:
     check("A5 the core's status carries the AGC: connected, on, decisions, lane 1 'keep', RFFE set on lane 1, nothing rejected",
           a.get("connected") is True and a.get("on") is True and a.get("decisions", 0) > n_bands and a.get("lane_action", [None] * 4)[1] == "keep"
           and a.get("rffe_set", [False] * 4)[1] is True and a.get("rejected") == 0 and a.get("stale") == 0, a)
+    kl = keep_looks()
+    ag = (kl[-1].get("agc") or {}) if kl else {}
+    code_m = int(round(dca_m * 2))
+    exp_pkt = hexs(decision(ag["seq"], CF1, int(lna_m, 2), code_m, comp)) if "seq" in ag else None
+    check(f"A6 the look line carries the words for the dashboard: LNA {lna_m} ({lna_m.count('1')} on), DCA word {code_m:06b} (code {code_m}), "
+          "the 3 packets LNA / DCA / GAIN byte-exact for its seq and LO, RFFE written (test radio), lane_used 1",
+          ag.get("dca_word") == format(code_m, "06b") and ag.get("dca_code") == code_m and ag.get("lnas_on") == lna_m.count("1")
+          and ag.get("pkt") == exp_pkt and ag.get("rffe_set") is True and ag.get("rffe_none") is False and ag.get("lane_used") == 1,
+          (ag, exp_pkt))
+    dash_shot("dashboard_agc_mon.png")
 
     # ---------------------------------------------------------------- C: DF, one common decision (the strongest antenna's)
     comp_df = comp_db(CF_DF)
@@ -245,10 +278,25 @@ try:
           bool(d) and all(x[0] in "012" for x in d) and any(x[1] == exp[0] and abs(float(x[2]) - pe) <= 1 for x in d)
           and "refused" not in re.sub(r"\d+ refused", "", text(agc_log)) and "not answered" not in text(agc_log), (d, text(agc_log)[-1200:]))
     check("C4 DF ran (AoA answers reached the scheduler)", wait(lambda: "df_capture" in text(core_log), 5), text(core_log)[-800:])
+    sd = wait(lambda: (s := feed.last_status()).get("df_active") and (s.get("df_agc") or {}).get("cf") == CF_DF and s, 10) or feed.last_status()
+    dg = sd.get("df_agc") or {}
+    dl = dg.get("lanes") or []
+    ok = len(dl) == 4 and dg.get("common") is True and dg.get("lane_used") in (0, 1, 2) and all(x.get("used") for x in dl) and bool(m)
+    if ok:
+        g, code = float(m[0][2]), int(round(float(m[0][5]) * 2))
+        ok = all(x["lna"] == lna_x and x["dca_code"] == code and x["dca_word"] == format(code, "06b") and abs(x["gain"] - g) < 0.01
+                 and x["pkt"] == hexs(decision(x["seq"], CF_DF, int(lna_x, 2), code, x["gain"])) and x["rffe_set"] is True
+                 and x["rffe_none"] is False for x in dl)
+    check("C6 the status line's df_agc (dashboard DF panel + lane cards): 2437 MHz, ONE common decision set by a strong lane (0-2), "
+          "the 4 lanes' words and packets byte-exact, RFFE written", ok, dg)
+    dash_shot("dashboard_agc_df.png")
     req.close()                                                       # the request ends: DF gives the radio back
     n_before = text(core_log).count("rffe lane 1 lna 1111")
     check("C5 after DF, lane 1 sends its own RFFE words again (DF had set its own) and goes on at 'keep'",
           wait(lambda: "df_exit" in text(core_log) and text(core_log).count("rffe lane 1 lna 1111") > n_before, 20), text(core_log)[-1500:])
+    s7 = wait(lambda: (s := feed.last_status()).get("df_active") is False and s, 10) or {}
+    check("C7 after DF the status keeps df_agc (the DF panel shows it as 'last DF')", (s7.get("df_agc") or {}).get("cf") == CF_DF,
+          s7.get("df_agc"))
 
     # ---------------------------------------------------------------- B: a fake AGC
     agc.terminate(); agc.wait(10)
@@ -287,6 +335,11 @@ try:
     check("B3 a decision of the fake AGC (LNA 0111, DCA 7.5 dB, 2945 30 dB) is applied at lane 1's next look",
           wait(lambda: "rffe lane 1 lna 0111 dca 15 " in text(core_log) and "set_gain lane 1 30.0 dB" in text(core_log), 8),
           [l for l in text(core_log).splitlines() if "lane 1" in l][-6:])
+    lk = wait(lambda: next((l for l in reversed(feed.lane_looks(1)) if (l.get("agc") or {}).get("lna") == "0111"), None), 5) or {}
+    ag = lk.get("agc") or {}
+    check("B3 ... the look line shows the fake AGC's 3 packets exactly as it sent them (what the dashboard shows), DCA word 001111",
+          ag.get("pkt") == hexs(decision(seq, CF1, 0x7, 15, 30.0)) and ag.get("dca_word") == "001111" and ag.get("action") == "test"
+          and ag.get("lane_used") is None, ag)
     bad = [("packets in the order DCA, LNA, GAIN", decision(2, CF1, 0xF, 10, 25.0, types=(2, 1, 3))),
            ("different seq in the 3 packets", decision(2, CF1, 0xF, 10, 25.0, seqs=(2, 3, 2))),
            ("LNA word 0011 (not one of the 5)", decision(2, CF1, 0x3, 10, 25.0)),
@@ -331,6 +384,41 @@ finally:
     for p in reversed(procs):
         try: p.wait(15)
         except subprocess.TimeoutExpired: p.kill(); p.wait()
+# ---------------------------------------------------------------- F: the real 2945's path (no RFFE control)
+f_agc, f_feed, f_base = free_port(), free_port(), free_port()
+f_log, f_agc_log = os.path.join(tmp, "core_norffe.log"), os.path.join(tmp, "agc_norffe.log")
+fprocs = []
+try:
+    fcore = subprocess.Popen([CORE, "--test-no-rffe", "--test-agc-level", f"{P_DBM},{comp}", "--only", "1=TETRA", "--disable", "0", "--disable", "2",
+                              "--disable", "3", "--agc-port", str(f_agc), "--module-port", str(f_base), "--feed-port", str(f_feed),
+                              "--results", tmp], stdout=open(f_log, "w"), stderr=subprocess.STDOUT)
+    fprocs.append(fcore)
+    if not wait(lambda: f"AGC port 127.0.0.1:{f_agc} open" in text(f_log), 30): sys.exit("core (no RFFE) did not start:\n" + text(f_log)[-3000:])
+    ffeed = Feed(f_feed)
+    fprocs.append(subprocess.Popen([AGC, "--core", f"127.0.0.1:{f_agc}"], stdout=open(f_agc_log, "w"), stderr=subprocess.STDOUT))
+
+    def nr_looks():
+        return [l for l in ffeed.lane_looks(1) if l.get("agc") and l["agc"].get("rffe_none") is True and l["agc"].get("action") != "lookup"]
+    fl = wait(lambda: len(nr_looks()) >= 2 and nr_looks(), 20) or []
+    ag = (fl[-1].get("agc") or {}) if fl else {}
+    exp_f = hexs(decision(ag["seq"], CF1, int(ag["lna"], 2), ag["dca_code"], ag["gain"])) if "seq" in ag else None
+    check("F1 no RFFE control (the 2945 today): the look line says rffe_none, rffe_set false, with the 3 packets byte-exact for its "
+          "seq, LO and words (what the dashboard shows as 'NOT written')",
+          bool(fl) and ag.get("rffe_set") is False and ag.get("pkt") == exp_f and len(ag.get("pkt", [])) == 3, (ag, exp_f))
+    check("F2 the core logs once that the words are not sent, never writes them, and still applies the AGC's 2945 gain",
+          text(f_log).count("this radio has no RFFE control") == 1 and "rffe lane" not in text(f_log)
+          and f"set_gain lane 1 {ag.get('gain', -1):.1f} dB" in text(f_log), (text(f_log)[-1200:], ag.get("gain")))
+    dash_shot("dashboard_agc_mon_no_fpga_path.png", port=f_feed)
+finally:
+    for p in reversed(fprocs):
+        if p.poll() is None: p.terminate()
+    for p in reversed(fprocs):
+        try: p.wait(15)
+        except subprocess.TimeoutExpired: p.kill(); p.wait()
+check("F3 the core (no RFFE) stopped cleanly", "test radio: ERROR" not in text(f_log) and fcore.returncode == 0,
+      (fcore.returncode, text(f_log)[-400:]))
+
+
 # ---------------------------------------------------------------- E: agc_service against a fake core
 def v61(magic, lane, lo_hz, tag, iq):     # one v6.1 packet, MSB first: W0..W4 + IQ words (one slot, channel 0)
     w2 = 0xFEFFFFFF if magic == 0xA7 else 0x00FFFFFF

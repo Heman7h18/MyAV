@@ -129,7 +129,7 @@ sched = subprocess.Popen([SCHED, "--config", os.path.join(TMP, "sched.cfg")], st
                          stderr=open(os.path.join(TMP, "sched.log"), "w"), text=True)
 ready = sched.stdout.readline().split()
 assert ready and ready[0] == "READY", "scheduler did not start: " + open(os.path.join(TMP, "sched.log")).read()
-MODULE_PORT, AOA_PORT, _, STATUS_PORT = map(int, ready[1:5])
+MODULE_PORT, AOA_PORT, SUB_PORT, STATUS_PORT = map(int, ready[1:5])
 CORE, LISTEN, CTL = free_port(), free_port(), free_port()
 core = FakeCore(CORE); core.start()
 aoa = FakeAoa(AOA_PORT); aoa.start()
@@ -190,7 +190,7 @@ script = f"""
 """.replace("dump ", f"dump {TMP}/")
 open(os.path.join(TMP, "console.script"), "w").write(script)
 T0 = time.time()
-console = subprocess.Popen([CONSOLE, "--gate", f"127.0.0.1:{CTL}", "--status", f"127.0.0.1:{STATUS_PORT}", "--script",
+console = subprocess.Popen([CONSOLE, "--gate", f"127.0.0.1:{CTL}", "--status", f"127.0.0.1:{STATUS_PORT}", "--sub", f"127.0.0.1:{SUB_PORT}", "--script",
                             os.path.join(TMP, "console.script")], env=env,
                            stdout=open(os.path.join(TMP, "console.log"), "w"), stderr=subprocess.STDOUT)
 
@@ -282,6 +282,14 @@ check("5 the IMSI module got its P4 results", "S1: AZ 300.00 deg" in mlog, mlog[
 d = load("d6.json")
 check("6 Back to MON: the run ENDED, Manual, MONITORING", row(d, 4)[4].startswith("ENDED") and d["manual"] and d["badge"] == "MONITORING",
       (row(d, 4), d["manual"], d["badge"]))
+# 2026-12-22: the AZ / EL answers (sub port) stay after DF ends; the request rows keep the last answer with AZ
+ans = {(a[1], a[3], a[4], a[5]) for a in d["answers"]}
+check("6 AZ / EL answers table (sub port) after DF ended: every answer the AoA gave, kept",
+      "connected" in d["answers_text"] and {("2437.000", "S1", "45.0", "15.0"), ("2437.000", "S2", "200.0", "20.0"),
+                                            ("5785.000", "S1", "90.0", "12.0"), ("1575.420", "S1", "120.0", "35.0"),
+                                            ("1842.600", "S1", "300.0", "8.0")} <= ans, (d["answers_text"], d["answers"][:8]))
+check("6 the request rows show AZ / EL after the run (#4 IMSI: 300.0 / 8.0); a request without a run none (#1 refused)",
+      row(d, 4)[7].startswith("300.0 / 8.0") and row(d, 1)[7] == "-", (row(d, 4), row(d, 1)))
 # ---- 7. order and looks from the console
 d = load("d7.json")
 glog = open(os.path.join(TMP, "gate.log")).read()

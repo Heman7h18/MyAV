@@ -24,6 +24,8 @@
 // read over 347 samples moves it by +-0.3 dB, a DCA step). --test-agc-level P_DBM,COMP_DB,O0:O1:O2:O3 adds O dB to lane L's
 // level. In DF the simulated sources are scaled per lane to that level (phases kept): df_tune sets the gain of all four lanes,
 // df_set_gain (supported, printed) one lane's.
+// --test-no-rffe (2026-12-22): set_rffe() is NOT supported (returns "", as V6Radio on the real 2945 today: the FPGA register path for
+// the LNA / DCA words is not built), so the core runs the hardware's path: the words are shown, not written.
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -97,6 +99,7 @@ public:
         return db;
     }
     std::string set_rffe(int lane, uint8_t lna, uint8_t dca) override {
+        if (no_rffe_) return "";                      // --test-no-rffe: no RFFE control, as V6Radio today
         std::lock_guard<std::mutex> g(mu_);
         if (lane < 0 || lane > 3 || dca > 63) error("set_rffe: bad lane / DCA code");
         rffe_g_[lane] = 22.0 * __builtin_popcount(lna & 0xF) - 0.5 * dca;
@@ -264,6 +267,9 @@ private:
     double off_rad_[4] = {0, 0, 0, 0};
     double rffe_g_[4] = {0, 0, 0, 0};                 // AGC: RFFE gain per lane from set_rffe
     bool agc_model_ = false;
+public:
+    bool no_rffe_ = false;                            // --test-no-rffe: set_rffe() not supported (as V6Radio today)
+private:
     double agc_p_dbm_ = -90, agc_comp_ = 0, agc_off_[4] = {0, 0, 0, 0};
     // ADC dBm of lane l by the AGC's model: P - 3 (RFFE loss) + RFFE gain + (2945 setting - comp); caller holds mu_
     double agc_level_adc(int l) const { return agc_p_dbm_ + agc_off_[l] - 3.0 + rffe_g_[l] + (gain_[l] - agc_comp_); }
@@ -280,6 +286,7 @@ int main(int argc, char** argv) {
     bool have_offs = false;
     double agc_level[6] = {0, 0, 0, 0, 0, 0};
     bool have_agc = false;
+    bool no_rffe = false;
     std::vector<char*> rest{argv[0]};
     for (int i = 1; i < argc; i++) {
         if (!std::strcmp(argv[i], "--test-source") && i + 1 < argc) {
@@ -303,6 +310,8 @@ int main(int argc, char** argv) {
                 return 2;
             }
             have_agc = true;
+        } else if (!std::strcmp(argv[i], "--test-no-rffe")) {
+            no_rffe = true;
         } else if (!std::strcmp(argv[i], "--test-gap-every") && i + 1 < argc) {
             gap_every = std::atof(argv[++i]);
         } else if (!std::strcmp(argv[i], "--test-df-fail-capture") && i + 1 < argc) {
@@ -315,6 +324,8 @@ int main(int argc, char** argv) {
     for (auto& s : src) std::printf(" (az %.1f, el %.1f, %.1f dB)", s.az, s.el, s.p_db);
     std::printf("\n");
     return run_app(int(rest.size()), rest.data(), [&](const std::string&, const double*, const bool* off) {
-        return std::unique_ptr<mon::Radio>(new TestRadio(src, fail, have_offs ? offs : nullptr, gap_every, off, have_agc ? agc_level : nullptr));
+        auto* r = new TestRadio(src, fail, have_offs ? offs : nullptr, gap_every, off, have_agc ? agc_level : nullptr);
+        r->no_rffe_ = no_rffe;
+        return std::unique_ptr<mon::Radio>(r);
     });
 }

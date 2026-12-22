@@ -5,10 +5,13 @@
 // * Operator request: CF (MHz) + target velocity (m/s, empty = unknown) -> a module request on the DF module port
 //   (default 5801), SRC 0 (operator). "Stop" closes that connection, which ends the operator's request.
 // * Monitoring state: "monitoring paused: DF active" from the core's status message (df_active).
+// * AGC (2026-12-22): the LNA / DCA words, 2945 gain and the three packets the DF antennas run at (the core's status df_agc);
+//   after DF they stay as "last DF".
 // Everything shown comes from a received packet / message; nothing is filled in.
 #pragma once
 #include <QGroupBox>
 #include <QHash>
+#include <QJsonObject>
 #include <QTcpSocket>
 #include <QTimer>
 
@@ -23,7 +26,9 @@ class DfPanel : public QGroupBox {
     Q_OBJECT
 public:
     DfPanel(const QString& host, quint16 sub_port, quint16 module_port, QWidget* p = nullptr);
+    ~DfPanel() override;
     void setMonPaused(bool paused, bool known);   // from the core's status message
+    void setAgc(const QJsonObject& df_agc, bool df_active);   // from the core's status message (df_agc; empty = none yet)
     void startRequest(double cf_mhz, const QString& velocity);   // same as typing the values and pressing Request DF
 
 private slots:
@@ -50,7 +55,7 @@ private:
     QTimer reconnect_, tick_;
     QHash<QString, int> row_of_;
     QVector<Row> rows_;
-    QLabel *state_, *mon_;
+    QLabel *state_, *mon_, *agc_;
     QTableWidget* table_;
     QDoubleSpinBox* cf_;
     QLineEdit* vel_;

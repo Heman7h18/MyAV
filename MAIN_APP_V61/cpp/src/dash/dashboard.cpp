@@ -1,4 +1,5 @@
 #include "dashboard.h"
+#include "agc_text.h"
 #include "df_panel.h"
 
 #include <QComboBox>
@@ -263,10 +264,13 @@ LaneCard::LaneCard(int lane, QWidget* p) : QGroupBox(p), lane_(lane) {
     now_->setWordWrap(true);
     pinLabel_ = new QLabel;
     pinLabel_->setTextFormat(Qt::RichText);
+    agc_ = new QLabel;                         // 2026-12-22: the AGC's 3 packets (exact bytes) of the last look, and where they went
+    agcview::setupLabel(agc_);                 // two lines, never wrapped (the card keeps its spectrum and table)
+    agc_->setToolTip(agcview::packetsLayout());
     spec_ = new SpectrumWidget;
     fall_ = new WaterfallWidget;
     table_ = new QTableWidget;
-    setupTable(table_, {"Band", "CF MHz", "Dwell ms", "Peak dB", "Floor dB", "Status", "Age", "Gain dB"});
+    setupTable(table_, {"Band", "CF MHz", "Dwell ms", "Peak dB", "Floor dB", "Status", "Age", "Gain dB", "AGC packets (LNA | DCA | GAIN)"});
     table_->setColumnHidden(4, true);          // Floor dB: the v6 core sends no floor (the FPGA detects); shown when a look carries one
     table_->setMinimumSize(200, 90);
     mods_ = new QLabel;
@@ -321,6 +325,7 @@ LaneCard::LaneCard(int lane, QWidget* p) : QGroupBox(p), lane_(lane) {
     auto* v = new QVBoxLayout(this);
     v->setSpacing(4);
     v->addWidget(now_);
+    v->addWidget(agc_);
     v->addWidget(split, 1);
     auto* foot = new QHBoxLayout;                // modules on the left, the band lock state on the right (one line)
     foot->addWidget(mods_, 1);
@@ -363,6 +368,10 @@ void LaneCard::reset() {
     { QSignalBlocker b(gain_); gain_->setValue(gain_->minimum()); }
     gainEdited_ = false;
     now_->setText("<i>not connected</i>");
+    agc_->setText("AGC packets &rarr; FPGA: " + DASH + "<br>&nbsp;");
+    agc_->setToolTip(agcview::packetsLayout());
+    agcKey_.clear();
+    agcState_ = -1;
     pinLabel_->setText("Band: " + DASH);
     connected_ = false;
     updateTitle();
@@ -416,6 +425,8 @@ void LaneCard::updateRow(int r) {
     table_->setItem(r, 5, cell(!b.hasLook ? DASH : (b.active ? "ACTIVE" : "idle"), Qt::AlignCenter));
     table_->setItem(r, 6, cell(b.hasLook ? ageText(QDateTime::currentMSecsSinceEpoch() - b.lastMs) : DASH, R));
     table_->setItem(r, 7, cell(b.hasGain ? fv(b.gain, 1) : DASH, R));
+    table_->setItem(r, 8, cell(b.pkt.isEmpty() ? DASH : b.pkt));     // the AGC's packets of the band's last look, exact bytes
+    if (QTableWidgetItem* it = table_->item(r, 8)) it->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     for (int c = 0; c < table_->columnCount(); ++c) {
         QTableWidgetItem* it = table_->item(r, c);
         if (b.hasLook && b.active) { it->setBackground(QColor(255, 205, 190)); it->setForeground(QColor(120, 20, 0)); }
@@ -442,6 +453,8 @@ void LaneCard::setLook(const QJsonObject& m) {
         if (std::isfinite(b.floor) && table_->isColumnHidden(4)) table_->setColumnHidden(4, false);
         b.active = m.value("active").toBool(false);
         b.lastMs = QDateTime::currentMSecsSinceEpoch();
+        const QJsonObject d = m.value("agc").toObject();   // empty: the look ran at no AGC decision
+        b.pkt = d.isEmpty() ? QString() : agcview::packetsText(d);
         updateRow(*it);
     }
     // header line
@@ -453,6 +466,31 @@ void LaneCard::setLook(const QJsonObject& m) {
     dfOn_ = false;   // a monitoring look: DF is over for this card
     now_->setText(QString("Now: <b>%1</b> &nbsp;&middot;&nbsp; CF %2 MHz &nbsp;&middot;&nbsp; gain %3 dB &nbsp;&middot;&nbsp; LO %4 &nbsp;&middot;&nbsp; look %5 / frame %6")
                       .arg(name.toHtmlEscaped(), haveCf ? fv(cf / 1e6, 3) : DASH, fnum(m, "gain", 1), lo, idx, frame));
+    // AGC (2026-12-22): the 3 packets this look ran at, exact bytes as the AGC sent them; the FPGA register path is not built yet
+    const QJsonValue av = m.value("agc");
+    if (av.isObject()) {
+        const QJsonObject d = av.toObject();
+        agc_->setText("AGC packets &rarr; FPGA: " + agcview::writtenHtml(d) + "<br>" + agcview::packetsHtml(d, true));
+        agc_->setToolTip(agcview::detailsText(d));
+        const QString key = agcview::wordsKey(d), was = agcKey_.value(name);
+        if (key != was) {                                  // the change log: once per new decision (other words) on this band
+            agcKey_[name] = key;
+            double t;
+            const QDateTime when = num(m, "time", &t) ? QDateTime::fromMSecsSinceEpoch(qint64(t * 1000)) : QDateTime::currentDateTime();
+            const QString note = agcview::writtenText(d);
+            emit agcChanged(QString("%1 lane %2 %3 %4 MHz  AGC packets -> FPGA: %5  [%6]")
+                                .arg(when.toString("HH:mm:ss"))
+                                .arg(lane_)
+                                .arg(name, -20)
+                                .arg(haveCf ? fv(cf / 1e6, 3) : DASH)
+                                .arg(agcview::packetsText(d), note));
+        }
+    } else {
+        static const char* why[] = {"AGC not connected: plan gain", "AGC OFF: plan gain", "no AGC decision for this band yet: plan gain"};
+        agc_->setText("AGC packets &rarr; FPGA: " + (agcState_ >= 0 && agcState_ <= 2 ? QString("none (") + why[agcState_] + ")" : DASH) +
+                      "<br>&nbsp;");
+        agc_->setToolTip(agcview::packetsLayout());
+    }
     // spectrum
     const QJsonArray sa = m.value("spec").toArray();
     QVector<float> spec;
@@ -488,7 +526,7 @@ void LaneCard::setStatus(double gain, bool haveGain, const QString& pin, double 
 
 void LaneCard::setDf(bool on, double cf_hz, double rate_hz) {
     if (on) {
-        if (!dfOn_) nowSaved_ = now_->text();
+        if (!dfOn_) { nowSaved_ = now_->text(); agcSaved_ = agc_->text(); }
         dfOn_ = true;
         now_->setText(cf_hz > 0 ? QString("<b style='color:#b06000'>DF: on %1 MHz with all 4 lanes</b> &nbsp; one shared LO, "
                                           "%2 MS/s &nbsp; (monitoring paused)").arg(cf_hz / 1e6, 0, 'f', 3).arg(rate_hz / 1e6, 0, 'f', 3)
@@ -496,7 +534,22 @@ void LaneCard::setDf(bool on, double cf_hz, double rate_hz) {
     } else if (dfOn_) {
         dfOn_ = false;
         now_->setText(nowSaved_);
+        agc_->setText(agcSaved_);
     }
+}
+
+void LaneCard::setAgcState(int st) { agcState_ = st; }
+
+void LaneCard::setDfAgc(const QJsonObject& lane, bool have) {
+    if (!dfOn_) return;                                    // only while DF has the radio; the monitoring words come back after it
+    if (!have) { agc_->setText("AGC packets &rarr; FPGA (DF): " + DASH + "<br>&nbsp;"); return; }
+    if (!lane.value("used").toBool(false)) {
+        agc_->setText(QString("AGC packets &rarr; FPGA (DF): none (no AGC decision on this antenna: P1 gain %1 dB)<br>&nbsp;")
+                          .arg(agcview::num(lane, "gain_set", 1)));
+        return;
+    }
+    agc_->setText("AGC packets &rarr; FPGA (DF): " + agcview::writtenHtml(lane) + "<br>" + agcview::packetsHtml(lane, true));
+    agc_->setToolTip(agcview::detailsText(lane));
 }
 
 // ---------------------------------------------------------------- Dashboard
@@ -557,6 +610,7 @@ Dashboard::Dashboard(const QString& host, quint16 port, quint16 df_sub_port, qui
         cards_[i] = new LaneCard(i);
         grid->addWidget(cards_[i], i / 2, i % 2);
         connect(cards_[i], &LaneCard::command, this, &Dashboard::send);
+        connect(cards_[i], &LaneCard::agcChanged, this, [this](const QString& line) { log_->appendPlainText(line); });
     }
     for (int k = 0; k < 2; ++k) { grid->setRowStretch(k, 1); grid->setColumnStretch(k, 1); }
 
@@ -565,9 +619,9 @@ Dashboard::Dashboard(const QString& host, quint16 port, quint16 df_sub_port, qui
     log_->setReadOnly(true);
     log_->setMaximumBlockCount(500);
     log_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    log_->setPlaceholderText("ACTIVE detections appear here");
+    log_->setPlaceholderText("ACTIVE detections and AGC word changes appear here");
     log_->setMinimumHeight(60);
-    auto* logBox = new QGroupBox("Activity log (ACTIVE detections)");
+    auto* logBox = new QGroupBox("Activity log (ACTIVE detections, AGC word changes)");
     auto* lv = new QVBoxLayout(logBox);
     lv->addWidget(log_);
     auto* bottom = new QWidget;
@@ -607,6 +661,17 @@ Dashboard::Dashboard(const QString& host, quint16 port, quint16 df_sub_port, qui
     tryConnect();
 }
 
+// 2026-12-22 (found by AddressSanitizer while screenshotting the AGC words; the code before that change had it too): the feed
+// socket is a member declared before the texts its slots write. Members are destroyed in reverse order, so when the window
+// closed while connected, ~QTcpSocket emitted disconnected() and onDisconnected() -> clearState() wrote into QStrings already
+// destroyed (heap-use-after-free; glibc: "malloc_consolidate(): unaligned fastbin chunk detected", abort at exit).
+// Cut the socket's connections to this window first.
+Dashboard::~Dashboard() {
+    sock_.disconnect(this);
+    reconnect_.stop();
+    tick_.stop();
+}
+
 void Dashboard::setConn(const QString& text) {
     conn_ = text;
     top_->setToolTip(QString("scheduler feed %1:%2").arg(host_).arg(port_));
@@ -614,7 +679,7 @@ void Dashboard::setConn(const QString& text) {
 }
 
 void Dashboard::updateTop() {
-    top_->setText(QStringList{conn_, uptime_, overflows_, rate_, skipped_}.join(" &nbsp;&nbsp;&nbsp; "));
+    top_->setText(QStringList{conn_, uptime_, overflows_, rate_, agcTop_, skipped_}.join(" &nbsp;&nbsp;&nbsp; "));
 }
 
 void Dashboard::clearState() {
@@ -627,6 +692,7 @@ void Dashboard::clearState() {
     uptime_ = "Uptime " + DASH;
     overflows_ = "UHD overflows " + DASH;
     rate_ = "Rate " + DASH;
+    agcTop_ = "AGC " + DASH;
     skipped_ = QString("Skipped %1").arg(skippedLines_);
     updateTop();
     buf_.clear();
@@ -736,6 +802,30 @@ void Dashboard::handleLine(const QByteArray& line) {
         df_->setMonPaused(dfa.toBool(false), dfa.isBool());
         for (int i = 0; i < mon::NLANES; ++i)                              // while DF has the radio: all 4 cards show the DF CF
             cards_[i]->setDf(dfa.toBool(false), o.value("df_cf").toDouble(0), o.value("df_rate").toDouble(0));
+        // AGC (2026-12-22): the link state in the top bar; the DF words in the DF panel and, while DF runs, in each lane card
+        const QJsonValue av = o.value("agc");
+        int st = -1;
+        if (!av.isObject()) agcTop_ = "AGC " + DASH + " (the core has no AGC port)";
+        else {
+            const QJsonObject a = av.toObject();
+            const bool conn = a.value("connected").toBool(false), on = a.value("on").toBool(true);
+            st = !conn ? 0 : !on ? 1 : 2;
+            agcTop_ = !conn ? QString("AGC <b style='color:#b00000'>not connected</b> (port %1)").arg(agcview::num(a, "port", 0))
+                      : !on ? QString("AGC <b style='color:#b06000'>OFF</b> (plan gains)")
+                      : a.value("show_only").toBool(false)   // AGC SHOW (2026-12-22)
+                            ? QString("AGC <b style='color:#1b4b82'>SHOW</b> (calculated only, plan gains) &middot; decisions %1")
+                                  .arg(agcview::num(a, "decisions", 0))
+                            : QString("AGC <b style='color:#007700'>ON</b> &middot; decisions %1 &middot; rejected %2")
+                                  .arg(agcview::num(a, "decisions", 0), agcview::num(a, "rejected", 0));
+        }
+        updateTop();
+        const QJsonObject dag = o.value("df_agc").toObject();
+        const QJsonArray dl = dag.value("lanes").toArray();
+        for (int i = 0; i < mon::NLANES; ++i) {
+            cards_[i]->setAgcState(st);
+            cards_[i]->setDfAgc(i < dl.size() ? dl[i].toObject() : QJsonObject(), i < dl.size());
+        }
+        df_->setAgc(dag, dfa.toBool(false));
     } else {
         ++skippedLines_;   // unknown or missing type
     }

@@ -4,6 +4,9 @@
 //                                    prio (order) / looks / priority / custom group / custom bands (the gate's own commands); the gate
 //                                    passes the order and the looks on to the DF scheduler
 //   DF scheduler status (5804)   --> one "df_status" JSON line on every change (phase, bands, track plan, AZ / EL per source)
+//   DF scheduler sub port (5803) --> every P4 answer (AZ / EL, no IQ): the same feed as the Operations window's DF results
+//                                    (2026-12-22, HemP: AZ / EL shown there but not here: the status only has the live track plan,
+//                                    empty between cycles and after DF; the answers now stay in a table and on the sky view)
 //
 // What it shows:
 //   header      gate / core / DF scheduler / AoA connected, and the state: MONITORING | DF STARTING | DF RUNNING (monitoring paused N s)
@@ -34,7 +37,7 @@ class SkyView;
 
 class DfConsole : public QWidget {
 public:
-    DfConsole(QString gate, QString status);
+    DfConsole(QString gate, QString status, QString sub = "127.0.0.1:5803");
     ~DfConsole() override;
     // test / automation (--script): the same code as the buttons
     //   approve ID | reject ID | hold ID | end ID | auto | manual | cycles N | up NAME | down NAME | looks D O | default | custom |
@@ -46,6 +49,8 @@ private:
     void gate_send(const QString& cmd);
     void on_gate_data();
     void on_status_data();
+    void on_sub_data();
+    void refresh_answers();
     void apply_list(const QJsonObject& o, bool controls);
     void refresh();
     void refresh_header();
@@ -63,9 +68,13 @@ private:
     void note(const QString& s);
     void dump(const QString& file) const;
 
-    QString gate_addr_, status_addr_;
-    QTcpSocket gate_, status_;
-    QByteArray gate_buf_, status_buf_;
+    QString gate_addr_, status_addr_, sub_addr_;
+    QTcpSocket gate_, status_, sub_;
+    QByteArray gate_buf_, status_buf_, sub_buf_;
+    // the AoA's answers from the sub port, newest first (at most 300); az / el NaN = "not found"
+    struct Answer { qint64 ms; double cf; int src, source; double az, el; quint32 req; };
+    std::deque<Answer> answers_;
+    const Answer* last_valid(double cf) const;            // the newest answer with AZ on this band
     std::deque<QString> pending_;       // commands sent to the gate, answers come back in order
     QJsonObject list_, st_;             // the gate's last "list" answer, the DF scheduler's last status
     bool status_seen_ = false;
@@ -90,6 +99,8 @@ private:
     QLabel *run_lbl_, *phase_lbl_, *bands_lbl_;
     QTableWidget* track_;
     SkyView* sky_;
+    QTableWidget* answers_tbl_;
+    QLabel* answers_lbl_;
     QPushButton *stop_, *tomon_;
     QLabel *paused_lbl_, *note_lbl_;
 };

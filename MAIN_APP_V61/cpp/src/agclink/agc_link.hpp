@@ -50,9 +50,17 @@ public:
         std::string action;            // lookup / keep / rffe_only / extra_usrp / less_usrp (from the AGC's diagnostic)
         double p_dbm = NAN, dbfs = NAN;
         bool clipped = false;
+        int lane_used = -1;            // DF common: the lane whose level set the decision (the AGC's diagnostic; -1 = not given)
+        std::array<uint8_t, agcw::DECISION_BYTES> raw{};   // the three 6-byte packets LNA, DCA, GAIN as the AGC sent them (display)
         double rffe_gain_db() const;   // 22 dB x LNAs on - DCA
         std::string lna_word() const;  // "LNA1 LNA2 LNA3 LNA4", e.g. "1111"
+        std::string dca_word() const;  // the 6-bit DCA code, MSB first, e.g. "010010" (= 9.0 dB)
+        int lnas_on() const { return __builtin_popcount(lna_bits & 0xF); }
         double dca_db() const { return 0.5 * dca_code; }
+        std::string packet_hex(int i) const;   // packet i (0 LNA, 1 DCA, 2 GAIN) as sent, e.g. "41 D7 82 4B 0D 0F"
+        // 2026-12-22 (AGC words in the MON dashboard): the decision as JSON fields (no braces) for the look / status lines:
+        // action, gain, lna, lnas_on, dca_db, dca_code, dca_word, seq, p_dbm, dbfs, clipped, lane_used, pkt [LNA, DCA, GAIN hex]
+        std::string json_fields() const;
     };
 
     explicit AgcLink(int port);
@@ -64,6 +72,10 @@ public:
     bool on() const { return on_; }
     bool active() const { return on_ && connected_; }   // inputs are sent
     void set_on(bool v);
+    // 2026-12-22 (HemP: "just show what the AGC is ready to send"): SHOW = inputs sent and decisions kept + shown, but NOT applied
+    // (plan gains stay, no RFFE words to the radio); the AGC is told the RFFE adds 0 dB (none fitted). Control line AGC SHOW.
+    bool show_only() const { return show_; }
+    void set_show(bool v);
 
     // inputs. iq: the raw IQ as the core got it (1.0 = full scale = int16 32768); the last 347 samples are sent.
     // usrp / rffe: the gains in effect during the capture (NaN = not known: the AGC assumes its own last command).
@@ -94,7 +106,7 @@ private:
     int port_;
     int lfd_ = -1, cfd_ = -1, wake_[2] = {-1, -1};
     std::thread th_;
-    std::atomic<bool> run_{false}, connected_{false}, on_{true};
+    std::atomic<bool> run_{false}, connected_{false}, on_{true}, show_{false};
     mutable std::mutex mu_;                    // queue + decisions + counters below
     mutable std::condition_variable cv_;       // a decision came in
     std::deque<std::vector<uint8_t>> out_;

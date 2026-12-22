@@ -1,6 +1,7 @@
 // df_console.cpp - see df_console.hpp
 #include "df_console.hpp"
 
+#include "df_packets.hpp"
 #include "sky_view.hpp"
 
 #include <QButtonGroup>
@@ -60,7 +61,7 @@ QTableWidget* make_table(QWidget* p, const QStringList& head) {
 }
 }  // namespace
 
-DfConsole::DfConsole(QString gate, QString status) : gate_addr_(gate), status_addr_(status) {
+DfConsole::DfConsole(QString gate, QString status, QString sub) : gate_addr_(gate), status_addr_(status), sub_addr_(sub) {
     setWindowTitle("DF console (MAIN_APP)");
     auto* top = new QVBoxLayout(this);
 
@@ -242,10 +243,19 @@ DfConsole::DfConsole(QString gate, QString status) : gate_addr_(gate), status_ad
         auto* rs = new QSplitter(Qt::Vertical, right);
         track_ = make_table(rs, {"Source", "Band (MHz)", "From", "Group", "Looks", "Answers", "AZ / EL (deg)", "Misses", "Now"});
         sky_ = new SkyView(rs);
+        auto* aw = new QWidget(rs);                  // every AZ / EL answer (sub port), kept after DF ends
+        auto* av = new QVBoxLayout(aw);
+        av->setContentsMargins(0, 4, 0, 0);
+        answers_lbl_ = new QLabel(aw);
+        answers_tbl_ = make_table(aw, {"Time", "Band (MHz)", "From", "Source", "AZ (deg)", "EL (deg)", "Sched. req_id"});
+        av->addWidget(answers_lbl_);
+        av->addWidget(answers_tbl_, 1);
         rs->addWidget(track_);
         rs->addWidget(sky_);
+        rs->addWidget(aw);
         rs->setStretchFactor(0, 1);
         rs->setStretchFactor(1, 2);
+        rs->setStretchFactor(2, 1);
         v->addWidget(rs, 1);
     }
     split->addWidget(left);
@@ -294,6 +304,9 @@ DfConsole::DfConsole(QString gate, QString status) : gate_addr_(gate), status_ad
         status_seen_ = false;
         refresh();
     });
+    connect(&sub_, &QTcpSocket::readyRead, this, [this] { on_sub_data(); });
+    connect(&sub_, &QTcpSocket::connected, this, [this] { sub_buf_.clear(); refresh_answers(); });
+    connect(&sub_, &QTcpSocket::disconnected, this, [this] { sub_buf_.clear(); refresh_answers(); });   // the answers stay
     auto* t = new QTimer(this);
     connect(t, &QTimer::timeout, this, [this] { tick(); });
     t->start(1000);
@@ -306,6 +319,7 @@ DfConsole::DfConsole(QString gate, QString status) : gate_addr_(gate), status_ad
 DfConsole::~DfConsole() {
     gate_.disconnect(this);
     status_.disconnect(this);
+    sub_.disconnect(this);
 }
 
 // ---------------------------------------------------------------- connections
@@ -314,6 +328,7 @@ void DfConsole::tick() {
     quint16 p;
     if (gate_.state() == QAbstractSocket::UnconnectedState) { split_addr(gate_addr_, h, p); gate_.connectToHost(h, p); }
     if (status_.state() == QAbstractSocket::UnconnectedState) { split_addr(status_addr_, h, p); status_.connectToHost(h, p); }
+    if (sub_.state() == QAbstractSocket::UnconnectedState && !sub_addr_.isEmpty()) { split_addr(sub_addr_, h, p); sub_.connectToHost(h, p); }
     if (gate_.state() == QAbstractSocket::ConnectedState && std::find(pending_.begin(), pending_.end(), "list") == pending_.end())
         gate_send("list");
     refresh_header();
@@ -371,6 +386,68 @@ void DfConsole::on_status_data() {
     refresh_run();
 }
 
+// The DF scheduler's sub port: one P4 per AoA answer (AZ / EL; IQ removed), header req_id = the lead request of that band
+void DfConsole::on_sub_data() {
+    sub_buf_ += sub_.readAll();
+    bool any = false;
+    try {
+        while (sub_buf_.size() >= int(df::kHeaderSize)) {
+            const auto* p = reinterpret_cast<const uint8_t*>(sub_buf_.constData());
+            const df::Header h = df::decode_header(p, size_t(sub_buf_.size()));
+            const size_t total = df::kHeaderSize + h.payload_len;
+            if (size_t(sub_buf_.size()) < total) break;
+            const df::Packet pk = df::decode(p, total);
+            sub_buf_.remove(0, int(total));
+            const auto* m = std::get_if<df::P4>(&pk.body);
+            if (!m) continue;
+            answers_.push_front({QDateTime::currentMSecsSinceEpoch(), m->cf_hz, m->src, m->source_no, m->az_deg, m->el_deg, pk.hdr.req_id});
+            while (answers_.size() > 300) answers_.pop_back();
+            any = true;
+        }
+    } catch (const std::exception& e) {
+        note(QString("DF results port: bad packet (%1): reconnecting").arg(e.what()));
+        sub_buf_.clear();
+        sub_.abort();
+    }
+    if (any) {
+        refresh_answers();
+        refresh_queue();
+        refresh_run();
+    }
+}
+
+// by band: the P4's req_id is the DF scheduler's own number, not the gate's request # (they differ once a request was refused)
+const DfConsole::Answer* DfConsole::last_valid(double cf) const {
+    for (const Answer& a : answers_)                      // newest first
+        if (std::fabs(a.cf - cf) < 1e3 && std::isfinite(a.az)) return &a;
+    return nullptr;
+}
+
+void DfConsole::refresh_answers() {
+    const bool on = sub_.state() == QAbstractSocket::ConnectedState;
+    int valid = 0;
+    for (const Answer& a : answers_) valid += std::isfinite(a.az);
+    answers_lbl_->setText(QString("<b>5. AZ / EL answers</b> (DF results port %1: %2)  %3 answer(s), %4 with AZ / EL")
+                              .arg(sub_addr_, on ? QString("connected") : QString("<span style='color:#b00000'>not connected</span>"))
+                              .arg(answers_.size()).arg(valid));
+    const int n = int(std::min<size_t>(answers_.size(), 200));
+    answers_tbl_->setRowCount(n);
+    for (int i = 0; i < n; ++i) {
+        const Answer& a = answers_[size_t(i)];
+        const bool ok = std::isfinite(a.az);
+        const QStringList cells = {QDateTime::fromMSecsSinceEpoch(a.ms).toString("HH:mm:ss"), mhz(a.cf), src_name(a.src),
+                                   QString("S%1").arg(a.source), ok ? QString::number(a.az, 'f', 1) : QString("not found"),
+                                   std::isfinite(a.el) ? QString::number(a.el, 'f', 1) : QString("-"), QString::number(a.req)};
+        for (int c = 0; c < cells.size(); ++c) {
+            auto* it = new QTableWidgetItem(cells[c]);
+            if (!ok) it->setForeground(QColor(150, 150, 150));
+            else if (i == 0) it->setBackground(QColor(170, 225, 170));
+            answers_tbl_->setItem(i, c, it);
+        }
+    }
+    answers_tbl_->resizeColumnsToContents();
+}
+
 void DfConsole::apply_list(const QJsonObject& o, bool controls) {
     list_ = o;
     refresh_header();
@@ -381,6 +458,7 @@ void DfConsole::apply_list(const QJsonObject& o, bool controls) {
 }
 
 void DfConsole::refresh() {
+    refresh_answers();
     refresh_header();
     refresh_switch(true);
     refresh_priority(true);
@@ -614,10 +692,16 @@ void DfConsole::refresh_queue() {
             if (s == "WAITING" && !r.value("selected").toBool(true)) st += " (not selected)";
             const QString why = running_state(s) ? QString() : r.value("why").toString();   // the reason: the State cell's tooltip
             if (!why.isEmpty()) st += " (?)";
+            // AZ / EL: the gate's last answer; the gate overwrites it with the AoA's "not found" (null) too, so when it is null a
+            // request that had a DF run shows the newest answer WITH an AZ of its band from the results port, with its time (2026-12-22)
+            QString azel = "-";
+            if (r.value("az").isDouble()) azel = angle(r.value("az")) + " / " + angle(r.value("el"));
+            else if (const Answer* a = r.value("run").toInt() > 0 ? last_valid(r.value("cf_hz").toDouble()) : nullptr)
+                azel = QString("%1 / %2 (%3)").arg(a->az, 0, 'f', 1).arg(std::isfinite(a->el) ? QString::number(a->el, 'f', 1) : QString("-"),
+                                                   QDateTime::fromMSecsSinceEpoch(a->ms).toString("HH:mm:ss"));
             const QStringList cells = {QString::number(r.value("id").toInt()), mhz(r.value("cf_hz").toDouble()), src_name(r.value("src").toInt()),
                                        r.value("group").toString(), st, QString::number(r.value("requests").toInt()),
-                                       r.value("run").toInt() ? QString::number(r.value("run").toInt()) : QString("-"),
-                                       r.value("az").isDouble() ? angle(r.value("az")) + " / " + angle(r.value("el")) : QString("-")};
+                                       r.value("run").toInt() ? QString::number(r.value("run").toInt()) : QString("-"), azel};
             for (int c = 0; c < cells.size(); ++c) {
                 auto* it = new QTableWidgetItem(cells[c]);
                 if (s == "WAITING") it->setBackground(QColor(255, 222, 150));
@@ -711,7 +795,27 @@ void DfConsole::refresh_run() {
                            t.value("el").isDouble() ? t.value("el").toDouble() : NAN, t.value("group").toString() == "drone", now});
     }
     track_->resizeColumnsToContents();
-    sky_->set(sky, tr.isEmpty() ? QString("no source tracked") : QString("no AZ / EL answer yet"));
+    // no track plan (DF over, or none yet): the newest answer with AZ of each band / source from the results port, faded (2026-12-22)
+    if (tr.isEmpty()) {
+        std::vector<std::pair<double, int>> seen;
+        for (const Answer& a : answers_) {
+            if (!std::isfinite(a.az)) continue;
+            if (std::any_of(seen.begin(), seen.end(), [&](const auto& s) { return std::fabs(s.first - a.cf) < 1e3 && s.second == a.source; }))
+                continue;
+            seen.push_back({a.cf, a.source});
+            sky.push_back({QString("S%1 %2 (%3)").arg(a.source).arg(mhz(a.cf), QDateTime::fromMSecsSinceEpoch(a.ms).toString("HH:mm:ss")),
+                           a.az, a.el, a.src == 4, false, true});
+            if (sky.size() >= 8) break;
+        }
+    }
+    QString top;                                              // the newest answer in numbers
+    if (!answers_.empty()) {
+        const Answer& a = answers_.front();
+        top = QString("Last answer %1  S%2  %3 MHz  ").arg(QDateTime::fromMSecsSinceEpoch(a.ms).toString("HH:mm:ss")).arg(a.source).arg(mhz(a.cf)) +
+              (std::isfinite(a.az) ? QString("AZ %1°  EL %2°").arg(a.az, 0, 'f', 1).arg(std::isfinite(a.el) ? QString::number(a.el, 'f', 1) : QString("-"))
+                                   : QString("not found by the AoA"));
+    }
+    sky_->set(sky, tr.isEmpty() ? QString("no source tracked") : QString("no AZ / EL answer yet"), top);
 }
 
 // ---------------------------------------------------------------- misc
@@ -786,7 +890,8 @@ void DfConsole::dump(const QString& file) const {
                             QJsonArray l; for (int i = 0; i < order_->count(); ++i) l.append(order_->item(i)->text()); return l; }()},
                         {"looks_drone", looks_d_->value()}, {"looks_other", looks_o_->value()}, {"queue", table(queue_)}, {"why", why}, {"approve", approve_->text()},
                         {"approve_enabled", approve_->isEnabled()}, {"run", run_lbl_->text()}, {"phase", phase_lbl_->text()},
-                        {"run_bands", bands_lbl_->text()}, {"track", table(track_)}, {"stop_enabled", stop_->isEnabled()},
+                        {"run_bands", bands_lbl_->text()}, {"track", table(track_)}, {"answers", table(answers_tbl_)},
+                        {"answers_text", answers_lbl_->text()}, {"stop_enabled", stop_->isEnabled()},
                         {"paused", paused_lbl_->text()}, {"note", note_lbl_->text()}};
     QFile f(file);
     if (f.open(QIODevice::WriteOnly)) f.write(QJsonDocument(o).toJson());

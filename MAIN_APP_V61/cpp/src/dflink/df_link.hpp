@@ -75,6 +75,7 @@ private:
     std::map<uint32_t, std::array<uint32_t, 4>> agc_seen_;   // LO / 2 -> the decisions last logged there (change log)
     bool agc_newer_locked(int lane, const AgcLink::Decision& d) const;   // d differs from what the lane runs now
     void agc_wait_locked(double cf_hz, uint32_t tag) const;              // the four lanes' answers to input `tag` (<= 20 ms in all)
+    void publish_agc_locked(const df::P1& p1);                           // the words the DF lanes run at -> status line df_agc (dashboard)
 };
 
 }  // namespace mon

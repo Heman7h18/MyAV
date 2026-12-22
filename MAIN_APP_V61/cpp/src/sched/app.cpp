@@ -11,6 +11,8 @@
 //                 [--df DF.cfg]   run the DF Freq Scheduler inside (ports 5801-5803); monitoring pauses while DF is active
 //                 [--agc-port 5806] the AGC port (2026-12-21): AGC/agc_service connects here like the AoA does; monitoring looks and DF
 //                                 captures then run at its decisions (2945 gain + RFFE words); 0 = no AGC port (plan / P1 gains)
+//                 [--agc-show]    (2026-12-22) start the AGC in SHOW mode: its decisions are calculated from the looks' IQ and shown
+//                                 (look / status lines, dashboard), NOT applied (plan / P1 gains, no RFFE words); control AGC ON / SHOW
 //                 [--lane0-rate 20e6] [--lane1-rate 2e6] [--lane2-rate 1e6] [--lane3-rate 1e6]   IQ rate per lane (lanes 2, 3 default
 //                                 = --samp-rate)
 //                 [--lane1-module-rate 200e3]   lane 1 IQ rate to its modules (0 = the full lane 1 rate, no host decimation; 2026-12-07)
@@ -45,6 +47,7 @@ int run_app(int argc, char** argv, const RadioFactory& make_radio) {
     mon::SchedConfig cfg;
     std::string df_cfg;
     int agc_port = agcw::DEFAULT_PORT;
+    bool agc_show = false;                 // --agc-show (2026-12-22)
     for (int i = 1; i < argc; i++) {
         auto arg = [&](const char* n) { return !std::strcmp(argv[i], n) && i + 1 < argc; };
         if (arg("--addr")) addr = argv[++i];
@@ -91,6 +94,7 @@ int run_app(int argc, char** argv, const RadioFactory& make_radio) {
         }
         else if (arg("--df")) df_cfg = argv[++i];
         else if (arg("--agc-port")) agc_port = std::atoi(argv[++i]);
+        else if (std::strcmp(argv[i], "--agc-show") == 0) agc_show = true;
         else { std::fprintf(stderr, "unknown or incomplete option: %s\n", argv[i]); return 2; }
     }
     df::Config dfc;
@@ -115,6 +119,7 @@ int run_app(int argc, char** argv, const RadioFactory& make_radio) {
         std::unique_ptr<mon::AgcLink> agc;
         if (agc_port > 0) {
             agc.reset(new mon::AgcLink(agc_port));
+            if (agc_show) agc->set_show(true);
             if (agc->start()) sched.set_agc(agc.get());
             else agc.reset();
         }

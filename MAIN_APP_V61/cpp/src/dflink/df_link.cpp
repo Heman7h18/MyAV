@@ -75,15 +75,16 @@ void DfLink::tune_locked(const df::P1& p1) {
     std::array<AgcLink::Decision, 4> d;
     std::array<bool, 4> use{};
     std::array<double, 4> want{};
+    const bool show = agc_ && agc_->show_only();   // AGC SHOW (2026-12-22): decisions shown only: P1 gain, no RFFE words
     for (int l = 0; l < 4; l++) {
         use[l] = agc_ && agc_->on() && agc_->decision(agcw::DF, uint8_t(l), p1.cf_hz, &d[l]);
-        want[l] = use[l] ? d[l].gain : p1.gain_db;
+        want[l] = use[l] && !show ? d[l].gain : p1.gain_db;
     }
     std::array<std::string, 4> rffe, gr;
     try {
         sched_.with_radio([&](mon::Radio& r) {
             r.df_tune(p1.cf_hz, want[0], rate);
-            for (int l = 0; l < 4 && !rffe_none_; l++)
+            for (int l = 0; l < 4 && !rffe_none_ && !show; l++)
                 if (use[l] && (rffe[l] = r.set_rffe(l, d[l].lna_bits, d[l].dca_code)).empty()) break;
             for (int l = 1; l < 4 && !gain_none_; l++)
                 if (std::fabs(want[l] - want[0]) > 0.01 && (gr[l] = r.df_set_gain(l, want[l])).empty()) break;
@@ -94,7 +95,7 @@ void DfLink::tune_locked(const df::P1& p1) {
     }
     for (int l = 0; l < 4; l++) {
         LaneAgc& L = lane_[l];
-        if (use[l] && !rffe_none_) {
+        if (use[l] && !rffe_none_ && !show) {
             if (rffe[l].empty()) {
                 rffe_none_ = true;
                 for (auto& x : lane_) x.rffe_set = false;
@@ -120,7 +121,7 @@ void DfLink::tune_locked(const df::P1& p1) {
         }
         L.used = use[l];
         L.d = d[l];
-        if (use[l]) agc_->note_applied();
+        if (use[l] && !show) agc_->note_applied();
     }
     std::array<uint32_t, 4> packed{};
     bool any = false;
@@ -139,7 +140,7 @@ void DfLink::tune_locked(const df::P1& p1) {
             if (use[l])
                 std::snprintf(b, sizeof b, "\n[agc]   lane %d: %-10s 2945 gain %.1f dB (set %.1f), LNA %s, DCA %.1f dB%s  (seq %d, P %.1f dBm)", l,
                               d[l].action.c_str(), d[l].gain, lane_[l].gain, d[l].lna_word().c_str(), d[l].dca_db(),
-                              lane_[l].rffe_set ? "" : " [RFFE not set]", d[l].seq, d[l].p_dbm);
+                              show ? " [SHOW: calculated only, not applied]" : lane_[l].rffe_set ? "" : " [RFFE not set]", d[l].seq, d[l].p_dbm);
             else
                 std::snprintf(b, sizeof b, "\n[agc]   lane %d: no AGC decision, P1 gain %.1f dB", l, lane_[l].gain);
             s += b;
@@ -147,11 +148,45 @@ void DfLink::tune_locked(const df::P1& p1) {
         std::printf("[agc] DF %.4f MHz (P1 gain %.1f dB):%s\n", p1.cf_hz / 1e6, p1.gain_db, s.c_str());
         std::fflush(stdout);
     }
+    publish_agc_locked(p1);
     rate_ = rate;
     tuned_ = true;
     sched_.set_df_tuned(p1.cf_hz, rate);
     last_p1_ = p1;
     have_p1_ = true;
+}
+
+// 2026-12-22 (AGC words in the MON dashboard): the words each DF lane runs at -> the core's status line (df_agc). common = every
+// lane with a decision has the same LNA / DCA words and 2945 gain (agc_service --df common, the default).
+void DfLink::publish_agc_locked(const df::P1& p1) {
+    if (!agc_) return;
+    auto num = [](double v, const char* fmt) {
+        if (!std::isfinite(v)) return std::string("null");
+        char b[48];
+        std::snprintf(b, sizeof b, fmt, v);
+        return std::string(b);
+    };
+    const AgcLink::Decision* first = nullptr;
+    bool common = true;
+    for (const LaneAgc& L : lane_) {
+        if (!L.used) continue;
+        if (!first) first = &L.d;
+        else if (L.d.lna_bits != first->lna_bits || L.d.dca_code != first->dca_code || std::fabs(L.d.gain - first->gain) > 0.01) common = false;
+    }
+    const double now = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+    std::string j = "{\"cf\":" + num(p1.cf_hz, "%.1f") + ",\"p1_gain\":" + num(p1.gain_db, "%.1f") + ",\"time\":" + num(now, "%.3f") +
+                    ",\"common\":" + (first && common ? "true" : "false") + ",\"lane_used\":" +
+                    (first && common && first->lane_used >= 0 ? std::to_string(first->lane_used) : std::string("null")) +
+                    ",\"rffe_none\":" + (rffe_none_ ? "true" : "false") + ",\"show_only\":" + (agc_->show_only() ? "true" : "false") + ",\"lanes\":[";
+    for (int l = 0; l < 4; l++) {
+        const LaneAgc& L = lane_[l];
+        j += l ? ",{" : "{";
+        j += "\"used\":" + std::string(L.used ? "true" : "false") + ",\"gain_set\":" + num(L.gain, "%.1f") + ",\"rffe_set\":" +
+             (L.rffe_set ? "true" : "false") + ",\"rffe_none\":" + (rffe_none_ ? "true" : "false") + ",\"show_only\":" + (agc_->show_only() ? "true" : "false");
+        if (L.used) j += "," + L.d.json_fields();
+        j += "}";
+    }
+    sched_.set_df_agc(j + "]}");
 }
 
 bool DfLink::agc_newer_locked(int lane, const AgcLink::Decision& d) const {
@@ -189,7 +224,7 @@ df::Capture DfLink::capture(uint8_t ant_mask, uint32_t n_samples) {
     if (!tuned_) {   // the DF scheduler does not retune an unchanged CF; after a MON interval the LOs moved: tune again
         if (!have_p1_) throw df::RadioError("capture before tune");
         tune_locked(last_p1_);
-    } else if (agc_ && agc_->on()) {   // AGC: a newer decision of any lane for the CF in use is applied before this capture
+    } else if (agc_ && agc_->on() && !agc_->show_only()) {   // AGC: a newer decision of any lane for the CF in use is applied before this capture
         if (agc_sent_tag_ && agcw::lo_half(agc_sent_cf_) == agcw::lo_half(last_p1_.cf_hz)) agc_wait_locked(last_p1_.cf_hz, agc_sent_tag_);
         bool newer = false;
         for (int l = 0; l < 4 && !newer; l++) {
@@ -213,7 +248,7 @@ df::Capture DfLink::capture(uint8_t ant_mask, uint32_t n_samples) {
         for (int l = 0; l < 4; l++) {
             const LaneAgc& L = lane_[l];
             usrp[l] = L.gain;
-            rffe[l] = L.rffe_set ? 22.0 * __builtin_popcount(L.lna & 0xF) - 0.5 * L.dca : NAN;
+            rffe[l] = agc_->show_only() ? 0.0 : L.rffe_set ? 22.0 * __builtin_popcount(L.lna & 0xF) - 0.5 * L.dca : NAN;
             // the guide (3.3, 5): a level counts only with the gains it was taken at. A lane that ran neither at an AGC
             // decision nor with known RFFE words (a radio with RFFE control) sends no IQ: at most a lookup request.
             if ((L.used || L.rffe_set || rffe_none_) && !dc.lane[l].empty()) {

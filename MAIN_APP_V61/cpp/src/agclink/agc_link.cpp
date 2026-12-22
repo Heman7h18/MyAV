@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <cstdarg>
 #include <cstdio>
@@ -78,6 +79,37 @@ std::string AgcLink::Decision::lna_word() const {
     return s;
 }
 
+std::string AgcLink::Decision::dca_word() const {
+    std::string s;
+    for (int b = 5; b >= 0; b--) s += (dca_code >> b & 1) ? '1' : '0';
+    return s;
+}
+
+std::string AgcLink::Decision::packet_hex(int i) const {
+    if (i < 0 || i > 2) return "";
+    agc::PacketBytes b;
+    std::copy(raw.begin() + 6 * i, raw.begin() + 6 * i + 6, b.begin());
+    return agc::toHex(b);
+}
+
+std::string AgcLink::Decision::json_fields() const {
+    auto num = [](double v, const char* fmt) {
+        if (!std::isfinite(v)) return std::string("null");
+        char b[48];
+        std::snprintf(b, sizeof b, fmt, v);
+        return std::string(b);
+    };
+    std::string act;                                   // the AGC's action word (letters / '_' only; anything else dropped)
+    for (char c : action) if (std::isalnum(static_cast<unsigned char>(c)) || c == '_') act += c;
+    std::string s = "\"action\":\"" + act + "\",\"gain\":" + num(gain, "%.1f") + ",\"lna\":\"" + lna_word() + "\",\"lnas_on\":" +
+                    std::to_string(lnas_on()) + ",\"dca_db\":" + num(dca_db(), "%.1f") + ",\"dca_code\":" + std::to_string(dca_code) +
+                    ",\"dca_word\":\"" + dca_word() + "\",\"seq\":" + std::to_string(seq) + ",\"p_dbm\":" + num(p_dbm, "%.1f") +
+                    ",\"dbfs\":" + num(dbfs, "%.1f") + ",\"clipped\":" + (clipped ? "true" : "false") + ",\"lane_used\":" +
+                    (lane_used >= 0 ? std::to_string(lane_used) : std::string("null")) + ",\"pkt\":[";
+    for (int i = 0; i < 3; i++) s += (i ? ",\"" : "\"") + packet_hex(i) + "\"";
+    return s + "]";
+}
+
 AgcLink::AgcLink(int port) : port_(port) {}
 
 AgcLink::~AgcLink() { stop(); }
@@ -106,7 +138,16 @@ void AgcLink::stop() {
 }
 
 void AgcLink::set_on(bool v) {
-    if (on_.exchange(v) != v) say("AGC %s", v ? "ON: inputs sent, decisions applied" : "OFF: no inputs, no decisions applied (plan gains)");
+    if (on_.exchange(v) != v)
+        say("AGC %s", !v ? "OFF: no inputs, no decisions applied (plan gains)"
+                         : show_ ? "SHOW: inputs sent, decisions calculated and shown, NOT applied (plan gains)"
+                                 : "ON: inputs sent, decisions applied");
+}
+
+void AgcLink::set_show(bool v) {
+    if (show_.exchange(v) != v)
+        say("AGC %s", v ? "SHOW mode: decisions calculated and shown only (plan gains kept, no RFFE words; RFFE told 0 dB)"
+                        : "APPLY mode: decisions applied");
 }
 
 void AgcLink::enqueue(std::vector<uint8_t> b) {
@@ -221,6 +262,7 @@ std::string AgcLink::status_fields() const {
     std::string peer;
     { std::lock_guard<std::mutex> g(mu_); nd = dec_.size(); peer = peer_; }
     s << "\"port\":" << port_ << ",\"connected\":" << (connected_ ? "true" : "false") << ",\"on\":" << (on_ ? "true" : "false")
+      << ",\"show_only\":" << (show_ ? "true" : "false")
       << ",\"peer\":\"" << peer << "\",\"inputs\":" << inputs_ << ",\"lookups_asked\":" << lookups_asked_ << ",\"decisions\":" << decisions_
       << ",\"frequencies\":" << nd << ",\"applied\":" << applied_ << ",\"rejected\":" << rejected_ << ",\"stale\":" << stale_
       << ",\"gaps\":" << gaps_ << ",\"dropped\":" << dropped_;
@@ -276,10 +318,13 @@ void AgcLink::on_frame(const agcw::Frame& f) {
     d.gain = p[2].payload / 2.0;
     d.seq = p[0].seq;
     d.tag = f.tag;
+    std::copy(f.payload.begin(), f.payload.begin() + agcw::DECISION_BYTES, d.raw.begin());   // the packets as received (display)
     const std::string js(f.payload.begin() + agcw::DECISION_BYTES, f.payload.end());
     jfield(js, "action", &d.action);
     d.p_dbm = jdouble(js, "p_dbm");
     d.dbfs = jdouble(js, "dbfs");
+    const double lu = jdouble(js, "lane_used");
+    if (std::isfinite(lu) && lu >= 0 && lu < 4) d.lane_used = int(lu);
     std::string cl;
     d.clipped = jfield(js, "clipped", &cl) && cl == "true";
     {

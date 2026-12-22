@@ -56,8 +56,18 @@ AGC=1 ./run_all.sh start                                # on the system: starts 
 | rule 5: reset when the antennas change | `ANT` resets the monitoring AGC; DF has its own AGC memory (DF switches to the DF antennas), so monitoring's memory survives DF |
 
 Control lines on the feed port (dashboard): `AGC ON`, `AGC OFF` (plan gains, no inputs), `AGC RESET`, `AGC RESET <lane>`, `AGC RESET DF`.
-Status line: `"agc":{connected, on, inputs, decisions, applied, rejected, stale, gaps, dropped, lane_action[4], rffe_set[4]}`;
-each look line: `"agc":{action, gain, lna, dca_db, rffe_set, seq, p_dbm, dbfs}`.
+Status line: `"agc":{connected, on, inputs, decisions, applied, rejected, stale, gaps, dropped, lane_action[4], rffe_set[4]}` and
+`"df_agc":{cf, p1_gain, time, common, lane_used, rffe_none, lanes[4]}` (the DF antennas' decisions, kept after DF as the last DF);
+each look line: `"agc":{action, gain, lna, lnas_on, dca_db, dca_code, dca_word, seq, p_dbm, dbfs, clipped, lane_used, pkt[3], rffe_set, rffe_none}`
+(`cpp/PROTOCOL.md`).
+
+**MON dashboard (2026-12-22)**: the LNA / DCA words do not go through the USRP (FPGA) yet, so the dashboard shows the AGC's three
+6-byte packets **exactly as sent** (LNA, DCA, GAIN, hex, sending order; not decoded) and whether they were written:
+- each lane card: `AGC packets -> FPGA: NOT written (no FPGA register path yet: shown here only)` + the packets of its last look
+  (MON: each lane its own band, so its own LO bytes); while DF runs, the packets of that lane's DF antenna (the DF CF on all four);
+- the band table: column *AGC packets* (each band's last packets); the DF panel: the four DF antennas' packets (last DF after it);
+- the activity log: one line per new decision on a band, with the packets; the top bar: AGC ON / OFF / not connected, decisions;
+- hover (tooltip): the decoded meaning and the byte layout, for checking only.
 
 ## Still open (the guide's own open points, section 8, and the hardware)
 
