@@ -34,6 +34,37 @@ Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
 
+## 2026-12-23 -- TERRESTRIAL SEARCH: broken DMR voice = the decoder's channeliser starved of CPU, FIXED, confirmed on a live call
+- **Cause (measured):** `WideChan` (`backend/terr_decoder/wide_chan.hpp`) cut the 50 MS/s lock with ONE thread (~55 % of a core); the module CPUs
+  (0,5-8,16,21-24) run at 100 %, so it fell > 0.67 s behind the ring and skipped: 12:32 DMR call busy 95 %, 1.26 s lost in 10 s; nearly every lock
+  lost 0.4-2 s. Voice holes per 10 s of speech: Search 10-21, Receive mode 0-1.6 (one file 5.3).
+- **Fix:** 6 threads share the FFTs, output in block order (bit-identical to the old one on 1.7 s); ring 0.67 -> 1.34 s (`scanner/wide_ring.py`). Private-ring
+  bench on the same busy CPUs: old lost 0.4-4.8 s per run, new 0.00 s in 4 of 4. FFT planning (lost 1.6 s
+  of the first lock) now at start-up. Live since 16:03.
+- **Live walkie 16:19 (30 s lock):** 2.1 holes per 10 s (was 9.8-24.6 on the 12:05-12:32 calls), 20.7 s voice; still ~1.1 s lost: one channeliser stall
+  (48.9 M samples = 0.98 s; busy 86-95 %) + 3 x 40 ms service queue drops. The lock ended by `cap` at 30.02 s in a > 2 s voice pause
+  (`LOCK_VOICE_HOLD_S` 2) while the carrier was on; re-locked ~5 s later. Both addressed 16:23 (HemP's go):
+- **CPU 8 / 24 (one physical core) reserved for the terrestrial receive path** (hw service, decoder; they may use the module CPUs too); all other modules
+  and the look workers on 0,5-7,16,21-23 (`run_all.sh` V6_TERR_CPUS / V6_MOD_CPUS / CELL_CPUS, `SECURECOM_HW_LOOK_CPUS`; applied live). Bench: max lag
+  0.30 s = the fixed delay, 0 skipped in 3 of 3. Cap waits for a 6 s voice pause (`SECURECOM_HW_LOCK_CAP_PAUSE_S`); the 5 s idle rule ends a silent
+  decoded radio first, so in practice 5 s. 
+- **Live walkie 16:27 (48 s lock): WORSE** -- channeliser 0 skipped, but the Python hw service dropped 205 entries (162 x 40 ms = 6.5 s of the call): it
+  shared the reserved core with the decoder's ~1000 DSD threads. Fixed 16:36: only the hw service + the 6 channeliser threads use 8 / 24
+  (`SECURECOM_WIDE_CPUS`), sc16 conversion in C (`backend/hw/fc32_sc16.c`, bit-identical), MSG_WAITALL reads. Combined load bench (fake core +
+  channeliser + 8 busy loops): old 4.2 of 10 s through, new 9.9 of 10 s, 0 drops, 2 of 2. Live locks 40 s, 3 radios: 0 lost. Pause rule seen working
+  (call held 48 s). 
+- **Late locks fixed 16:42:** a keyed walkie (-41 dBFS) was seen every pass but locked after 14 s (16:27) or not at all (16:38, > 18 s): the scheduler only took
+  hits < 1.0 s old counted to NOW, and a look's analysis took 0.7-0.9 s + queue. Age now counts from the look's capture (`SCHED_LOOK_AGE_S`); look workers use
+  the reserved core while searching, off it in a lock. Analysis ~0.7 -> ~0.25 s, pass ~1.4 -> 0.93 s; test_scan_cand / detect / auto ALL PASS.
+- **CONFIRMED live 16:42 (HemP: "now it's working perfect"):** 33.5 s DMR call locked 0.6 s after key-up; 0 samples skipped, 0 service drops, 0 lane overflows;
+  0.7 holes per 10 s (2 quiet pauses of 60 / 80 ms, no dropout). Was 9.8-24.6. Cost: other modules on 8 CPUs instead of 10 (drone DroneID decode ~-20 %, rough).
+- **Terrestrial window, display fixes only (16:46, backend not restarted):** in Search no more red "lane 1 idle", no stale time trace, no empty Signal / Voice /
+  Recording ticks, Receive looks off, Save report icon, frequency lists readable (hover = all). Backups `*.bak_pre_uifix_20261223`.
+- Also 12-23: Search spectrum + waterfall off (`TERR_SEARCH_SPECTRUM=1` / `TERR_SEARCH_WATERFALL=1`), no Connect / Disconnect USRP (status line only,
+  hw service `--autostart`, Search resumes by itself), lock-over line shows core gaps vs service drops. Backups `*_20261223`; patch
+  `MAIN_APP_V61/module_integration/20261223/terrestrial.patch`. Committed + tag `golden-20261223` (local; bare copy + full archive in `~/golden_backups/`).
+- **Open:** PC load ~46 on 32 CPUs (drone GUI ~3 cores); core radio overflows on lane 1 during a lock (4 in 25 s at 12:07) still lose 40 ms each.
+
 ## 2026-12-22 (evening) -- UI FIXES LIVE on the 2945 stack: DF console AZ / EL + terrestrial waterfall (decoders untouched)
 - **Shankar's AGC UI (hemanthparty- c6166fa) integrated**: MON dashboard shows the AGC's 3 x 6-byte packets (LNA / DCA / GAIN, hex,
   as they would go to the FPGA; red "NOT written" on the 2945), dashboard close crash fixed; AGC logic unchanged. Applied in-tree
