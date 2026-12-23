@@ -1,0 +1,5 @@
+PASS data every stage file holds >= 4000 words and every segment >= 64
+FAIL shift 15720 exp_shifter words vs transcribed model: 2991 differ; BLK_EXP histogram 0..7 = [8224, 7496, 0, 0, 0, 0, 0, 0]
+FAIL scale exp_shifter output vs the exact transform of its circ_buffer frame / 16 (sees nothing before circ_buffer): 12729 OK, 0 WRAP (only where |X/16| > 16 bit), 2839 ERR
+FAIL out 15706 output records == exp_shifter records: 0 differ; channel order 0..15 from the first record of every segment: NO; every packet whole frames <= 352: yes
+RESULT M=16 SEGMENTS=2 STAGES=FAIL

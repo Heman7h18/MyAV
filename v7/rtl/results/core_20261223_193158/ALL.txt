@@ -1,0 +1,36 @@
+v7 core bench 20261223_193158 (FFT: xfft IP, PFB DSPs: functional)
+md5 v7_pfb_2x.v b13ae3b604b102774534741016359b6d
+md5 v7_mem_ctrl_pfb.v 7d36d84e9545b630c26472c01eba2fbe
+md5 v7_tap_rom_m16.v edc9cf1f4080083256cbbc66de578984
+md5 v7_chan_top.v 4970d354999a947f89baa5c6f7c96867
+md5 v7_chan_pkt_gate.v c6487884a4eea491a69d608a2398cc4c
+md5 v6_chan_activity_det.v 0f145eea53c4f4389a9dc3e026f0682e
+md5 v6_dbfs_code.v b2fc1ee74af0c44c44c30c4a86f928e9
+md5 tb_v7_core.v 962718a2b34da096b4ed839205af2c19
+md5 chk_core7.py 8089abc608fc87a08235802f97514ac4
+md5 xfft.xci 86ca9b341770f96352ef762b503b52bf
+PASS  compile: core with the xfft IP, no warning in a v7 file
+PASS  s2_cad1: 4/4 stage checks, data identical to back-to-back input, no stall / framing flag
+PASS  s2_cad2: 4/4 stage checks, data identical to back-to-back input, no stall / framing flag
+PASS  s2_cad3: 4/4 stage checks, data identical to back-to-back input, no stall / framing flag
+PASS  s2_cad4: 4/4 stage checks, data identical to back-to-back input, no stall / framing flag
+PASS  s2_burst200: 4/4 stage checks, data identical to back-to-back input, no stall / framing flag
+PASS  s2_rand3: 4/4 stage checks, data identical to back-to-back input, no stall / framing flag
+PASS  s2_rand7: 4/4 stage checks, data identical to back-to-back input, no stall / framing flag
+PASS  s2_cad1 vs the filter-bank model: error 0.54 LSB rms max; total SNR 62.1 dB, worst single frame error -58.5 dB; BADFRAMES 0 of 931 frames with error above -40 dB
+PASS  weak vs the filter-bank model: error 0.56 LSB rms max; total SNR 25.7 dB, worst single frame error -23.9 dB; BADFRAMES 931 of 931 frames with error above -40 dB
+PASS  fstone vs the filter-bank model: error 0.20 LSB rms max; total SNR 98.2 dB, worst single frame error -98.2 dB; BADFRAMES 0 of 931 frames with error above -40 dB
+PASS  weak: identical at random rhythm
+INFO  loud (0.97 FS tone + noise, limit case as v6 / v5): PASS scale exp_shifter output vs the exact transform of its circ_buffer frame / 16 (sees nothing before circ_buffer): 15952 OK, 0 WRAP (only where |X/16| > 16 bit), 0 ERR; BADFRAMES 1 of 931 frames with error above -40 dB
+PASS  tone_0: no wrap, every channel's power agrees with the model; strongest ch5; one output LSB = -72.0 dBc; AGREE; total SNR 69.1 dB, worst single frame error -69.1 dB
+PASS  tone_0.25: no wrap, every channel's power agrees with the model; strongest ch5; one output LSB = -72.0 dBc; AGREE; total SNR 65.8 dB, worst single frame error -64.9 dB
+PASS  tone_0.5: no wrap, every channel's power agrees with the model; strongest ch6; one output LSB = -66.0 dBc; AGREE; total SNR 58.4 dB, worst single frame error -57.5 dB
+PASS  tone50: no wrap, every channel's power agrees with the model; strongest ch5; one output LSB = -84.3 dBc; AGREE; total SNR 87.7 dB, worst single frame error -85.9 dB
+PASS  tone50_burst: no wrap, every channel's power agrees with the model; strongest ch5; one output LSB = -84.3 dBc; AGREE; total SNR 87.7 dB, worst single frame error -85.9 dB
+PASS  soft reset mid-stream: both segments pass, restart at ch0
+PASS  forced misframe + stall -> both flags; only hard reset clears them
+PASS  stalled output -> up_stall 1 (monitor works)
+PASS  negative control: the v5 PFB without the phase-tag fix gives different frames at 3 clocks / sample (defect C20), the v7 PFB does not
+PASS  negative control: v5 scaling (HEAD_ROOM 2) is rejected by the scale check: 1614 ERR of 15952 words
+PASS 22  FAIL 0
+ALL EXPECTATIONS MET

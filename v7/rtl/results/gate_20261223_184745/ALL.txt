@@ -1,0 +1,34 @@
+v7 gate bench 20261223_184745
+md5 v7_chan_pkt_gate.v c6487884a4eea491a69d608a2398cc4c
+md5 tb_v7_gate.v 75d4d8cf7fc33006d6bf2ccbfaf10b7f
+md5 gate_model7.py 3b5e5f9735f8f5a4fd87a351dd84eb86
+md5 v6_dbfs_code.v b2fc1ee74af0c44c44c30c4a86f928e9
+PASS  compile: no warning in a v7 file
+PASS  unit cad2: bit-exact (packets 5173 vs model 5173), model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each); flags 02 (order errors only), AXI stable, occ_max 360, hq_max 11
+PASS  unit cad3: bit-exact (packets 5173 vs model 5173), model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each); flags 02 (order errors only), AXI stable, occ_max 354, hq_max 7
+PASS  unit burst: bit-exact (packets 5173 vs model 5173), model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each); flags 02 (order errors only), AXI stable, occ_max 360, hq_max 11
+PASS  unit rand: bit-exact (packets 5173 vs model 5173), model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each); flags 02 (order errors only), AXI stable, occ_max 356, hq_max 8
+PASS  unit cad4bp1: bit-exact (packets 5173 vs model 5173), model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each); flags 02 (order errors only), AXI stable, occ_max 440, hq_max 12
+PASS  unit cad4bp3: bit-exact (packets 5173 vs model 5173), model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each); flags 02 (order errors only), AXI stable, occ_max 352, hq_max 11
+PASS  unit cad8bp2: bit-exact (packets 5173 vs model 5173), model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each); flags 02 (order errors only), AXI stable, occ_max 525, hq_max 12
+PASS  unit cad1S: bit-exact (packets 1607 vs model 1607), model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each); flags 02 (order errors only), AXI stable, occ_max 449, hq_max 3
+PASS  unit cad2bp1S: bit-exact (packets 1607 vs model 1607), model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each); flags 02 (order errors only), AXI stable, occ_max 540, hq_max 13
+PASS  output identical at every rhythm / back-pressure (218021 words)
+PASS  overload ovl1: every delivered packet is a whole model packet, never stuck, never a stall (packets discarded: 423; occ_max 1009, hq_max 62, hold 23040 clocks, flags 08)
+PASS  overload ovl2: every delivered packet is a whole model packet, never stuck, never a stall (packets discarded: 70; occ_max 1020, hq_max 3, hold 45635 clocks, flags 0a)
+PASS  overload ovl3: every delivered packet is a whole model packet, never stuck, never a stall (packets discarded: 396; occ_max 62, hq_max 62, hold 25143 clocks, flags 0a)
+PASS  overload ovlhr: every delivered packet is a whole model packet, never stuck, never a stall (packets discarded: 1; occ_max 714, hq_max 24, hold 21423 clocks, flags 02)
+PASS  mutant wrap4 caught: FAIL bitexact packets 21385 vs model 5173; first difference: packet 0 word 4 (got 4fffffff, model 1dffffff; lengths 9 / 299)
+PASS  mutant fmax22 caught: FAIL bitexact packets 5182 vs model 5173; first difference: packet 3 word 328 (got -, model 3f107a2f; lengths 328 / 344)
+PASS  mutant idxp1 caught: FAIL bitexact packets 5173 vs model 5173; first difference: packet 0 word 3 (got 0000000b, model 0000000a; lengths 299 / 299)
+PASS  mutant masklive caught: FAIL bitexact packets 4077 vs model 5173; first difference: packet 1 word 4 (got 12ffffff, model 0cffffff; lengths 352 / 352)
+PASS  mutant locommit caught: FAIL bitexact packets 5173 vs model 5173; first difference: packet 4 word 1 (got 0d5ad9ec, model 0d4bbfe7; lengths 344 / 344)
+PASS  mutant nowait caught: FAIL bitexact packets 5173 vs model 5173; first difference: packet 0 word 4 (got -0000001, model 1dffffff; lengths 299 / 299)
+PASS  mutant firstf caught: FAIL bitexact packets 5173 vs model 5173; first difference: packet 2 word 7 (got -0000001, model ffffff02; lengths 352 / 352)
+PASS  mutant nchan caught: FAIL bitexact packets 5173 vs model 5173; first difference: packet 16 word 7 (got 01ff00ff, model 01ff01ff; lengths 352 / 352)
+PASS  mutant slot caught: FAIL bitexact packets 1607 vs model 1607; first difference: packet 3 word 4 (got 19000000, model 00000000; lengths 344 / 344)
+PASS  mutant swearly caught: FAIL bitexact packets 1607 vs model 1607; first difference: packet 307 word 4 (got 0d0b0b0b, model 0b0b0b0b; lengths 121 / 121)
+PASS  mutant softrd caught: FAIL no_fragment_at_end words after the last tlast: 8
+PASS  mutant fitsr caught: FAIL no_fragment_at_end words after the last tlast: 8
+PASS 27  FAIL 0
+ALL EXPECTATIONS MET

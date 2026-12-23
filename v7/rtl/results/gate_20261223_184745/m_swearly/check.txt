@@ -1,0 +1,8 @@
+PASS nonempty model packets 1607, words 131662
+PASS no_fragment_at_end words after the last tlast: 0
+PASS hard_reset_cuts packets cut by a hard reset: 0 (hard resets 1)
+PASS headers_marker every output packet starts A8 with a non-zero mask, W2 = 10000000, has a payload, <= 352 words
+PASS dbfs_vs_float model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each)
+FAIL bitexact packets 1607 vs model 1607; first difference: packet 307 word 4 (got 0d0b0b0b, model 0b0b0b0b; lengths 121 / 121)
+MODEL packets 1607 words 131662 payload lengths [1, 4, 5, 21, 23, 24, 25, 26, 28, 29, 33, 42, '...']
+RESULT FAIL

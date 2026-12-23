@@ -1,0 +1,25 @@
+PASS data every stage file holds >= 4000 words and every segment >= 64
+PASS shift 15952 exp_shifter words vs transcribed model: 0 differ; BLK_EXP histogram 0..7 = [15952, 0, 0, 0, 0, 0, 0, 0]
+PASS scale exp_shifter output vs the exact transform of its circ_buffer frame / 16 (sees nothing before circ_buffer): 15952 OK, 0 WRAP (only where |X/16| > 16 bit), 0 ERR
+PASS out 15952 output records == exp_shifter records: 0 differ; channel order 0..15 from the first record of every segment: yes; every packet whole frames <= 352: yes
+MODEL M=16 frames 997 (checked 64..994) channel order 0..15 in every frame: yes
+MODEL total SNR 25.7 dB, worst single frame error -23.9 dB
+MODEL ch0  SNR    8.5 dB   error 0.55 LSB rms   output level    6.9 dB (re of 16-bit words)
+MODEL ch1  SNR    8.5 dB   error 0.56 LSB rms   output level    6.9 dB (re of 16-bit words)
+MODEL ch2  SNR    8.9 dB   error 0.54 LSB rms   output level    7.1 dB (re of 16-bit words)
+MODEL ch3  SNR    8.2 dB   error 0.56 LSB rms   output level    6.9 dB (re of 16-bit words)
+MODEL ch4  SNR   37.6 dB   error 0.56 LSB rms   output level   35.6 dB (re of 16-bit words)
+MODEL ch5  SNR    8.1 dB   error 0.56 LSB rms   output level    6.8 dB (re of 16-bit words)
+MODEL ch6  SNR    8.2 dB   error 0.56 LSB rms   output level    6.8 dB (re of 16-bit words)
+MODEL ch7  SNR    8.4 dB   error 0.56 LSB rms   output level    6.9 dB (re of 16-bit words)
+MODEL ch8  SNR    8.6 dB   error 0.56 LSB rms   output level    7.2 dB (re of 16-bit words)
+MODEL ch9  SNR    8.5 dB   error 0.56 LSB rms   output level    6.9 dB (re of 16-bit words)
+MODEL ch10 SNR    8.5 dB   error 0.56 LSB rms   output level    7.1 dB (re of 16-bit words)
+MODEL ch11 SNR    8.7 dB   error 0.55 LSB rms   output level    7.0 dB (re of 16-bit words)
+MODEL ch12 SNR    8.1 dB   error 0.56 LSB rms   output level    6.8 dB (re of 16-bit words)
+MODEL ch13 SNR    8.6 dB   error 0.56 LSB rms   output level    7.1 dB (re of 16-bit words)
+MODEL ch14 SNR    8.5 dB   error 0.55 LSB rms   output level    7.0 dB (re of 16-bit words)
+MODEL ch15 SNR    8.7 dB   error 0.55 LSB rms   output level    7.2 dB (re of 16-bit words)
+ERRLSB max 0.56
+BADFRAMES 931 of 931 frames with error above -40 dB
+RESULT M=16 SNR_TOTAL=25.7 WORST_FRAME=-23.9 ORDER=ok STAGES=PASS

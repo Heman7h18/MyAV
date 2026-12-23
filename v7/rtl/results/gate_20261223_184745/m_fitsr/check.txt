@@ -1,0 +1,9 @@
+PASS nonempty model packets 142, words 48008
+FAIL no_fragment_at_end words after the last tlast: 8
+PASS hard_reset_cuts packets cut by a hard reset: 0 (hard resets 0)
+FAIL headers_marker every output packet starts A8 with a non-zero mask, W2 = 10000000, has a payload, <= 352 words
+PASS dbfs_vs_float model W4 codes vs float 10 log10: worst 1 code(s) (0.5 dB each)
+FAIL overload_whole_packets output packets 65, model packets 142, output packets that are not a model packet in order: 61
+PASS overload_lost_some packets discarded: 77
+MODEL packets 142 words 48008 payload lengths [64, 95, 97, 279, 305, 336]
+RESULT FAIL

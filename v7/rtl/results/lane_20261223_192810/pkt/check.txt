@@ -1,0 +1,16 @@
+PASS finish cycles 59012 
+PASS corein_0 lane 0 (exact) run 2: 5251 core input words, model 5251 (128 zeros + resampler model of the samples the time gate must pass)
+PASS runs_0 runs 2 (expected 2)
+PASS vita_0 vita_first 80000001 (model 80000001: the first packet with has_time and time >= T), vita_ok 1
+PASS drops_0 stale 0 / notime 0 (model 0 / 0, saturating at 65535)
+PASS guards_0 core input offered in reset 0 / in settle 0 / during the PFB tap config 0, resampler input in the arm hold 0, unstable source 0, X in the detector state 0 / in a core input or output beat 0
+PASS release_0 release pulses 2 (exp 2), t_rel 26557 (testbench 26557; 0 if the lane must not take it), late 0 (exp 0), state 2 (exp 2)
+PASS tgo_0 t_go 26558 (expected 26558 = max(t_rel + 1, settled 26549))
+PASS lvlmax_0 hold FIFO max level 1009 (testbench 1009)
+PASS open_0 gate_open 0 (expected 0: RUN, no EOB)
+PASS load_0 no load: tw_cnt 0 tw_err 0
+PASS crst_0 core reset pulses 3 (power-up 1 + accepted arms 2 + wrapper soft resets 0 + hard resets 0 = 3)
+PASS flags_0 eob 1 time_err 0 rst_seen 0 arm_ref 0 early 0 ffull 0 mask_err 0 member_missing 0 up_stall 0 frame_err 0 g_order 0 g_disc 0
+PASS pkt_0_run1 run 1: 5 packets, every W0 == a8000000 and W1 == LO 11112222
+PASS pkt_0_run2 run 2: 5 packets, every W0 == a8000000 and W1 == LO 33334444
+RESULT PASS

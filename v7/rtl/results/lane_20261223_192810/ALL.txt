@@ -1,0 +1,29 @@
+v7 lane bench 20261223_192810 (FFT: behavioural stand-in)
+md5 v7_pfb_2x.v b13ae3b604b102774534741016359b6d
+md5 v7_mem_ctrl_pfb.v 7d36d84e9545b630c26472c01eba2fbe
+md5 v7_tap_rom_m16.v edc9cf1f4080083256cbbc66de578984
+md5 v7_chan_top.v 4970d354999a947f89baa5c6f7c96867
+md5 v7_chan_pkt_gate.v c6487884a4eea491a69d608a2398cc4c
+md5 v6_chan_activity_det.v 0f145eea53c4f4389a9dc3e026f0682e
+md5 v6_dbfs_code.v b2fc1ee74af0c44c44c30c4a86f928e9
+md5 v7_sync_lane.v f0ef619a54d5ff65eaae2f7f1e3f7a6f
+md5 v7_lane.v c51f55cdcd05e02572e6213839dbdd1b
+md5 v7_sync_group.v a7921bb3f38efe18ea24b86ceadd8913
+md5 v6_raw_pkt.v ee5c94c888f62bf50039b0da0402259b
+md5 v6_sync_ctrl.v ed4bd501c1c36be3d7a9c99d0d76b164
+md5 v6_resampler.v 53718b69ea826fbdcd207bdc1e498e14
+md5 tb_sync7.v fc45ac7e47312dce8bd8091d6ec6218b
+md5 gen_sync7.py 70fc247d0ab6e5b0a9268c549bdc93c0
+PASS  compile, no warning in a v7 file
+PASS  scenarios: all 46 PASS (1269 checks)
+INFO  df4: same_out_0_1_2_3 final-run core output identical on lanes [0, 1, 2, 3] ([1544, 1544, 1544, 1544] words each; GATING 1: data + last + user);hdr_0 lane 0 final run: 5 packets, every W0 == a8000000 and W1 == LO 12345678 of its last arm;
+INFO  raw: v61_packets lane 0: 13 raw + 0 channelizer packets, every one whole and well-formed, raw == core feed at W3, W4 == model;
+INFO  sw: v61_packets lane 0: 12 raw + 17 channelizer packets, every one whole and well-formed, raw == core feed at W3, W4 == model;
+INFO  swbp: v61_packets lane 0: 12 raw + 21 channelizer packets, every one whole and well-formed, raw == core feed at W3, W4 == model;
+INFO  sw_c3: v61_packets lane 0: 14 raw + 26 channelizer packets, every one whole and well-formed, raw == core feed at W3, W4 == model;
+INFO  rawre: v61_packets lane 0: 16 raw + 0 channelizer packets, every one whole and well-formed, raw == core feed at W3, W4 == model;
+INFO  hold FIFO peak level of 2048: 1529 over all scenarios without output back-pressure; at 1 sample / 2 clocks (107 MS/s, above the 100 MS/s maximum): 1524
+PASS  mutant fl128 caught: FAIL same_out_0_2 final-run core output identical on lanes [0, 2] ([9408, 9408] words each, from word [272, 272] = the first frame with a new sample; GATING 0: data)
+PASS  mutant swnow caught: FAIL v61_packets lane 0: 9 raw + 20 channelizer packets, every one whole and well-formed, raw == core feed at W3, W4 == model BAD (6): ['run 1 pkt 2 channelizer shape W2 10000000 len 442', 'run 1 pkt 
+PASS 4  FAIL 0
+ALL EXPECTATIONS MET

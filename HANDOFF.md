@@ -34,6 +34,24 @@ Since 2026-11-17 the unit on the workstation is **326CF02 with 2x UBX-160 v2** (
 analog BW; probe `v6/runs/probe_20261123_after_flash.txt`). Test transmitter since 2026-11-23: **HackRF One** (cabled via a
 splitter; `v5/tools/hackrf_tx.py`), not the B210.
 
+## 2026-12-23 (evening) -- v7 STARTED: v6.1 with 1:16 channelizers (RTL + SIMULATION ONLY; no image, no host, not on hardware)
+- **`v7/`** (README.md, DESIGN.md = record). HemP: "only change 1:4 to 1:16, name it v7". New files only; v6 / v6.1 / v5 untouched. 8 of 9 sources are
+  exact text derivations (`v7/rtl/scripts/derive.py --check`): v5 tap ROM (512 values identical) + v5 16-point `xfft` IP inside the v6.1 lane, with the
+  v6 PFB phase-tag fix (no C20 / C21). Only `v7_chan_pkt_gate.v` is new text (16 channels).
+- **Changed interface:** packet W0 {A8, ant, mask16}, W2 {16, decimation, 0}, W4..W7 dBFS per channel number, 8 header + <= 344 IQ words; NOC_ID "V7CHAN16",
+  XML pfbhexa. Raw packets (A7) and the register map as v6.1. Flush 512 zeros (was 128). exp_shifter HEAD_ROOM 4 = unity gain as v6.1 (v5 wrapped at 25 % FS).
+- **Offline:** gate 27/0 (12 mutants), core with the real FFT IP 22/0 (error <= 0.56 LSB, 7 input rhythms identical), 4-lane bench 46 scenarios / 1,269 checks
+  (+ 2 with the real FFT IP), RFNoC wrapper 11 scenarios / 228 checks. Lane / wrapper benches use a behavioural FFT stand-in; PFB DSP models are functional,
+  bit-identical to the DSP48E1 primitives. NOT run for v7: the full system bench (radio -> DDC -> crossbar -> 4 lanes).
+- **Resources (synthesis):** +2,265 LUT, +5,420 FF, +2.5 BRAM, +6 DSP per lane vs v6.1 -> image estimate ~75 % LUT (v6.1: 71 %, slices 98.7 % used, WNS +0.013):
+  the image's timing is the risk.
+- **Timing, 4 lanes out of context, X310 strategy:** MET, WNS +0.034 / WHS +0.048 ns at 214.286 MHz (`v7/rtl/results/ooc_20261223_190411`; v6 group: +0.121).
+  Worst paths = theseus PFB clock-enable / DSP inputs, not the new gate. 48,499 LUT, 85,281 FF, 246 BRAM, 628 DSP.
+- **Decimator by 2 (HemP asked where): at the packet gate's input, after the detector, as a frame dropper (even frames); no filter needed** -- the 1:16
+  prototype already gives 62 dB alias rejection over +-0.40 of a channel (`v7/decimator/decim_study.txt`). Halves wire and packets / s (100 MHz lane 6.9 ->
+  3.45 Gb/s). Price: signals within ~0.05 of a channel edge cannot be recovered at 1x -> proposed as a per-lane register. NOT in the RTL yet.
+- **NEXT (HemP):** go for the decimator (register, reset value) -> system bench -> one image build -> v7 host. DF: 20 MHz lane BW now means 1.25 MHz channels.
+
 ## 2026-12-23 -- TERRESTRIAL SEARCH: broken DMR voice = the decoder's channeliser starved of CPU, FIXED, confirmed on a live call
 - **Cause (measured):** `WideChan` (`backend/terr_decoder/wide_chan.hpp`) cut the 50 MS/s lock with ONE thread (~55 % of a core); the module CPUs
   (0,5-8,16,21-24) run at 100 %, so it fell > 0.67 s behind the ring and skipped: 12:32 DMR call busy 95 %, 1.26 s lost in 10 s; nearly every lock
